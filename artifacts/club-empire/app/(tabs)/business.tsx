@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { capacities, count, economy, price, type Game } from '@/game/engine';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
-import { Btn, Card, F, Muted, Screen, Stat } from '@/components/ui';
+import { Btn, Card, F, Muted, Screen, Seg, Stat } from '@/components/ui';
+import { StadiumPanel } from '@/components/Stadium';
 
 type FacKey = keyof Game['facilities'];
 type PriceKey = keyof Game['config']['prices'];
@@ -22,6 +23,7 @@ const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: 'c
 export default function BusinessScreen() {
   const c = useColors();
   const { game, dispatch } = useGame();
+  const [tab, setTab] = useState<'stadium' | 'club'>('stadium');
   if (!game) return null;
   const g = game;
   const eco = economy(g);
@@ -33,6 +35,8 @@ export default function BusinessScreen() {
 
   return (
     <Screen title="Business">
+      <Seg testID="business-tab" options={['stadium', 'club'] as const} value={tab} onChange={setTab} labels={['Stadium', 'Training ground']} />
+      {tab === 'stadium' ? <StadiumPanel /> : <>
       <Card title="Money per minute">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Stat label="Fees in" value={money(eco.income)} tone={c.positive} />
@@ -85,6 +89,7 @@ export default function BusinessScreen() {
           </Card>
         );
       })}
+      </>}
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { act, advance, capacities, createGame, economy, parseSave, reconcile, simulate } from './engine';
+import { act, advance, capacities, createGame, economy, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast } from './engine';
+import { simulate, simulateSeasons } from './sim';
 
 let g = createGame(0);
 assert.equal(g.cash, 25);
@@ -60,4 +61,65 @@ assert.throws(() => parseSave('{"version":99}'));
 // Long-run headless economy simulation (100 seasons = 6,000 active minutes).
 const sim = simulate(createGame(0), 6000);
 assert.ok(Number.isFinite(sim.cash));
-console.log('engine checks passed', { purchases, players: g.players.length, cash: g.cash.toFixed(2), sim });
+
+// Matches: one every 5 active minutes, never offline; season ends after 12.
+let m = createGame(1);
+m = advance(m, matchSeconds(m) - 1);
+assert.equal(m.league.round, 0);
+m = advance(m, 1);
+assert.equal(m.league.round, 1);
+assert.equal(m.league.reports.length, 1);
+const off = reconcile(m, m.lastSeen + 3600_000).game;
+assert.equal(off.league.round, 1, 'no matches offline');
+m = advance(m, matchSeconds(m) * 11);
+assert.equal(m.league.season, 2);
+assert.equal(m.league.history.length, 1);
+assert.ok(m.league.table.every(r => r.p === 0));
+
+// Every team plays once per matchday.
+let t = createGame(5);
+t = advance(t, matchSeconds(t) * 6);
+assert.ok(t.league.table.every(r => r.p === 6), JSON.stringify(t.league.table.map(r => r.p)));
+
+// Promotion and relegation.
+let strong = createGame(2);
+strong.players.forEach(p => p.level = 500);
+strong = advance(strong, matchSeconds(strong) * 12);
+assert.equal(strong.league.division, 19, 'dominant club gets promoted');
+let weak = createGame(3);
+weak.league.division = 10; weak.league.opponents.forEach(o => o.strength = 1000);
+weak = advance(weak, matchSeconds(weak) * 12);
+assert.equal(weak.league.division, 11, 'last place gets relegated');
+
+// Stadium: stands add capacity, sponsor bonus gated.
+let s = createGame(4); s.cash = 1000;
+const cap0 = stadiumCapacity(s);
+s = act(s, { type: 'stadium', key: 'north' }).game;
+assert.ok(stadiumCapacity(s) > cap0);
+assert.match(act(s, { type: 'sponsor' }).message, /first full season/);
+s.fans = 5000;
+assert.ok(matchdayForecast(s).warnings.length > 0);
+
+// v1 save migrates.
+const v1 = JSON.parse(JSON.stringify(createGame(0)));
+v1.version = 1; delete v1.league; delete v1.stadium; delete v1.fans; delete v1.events;
+for (const k of ['stand','vip','toilets','food','shop','parking','staff','marketing','campaign']) delete v1.config.prices[k];
+delete v1.config.divisions;
+const migrated = parseSave(JSON.stringify(v1));
+assert.equal(migrated.version, 2);
+assert.equal(migrated.league.division, 20);
+assert.deepEqual(parseSave(JSON.stringify(m)), m);
+const older = JSON.parse(JSON.stringify(m)); delete older.config.fanBase; delete older.config.prices.campaign;
+assert.equal(parseSave(JSON.stringify(older)).config.fanBase, 500, 'new settings filled into old v2 save');
+
+// 100 seasons headless: autopilot manager and idle.
+const t0 = Date.now();
+const rows = simulateSeasons(createGame(7), 100, 'manager');
+assert.equal(rows.length, 100);
+const idle = simulateSeasons(createGame(7), 20, 'idle');
+for (const r of rows) assert.ok(Number.isFinite(r.cash));
+const pick = [1, 5, 10, 20, 30, 50, 75, 100].map(n => rows[n - 1]).map(r => ({ s: r.season, div: r.division, pos: r.position, cash: Math.round(r.cash), net: +r.net.toFixed(1), pl: r.players, fans: r.fans, str: +r.strength.toFixed(1), cap: r.capacity }));
+console.table(pick);
+console.log('idle 20 seasons:', idle.map(r => r.division).join(','), 'cash', Math.round(idle[idle.length - 1].cash));
+console.log('sim ms', Date.now() - t0);
+console.log('engine checks passed', { purchases, players: g.players.length, cash: g.cash.toFixed(2), strength: clubStrength(g).toFixed(2) });

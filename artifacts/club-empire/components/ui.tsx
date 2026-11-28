@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
-import { economy } from '@/game/engine';
-import { money, useGame } from '@/context/GameContext';
+import { economy, matchSeconds, suggestions } from '@/game/engine';
+import { clock, money, useGame, type Banner } from '@/context/GameContext';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -34,38 +35,143 @@ export function Crest({ crest, primary, secondary, label, size = 44 }: { crest: 
   );
 }
 
+/** Cash readout that does a little bounce when a big payout lands. */
+function CashTicker({ cash }: { cash: number }) {
+  const c = useColors();
+  const prev = useRef(cash);
+  const sc = useSharedValue(1);
+  const flash = useSharedValue(0);
+  useEffect(() => {
+    const d = cash - prev.current;
+    if (d > Math.max(1, Math.abs(prev.current) * 0.02) || d < -0.5) {
+      sc.value = withSequence(withTiming(d > 0 ? 1.12 : 0.94, { duration: 120 }), withSpring(1, { damping: 8 }));
+      flash.value = withSequence(withTiming(1, { duration: 100 }), withTiming(0, { duration: 700 }));
+    }
+    prev.current = cash;
+  }, [cash, sc, flash]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  const glow = useAnimatedStyle(() => ({ opacity: flash.value }));
+  return (
+    <Animated.View style={[st, { alignItems: 'flex-end' }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
+      <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash">{money(cash)}</Text>
+    </Animated.View>
+  );
+}
+
+function Hud() {
+  const c = useColors();
+  const { game, dispatch } = useGame();
+  if (!game) return null;
+  const eco = economy(game);
+  const left = matchSeconds(game) - game.league.matchTimer;
+  const frac = Math.min(1, game.league.matchTimer / matchSeconds(game));
+  const sug = suggestions(game);
+  return (
+    <View style={{ gap: 10, marginTop: 12 }}>
+      <View style={s.row}>
+        <View style={[s.hudPill, { backgroundColor: c.navySoft }]}>
+          <Text style={[s.hudLabel, { color: c.accent }]}>NET</Text>
+          <Text style={[s.hudVal, { color: eco.net >= 0 ? '#9BE5AE' : '#FFA594' }]}>{eco.net >= 0 ? '+' : ''}{money(eco.net)}/min</Text>
+        </View>
+        <View style={[s.hudPill, { backgroundColor: c.navySoft, flex: 1 }]}>
+          <Text style={[s.hudLabel, { color: c.accent }]}>KICK-OFF</Text>
+          <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{clock(left)}</Text>
+          <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: '#ffffff22', overflow: 'hidden' }}>
+            <View style={{ width: `${frac * 100}%`, height: 5, backgroundColor: c.primary, borderRadius: 3 }} />
+          </View>
+        </View>
+      </View>
+      {sug.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {sug.map((q) => {
+            const can = game.cash >= q.cost;
+            return (
+              <Pressable key={q.id} testID={`quick-${q.id}`} onPress={() => { tap(); dispatch(q.action); }}
+                style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#ffffff18', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+                <Text style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
+                <Text style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]}>{q.cost ? money(q.cost) : q.sub}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
+  const c = useColors();
+  const { dismissBanner } = useGame();
+  const e = banner.event;
+  const big = banner.kind !== 'match';
+  const m = (banner.match ?? (banner.kind === 'match' ? e : undefined));
+  const score = m?.title.match(/(\d+)–(\d+)/);
+  const result = m?.title.split(' ')[0] ?? '';
+  const bg = banner.kind === 'promoted' ? c.accent : banner.kind === 'relegated' ? c.chalk : c.secondary;
+  const fg = banner.kind === 'match' ? c.secondaryForeground : c.secondary;
+  const pop = useSharedValue(0.6);
+  useEffect(() => { pop.value = 0.6; pop.value = withSpring(1, { damping: 7, stiffness: 160 }); }, [banner.key, pop]);
+  const popSt = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  return (
+    <Animated.View key={banner.key} entering={FadeInDown.springify().damping(14)} exiting={FadeOutDown.duration(220)}
+      style={[s.banner, { bottom, backgroundColor: bg, borderColor: banner.kind === 'promoted' ? c.primary : c.navySoft }]}>
+      <Pressable testID="banner-dismiss" onPress={dismissBanner} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {score && (
+          <Animated.View style={[popSt, s.scoreBox, { backgroundColor: result === 'Win' ? c.turf : result === 'Loss' ? c.primary : c.navySoft }]}>
+            <Text style={s.score}>{score[1]}<Text style={{ opacity: 0.6 }}>–</Text>{score[2]}</Text>
+            <Text style={s.scoreSub}>{result.toUpperCase()}</Text>
+          </Animated.View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: banner.kind === 'match' ? c.accent : c.primary }}>
+            {banner.kind === 'promoted' ? 'PROMOTED' : banner.kind === 'relegated' ? 'SEASON OVER' : big ? 'SEASON COMPLETE' : 'FULL TIME'}
+          </Text>
+          <Text style={{ fontFamily: F.b, fontSize: big ? 18 : 15, color: fg }} numberOfLines={2}>
+            {big ? e.text : m?.title.replace(/^(Win|Draw|Loss) \d+–\d+ /, '')}
+          </Text>
+          <Text style={{ fontFamily: F.m, fontSize: 12, color: fg, opacity: 0.8 }} numberOfLines={2}>
+            {big ? `${e.title}${e.amount ? ` · prize ${money(e.amount)}` : ''}${banner.kind === 'relegated' ? ' · regroup and bounce back' : ''}` : m?.text.split(' · ')[0]}
+          </Text>
+        </View>
+        {m?.amount !== undefined && !big && (
+          <Text style={{ fontFamily: F.b, fontSize: 18, color: m.amount >= 0 ? '#9BE5AE' : '#FFA594' }}>{m.amount >= 0 ? '+' : ''}{money(m.amount)}</Text>
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 export function Screen({ title, children, scroll = true }: { title: string; children: React.ReactNode; scroll?: boolean }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { game, message } = useGame();
+  const { game, message, banner } = useGame();
   const top = Platform.OS === 'web' ? 67 : insets.top;
   const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 60) + 24;
-  const eco = game ? economy(game) : null;
   const header = (
     <View style={[s.header, { paddingTop: top + 8, backgroundColor: c.secondary }]}>
       <View style={s.row}>
         {game && <Crest crest={game.club.crest} primary={game.club.primary} secondary={game.club.secondary} label={game.club.shortName} size={40} />}
-        <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text style={[s.kicker, { color: c.accent }]}>{title.toUpperCase()}</Text>
+        <View style={{ flex: 1, marginLeft: 6 }}>
+          <Text style={[s.kicker, { color: c.accent }]}>{title.toUpperCase()}{game ? `  ·  DIV ${game.league.division}` : ''}</Text>
           <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{game?.club.name ?? 'Club Empire'}</Text>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash">{money(game?.cash ?? 0)}</Text>
-          {eco && <Text style={[s.net, { color: eco.net >= 0 ? '#8FE0A3' : '#FF9C8A' }]}>{eco.net >= 0 ? '+' : ''}{money(eco.net)}/min</Text>}
-        </View>
+        <CashTicker cash={game?.cash ?? 0} />
       </View>
+      <Hud />
     </View>
   );
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       {header}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom + 70, gap: 14 }} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : <View style={{ flex: 1 }}>{children}</View>}
+      {banner && <MatchBanner banner={banner} bottom={bottom} />}
       {message && (
-        <View pointerEvents="none" style={[s.toast, { bottom, backgroundColor: c.foreground }]}>
+        <View pointerEvents="none" style={[s.toast, { bottom: banner ? bottom + 96 : bottom, backgroundColor: c.foreground }]}>
           <Text style={{ color: c.background, fontFamily: F.m, fontSize: 14 }}>{message}</Text>
         </View>
       )}
@@ -73,13 +179,16 @@ export function Screen({ title, children, scroll = true }: { title: string; chil
   );
 }
 
-export function Card({ children, style, title, right }: { children?: React.ReactNode; style?: ViewStyle; title?: string; right?: React.ReactNode }) {
+export function Card({ children, style, title, right, kicker }: { children?: React.ReactNode; style?: ViewStyle; title?: string; right?: React.ReactNode; kicker?: string }) {
   const c = useColors();
   return (
-    <View style={[{ backgroundColor: c.card, borderRadius: c.radius, borderWidth: 1, borderColor: c.border, padding: 14, gap: 10 }, style]}>
-      {title && (
+    <View style={[{ backgroundColor: c.card, borderRadius: c.radius + 4, borderWidth: 1, borderColor: c.border, borderBottomWidth: 3, padding: 14, gap: 10 }, style]}>
+      {(title || kicker) && (
         <View style={s.row}>
-          <Text style={[s.h, { color: c.foreground, flex: 1 }]}>{title}</Text>
+          <View style={{ flex: 1 }}>
+            {kicker && <Text style={[s.kicker, { color: c.primary }]}>{kicker.toUpperCase()}</Text>}
+            {title && <Text style={[s.h, { color: (style?.backgroundColor === c.secondary ? c.secondaryForeground : c.foreground) }]}>{title}</Text>}
+          </View>
           {right}
         </View>
       )}
@@ -94,6 +203,7 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
   const c = useColors();
   const { notify } = useGame();
   const bg = { primary: c.primary, dark: c.secondary, ghost: c.muted, danger: c.destructive, gold: c.accent }[kind];
+  const edge = { primary: '#B8341F', dark: '#0A1428', ghost: c.border, danger: '#7E1A14', gold: '#C99A12' }[kind];
   const fg = kind === 'ghost' || kind === 'gold' ? c.foreground : c.primaryForeground;
   return (
     <Pressable
@@ -101,7 +211,8 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
       onPress={() => { if (disabled) { if (reason) notify(reason); return; } tap(); onPress(); }}
       style={({ pressed }) => [{
         backgroundColor: bg, borderRadius: 999, paddingVertical: small ? 7 : 11, paddingHorizontal: small ? 12 : 16,
-        alignItems: 'center', opacity: disabled ? 0.42 : 1, transform: [{ scale: pressed && !disabled ? 0.96 : 1 }],
+        borderBottomWidth: pressed && !disabled ? 0 : 3, borderBottomColor: edge, marginTop: pressed && !disabled ? 3 : 0,
+        alignItems: 'center', opacity: disabled ? 0.42 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
       }]}
     >
       <Text style={{ color: fg, fontFamily: F.b, fontSize: small ? 13 : 15 }}>{label}</Text>
@@ -110,15 +221,28 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
   );
 }
 
-export function Seg<T extends string | number>({ options, value, onChange, labels }: { options: readonly T[]; value: T; onChange: (v: T) => void; labels?: string[] }) {
+export function Seg<T extends string | number>({ options, value, onChange, labels, testID }: { options: readonly T[]; value: T; onChange: (v: T) => void; labels?: string[]; testID?: string }) {
   const c = useColors();
   return (
     <View style={[s.row, { backgroundColor: c.muted, borderRadius: 999, padding: 3 }]}>
       {options.map((o, i) => (
-        <Pressable key={String(o)} onPress={() => { tap(); onChange(o); }} style={{ flex: 1, paddingVertical: 7, borderRadius: 999, backgroundColor: o === value ? c.secondary : 'transparent', alignItems: 'center' }}>
+        <Pressable key={String(o)} testID={testID ? `${testID}-${o}` : undefined} onPress={() => { tap(); onChange(o); }} style={{ flex: 1, paddingVertical: 8, borderRadius: 999, backgroundColor: o === value ? c.secondary : 'transparent', alignItems: 'center' }}>
           <Text style={{ fontFamily: F.s, fontSize: 12, color: o === value ? c.secondaryForeground : c.mutedForeground }} numberOfLines={1}>{labels?.[i] ?? String(o)}</Text>
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+/** Progress bar that eases to its new value. */
+export function Bar({ value, color, track, height = 8 }: { value: number; color: string; track?: string; height?: number }) {
+  const c = useColors();
+  const v = useSharedValue(0);
+  useEffect(() => { v.value = withTiming(Math.max(0, Math.min(1, value)), { duration: 600, easing: Easing.out(Easing.cubic) }); }, [value, v]);
+  const st = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }));
+  return (
+    <View style={{ height, borderRadius: height / 2, backgroundColor: track ?? c.muted, overflow: 'hidden' }}>
+      <Animated.View style={[{ height, borderRadius: height / 2, backgroundColor: color }, st]} />
     </View>
   );
 }
@@ -161,12 +285,21 @@ export function Gate({ children }: { children: React.ReactNode }) {
 }
 
 const s = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
+  header: { paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kicker: { fontFamily: F.b, fontSize: 11, letterSpacing: 1.6 },
   club: { fontFamily: F.b, fontSize: 19 },
-  cash: { fontFamily: F.b, fontSize: 22, fontVariant: ['tabular-nums'] },
-  net: { fontFamily: F.s, fontSize: 12 },
+  cash: { fontFamily: F.b, fontSize: 24, fontVariant: ['tabular-nums'] },
   h: { fontFamily: F.b, fontSize: 16 },
+  hudPill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  hudLabel: { fontFamily: F.b, fontSize: 10, letterSpacing: 1.2 },
+  hudVal: { fontFamily: F.b, fontSize: 13, fontVariant: ['tabular-nums'] },
+  chip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, minWidth: 74 },
+  chipT: { fontFamily: F.b, fontSize: 12, maxWidth: 130 },
+  chipS: { fontFamily: F.m, fontSize: 11, opacity: 0.85 },
   toast: { position: 'absolute', alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, maxWidth: '90%' },
+  banner: { position: 'absolute', left: 12, right: 12, borderRadius: 20, padding: 12, borderWidth: 2, borderBottomWidth: 5, shadowColor: '#14213D', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  scoreBox: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center' },
+  score: { fontFamily: F.b, fontSize: 26, color: '#FFF8EC', fontVariant: ['tabular-nums'] },
+  scoreSub: { fontFamily: F.b, fontSize: 9, letterSpacing: 1.4, color: '#FFF8EC' },
 });

@@ -22,6 +22,11 @@ const colors = {
     turf: '#3FA35B',
     turfDark: '#2E7F45',
     positive: '#2E7F45',
+    navySoft: '#24345E',
+    goldSoft: '#FFF0BF',
+    coralSoft: '#FCE0D7',
+    turfSoft: '#DCEFD2',
+    chalk: '#FFFBF0',
   },
   radius: 14,
 };

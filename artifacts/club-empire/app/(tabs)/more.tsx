@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Text, TextInput, View } from 'react-native';
 import type { Config } from '@/game/config';
-import { MILESTONES, simulate } from '@/game/engine';
+import { MILESTONES } from '@/game/engine';
+import { simulate, simulateSeasonsCarry, type SimRow } from '@/game/sim';
+import type { Game } from '@/game/engine';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
-import { Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
+import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { ClubForm } from '@/components/ClubForm';
 
 function confirm(title: string, body: string, onYes: () => void) {
@@ -88,6 +90,56 @@ function EconomySim() {
   );
 }
 
+const PICK = new Set([1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100]);
+function SeasonSim() {
+  const c = useColors();
+  const { game } = useGame();
+  const [rows, setRows] = useState<SimRow[]>([]);
+  const [done, setDone] = useState(0);
+  const [running, setRunning] = useState(false);
+  const cancel = useRef(false);
+  if (!game) return null;
+  const run = () => {
+    cancel.current = false;
+    setRunning(true); setRows([]); setDone(0);
+    let g: Game = JSON.parse(JSON.stringify(game));
+    let n = 0, mins = 0;
+    const acc: SimRow[] = [];
+    const step = () => {
+      if (cancel.current) { setRunning(false); return; }
+      const r = simulateSeasonsCarry(g, 5, 'manager');
+      g = r.game;
+      for (const row of r.rows) { n++; acc.push({ ...row, minutes: row.minutes + mins }); }
+      mins = acc.length ? acc[acc.length - 1].minutes : mins;
+      setDone(n); setRows([...acc]);
+      if (n >= 100 || !r.rows.length) { setRunning(false); return; }
+      setTimeout(step, 16);
+    };
+    setTimeout(step, 30);
+  };
+  const shown = rows.filter((r, i) => PICK.has(i + 1));
+  return (
+    <View style={{ gap: 8 }}>
+      <Muted>Manager autopilot plays 100 seasons from a copy of your current club. Your real save is not touched.</Muted>
+      <Btn testID="run-seasons" kind="dark" label={running ? 'Stop' : 'Simulate 100 seasons'} sub={running ? `${done}/100 seasons` : undefined}
+        onPress={() => { if (running) cancel.current = true; else run(); }} />
+      {(running || done > 0) && <Bar value={done / 100} color={c.primary} />}
+      {shown.length > 0 && (
+        <View style={{ flexDirection: 'row' }}>
+          {['#', 'Div', 'Pos', 'Cash', 'Fans', 'Str', 'Hours'].map((h, i) => <Text key={h} style={{ flex: i === 3 ? 1.4 : 1, fontFamily: F.b, fontSize: 11, color: c.mutedForeground }}>{h}</Text>)}
+        </View>
+      )}
+      {shown.map((r) => (
+        <View key={r.season} style={{ flexDirection: 'row' }}>
+          {[String(r.season), String(r.division), String(r.position), money(r.cash), String(r.fans), r.strength.toFixed(1), (r.minutes / 60).toFixed(1)].map((v, i) => (
+            <Text key={i} style={{ flex: i === 3 ? 1.4 : 1, fontFamily: i ? F.m : F.s, fontSize: 12, color: c.foreground, fontVariant: ['tabular-nums'] }}>{v}</Text>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export default function MoreScreen() {
   const c = useColors();
   const { game, dispatch, speed, setSpeed, devAdvance, reset } = useGame();
@@ -124,13 +176,14 @@ export default function MoreScreen() {
         <>
           <Card title="Developer: speed and time">
             <Muted>Session only. Speed resets when the app restarts.</Muted>
-            <Seg options={[1, 10, 100] as const} value={speed as 1 | 10 | 100} onChange={setSpeed} labels={['x1', 'x10', 'x100']} />
+            <Seg options={[1, 10, 100] as const} value={speed as 1 | 10 | 100} onChange={setSpeed} testID="speed" labels={['x1', 'x10', 'x100']} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {[[60, '+1 min'], [600, '+10 min'], [3600, '+1 h']].map(([s, l]) => (
-                <View key={s} style={{ flex: 1 }}><Btn small kind="dark" label={l as string} onPress={() => devAdvance(s as number)} /></View>
+                <View key={s} style={{ flex: 1 }}><Btn small kind="dark" testID={`advance-${s}`} label={l as string} onPress={() => devAdvance(s as number)} /></View>
               ))}
             </View>
           </Card>
+          <Card title="Developer: season simulation"><SeasonSim /></Card>
           <Card title="Developer: economy projection"><EconomySim /></Card>
           <Card title="Developer: config"><ConfigEditor /></Card>
         </>

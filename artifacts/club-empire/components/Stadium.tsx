@@ -1,0 +1,146 @@
+import React from 'react';
+import { Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { STANDS, campaignPrice, economy, matchdayForecast, moneyMult, sponsorReady, sponsorUnlocked, stadiumPrice, standLevels, type Game, type StadiumKey } from '@/game/engine';
+import { fmtDuration, money, useGame } from '@/context/GameContext';
+import { useColors } from '@/hooks/useColors';
+import { Bar, Btn, Card, F, Muted } from '@/components/ui';
+
+type Cover = 'toilets' | 'food' | 'parking' | 'staff';
+const STAND_NAMES: Record<string, string> = { north: 'North End', south: 'South End', east: 'East Stand', west: 'Main Stand' };
+
+function coverTone(v: number, c: ReturnType<typeof useColors>) {
+  return v >= 1 ? c.turf : v >= 0.8 ? c.accent : c.primary;
+}
+
+function BuyBtn({ g, k }: { g: Game; k: StadiumKey }) {
+  const { dispatch } = useGame();
+  const p = stadiumPrice(g, k);
+  const vipLocked = k === 'vip' && standLevels(g) < 4;
+  return (
+    <Btn small testID={`stadium-${k}`} label={vipLocked ? 'Locked' : 'Build'} sub={money(p)}
+      disabled={vipLocked || g.cash < p} reason={vipLocked ? 'VIP boxes need at least 4 stand levels.' : `Need ${money(p - g.cash)} more`}
+      onPress={() => dispatch({ type: 'stadium', key: k })} />
+  );
+}
+
+function ItemRow({ g, k, name, effect, cover, downsize, i }: { g: Game; k: StadiumKey; name: string; effect: string; cover?: number; downsize?: 'staff' | 'marketing'; i: number }) {
+  const c = useColors();
+  const { dispatch } = useGame();
+  return (
+    <Animated.View entering={FadeInDown.delay(i * 50).duration(260)} style={{ gap: 6, paddingTop: 10, borderTopWidth: i ? 1 : 0, borderColor: c.border }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.secondary, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.b, color: c.accent, fontSize: 14 }}>{g.stadium[k]}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground }}>{name}</Text>
+          <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground, lineHeight: 16 }}>{effect}</Text>
+        </View>
+        <BuyBtn g={g} k={k} />
+      </View>
+      {cover !== undefined && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}><Bar value={Math.min(1, cover)} color={coverTone(cover, c)} height={6} /></View>
+          <Text style={{ width: 92, textAlign: 'right', fontFamily: F.s, fontSize: 11, color: coverTone(cover, c) === c.accent ? c.foreground : coverTone(cover, c) }}>
+            {cover >= 1 ? 'Covered' : `${Math.round(cover * 100)}% of need`}
+          </Text>
+        </View>
+      )}
+      {downsize && (
+        <View style={{ alignSelf: 'flex-start' }}>
+          <Btn small kind="ghost" testID={`downsize-${k}`} label="Reduce one" disabled={g.stadium[k] <= 0} reason="Nothing left to reduce."
+            onPress={() => dispatch({ type: 'downsize', key: downsize })} />
+        </View>
+      )}
+    </Animated.View>
+  );
+}
+
+export function StadiumPanel() {
+  const c = useColors();
+  const { game, dispatch } = useGame();
+  if (!game) return null;
+  const g = game, cfg = g.config, f = matchdayForecast(g), mm = moneyMult(g);
+  const fill = f.capacity ? f.attendance / f.capacity : 0;
+  const camp = campaignPrice(g);
+  const sUnl = sponsorUnlocked(g), sRdy = sponsorReady(g);
+  const eco = economy(g);
+  const svc: { k: StadiumKey; name: string; effect: string; cover?: Cover; down?: 'staff' | 'marketing' }[] = [
+    { k: 'toilets', name: 'Toilets', effect: `Each block serves ${cfg.serviceCapacity} fans.`, cover: 'toilets' },
+    { k: 'food', name: 'Food stalls', effect: `Serves ${cfg.serviceCapacity} fans each, ~${money(cfg.foodSpend * mm)} per fan served.`, cover: 'food' },
+    { k: 'parking', name: 'Parking', effect: `+${cfg.parkingPerLevel} spaces. ${Math.round(cfg.parkingRatio * 100)}% of fans drive.`, cover: 'parking' },
+    { k: 'staff', name: 'Stewards', effect: `Each looks after ${cfg.staffCapacity} fans. Wage ${money(cfg.staffWage)}/min.`, cover: 'staff', down: 'staff' },
+  ];
+  const biz: { k: StadiumKey; name: string; effect: string; down?: 'marketing' }[] = [
+    { k: 'vip', name: 'VIP boxes', effect: `+${cfg.vipSeats} seats at ${cfg.vipMultiplier}x ticket price. Needs 4 stand levels.` },
+    { k: 'shop', name: 'Fan shop', effect: `${Math.round(cfg.shopShare * 100)}% of served fans buy merch for ~${money(cfg.shopSpend * mm)}.` },
+    { k: 'marketing', name: 'Marketing center', effect: `+${cfg.marketingFans} fans per match and ${money(cfg.sponsorPerMarketing * mm)}/min sponsorship. Now ${money(eco.sponsors)}/min.`, down: 'marketing' },
+  ];
+  return (
+    <>
+      <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
+        <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>NEXT MATCHDAY FORECAST</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+          <Text style={{ fontFamily: F.b, fontSize: 40, color: c.secondaryForeground, fontVariant: ['tabular-nums'] }}>{f.attendance}</Text>
+          <Text style={{ fontFamily: F.s, fontSize: 16, color: c.secondaryForeground, opacity: 0.6, marginBottom: 8 }}>/ {f.capacity} seats</Text>
+        </View>
+        <Bar value={fill} color={fill >= 1 ? c.accent : c.primary} track="#ffffff1c" height={10} />
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          {[['Fans', String(g.fans)], ['Want in', String(f.demand)], ['Happy', `${Math.round(f.satisfaction * 100)}%`]].map(([l, v]) => (
+            <View key={l} style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.m, fontSize: 10, letterSpacing: 1, color: c.accent }}>{l.toUpperCase()}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 17, color: c.secondaryForeground }}>{v}</Text>
+            </View>
+          ))}
+        </View>
+        {f.warnings.length > 0 ? f.warnings.map((w) => (
+          <View key={w} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.navySoft, borderRadius: 10, padding: 8 }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.accent }} />
+            <Text style={{ flex: 1, fontFamily: F.m, fontSize: 12, color: c.secondaryForeground }}>{w}</Text>
+          </View>
+        )) : <Text style={{ fontFamily: F.m, fontSize: 12, color: '#9BE5AE' }}>Everything runs smoothly. Happy fans bring friends.</Text>}
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Card style={{ flex: 1, backgroundColor: c.coralSoft, borderColor: c.primary }} kicker="Campaign" title={g.campaign ? 'Booked' : 'Fill the ground'}>
+          <Muted>+{Math.round(cfg.campaignBoost * 100)}% crowd and extra new fans next match.</Muted>
+          <Btn testID="campaign" small label={g.campaign ? 'Running' : 'Book'} sub={g.campaign ? 'next match' : money(camp)}
+            disabled={g.campaign || g.cash < camp} reason={g.campaign ? 'Already booked for the next match.' : `Need ${money(camp - g.cash)} more`}
+            onPress={() => dispatch({ type: 'campaign' })} />
+        </Card>
+        <Card style={{ flex: 1, backgroundColor: c.goldSoft, borderColor: c.accent }} kicker="Sponsor" title={sRdy ? 'Bonus ready' : sUnl ? 'Cooling down' : 'Locked'}>
+          <Muted>{money(cfg.rewardMin)} to {money(cfg.rewardMax)} from a local sponsor, capped at {cfg.rewardNetMinutes} minutes of your net income.</Muted>
+          <Btn testID="sponsor" small kind="gold" label={sRdy ? 'Collect' : sUnl ? fmtDuration(g.sponsorReadyAt - g.activeSeconds) : 'After season 1'}
+            disabled={!sRdy} reason={!sUnl ? 'Sponsor bonus opens after your first full season.' : 'Sponsor bonus is cooling down.'}
+            onPress={() => dispatch({ type: 'sponsor' })} />
+        </Card>
+      </View>
+
+      <Card kicker="Seats" title="The four stands" right={<Text style={{ fontFamily: F.b, color: c.primary }}>{f.capacity} seats</Text>}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {STANDS.map((k, i) => (
+            <Animated.View key={k} entering={FadeInDown.delay(i * 60).duration(260)} style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: c.background, borderRadius: 14, padding: 10, gap: 6 }}>
+              <Text style={{ fontFamily: F.b, fontSize: 14, color: c.foreground }}>{STAND_NAMES[k]}</Text>
+              <View style={{ flexDirection: 'row', gap: 2, height: 22, alignItems: 'flex-end' }}>
+                {Array.from({ length: 8 }).map((_, j) => (
+                  <View key={j} style={{ flex: 1, height: 6 + j * 2, borderRadius: 2, backgroundColor: j < g.stadium[k] ? g.club.primary : c.muted }} />
+                ))}
+              </View>
+              <Muted>Level {g.stadium[k]} · +{cfg.standCapacity} seats</Muted>
+              <BuyBtn g={g} k={k} />
+            </Animated.View>
+          ))}
+        </View>
+      </Card>
+
+      <Card kicker="Fan comfort" title="Services">
+        {svc.map((s, i) => <ItemRow key={s.k} g={g} k={s.k} name={s.name} effect={s.effect} cover={s.cover ? f.cover[s.cover] : undefined} downsize={s.down as 'staff' | undefined} i={i} />)}
+      </Card>
+
+      <Card kicker="Commercial" title="Money makers">
+        {biz.map((s, i) => <ItemRow key={s.k} g={g} k={s.k} name={s.name} effect={s.effect} downsize={s.down} i={i} />)}
+      </Card>
+    </>
+  );
+}

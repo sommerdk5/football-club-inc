@@ -3,10 +3,10 @@ import { Modal, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEPARTMENTS } from '@/game/config';
-import { capacities, count, economy, recruitInterval } from '@/game/engine';
-import { money, useGame } from '@/context/GameContext';
+import { capacities, count, economy, matchSeconds, matchdayForecast, nextOpponent, recruitInterval, winChance } from '@/game/engine';
+import { clock, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
-import { Btn, Card, F, Muted, Screen, Stat } from '@/components/ui';
+import { Bar, Btn, Card, F, Muted, Screen, Stat } from '@/components/ui';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
 import { ClubForm } from '@/components/ClubForm';
 
@@ -22,12 +22,14 @@ export default function ClubScreen() {
   const full = total >= cap.total;
   const auto = game.facilities.recruitment > 0;
   const p = game.recruitProgress;
+  const fc = matchdayForecast(game);
+  const lastR = game.league.reports[game.league.reports.length - 1];
   const frac = Math.max(0, Math.min(1, p / recruitInterval(game)));
 
   return (
     <Screen title="Club grounds">
       <Card style={{ padding: 0, overflow: 'hidden', alignItems: 'center', backgroundColor: '#E6F0D6' }}>
-        <Grounds game={game} onPitch={() => router.push('/squad')} onBuilding={() => router.push('/business')} />
+        <Grounds game={game} onPitch={() => router.push('/squad')} onBuilding={() => router.push('/business')} onStadium={() => router.push('/business')} />
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
         {DEPARTMENTS.map((d, i) => (
@@ -59,8 +61,20 @@ export default function ClubScreen() {
         </View>
         {eco.net < 0 && <Muted>You are losing money. Downsize staff or sell players in Squad and Business to recover.</Muted>}
       </Card>
-      <Card title="Matches" right={<Text style={{ fontFamily: F.b, color: c.primary }}>Next stage</Text>}>
-        <Muted>No matches are played yet. Grow your academy now; competitive fixtures arrive in a future update.</Muted>
+      <Card kicker={`Division ${game.league.division} · Round ${game.league.round + 1}`} title={`Next: ${nextOpponent(game).name}`}
+        right={<Text style={{ fontFamily: F.b, fontSize: 18, color: c.primary, fontVariant: ['tabular-nums'] }}>{clock(matchSeconds(game) - game.league.matchTimer)}</Text>}>
+        <Bar value={game.league.matchTimer / matchSeconds(game)} color={c.primary} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Stat label="Win chance" value={`${Math.round(winChance(game) * 100)}%`} />
+          <Stat label="Fans" value={String(game.fans)} tone={c.positive} />
+          <Stat label="Crowd" value={`${fc.attendance}/${fc.capacity}`} tone={fc.demand > fc.capacity ? c.primary : c.foreground} />
+        </View>
+        {lastR && <Muted>Last: {lastR.gf}–{lastR.ga} vs {lastR.opponent}, {lastR.attendance} fans, {lastR.net >= 0 ? '+' : ''}{money(lastR.net)}.</Muted>}
+        {fc.warnings[0] && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.primary }}>{fc.warnings[0]}</Text>}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}><Btn small kind="dark" testID="go-league" label="League" onPress={() => router.push('/league')} /></View>
+          <View style={{ flex: 1 }}><Btn small testID="go-stadium" label="Stadium" onPress={() => router.push('/business')} /></View>
+        </View>
       </Card>
 
       <Modal visible={!onboarded} animationType="slide" presentationStyle="pageSheet" onRequestClose={setOnboarded}>

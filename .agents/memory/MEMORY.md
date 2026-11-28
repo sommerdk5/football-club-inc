@@ -1,0 +1,1 @@
+- [Balance and save rules](balance.md) — progression targets, fan ceiling, sponsor cap, config-key save merge

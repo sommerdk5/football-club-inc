@@ -1,13 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, advance, createGame, parseSave, reconcile, type Game } from '@/game/engine';
+import { act, advance, createGame, parseSave, reconcile, type Game, type GameEvent } from '@/game/engine';
 
 const SAVE_KEY = 'club-empire/save/v1';
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
 type Action = Parameters<typeof act>[1];
 type Status = 'loading' | 'ready' | 'error';
+export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' };
 
 interface GameCtx {
   status: Status;
@@ -23,6 +25,8 @@ interface GameCtx {
   reset: () => void;
   retry: () => void;
   notify: (m: string) => void;
+  banner: Banner | null;
+  dismissBanner: () => void;
 }
 
 const Ctx = createContext<GameCtx | null>(null);
@@ -41,6 +45,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const active = useRef(AppState.currentState === 'active');
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loadNonce, setLoadNonce] = useState(0);
+  const [banner, setBanner] = useState<Banner | null>(null);
+  const seenRef = useRef(-1);
+  const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dismissBanner = useCallback(() => { setBanner(null); if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
 
   const notify = useCallback((m: string) => {
     setMessage(m);
@@ -142,6 +150,33 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [status, save, commit, notify]);
 
+  // Matchday feedback: watch the event stream, surface the newest match/season once.
+  useEffect(() => {
+    if (!game) return;
+    if (seenRef.current < 0 || game.eventId < seenRef.current) { seenRef.current = game.eventId; return; }
+    if (game.eventId === seenRef.current) return;
+    const fresh = game.events.filter((e) => e.id > seenRef.current);
+    seenRef.current = game.eventId;
+    const rev = [...fresh].reverse();
+    const season = rev.find((e) => e.kind === 'season');
+    const match = rev.find((e) => e.kind === 'match');
+    const warns = fresh.filter((e) => e.kind === 'warning');
+    const main = season ?? match;
+    if (main) {
+      const kind: Banner['kind'] = !season ? 'match' : season.text.startsWith('Promoted') ? 'promoted' : season.text.startsWith('Relegated') ? 'relegated' : 'season';
+      setBanner({ key: main.id, event: main, match: season ? match : undefined, kind });
+      if (Platform.OS !== 'web') {
+        const won = match?.title.startsWith('Win');
+        if (kind === 'promoted' || (kind === 'match' && won)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        else if (kind === 'relegated') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      }
+      if (bannerTimer.current) clearTimeout(bannerTimer.current);
+      bannerTimer.current = setTimeout(() => setBanner(null), season ? 7000 : 4800);
+    }
+    if (warns.length) notify(warns[warns.length - 1].text + (warns.length > 1 ? ` (+${warns.length - 1} more)` : ''));
+  }, [game, notify]);
+
   const dispatch = useCallback((a: Action) => {
     const g = gameRef.current;
     if (!g) return '';
@@ -173,8 +208,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const retry = useCallback(() => setLoadNonce((n) => n + 1), []);
 
   const value = useMemo<GameCtx>(() => ({
-    status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
-  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify]);
+    status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify, banner, dismissBanner,
+  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, banner, dismissBanner]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -200,4 +235,9 @@ export function fmtDuration(sec: number): string {
   const h = Math.floor(sec / 3600);
   const m = Math.round((sec % 3600) / 60);
   return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+export function clock(sec: number): string {
+  const t = Math.max(0, Math.ceil(sec));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
