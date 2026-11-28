@@ -4,6 +4,40 @@ export const AD_FREE_APPLE_PRODUCT_ID = 'dk.asstudio.footballclubinc.remove_ads'
 export const AD_FREE_TEST_PRODUCT_ID = 'club_empire_remove_ads_v1';
 export const AD_FREE_ENTITLEMENT_ID = 'ad_free';
 
+export const CASH_SHOP_PRODUCT_MAPPINGS = {
+  small_investment: {
+    packageId: 'small_investment',
+    appleProductId: 'club_empire_cash_small_v1',
+    testStoreProductId: 'club_empire_cash_small_v1',
+  },
+  club_investment: {
+    packageId: 'club_investment',
+    appleProductId: 'club_empire_cash_club_v1',
+    testStoreProductId: 'club_empire_cash_club_v1',
+  },
+  major_investment: {
+    packageId: 'major_investment',
+    appleProductId: 'club_empire_cash_major_v1',
+    testStoreProductId: 'club_empire_cash_major_v1',
+  },
+  elite_investment: {
+    packageId: 'elite_investment',
+    appleProductId: 'club_empire_cash_elite_v1',
+    testStoreProductId: 'club_empire_cash_elite_v1',
+  },
+  empire_investment: {
+    packageId: 'empire_investment',
+    appleProductId: 'club_empire_cash_empire_v1',
+    testStoreProductId: 'club_empire_cash_empire_v1',
+  },
+} as const;
+
+export type RevenueCatStoreMode =
+  | 'apple_sandbox'
+  | 'apple_live'
+  | 'test_store'
+  | 'disabled';
+
 type PackageLike = {
   identifier: string;
   product: { identifier: string };
@@ -28,7 +62,21 @@ export function findAdFreePackage<T extends PackageLike>(
   );
 }
 
-/** Apple sandbox consumables cannot be credited until the server webhook supports them. */
-export function cashPurchasesEnabled(useAppleStore: boolean): boolean {
-  return !useAppleStore;
+export function findCashShopPackage<T extends PackageLike>(
+  packages: readonly T[],
+  packKey: keyof typeof CASH_SHOP_PRODUCT_MAPPINGS,
+  useAppleStore: boolean,
+): T | undefined {
+  const mapping = CASH_SHOP_PRODUCT_MAPPINGS[packKey];
+  const productId = useAppleStore ? mapping.appleProductId : mapping.testStoreProductId;
+  return packages.find(
+    (item) => item.identifier === mapping.packageId && item.product.identifier === productId,
+  );
+}
+
+/** Live purchases remain unavailable unless a separate explicit approval flag is enabled. */
+export function cashPurchasesEnabled(mode: RevenueCatStoreMode): boolean {
+  // Apple consumables stay paused until the dynamic quote and receipt-credit
+  // contract is finalized. Test Store remains unchanged for development.
+  return mode === 'test_store' || mode === 'apple_live';
 }

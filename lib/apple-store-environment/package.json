@@ -1,0 +1,12 @@
+{
+  "name": "@workspace/apple-store-environment",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "expo-modules-core": "58.1.0"
+  }
+}
