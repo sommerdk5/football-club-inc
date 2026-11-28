@@ -154,7 +154,7 @@ export function Screen({ title, children, scroll = true }: { title: string; chil
         {game && <Crest crest={game.club.crest} primary={game.club.primary} secondary={game.club.secondary} label={game.club.shortName} size={40} />}
         <View style={{ flex: 1, marginLeft: 6 }}>
           <Text style={[s.kicker, { color: c.accent }]}>{title.toUpperCase()}{game ? `  ·  DIV ${game.league.division}` : ''}</Text>
-          <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{game?.club.name ?? 'Club Empire'}</Text>
+          <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{game?.club.name ?? 'Football Club Inc'}</Text>
         </View>
         <CashTicker cash={game?.cash ?? 0} />
       </View>

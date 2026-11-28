@@ -29,6 +29,9 @@ export default function ClubScreen() {
 
   return (
     <Screen title="Club grounds">
+      <Card kicker="Football Club Inc" title="Idle Football Tycoon">
+        <Muted>Build a club. Build an empire.</Muted>
+      </Card>
       <Card style={{ padding: 0, overflow: 'hidden', alignItems: 'center', backgroundColor: '#E6F0D6' }}>
         <Grounds game={game} onPitch={() => router.push('/squad')} onBuilding={() => router.push('/business')} onStadium={() => router.push('/business')} />
       </Card>

@@ -20,14 +20,25 @@ import { useColors } from '@/hooks/useColors';
 
 type ShopStatus = 'loading' | 'ready' | 'unavailable' | 'error';
 type CurrentOffering = { availablePackages: PurchasesPackage[] };
-type PendingPurchase = { packId: string; price: string; cash: number; name: string } | null;
+type PendingPurchase =
+  | { kind: 'cash'; packId: string; price: string; cash: number; name: string }
+  | { kind: 'ad_removal'; price: string; name: string }
+  | null;
 let configuredAppUserId: string | null = null;
 
+const AD_FREE_PRODUCT_ID = 'club_empire_remove_ads_v1';
+const AD_FREE_ENTITLEMENT = 'ad_free';
 const testApiKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const iosSandboxApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const isExpoGo = Constants.appOwnership === 'expo';
-const storeApiKey = isExpoGo ? testApiKey : iosSandboxApiKey;
-const storeName = isExpoGo ? 'Test Store' : 'Apple Sandbox';
+const appleSandboxEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_SANDBOX === 'true';
+const useAppleSandbox =
+  Platform.OS === 'ios' &&
+  !isExpoGo &&
+  appleSandboxEnabled &&
+  !!iosSandboxApiKey;
+const storeApiKey = useAppleSandbox ? iosSandboxApiKey : testApiKey;
+const storeName = useAppleSandbox ? 'Apple Sandbox' : 'Test Store';
 
 export function CashShop() {
   const c = useColors();
@@ -38,8 +49,11 @@ export function CashShop() {
   const [error, setError] = useState<string | null>(null);
   const [pendingPurchase, setPendingPurchase] = useState<PendingPurchase>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const [hasAdFree, setHasAdFree] = useState<boolean | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(false);
+  const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
 
   const syncCredits = useCallback(async (identity: ShopSession) => {
     const response = await shopRequest<{ credits: PendingShopCredit[] }>('/credits', identity);
@@ -88,10 +102,14 @@ export function CashShop() {
           configuredAppUserId = identity.appUserId;
         }
 
-        const offerings = await Purchases.getOfferings();
+        const [offerings, customerInfo] = await Promise.all([
+          Purchases.getOfferings(),
+          Purchases.getCustomerInfo(),
+        ]);
         const current = offerings.current as CurrentOffering | null;
         if (cancelled) return;
         setPackages(current?.availablePackages ?? []);
+        setHasAdFree(Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT]));
         setStatus('ready');
         try {
           await syncCredits(identity);
@@ -109,7 +127,11 @@ export function CashShop() {
   }, [syncCredits]);
 
   const purchase = async () => {
-    const selected = pendingPurchase && packages.find((pkg) => pkg.product.identifier === pendingPurchase.packId);
+    const request = pendingPurchase;
+    if (!request) return;
+    const selected = packages.find((pkg) =>
+      pkg.product.identifier === (request.kind === 'cash' ? request.packId : AD_FREE_PRODUCT_ID),
+    );
     if (!selected || !session) return;
     setPendingPurchase(null);
     setIsPurchasing(true);
@@ -117,7 +139,13 @@ export function CashShop() {
     setPendingVerification(false);
     try {
       const { default: Purchases } = await import('react-native-purchases');
-      await Purchases.purchasePackage(selected);
+      const { customerInfo } = await Purchases.purchasePackage(selected);
+      if (request.kind === 'ad_removal') {
+        const active = Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT]);
+        setHasAdFree(active);
+        if (!active) setError('The ad-removal purchase is not verified yet. Ads remain available.');
+        return;
+      }
       let credited = 0;
       for (let attempt = 0; attempt < 12 && credited === 0; attempt++) {
         credited = await syncCredits(session);
@@ -129,6 +157,28 @@ export function CashShop() {
       if (!/cancel/i.test(message)) setError(message);
     } finally {
       setIsPurchasing(false);
+    }
+  };
+
+  const restorePurchases = async () => {
+    if (status !== 'ready' || isRestoring || isPurchasing) return;
+    setIsRestoring(true);
+    setRestoreMessage(null);
+    setError(null);
+    try {
+      const { default: Purchases } = await import('react-native-purchases');
+      const customerInfo = await Purchases.restorePurchases();
+      const active = Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT]);
+      setHasAdFree(active);
+      setRestoreMessage(
+        active
+          ? 'Ad removal has been restored.'
+          : 'No ad-removal purchase was found for this store account.',
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Purchases could not be restored.');
+    } finally {
+      setIsRestoring(false);
     }
   };
 
@@ -146,10 +196,15 @@ export function CashShop() {
     }
   };
 
+  const adRemovalPackage = packages.find(
+    (pkg) => pkg.product.identifier === AD_FREE_PRODUCT_ID,
+  );
+  const adRemovalPrice = adRemovalPackage?.product.priceString;
+
   if (Platform.OS !== 'ios') {
     return (
       <Card title="Club investments">
-        <Muted>Optional cash packs are being tested on iOS first. Android purchases are not enabled.</Muted>
+        <Muted>Optional purchases and rewarded ads are being tested on iOS first. Android purchases are not enabled.</Muted>
       </Card>
     );
   }
@@ -205,7 +260,7 @@ export function CashShop() {
                     reason={status !== 'ready' ? `${storeName} is loading` : 'This pack is not available in the store'}
                     onPress={() => {
                       if (available && price) {
-                        setPendingPurchase({ packId: pack.identifier, price, cash: pack.cash, name: pack.name });
+                        setPendingPurchase({ kind: 'cash', packId: pack.identifier, price, cash: pack.cash, name: pack.name });
                       }
                     }}
                   />
@@ -215,12 +270,16 @@ export function CashShop() {
           })}
         </View>
         <Muted>
-          {isExpoGo
-            ? 'Test Store prices come directly from RevenueCat. Final iOS prices will use Apple’s localized store listing.'
-            : 'Apple sandbox prices come directly from the localized iOS store listing.'}
+          {useAppleSandbox
+            ? 'Apple sandbox prices come directly from the localized iOS store listing.'
+            : 'Test Store prices come directly from RevenueCat. Final iOS prices will use Apple’s localized store listing.'}
         </Muted>
-        {isExpoGo && (
-          <Muted>Apple sandbox purchases require a native iOS test build; Expo Go can only preview the shop.</Muted>
+        {!useAppleSandbox && (
+          <Muted>
+            {isExpoGo
+              ? 'Apple sandbox purchases require a native iOS test build; Expo Go can only preview the shop.'
+              : 'Apple sandbox is paused until the bundle ID and Apple registration are verified.'}
+          </Muted>
         )}
         <Muted>
           {isExpoGo
@@ -249,9 +308,50 @@ export function CashShop() {
         {error && status === 'ready' && <Muted>{error}</Muted>}
       </Card>
 
-      <Card title="Optional rewarded ad">
-        <RewardedAdOffer session={session} />
+      <Card title="Remove optional ads" kicker="One-time · optional">
+        {hasAdFree ? (
+          <Muted>Ad removal is active. Your club can still progress fully through free play.</Muted>
+        ) : (
+          <>
+            <Muted>Remove the optional rewarded ads. No club cash, facilities or sporting progress are included.</Muted>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <Text style={{ fontFamily: F.b, fontSize: 14, color: c.foreground }}>
+                {adRemovalPrice ?? 'Price unavailable'}
+              </Text>
+              <Btn
+                small
+                testID="review-ad-removal"
+                kind="ghost"
+                label="Review"
+                disabled={status !== 'ready' || !adRemovalPackage || !adRemovalPrice || isPurchasing}
+                reason="Ad removal is not available in this store yet"
+                onPress={() => {
+                  if (adRemovalPrice) {
+                    setPendingPurchase({ kind: 'ad_removal', price: adRemovalPrice, name: 'Remove optional ads' });
+                  }
+                }}
+              />
+            </View>
+          </>
+        )}
+        <Btn
+          small
+          testID="restore-purchases"
+          kind="ghost"
+          label={isRestoring ? 'Restoring…' : 'Restore purchases'}
+          disabled={status !== 'ready' || isRestoring || isPurchasing}
+          reason="The store is still connecting"
+          onPress={() => { void restorePurchases(); }}
+        />
+        <Muted>Restore applies to ad removal, a non-consumable purchase. Club cash packs cannot be restored.</Muted>
+        {restoreMessage && <Muted>{restoreMessage}</Muted>}
       </Card>
+
+      {status === 'ready' && !hasAdFree && (
+        <Card title="Optional rewarded ad">
+          <RewardedAdOffer session={session} />
+        </Card>
+      )}
 
       <Modal
         visible={!!pendingPurchase}
@@ -263,7 +363,9 @@ export function CashShop() {
           <View style={{ backgroundColor: c.card, borderRadius: c.radius + 4, padding: 18, gap: 12 }}>
             <Text style={{ fontFamily: F.b, fontSize: 20, color: c.foreground }}>Confirm sandbox purchase</Text>
             <Text style={{ fontFamily: F.m, fontSize: 15, lineHeight: 22, color: c.foreground }}>
-              {pendingPurchase?.name} · {money(pendingPurchase?.cash ?? 0)} club cash
+              {pendingPurchase?.kind === 'cash'
+                ? `${pendingPurchase.name} · ${money(pendingPurchase.cash)} club cash`
+                : pendingPurchase?.name}
             </Text>
             <Text style={{ fontFamily: F.s, fontSize: 17, color: c.primary }}>
               {storeName} price: {pendingPurchase?.price}
