@@ -59,6 +59,9 @@ export function visualStages(g: Game) {
     food: visualTier(g.stadium.food),
     stands: { north: visualTier(g.stadium.north), south: visualTier(g.stadium.south), east: visualTier(g.stadium.east), west: visualTier(g.stadium.west) },
     floodlights: g.stadiumOwned && (g.stadium.north + g.stadium.south + g.stadium.east + g.stadium.west) >= 8,
+    /** Whole-ground stage from the average stand level: 1 boards & markings, 2 seat rows & flags,
+     *  3 closed corners & big screen, 4 landmark arch. 0 = not built. */
+    stadium: (g.stadiumOwned ? Math.max(1, visualTier(Math.floor((g.stadium.north + g.stadium.south + g.stadium.east + g.stadium.west) / 4))) : 0) as Tier,
   };
 }
 

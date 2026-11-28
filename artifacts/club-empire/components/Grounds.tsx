@@ -3,7 +3,7 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Ellipse, G, Line, Polygon, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { matchdayForecast, matchSeconds, STANDS, type Game, type StadiumKey } from '@/game/engine';
+import { matchdayForecast, matchSeconds, nextOpponent, STANDS, type Game, type StadiumKey } from '@/game/engine';
 import {
   ACADEMY_PLOT, cameraViewport, fitCamera, GROUND_FACILITIES, groundsState, pitchOccupancy, plotBounds, project,
   SENIOR_ORIGIN, SERVICE_PLOTS, visiblePitchPlots, worldBounds, FIELD_COLUMNS, FIELD_STEP_X, FIELD_STEP_Y, FIELD_WIDTH,
@@ -14,6 +14,7 @@ import { money } from '@/context/GameContext';
 import { Arriver, Ball, BuildPulse, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from '@/components/GroundsMotion';
 import { AcademyArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
 import { useGroundsCamera } from '@/components/GroundsCamera';
+import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows } from '@/components/StadiumArt';
 
 export const DEPT_COLORS = ['#F4C430', '#FF8A3D', '#E4482F', '#4F7CFF', '#14213D'];
 
@@ -273,6 +274,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
 
   // ---------- senior stadium ----------
   const O = SENIOR_ORIGIN, st = game.stadium;
+  const opponentColor = state.phase !== 'quiet' ? nextOpponent(game).color : CHALK;
   const forecastCap = state.phase === 'arriving' ? Math.max(1, matchdayForecast(game).capacity) : 1;
   const fill = state.phase === 'quiet' ? 0 : state.report ? Math.min(1, state.report.attendance / Math.max(1, state.report.capacity)) : Math.min(1, state.attendance / forecastCap);
   const stadiumNodes: { depth: number; node: React.ReactNode }[] = [];
@@ -323,8 +325,16 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         depth: x + y + w + d,
         node: (
           <G key={k}>
-            {order.map((t) => { const [tx, ty, tw, tdd] = tierRect(t); return <Box key={t} x={tx} y={ty} w={tw} d={tdd} h={(t + 1) * hs} wall="#D8CFB6" roof={t % 2 ? game.club.secondary : game.club.primary} />; })}
+            {order.map((t) => { const [tx, ty, tw, tdd] = tierRect(t); return <G key={t}>
+              <Box x={tx} y={ty} w={tw} d={tdd} h={(t + 1) * hs} wall="#D8CFB6" roof={t % 2 ? game.club.secondary : game.club.primary} />
+              {stages.stadium >= 2 && detail && <SeatRows x={tx} y={ty} w={tw} d={tdd} z={(t + 1) * hs} horiz={horiz} color={t % 2 ? game.club.primary : CHALK} />}
+            </G>; })}
             {fans}
+            {stages.stadium >= 2 && (k === 'north' || k === 'west') && (() => {
+              const top = project(x + w / 2, y + d / 2);
+              return <G><Line x1={top.x} y1={top.y - totalH} x2={top.x} y2={top.y - totalH - 20} stroke={NAVY} strokeWidth={1.1} />
+                <Flag clk={clk} a={top.x} top={top.y - totalH - 20} fill={game.club.primary} stroke={game.club.secondary} /></G>;
+            })()}
             {stages.stands[k] >= 3 && (() => {
               // Cantilever roof over the outer tier from stage 3 (6+ levels on this stand).
               const [rx, ry, rw, rd] = tierRect(tiers - 1);
@@ -356,16 +366,53 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         <Polygon points={quad(O.x + 0.3, O.y + 0.3, 5.4, 7.4)} fill="none" stroke={CHALK} strokeWidth={1.4} />
         <Ellipse cx={c.x} cy={c.y} rx={24} ry={12} fill="none" stroke={CHALK} strokeWidth={1.4} />
         <Line x1={project(O.x + 0.3, O.y + 4).x} y1={project(O.x + 0.3, O.y + 4).y} x2={project(O.x + 5.7, O.y + 4).x} y2={project(O.x + 5.7, O.y + 4).y} stroke={CHALK} strokeWidth={1.4} />
+        <PitchMarkings ox={O.x} oy={O.y} />
+        <AdBoards ox={O.x} oy={O.y} primary={game.club.primary} secondary={game.club.secondary} />
+        {state.phase !== 'quiet' && Array.from({ length: 10 }).map((_, i) => (
+          <Mover key={`sp${i}`} clk={clk} i={i} id={-(900 + i)} ox={o.x} oy={o.y} r={2.6}
+            color={i < 5 ? game.club.primary : opponentColor} stroke={i < 5 ? game.club.secondary : NAVY} />
+        ))}
+        {state.phase !== 'quiet' && <Ball clk={clk} ox={o.x} oy={o.y} ids={Array.from({ length: 10 }, (_, i) => -(900 + i))} />}
         {Array.from({ length: stewards }).map((_, i) => <Steward key={i} clk={clk} i={i} ox={o.x} oy={o.y} />)}
       </G>
     ) }, e, sv);
+    if (stages.stadium >= 3) {
+      // Corners close into a bowl where both neighbouring stands are actually built.
+      const g = (k: StandKey) => ({ lv: state.stands[k], ...standGeometry(state.stands[k]) });
+      const N = g('north'), S = g('south'), Ea = g('east'), Wd = g('west');
+      const hOf = (a: typeof N) => a.tiers * a.tierHeight;
+      const corners: [typeof N, typeof N, number, number, number, number][] = [
+        [N, Wd, O.x - 0.2 - Wd.depth, O.y - 0.2 - N.depth, Wd.depth, N.depth],
+        [N, Ea, O.x + 6.2, O.y - 0.2 - N.depth, Ea.depth, N.depth],
+        [S, Wd, O.x - 0.2 - Wd.depth, O.y + 8.2, Wd.depth, S.depth],
+        [S, Ea, O.x + 6.2, O.y + 8.2, Ea.depth, S.depth],
+      ];
+      corners.forEach(([a, b, x, y, w, d], i) => {
+        if (a.lv <= 0 || b.lv <= 0) return;
+        stadiumNodes.push({ depth: x + y + w + d - 0.01, node: <CornerFill key={`corner${i}`} x={x} y={y} w={w} d={d} h={Math.min(hOf(a), hOf(b))} primary={game.club.primary} /> });
+      });
+      const last = game.league.reports[game.league.reports.length - 1];
+      const ne = corners[1];
+      const neH = ne[0].lv > 0 && ne[1].lv > 0 ? Math.min(hOf(ne[0]), hOf(ne[1])) : 0;
+      stadiumNodes.push({ depth: ne[2] + ne[3] + ne[4] + ne[5], node: <BigScreen key="screen" x={ne[2] + Math.max(0, ne[4] - 1.8) / 2} y={ne[3] + ne[5] / 2} z={neH}
+        primary={game.club.primary} text={last ? `${game.club.shortName} ${last.gf}–${last.ga}` : game.club.shortName} /> });
+    }
+    if (stages.stadium >= 4) {
+      const span = Math.max(standGeometry(state.stands.west).depth, standGeometry(state.stands.east).depth) + 1.2;
+      stadiumNodes.push({ depth: O.x + O.y + 400, node: <Arch key="arch" ox={O.x} oy={O.y} span={span} height={70} /> });
+    }
     anchors.stadium = { x: c.x, y: c.y, h: 30 };
     for (const k of STANDS) { const g2 = standGeometry(state.stands[k]); const m = k === 'north' ? project(O.x + 3, O.y - g2.depth / 2) : k === 'south' ? project(O.x + 3, O.y + 8.2 + g2.depth / 2) : k === 'west' ? project(O.x - g2.depth / 2, O.y + 4) : project(O.x + 6.2 + g2.depth / 2, O.y + 4); anchors[k] = { x: m.x, y: m.y, h: g2.tiers * g2.tierHeight }; }
     if (stages.floodlights) {
       const maxD = Math.max(...STANDS.map(k => standGeometry(state.stands[k]).depth)) + 0.6;
       const mast = 52 + Math.max(...STANDS.map(k => standGeometry(state.stands[k]).tiers * standGeometry(state.stands[k]).tierHeight));
-      ([[O.x - maxD, O.y - maxD, 1, 0], [O.x + 6 + maxD, O.y - maxD, -1, 0.5], [O.x - maxD, O.y + 8 + maxD, 1, 0.5], [O.x + 6 + maxD, O.y + 8 + maxD, -1, 9]] as const).forEach(([fx, fy, face, dep], i) =>
+      const masts = [[O.x - maxD, O.y - maxD, 1, 0], [O.x + 6 + maxD, O.y - maxD, -1, 0.5], [O.x - maxD, O.y + 8 + maxD, 1, 0.5], [O.x + 6 + maxD, O.y + 8 + maxD, -1, 9]] as const;
+      masts.forEach(([fx, fy, face, dep], i) =>
         stadiumNodes.push({ depth: fx + fy + dep, node: <Floodlight key={`fl${i}`} x={fx} y={fy} h={mast} facing={face} /> }));
+      if (state.phase !== 'quiet') {
+        const lamps = masts.map(([fx, fy]) => { const p = project(fx, fy); return { x: p.x, y: p.y - mast }; });
+        stadiumNodes.push({ depth: O.x + O.y + 7.01, node: <Beams key="beams" lamps={lamps} target={c} /> });
+      }
     }
   }
 

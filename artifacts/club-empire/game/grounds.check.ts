@@ -173,4 +173,9 @@ assert.deepEqual([gs.pitch, gs.clubhouse, gs.parking, gs.shop, gs.stands.north, 
 assert.equal(gs.floodlights, true);
 grown.stadiumOwned = false;
 assert.equal(visualStages(grown).floodlights, false, 'no stadium lights without a bought stadium');
+assert.equal(visualStages(grown).stadium, 0, 'no stadium art stage without a bought stadium');
+grown.stadiumOwned = true;
+assert.equal(visualStages(grown).stadium, 1, 'a fresh stadium starts at the first stage');
+for (const k of ['north', 'south', 'east', 'west'] as const) grown.stadium[k] = 12;
+assert.equal(visualStages(grown).stadium, 4, 'landmark stage needs every stand averaging 12 levels');
 console.log('visual stages ok');

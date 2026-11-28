@@ -26,3 +26,6 @@ Kit, bolde og trænere må ikke vises som separate kasser/bygninger på klubkort
 **Why:** Ejeren godkendte denne designretning og vil se tydelig visuel vækst uden falske faciliteter eller dashboard-look.
 
 **How to apply:** Nye bygningsstadier skal afledes af eksisterende spiltilstand, aldrig af nye save-felter eller dekorationer uden køb.
+
+Stadionet har sit eget samlede udviklingstrin (gennemsnit af tribuneniveauer): reklamebander/markeringer → sæderækker/flag → lukkede hjørner/storskærm → ikonisk bue. Kampspillere, lysstråler og storskærmsresultat vises kun omkring rigtige kampe.
+**Why:** Ejeren ønskede et "vildere" stadion, men al visuel vækst skal stadig komme fra faktisk ejerskab.
