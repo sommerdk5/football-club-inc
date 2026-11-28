@@ -9,6 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Stat } from '@/components/ui';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
 import { ClubForm } from '@/components/ClubForm';
+import { FirstSteps } from '@/components/FirstSteps';
 
 export default function ClubScreen() {
   const c = useColors();
@@ -39,6 +40,7 @@ export default function ClubScreen() {
           </View>
         ))}
       </View>
+      {onboarded && <FirstSteps game={game} />}
       <Card title="Recruit a child" right={<Text style={{ fontFamily: F.s, color: c.mutedForeground }}>{total}/{cap.total}</Text>}>
         <Btn testID="recruit" label={`Sign a Children player`} sub={money(cost)}
           disabled={full || game.cash < cost}

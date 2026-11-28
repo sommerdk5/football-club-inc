@@ -305,7 +305,13 @@ function playMatchday(g: Game) {
   // Growth slows as the club approaches the natural fan ceiling of its division.
   if (delta > 0) delta *= clamp(1 - g.fans / fanCeiling(g), 0.02, 1);
   if (att > 0 && f.satisfaction < 0.6) { delta -= g.fans * 0.03; g.problemStreak++; } else g.problemStreak = 0;
-  g.fans = Math.max(10, Math.round(g.fans + delta));
+  const fanLimit = Math.max(10, fanCeiling(g));
+  const fanTotal = g.fans + delta;
+  // Do not force existing clubs down if a future balance change lowers the
+  // ceiling; simply stop growth until they naturally fall below it.
+  g.fans = delta > 0
+    ? Math.max(10, Math.floor(Math.min(fanTotal, Math.max(g.fans, fanLimit))))
+    : Math.max(10, Math.round(fanTotal));
   if (g.problemStreak >= 3 && g.players.length > 1) {
     const leaving = [...g.players].sort((a, b) => a.level - b.level)[0];
     g.players = g.players.filter(p => p.id !== leaving.id);

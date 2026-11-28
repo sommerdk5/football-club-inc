@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import { capacities, count, economy, price, type Game } from '@/game/engine';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
@@ -23,7 +24,8 @@ const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: 'c
 export default function BusinessScreen() {
   const c = useColors();
   const { game, dispatch } = useGame();
-  const [tab, setTab] = useState<'stadium' | 'club'>('stadium');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const tab = params.tab === 'club' ? 'club' : 'stadium';
   if (!game) return null;
   const g = game;
   const eco = economy(g);
@@ -35,7 +37,7 @@ export default function BusinessScreen() {
 
   return (
     <Screen title="Business">
-      <Seg testID="business-tab" options={['stadium', 'club'] as const} value={tab} onChange={setTab} labels={['Stadium', 'Training ground']} />
+      <Seg testID="business-tab" options={['stadium', 'club'] as const} value={tab} onChange={(value) => router.setParams({ tab: value })} labels={['Stadium', 'Training ground']} />
       {tab === 'stadium' ? <StadiumPanel /> : <>
       <Card title="Money per minute">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

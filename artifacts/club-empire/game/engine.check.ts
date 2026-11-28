@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { act, advance, capacities, createGame, economy, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast } from './engine';
+import { act, advance, capacities, createGame, economy, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast } from './engine';
 import { simulate, simulateSeasons } from './sim';
 
 let g = createGame(0);
@@ -122,4 +122,33 @@ const pick = [1, 5, 10, 20, 30, 50, 75, 100].map(n => rows[n - 1]).map(r => ({ s
 console.table(pick);
 console.log('idle 20 seasons:', idle.map(r => r.division).join(','), 'cash', Math.round(idle[idle.length - 1].cash));
 console.log('sim ms', Date.now() - t0);
+
+// Balance sweep: fixed, reproducible seeds should progress at a similar pace,
+// keep a nonnegative balance, and avoid runaway fan counts.
+const seeds = [0, 1, 2, 3, 4, 5];
+const sweep = seeds.map(seed => simulateSeasons(createGame(seed), 30, 'manager'));
+assert.ok(sweep.every(run => run.length === 30), 'every manager run completes all seasons');
+assert.ok(sweep.every(run => run[29].division <= 3), 'all seeds reach the top three divisions by season 30');
+assert.ok(sweep.every(run => run.every(r => Number.isFinite(r.cash) && Number.isFinite(r.fans) && r.cash >= 0)), 'manager runs stay financially finite and solvent');
+const topSeasons = sweep.map(run => run.find(r => r.division === 1)?.season).filter((n): n is number => n !== undefined).sort((a, b) => a - b);
+assert.ok(topSeasons.length >= 4, 'most seeds should reach Division 1 by season 30');
+assert.ok(topSeasons[Math.floor(topSeasons.length / 2)] >= 20 && topSeasons[Math.floor(topSeasons.length / 2)] <= 30, 'median Division 1 arrival should remain a long-term goal');
+const idleSweep = simulateSeasons(createGame(0), 30, 'idle');
+assert.equal(idleSweep[29].division, 20, 'idle clubs should not climb divisions without player actions');
+console.log('balance sweep', seeds.map((seed, i) => ({ seed, div30: sweep[i][29].division, topFlightSeason: sweep[i].find(r => r.division === 1)?.season ?? null, lowestCash: Math.round(Math.min(...sweep[i].map(r => r.cash))) })));
+
+// Near the fan ceiling, even a winning, high-marketing club cannot grow without
+// limit. Older saves already above a newly lowered ceiling are not clamped down.
+let cappedFans = createGame(23);
+cappedFans.league.division = 1;
+cappedFans.players.forEach(p => { p.level = 1000; });
+cappedFans.fans = fanCeiling(cappedFans) - 1;
+cappedFans.stadium = { ...cappedFans.stadium, north: 1000, south: 1000, east: 1000, west: 1000, toilets: 2000, food: 2000, parking: 3000, staff: 2000, marketing: 100 };
+cappedFans = advance(cappedFans, matchSeconds(cappedFans));
+assert.ok(cappedFans.fans <= fanCeiling(cappedFans), 'fans stay within the division ceiling');
+let legacyFans = createGame(24);
+legacyFans.fans = fanCeiling(legacyFans) + 100;
+const legacyFanCount = legacyFans.fans;
+legacyFans = advance(legacyFans, matchSeconds(legacyFans));
+assert.ok(legacyFans.fans >= legacyFanCount - 5, 'existing fans are not abruptly reduced by the ceiling');
 console.log('engine checks passed', { purchases, players: g.players.length, cash: g.cash.toFixed(2), strength: clubStrength(g).toFixed(2) });
