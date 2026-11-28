@@ -1,4 +1,4 @@
-import { act, advance, capacities, count, economy, facilityPrice, matchSeconds, matchdayForecast, stadiumPrice, clubStrength, sortTable, STANDS, type Action, type Game, type StadiumKey } from './engine';
+import { act, advance, capacities, count, economy, facilityPrice, matchSeconds, matchdayForecast, stadiumPrice, clubStrength, sortTable, STANDS, MILESTONES, leagueEligibility, type Action, type Game, type StadiumKey } from './engine';
 
 // Headless balance tooling. "manager" is a simple greedy autopilot that plays the
 // way an engaged player would; "idle" never taps anything.
@@ -24,46 +24,43 @@ function choose(g: Game): Game | null {
   if (g.cash < 0) return null;
   const all = g.players.map(p => p.id);
   const attempts: Action[] = [{ type: 'promote', ids: all }];
+  for (const milestone of MILESTONES) if (!g.claimed.includes(milestone.id) && milestone.eligible(g)) attempts.push({ type: 'claim', id: milestone.id });
   const next = g.unlocked.findIndex(u => !u);
   if (next > 0) {
-    attempts.push({ type: 'unlock', department: next });
     if (g.players.some(p => p.department === next - 1 && p.level >= g.config.promotion[next - 1])) {
-      for (const k of ['clubhouse', 'lockers', 'pitch'] as const) if (g.facilities[k] < next + 1) attempts.push({ type: 'buy', key: k });
+      // Save toward the next visible goal rather than repeatedly spending its
+      // budget on unrelated expansion. Mirrors an engaged, goal-led player.
+      for (const k of ['clubhouse', 'lockers', 'pitch'] as const) {
+        if (g.facilities[k] < next + 1) return tryAct(g, { type: 'buy', key: k });
+      }
+      return tryAct(g, { type: 'unlock', department: next });
     }
   }
-  // Add a team in a department whose players are waiting for room.
-  for (let d = 1; d < 4; d++) {
-    if (g.unlocked[d] && g.players.some(p => p.department === d - 1 && p.level >= g.config.promotion[d - 1]) && count(g, d) >= g.teams[d] * g.config.teamSize[d]) {
-      attempts.push({ type: 'team', department: d });
-      if (g.facilities.pitch <= g.teams.reduce((n, t) => n + t, 0)) attempts.push({ type: 'buy', key: 'pitch' });
-    }
-  }
+  if (!g.stadiumOwned && count(g, 4) >= 11) return tryAct(g, { type: 'build-stadium' });
   const cap = capacities(g);
   if (count(g) >= cap.total) {
     const order = ['coaches', 'balls', 'equipment', 'lockers', 'clubhouse', 'pitch'] as const;
     const limit = order.reduce((a, k) => cap[k] < cap[a] ? k : a, order[0]);
-    if (cap.teams <= cap[limit]) {
-      attempts.push({ type: 'team', department: 0 });
-      if (g.facilities.pitch <= g.teams.reduce((n, t) => n + t, 0)) attempts.push({ type: 'buy', key: 'pitch' });
-    } else attempts.push({ type: 'buy', key: limit });
+    attempts.push({ type: 'buy', key: limit });
   } else attempts.push({ type: 'recruit' });
   if (g.facilities.recruitment === 0 && g.cash > facilityPrice(g, 'recruitment') * 2) attempts.push({ type: 'buy', key: 'recruitment' });
 
   // Stadium: fix the worst matchday problem when it is cheap relative to cash.
   const f = matchdayForecast(g);
   const fixes: StadiumKey[] = [];
-  if (f.demand > f.capacity) fixes.push(STANDS.reduce((a, k) => g.stadium[k] < g.stadium[a] ? k : a, STANDS[0]));
+  if (leagueEligibility(g).eligible && f.demand > f.capacity) fixes.push(STANDS.reduce((a, k) => g.stadium[k] < g.stadium[a] ? k : a, STANDS[0]));
   if (f.cover.toilets < 1) fixes.push('toilets');
   if (f.cover.food < 1) fixes.push('food');
   if (f.cover.parking < 1) fixes.push('parking');
   if (f.cover.staff < 1) fixes.push('staff');
   if (g.stadium.shop < g.stadium.food / 2) fixes.push('shop');
   if (g.stadium.marketing < 1 + g.league.history.length / 4) fixes.push('marketing');
-  for (const k of fixes) if (stadiumPrice(g, k) < g.cash * 0.5) attempts.push({ type: 'stadium', key: k });
+  for (const k of fixes) if (leagueEligibility(g).eligible && stadiumPrice(g, k) < g.cash * 0.5) attempts.push({ type: 'stadium', key: k });
 
   for (const a of attempts) { const r = tryAct(g, a); if (r) return r; }
   // Spend the rest on training the strongest department first (keeps 11 best strong).
-  const trainable = [...g.players].sort((a, b) => b.department - a.department || b.level - a.level).slice(0, 11).map(p => p.id);
+  const leadCount = count(g, 4) === 0 ? 1 : 11;
+  const trainable = [...g.players].filter(p => p.department === 4 || p.level < g.config.promotion[p.department]).sort((a, b) => b.department - a.department || b.level - a.level).slice(0, leadCount).map(p => p.id);
   return tryAct(g, { type: 'upgrade', ids: trainable, amount: 1 }) ?? tryAct(g, { type: 'upgrade', ids: all, amount: 1 });
 }
 
@@ -79,7 +76,8 @@ export function simulateSeasonsCarry(start: Game, seasons: number, policy: SimPo
   const step = matchSeconds(g);
   let minutes = 0;
   let guard = 0;
-  const limit = Math.max(1, seasons) * Math.max(1, g.config.matchesPerSeason) + 2;
+  const limit = Math.max(1, seasons) * Math.max(1, g.config.matchesPerSeason) + 2000;
+  if (policy === 'idle' && !leagueEligibility(g).eligible) return { game: advance(g, seasons * step * g.config.matchesPerSeason), rows };
   while (g.league.season - startSeason < seasons && guard++ < limit) {
     if (policy === 'manager') g = autopilot(g);
     const season = g.league.season;

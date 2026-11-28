@@ -17,9 +17,10 @@ function BuyBtn({ g, k }: { g: Game; k: StadiumKey }) {
   const { dispatch } = useGame();
   const p = stadiumPrice(g, k);
   const vipLocked = k === 'vip' && standLevels(g) < 4;
+  const needsGround = !g.stadiumOwned && ((STANDS as readonly string[]).includes(k) || k === 'vip');
   return (
     <Btn small testID={`stadium-${k}`} label={vipLocked ? 'Locked' : 'Build'} sub={money(p)}
-      disabled={vipLocked || g.cash < p} reason={vipLocked ? 'VIP boxes need at least 4 stand levels.' : `Need ${money(p - g.cash)} more`}
+      disabled={needsGround || vipLocked || g.cash < p} reason={needsGround ? 'Build your Senior stadium first.' : vipLocked ? 'VIP boxes need at least 4 stand levels.' : `Need ${money(p - g.cash)} more`}
       onPress={() => dispatch({ type: 'stadium', key: k })} />
   );
 }
@@ -79,6 +80,12 @@ export function StadiumPanel() {
   ];
   return (
     <>
+      {!g.stadiumOwned && <Card kicker="Senior ground" title="Build your stadium">
+        <Muted>A separate one-time purchase using game cash. League football requires this stadium, at least 11 Senior players and sufficient shared resources. Stands and VIP boxes are separate upgrades.</Muted>
+        <Btn testID="build-stadium" label="Build Senior stadium" sub={`${money(cfg.prices.stadium)} game cash`}
+          disabled={g.cash < cfg.prices.stadium} reason={`Need ${money(cfg.prices.stadium - g.cash)} more game cash`}
+          onPress={() => dispatch({ type: 'build-stadium' })} />
+      </Card>}
       <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
         <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>NEXT MATCHDAY FORECAST</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>

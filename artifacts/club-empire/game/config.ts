@@ -7,12 +7,14 @@ export const DEFAULT_CONFIG = {
   // Club and squad
   fees: [1, 3, 2, 0.5, 0],
   teamSize: [10, 15, 15, 20, 25],
-  promotion: [10, 25, 50, 100],
-  upgradeBase: [2, 6, 15, 35, 70],
+  // Short early development stages; a whole senior XI still needs investment.
+  promotion: [3, 6, 10, 15],
+  upgradeBase: [2, 4, 7, 10, 18],
   upgradeGrowth: 1.075,
+  departmentGrowth: 2.2,
   prices: {
     coach: 8, balls: 3, equipment: 3, locker: 10, pitch: 25, clubhouse: 20, recruitment: 60, scout: 40, department: 25, team: 25,
-    stand: 30, vip: 150, toilets: 15, food: 20, shop: 60, parking: 12, staff: 18, marketing: 70, campaign: 12,
+    stadium: 150, stand: 30, vip: 150, toilets: 15, food: 20, shop: 60, parking: 12, staff: 18, marketing: 70, campaign: 12,
   },
   costGrowth: 1.45,
   coachWage: 0.25,

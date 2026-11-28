@@ -4,8 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
-import { economy, matchSeconds, suggestions } from '@/game/engine';
+import { economy, leagueEligibility, matchSeconds, suggestions } from '@/game/engine';
 import { clock, money, useGame, type Banner } from '@/context/GameContext';
 
 export const F = {
@@ -54,7 +55,7 @@ function CashTicker({ cash }: { cash: number }) {
   return (
     <Animated.View style={[st, { alignItems: 'flex-end' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
-      <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash">{money(cash)}</Text>
+      <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={`Cash ${money(cash)}`}>{money(cash)}</Text>
     </Animated.View>
   );
 }
@@ -64,31 +65,35 @@ function Hud() {
   const { game, dispatch } = useGame();
   if (!game) return null;
   const eco = economy(game);
+  const el = leagueEligibility(game);
   const left = matchSeconds(game) - game.league.matchTimer;
-  const frac = Math.min(1, game.league.matchTimer / matchSeconds(game));
+  const frac = el.eligible ? Math.min(1, game.league.matchTimer / matchSeconds(game)) : Math.min(1, el.seniorCount / Math.max(1, el.minimum));
   const sug = suggestions(game);
   return (
-    <View style={{ gap: 10, marginTop: 12 }}>
+    <View style={{ gap: 8, marginTop: 10 }}>
       <View style={s.row}>
-        <View style={[s.hudPill, { backgroundColor: c.navySoft }]}>
+        <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${money(eco.net)} per minute`}>
           <Text style={[s.hudLabel, { color: c.accent }]}>NET</Text>
-          <Text style={[s.hudVal, { color: eco.net >= 0 ? '#9BE5AE' : '#FFA594' }]}>{eco.net >= 0 ? '+' : ''}{money(eco.net)}/min</Text>
+          <Text style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{money(eco.net)}/min</Text>
         </View>
-        <View style={[s.hudPill, { backgroundColor: c.navySoft, flex: 1 }]}>
-          <Text style={[s.hudLabel, { color: c.accent }]}>KICK-OFF</Text>
-          <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{clock(left)}</Text>
-          <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: '#ffffff22', overflow: 'hidden' }}>
-            <View style={{ width: `${frac * 100}%`, height: 5, backgroundColor: c.primary, borderRadius: 3 }} />
+        <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button"
+          accessibilityLabel={el.eligible ? `Kick-off in ${clock(left)}` : `Senior squad ${el.seniorCount} of ${el.minimum}. League locked.`}
+          style={({ pressed }) => [s.hudPill, { backgroundColor: c.navySoft, flex: 1, opacity: pressed ? 0.8 : 1 }]}>
+          <Text style={[s.hudLabel, { color: el.eligible ? c.accent : c.rose }]}>{el.eligible ? 'KICK-OFF' : 'SENIOR XI'}</Text>
+          <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{el.eligible ? clock(left) : `${el.seniorCount}/${el.minimum}`}</Text>
+          <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#FFF8EC22', overflow: 'hidden' }}>
+            <View style={{ width: `${frac * 100}%`, height: 6, backgroundColor: el.eligible ? c.primary : c.accent, borderRadius: 3 }} />
           </View>
-        </View>
+        </Pressable>
       </View>
       {sug.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {sug.map((q) => {
             const can = game.cash >= q.cost;
             return (
-              <Pressable key={q.id} testID={`quick-${q.id}`} onPress={() => { tap(); dispatch(q.action); }}
-                style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#ffffff18', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+              <Pressable key={q.id} testID={`quick-${q.id}`} accessibilityRole="button" accessibilityLabel={`${q.label}, ${q.cost ? money(q.cost) : q.sub}`}
+                onPress={() => { tap(); dispatch(q.action); }}
+                style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC18', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
                 <Text style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
                 <Text style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]}>{q.cost ? money(q.cost) : q.sub}</Text>
               </Pressable>
@@ -135,21 +140,21 @@ export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number
           </Text>
         </View>
         {m?.amount !== undefined && !big && (
-          <Text style={{ fontFamily: F.b, fontSize: 18, color: m.amount >= 0 ? '#9BE5AE' : '#FFA594' }}>{m.amount >= 0 ? '+' : ''}{money(m.amount)}</Text>
+          <Text style={{ fontFamily: F.b, fontSize: 18, color: m.amount >= 0 ? c.mint : c.rose }}>{m.amount >= 0 ? '+' : ''}{money(m.amount)}</Text>
         )}
       </Pressable>
     </Animated.View>
   );
 }
 
-export function Screen({ title, children, scroll = true }: { title: string; children: React.ReactNode; scroll?: boolean }) {
+export function Screen({ title, children, scroll = true, scrollEnabled = true }: { title: string; children: React.ReactNode; scroll?: boolean; scrollEnabled?: boolean }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { game, message, banner } = useGame();
   const top = Platform.OS === 'web' ? 67 : insets.top;
-  const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 60) + 24;
+  const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
   const header = (
-    <View style={[s.header, { paddingTop: top + 8, backgroundColor: c.secondary }]}>
+    <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
       <View style={s.row}>
         {game && <Crest crest={game.club.crest} primary={game.club.primary} secondary={game.club.secondary} label={game.club.shortName} size={40} />}
         <View style={{ flex: 1, marginLeft: 6 }}>
@@ -165,7 +170,7 @@ export function Screen({ title, children, scroll = true }: { title: string; chil
     <View style={{ flex: 1, backgroundColor: c.background }}>
       {header}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom + 70, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={{ padding: 14, paddingBottom: bottom + 40, gap: 12 }} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : <View style={{ flex: 1 }}>{children}</View>}
@@ -285,7 +290,7 @@ export function Gate({ children }: { children: React.ReactNode }) {
 }
 
 const s = StyleSheet.create({
-  header: { paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 },
+  header: { paddingHorizontal: 14, paddingBottom: 12, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kicker: { fontFamily: F.b, fontSize: 11, letterSpacing: 1.6 },
   club: { fontFamily: F.b, fontSize: 19 },
@@ -294,7 +299,7 @@ const s = StyleSheet.create({
   hudPill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   hudLabel: { fontFamily: F.b, fontSize: 10, letterSpacing: 1.2 },
   hudVal: { fontFamily: F.b, fontSize: 13, fontVariant: ['tabular-nums'] },
-  chip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, minWidth: 74 },
+  chip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, minWidth: 74, minHeight: 44, justifyContent: 'center' },
   chipT: { fontFamily: F.b, fontSize: 12, maxWidth: 130 },
   chipS: { fontFamily: F.m, fontSize: 11, opacity: 0.85 },
   toast: { position: 'absolute', alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, maxWidth: '90%' },

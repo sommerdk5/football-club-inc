@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
-import { act, advance, capacities, createGame, economy, facilityPrice, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast, unlockPrice } from './engine';
+import { act, advance, capacities, createGame, economy, facilityPrice, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast, unlockPrice, type Game } from './engine';
 import { simulate, simulateSeasons } from './sim';
 import { CASH_SHOP_PACKS } from '@workspace/api-zod';
+
+function seniorGame(seed: number): Game {
+  const game = createGame(seed);
+  game.stadiumOwned = true;
+  game.unlocked = [true, true, true, true, true];
+  game.teams = [1, 1, 1, 1, 1];
+  game.facilities = { ...game.facilities, coaches: 4, balls: 20, equipment: 20, lockers: 5, pitch: 5, clubhouse: 5 };
+  game.players = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: `Senior ${i + 1}`, level: game.config.promotion[3], department: 4, team: 0 }));
+  game.nextId = 12;
+  return game;
+}
 
 let g = createGame(0);
 assert.equal(g.cash, 25);
@@ -72,7 +83,7 @@ const sim = simulate(createGame(0), 6000);
 assert.ok(Number.isFinite(sim.cash));
 
 // Matches: one every 5 active minutes, never offline; season ends after 12.
-let m = createGame(1);
+let m = seniorGame(1);
 m = advance(m, matchSeconds(m) - 1);
 assert.equal(m.league.round, 0);
 m = advance(m, 1);
@@ -86,22 +97,23 @@ assert.equal(m.league.history.length, 1);
 assert.ok(m.league.table.every(r => r.p === 0));
 
 // Every team plays once per matchday.
-let t = createGame(5);
+let t = seniorGame(5);
 t = advance(t, matchSeconds(t) * 6);
 assert.ok(t.league.table.every(r => r.p === 6), JSON.stringify(t.league.table.map(r => r.p)));
 
 // Promotion and relegation.
-let strong = createGame(2);
+let strong = seniorGame(2);
 strong.players.forEach(p => p.level = 500);
 strong = advance(strong, matchSeconds(strong) * 12);
 assert.equal(strong.league.division, 19, 'dominant club gets promoted');
-let weak = createGame(3);
+let weak = seniorGame(3);
 weak.league.division = 10; weak.league.opponents.forEach(o => o.strength = 1000);
 weak = advance(weak, matchSeconds(weak) * 12);
 assert.equal(weak.league.division, 11, 'last place gets relegated');
 
 // Stadium: stands add capacity, sponsor bonus gated.
 let s = createGame(4); s.cash = 1000;
+s = act(s, { type: 'build-stadium' }).game;
 const cap0 = stadiumCapacity(s);
 s = act(s, { type: 'stadium', key: 'north' }).game;
 assert.ok(stadiumCapacity(s) > cap0);
@@ -133,7 +145,8 @@ const idle = simulateSeasons(createGame(7), 20, 'idle');
 for (const r of rows) assert.ok(Number.isFinite(r.cash));
 const pick = [1, 5, 10, 20, 30, 50, 75, 100].map(n => rows[n - 1]).map(r => ({ s: r.season, div: r.division, pos: r.position, cash: Math.round(r.cash), net: +r.net.toFixed(1), pl: r.players, fans: r.fans, str: +r.strength.toFixed(1), cap: r.capacity }));
 console.table(pick);
-console.log('idle 20 seasons:', idle.map(r => r.division).join(','), 'cash', Math.round(idle[idle.length - 1].cash));
+assert.equal(idle.length, 0, 'idle grassroots club cannot play seasons without a senior squad');
+console.log('idle grassroots club: no league seasons');
 console.log('sim ms', Date.now() - t0);
 
 // Balance sweep: fixed, reproducible seeds should progress at a similar pace,
@@ -147,19 +160,19 @@ const topSeasons = sweep.map(run => run.find(r => r.division === 1)?.season).fil
 assert.ok(topSeasons.length >= 4, 'most seeds should reach Division 1 by season 30');
 assert.ok(topSeasons[Math.floor(topSeasons.length / 2)] >= 20 && topSeasons[Math.floor(topSeasons.length / 2)] <= 30, 'median Division 1 arrival should remain a long-term goal');
 const idleSweep = simulateSeasons(createGame(0), 30, 'idle');
-assert.equal(idleSweep[29].division, 20, 'idle clubs should not climb divisions without player actions');
+assert.equal(idleSweep.length, 0, 'idle grassroots clubs do not play or climb divisions');
 console.log('balance sweep', seeds.map((seed, i) => ({ seed, div30: sweep[i][29].division, topFlightSeason: sweep[i].find(r => r.division === 1)?.season ?? null, lowestCash: Math.round(Math.min(...sweep[i].map(r => r.cash))) })));
 
 // Near the fan ceiling, even a winning, high-marketing club cannot grow without
 // limit. Older saves already above a newly lowered ceiling are not clamped down.
-let cappedFans = createGame(23);
+let cappedFans = seniorGame(23);
 cappedFans.league.division = 1;
 cappedFans.players.forEach(p => { p.level = 1000; });
 cappedFans.fans = fanCeiling(cappedFans) - 1;
 cappedFans.stadium = { ...cappedFans.stadium, north: 1000, south: 1000, east: 1000, west: 1000, toilets: 2000, food: 2000, parking: 3000, staff: 2000, marketing: 100 };
 cappedFans = advance(cappedFans, matchSeconds(cappedFans));
 assert.ok(cappedFans.fans <= fanCeiling(cappedFans), 'fans stay within the division ceiling');
-let legacyFans = createGame(24);
+let legacyFans = seniorGame(24);
 legacyFans.fans = fanCeiling(legacyFans) + 100;
 const legacyFanCount = legacyFans.fans;
 legacyFans = advance(legacyFans, matchSeconds(legacyFans));

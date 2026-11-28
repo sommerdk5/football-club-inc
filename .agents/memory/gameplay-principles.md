@@ -9,7 +9,7 @@ Automatisk holdoprettelse er gratis, når de nødvendige ressourcer er til stede
 
 **How to apply:** Opkræv ikke automatisk holdgebyr ved rekruttering eller forfremmelse, og lad ikke saldo i sig selv blokere oprettelsen af et nødvendigt hold.
 
-Kun seniorholdet må spille ligakampe. Børne-, ungdoms-, talent- og akademiafdelingerne skal udelukkende fokusere på rekruttering, kontingentindtægter og spillerudvikling. Ligaen skal være låst, indtil klubben har et spilleberettiget seniorhold.
+Kun seniorholdet må spille ligakampe. Børne-, ungdoms-, talent- og akademiafdelingerne skal udelukkende fokusere på rekruttering, kontingentindtægter og spillerudvikling. Ligaen og femminutters kampnedtælling skal være låst, indtil klubben har et spilleberettiget seniorhold. Ejeren har godkendt minimum 11 seniorspillere, tilstrækkelig træner- og facilitetskapacitet til hele klubben samt et særskilt købt seniorstadion. Stadion koster 150 spilpenge som engangskøb; første tribunekøb erstatter ikke dette køb. Gamle stadioninvesteringer og etablerede ligaklubber skal bevares uden genbetaling. Nye klubber starter i division 20.
 
 **Why:** Ejeren har fastlagt denne opdeling mellem spillerudvikling og ligafodbold.
 

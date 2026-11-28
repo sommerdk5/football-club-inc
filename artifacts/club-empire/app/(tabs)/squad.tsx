@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import { DEPARTMENTS } from '@/game/config';
-import { price, saleValue, teamCount, upgradeCost, type Game, type Player } from '@/game/engine';
+import { atCap, saleValue, teamCount, unlockPrice, upgradeCost, type Game, type Player } from '@/game/engine';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, tap } from '@/components/ui';
@@ -13,14 +14,21 @@ const AMTS: readonly Amt[] = [1, 5, 10, 'max'];
 function costFor(g: Game, ps: Player[], amt: Amt): number | null {
   if (amt === 'max' || ps.length === 0) return null;
   let sum = 0;
-  for (const p of ps) for (let i = 0; i < amt; i++) sum += upgradeCost(g, { ...p, level: p.level + i });
+  for (const p of ps) for (let i = 0; i < amt; i++) {
+    const step = { ...p, level: p.level + i };
+    if (atCap(g, step)) break;
+    sum += upgradeCost(g, step);
+  }
   return sum;
 }
 
 export default function SquadScreen() {
   const c = useColors();
   const { game, dispatch } = useGame();
-  const [dept, setDept] = useState(0);
+  const params = useLocalSearchParams<{ department?: string }>();
+  const requestedDepartment = Number(params.department ?? 0);
+  const dept = Number.isInteger(requestedDepartment) && requestedDepartment >= 0 && requestedDepartment < DEPARTMENTS.length ? requestedDepartment : 0;
+  const setDept = (value: number) => router.setParams({ department: String(value) });
   const [view, setView] = useState<'department' | 'team'>('department');
   const [amt, setAmt] = useState<Amt>(1);
   const [sel, setSel] = useState<number | null>(null);
@@ -37,13 +45,14 @@ export default function SquadScreen() {
 
   const upgradeBtn = (ps: Player[], label: string, id: string) => {
     const cost = costFor(g, ps, amt);
-    const first = ps.length ? Math.min(...ps.map((p) => upgradeCost(g, p))) : 0;
-    const none = ps.length === 0;
-    const poor = cost !== null ? g.cash < cost : g.cash < first;
+    const trainable = ps.filter(p => !atCap(g, p));
+    const first = trainable.length ? Math.min(...trainable.map((p) => upgradeCost(g, p))) : 0;
+    const none = trainable.length === 0;
+    const poor = g.cash < first;
     return (
       <Btn testID={id} small kind="dark" label={`${label} x${amt === 'max' ? 'MAX' : amt}`}
-        sub={none ? 'No players' : cost !== null ? money(cost) : `from ${money(first)}`}
-        disabled={none || poor} reason={none ? 'No players here yet' : `Need ${money((cost ?? first) - g.cash)} more`}
+        sub={none ? 'Promote to develop further' : cost !== null ? `up to ${money(cost)}` : `from ${money(first)}`}
+        disabled={none || poor} reason={none ? 'No trainable players here. Promote players at their level limit.' : `Need ${money(first - g.cash)} more`}
         onPress={() => dispatch({ type: 'upgrade', ids: ps.map((p) => p.id), amount: amt })} />
     );
   };
@@ -73,8 +82,9 @@ export default function SquadScreen() {
       {!unlocked ? (
         <Card title={`${DEPARTMENTS[dept]} is locked`}>
           <Muted>Open this department to promote players into it.</Muted>
-          <Btn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(price(g, 'department'))}
-            disabled={g.cash < price(g, 'department')} reason={`Need ${money(price(g, 'department') - g.cash)} more`}
+          <Muted>Requires a level {cfg.promotion[dept - 1]} {DEPARTMENTS[dept - 1]} player and clubhouse, changing rooms and pitch level {dept + 1}.</Muted>
+          <Btn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(unlockPrice(g, dept))}
+            disabled={g.cash < unlockPrice(g, dept)} reason={`Need ${money(unlockPrice(g, dept) - g.cash)} more`}
             onPress={() => dispatch({ type: 'unlock', department: dept })} />
         </Card>
       ) : (
@@ -103,7 +113,9 @@ export default function SquadScreen() {
                 disabled={eligible.length === 0 || !nextUnlocked} reason={eligible.length ? promoReason : isLast ? promoReason : `No one has reached level ${cfg.promotion[dept]} yet`}
                 onPress={() => dispatch({ type: 'promote', ids: eligible.map((p) => p.id) })} />
             </View>
-            {!isLast && <Muted>Promotion at level {cfg.promotion[dept]}. Fees grow in higher departments.</Muted>}
+            {!isLast && <Muted>Free promotion at level {cfg.promotion[dept]}. Membership income: {money(cfg.fees[dept])} per player/min. Development only — no league matches.</Muted>}
+            {isLast && <Muted>Your only league squad. Maximum 25 seniors; your best 11 determine match strength.</Muted>}
+            <Muted>{teams} {teams === 1 ? 'team' : 'teams'} · up to {cfg.teamSize[dept]} players each. Teams form automatically for free when resources allow.</Muted>
           </Card>
 
           {view === 'department' ? (
@@ -121,9 +133,7 @@ export default function SquadScreen() {
                   </Card>
                 );
               })}
-              <Btn testID="buy-team" kind="gold" label={`Add team to ${DEPARTMENTS[dept]}`} sub={money(price(g, 'team'))}
-                disabled={g.cash < price(g, 'team')} reason={`Need ${money(price(g, 'team') - g.cash)} more`}
-                onPress={() => dispatch({ type: 'team', department: dept })} />
+              <Muted>{isLast ? 'Senior has one team only.' : 'The next team is organized automatically, at no extra cost, as players join.'}</Muted>
             </>
           )}
         </>

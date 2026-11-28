@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { capacities, count, economy, price, type Game } from '@/game/engine';
+import { CAPACITY_KEYS, capacities, capacityBottlenecks, count, economy, price, type Game, type CapacityKey } from '@/game/engine';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, Stat } from '@/components/ui';
@@ -11,13 +11,13 @@ import { CashShop } from '@/components/CashShop';
 type FacKey = keyof Game['facilities'];
 type PriceKey = keyof Game['config']['prices'];
 
-const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: 'coaches' | 'balls' | 'equipment' | 'lockers' | 'pitch'; downsize?: 'coaches' | 'scouts' | 'recruitment' }[] = [
+const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: CapacityKey; downsize?: 'coaches' | 'scouts' | 'recruitment' }[] = [
   { key: 'coaches', price: 'coach', name: 'Coach', note: 'Raises player capacity. Paid a wage every minute.', cap: 'coaches', downsize: 'coaches' },
   { key: 'balls', price: 'balls', name: 'Ball pack', note: 'More balls, more players in training.', cap: 'balls' },
   { key: 'equipment', price: 'equipment', name: 'Kit & equipment', note: 'Raises capacity.', cap: 'equipment' },
   { key: 'lockers', price: 'locker', name: 'Locker room', note: 'Raises capacity.', cap: 'lockers' },
-  { key: 'pitch', price: 'pitch', name: 'Pitch upgrade', note: 'Raises capacity. Adds floodlights to your ground.', cap: 'pitch' },
-  { key: 'clubhouse', price: 'clubhouse', name: 'Clubhouse', note: 'Changing space for 10 players per level.' },
+  { key: 'pitch', price: 'pitch', name: 'Training pitch', note: 'Adds one visible training pitch and capacity for 10 players.', cap: 'pitch' },
+  { key: 'clubhouse', price: 'clubhouse', name: 'Clubhouse', note: 'Shared club space for 10 players per level.', cap: 'clubhouse' },
   { key: 'recruitment', price: 'recruitment', name: 'Recruitment office', note: 'Signs Children automatically. Optional cost.', downsize: 'recruitment' },
   { key: 'scouts', price: 'scout', name: 'Scout', note: 'Optional staff. Can be let go to save money.', downsize: 'scouts' },
 ];
@@ -32,9 +32,9 @@ export default function BusinessScreen() {
   const eco = economy(g);
   const cap = capacities(g);
   const total = count(g);
-  const capEntries = (['coaches', 'balls', 'equipment', 'lockers', 'pitch'] as const).map((k) => [k, cap[k]] as const);
-  const limit = capEntries.reduce((a, b) => (b[1] < a[1] ? b : a));
-  const labels: Record<string, string> = { coaches: 'Coaches', balls: 'Balls', equipment: 'Kit', lockers: 'Lockers', pitch: 'Pitch' };
+  const capEntries = CAPACITY_KEYS.map((k) => [k, cap[k]] as const);
+  const limits = capacityBottlenecks(g);
+  const labels: Record<CapacityKey, string> = { coaches: 'Coaches', balls: 'Balls', equipment: 'Kit', lockers: 'Changing rooms', pitch: 'Pitch', clubhouse: 'Clubhouse' };
 
   return (
     <Screen title="Business">
@@ -59,15 +59,23 @@ export default function BusinessScreen() {
         {capEntries.map(([k, v]) => (
           <View key={k} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: F.s, color: k === limit[0] ? c.primary : c.foreground }}>{labels[k]}{k === limit[0] ? '  · limiting' : ''}</Text>
-              <Text style={{ fontFamily: F.m, color: c.mutedForeground }}>{v} players</Text>
+              <Text style={{ fontFamily: F.s, color: limits.includes(k) ? c.primary : c.foreground }}>{labels[k]}{limits.includes(k) ? ' · limiting' : ''}</Text>
+              <Text style={{ fontFamily: F.m, color: c.mutedForeground }}>{total}/{v}</Text>
             </View>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.muted, overflow: 'hidden' }}>
-              <View style={{ height: 6, width: `${Math.min(100, (total / Math.max(1, v)) * 100)}%`, backgroundColor: k === limit[0] ? c.primary : c.turf }} />
+              <View style={{ height: 6, width: `${Math.min(100, (total / Math.max(1, v)) * 100)}%`, backgroundColor: limits.includes(k) ? c.primary : c.turf }} />
             </View>
           </View>
         ))}
-        <Muted>Your squad can only be as big as the smallest of these. Upgrade {labels[limit[0]]} to grow.</Muted>
+        <Muted>Shared across all departments: each player uses one place in each resource. One coach supports five players. Teams form automatically, for free.</Muted>
+        <Muted>To raise capacity, upgrade {limits.map(k => labels[k]).join(' + ')}. All tied limits must increase.</Muted>
+        {limits.map(key => (
+          <Btn key={key} testID={`capacity-upgrade-${key}`} small label={`Upgrade ${labels[key]}`}
+            sub={money(price(g, FACS.find(f => f.key === key)!.price))}
+            disabled={g.cash < price(g, FACS.find(f => f.key === key)!.price)}
+            reason="Earn more membership income to afford this upgrade."
+            onPress={() => dispatch({ type: 'buy', key })} />
+        ))}
       </Card>
 
       {FACS.map((f) => {

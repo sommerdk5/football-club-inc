@@ -278,13 +278,13 @@ export function CashShop() {
           <Muted>
             {isExpoGo
               ? 'Apple sandbox purchases require a native iOS test build; Expo Go can only preview the shop.'
-              : 'Apple sandbox is paused until the bundle ID and Apple registration are verified.'}
+              : 'Apple registration is confirmed. Sandbox is paused until the RevenueCat bundle association and Apple products are verified.'}
           </Muted>
         )}
         <Muted>
-          {isExpoGo
-            ? 'Test Store purchases are simulated and never charge real money.'
-            : 'Apple sandbox transactions do not charge real money.'}
+          {useAppleSandbox
+            ? 'Apple sandbox transactions do not charge real money.'
+            : 'Test Store purchases are simulated and never charge real money.'}
         </Muted>
         {status === 'loading' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -309,6 +309,7 @@ export function CashShop() {
       </Card>
 
       <Card title="Remove optional ads" kicker="One-time · optional">
+        <Muted>The displayed amount is a temporary sandbox test price, not a release price. This is a one-time purchase, never a subscription.</Muted>
         {hasAdFree ? (
           <Muted>Ad removal is active. Your club can still progress fully through free play.</Muted>
         ) : (

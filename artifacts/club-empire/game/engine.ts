@@ -13,6 +13,7 @@ export type Row = { name: string; color: string; club: boolean; p: number; w: nu
 export type YouthResult = { department: number; gf: number; ga: number };
 export type MatchReport = {
   id: number; season: number; round: number; division: number; opponent: string; opponentColor: string;
+  activeAt?: number;
   gf: number; ga: number; strength: number; opponentStrength: number;
   attendance: number; capacity: number; satisfaction: number;
   tickets: number; food: number; shop: number; tv: number; youthGate: number; stock: number; cleaning: number; net: number;
@@ -30,6 +31,7 @@ export type Game = {
   cash: number; players: Player[]; teams: number[]; unlocked: boolean[];
   facilities: { coaches: number; balls: number; equipment: number; lockers: number; pitch: number; clubhouse: number; recruitment: number; scouts: number };
   stadium: Record<StadiumKey, number>;
+  stadiumOwned: boolean;
   fans: number; campaign: boolean; sponsorReadyAt: number; problemStreak: number;
   league: League; events: GameEvent[]; eventId: number; rng: number;
   claimed: string[]; activeSeconds: number; recruitProgress: number; lastSeen: number; nextId: number; config: Config;
@@ -37,6 +39,7 @@ export type Game = {
 };
 export type Action =
   | { type: 'recruit' }
+  | { type: 'build-stadium' }
   | { type: 'buy'; key: keyof Game['facilities'] }
   | { type: 'stadium'; key: StadiumKey }
   | { type: 'team' | 'unlock'; department: number }
@@ -84,9 +87,13 @@ export const moneyMult = (g: Game) => Math.pow(g.config.moneyGrowth, Math.max(0,
 export const divisionStrength = (g: Game, division = g.league.division) =>
   g.config.divisionBase * Math.pow(g.config.divisionSteepness, Math.max(0, g.config.divisions - division)) * g.league.growth;
 export function clubStrength(g: Game) {
-  const levels = g.players.map(p => p.level).sort((a, b) => b - a).slice(0, 11);
+  const levels = g.players.filter(p => p.department === 4).map(p => p.level).sort((a, b) => b - a).slice(0, 11);
   if (!levels.length) return 0.1;
-  const avg = levels.reduce((n, l) => n + l, 0) / levels.length;
+  // Senior entry is the starting point, not an instant leap up the divisions.
+  // Older saves can have level-100 seniors; keep their earned development
+  // rather than treating them as brand-new level-15 senior entrants.
+  const entry = Math.min(g.config.promotion[3], DEFAULT_CONFIG.promotion[3]);
+  const avg = levels.reduce((n, l) => n + Math.max(1, l - entry + 1), 0) / levels.length;
   return Math.max(0.1, avg * Math.sqrt(levels.length / 11));
 }
 const expectedGoals = (a: number, b: number) => clamp(1.35 * Math.pow(a / Math.max(0.05, b), 0.9), 0.08, 6);
@@ -172,6 +179,7 @@ export function createGame(now = Date.now()): Game {
     teams: [1, 0, 0, 0, 0], unlocked: [true, false, false, false, false],
     facilities: { coaches: 1, balls: 5, equipment: 5, lockers: 1, pitch: 1, clubhouse: 1, recruitment: 0, scouts: 0 },
     stadium: { north: 0, south: 0, east: 0, west: 0, vip: 0, toilets: 0, food: 0, shop: 0, parking: 0, staff: 0, marketing: 0 },
+    stadiumOwned: false,
     fans: DEFAULT_CONFIG.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0,
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
     events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0,
@@ -188,11 +196,40 @@ export function createGame(now = Date.now()): Game {
 // ---------------------------------------------------------------------------
 export const count = (g: Game, d?: number) => g.players.filter(p => d === undefined || p.department === d).length;
 export const teamCount = (g: Game, d: number, team: number) => g.players.filter(p => p.department === d && p.team === team).length;
+export const CAPACITY_KEYS = ['coaches', 'balls', 'equipment', 'lockers', 'pitch', 'clubhouse'] as const;
+export type CapacityKey = typeof CAPACITY_KEYS[number];
 export function capacities(g: Game) {
   const f = g.facilities;
   const values = { coaches: f.coaches * 5, balls: f.balls, equipment: f.equipment, lockers: f.lockers * 10, pitch: f.pitch * 10, clubhouse: f.clubhouse * 10 };
+  // Team rosters organize players; they are not a second pool of resources or
+  // a purchasable capacity ceiling. Every player uses each shared resource once.
   const teams = g.teams.reduce((n, t, d) => n + t * g.config.teamSize[d], 0);
-  return { ...values, teams, total: Math.min(...Object.values(values), teams) };
+  return { ...values, teams, total: Math.min(...Object.values(values)) };
+}
+export function capacityBottlenecks(g: Game): CapacityKey[] {
+  const cap = capacities(g);
+  return CAPACITY_KEYS.filter(key => cap[key] === cap.total);
+}
+export function leagueEligibility(g: Game) {
+  const minimum = 11;
+  const seniorCount = count(g, 4);
+  const shortfall = Math.max(0, minimum - seniorCount);
+  const reason = !g.unlocked[4] ? 'Open Senior and develop your first senior squad.'
+    : shortfall ? `Develop ${shortfall} more senior player${shortfall === 1 ? '' : 's'} (${seniorCount}/${minimum}).`
+    : count(g) > capacities(g).total ? 'Restore coaches and shared facilities for your whole squad.'
+    : !g.stadiumOwned ? 'Build your Senior stadium to register for the league.'
+    : '';
+  return { eligible: reason === '', minimum, seniorCount, shortfall, reason };
+}
+/** Compact occupied teams after moves; retain already-owned empty teams. */
+function organizeTeams(g: Game) {
+  for (let d = 0; d < 5; d++) {
+    const players = g.players.filter(p => p.department === d);
+    const size = Math.min(d === 4 ? 25 : Infinity, g.config.teamSize[d]);
+    const required = Math.ceil(players.length / size);
+    g.teams[d] = d === 4 ? (g.unlocked[d] ? 1 : 0) : Math.max(g.teams[d], required, g.unlocked[d] ? 1 : 0);
+    players.forEach((p, i) => { p.team = Math.floor(i / size); });
+  }
 }
 export function economy(g: Game) {
   const c = g.config, f = g.facilities, s = g.stadium;
@@ -216,19 +253,24 @@ export function price(g: Game, key: keyof Config['prices']) {
   return Math.ceil(g.config.prices[key] * Math.pow(g.config.costGrowth, exponent));
 }
 export const facilityPrice = (g: Game, key: keyof Game['facilities']) => price(g, facilityPriceKey[key]);
-export const teamPrice = (g: Game, d: number) => Math.ceil(g.config.prices.team * Math.pow(g.config.costGrowth, Math.max(0, g.teams[d] - 1)));
-export const unlockPrice = (g: Game, d: number) => Math.ceil(g.config.prices.department * Math.pow(4, d - 1));
-export const upgradeCost = (g: Game, p: Player) => Math.ceil(g.config.upgradeBase[p.department] * Math.pow(g.config.upgradeGrowth, p.level - 1));
+// Compatibility for old consumers; automatic teams never charge a fee.
+export const teamPrice = (_g: Game, _d: number) => 0;
+export const unlockPrice = (g: Game, d: number) => Math.ceil(g.config.prices.department * Math.pow(g.config.departmentGrowth, d - 1));
+export const upgradeCost = (g: Game, p: Player) => {
+  const entry = p.department === 0 ? 1 : g.config.promotion[p.department - 1];
+  return Math.ceil(g.config.upgradeBase[p.department] * Math.pow(g.config.upgradeGrowth, Math.max(0, p.level - entry)));
+};
 export const saleValue = (g: Game, p: Player) => p.department === 4 ? Math.floor(p.level * g.config.transferPerLevel) : 0;
 export const atCap = (g: Game, p: Player) => p.department < 4 && p.level >= g.config.promotion[p.department];
 export const canPromote = (g: Game, p: Player) => p.department < 4 && g.unlocked[p.department + 1] && atCap(g, p);
 function teamWithSpace(g: Game, d: number) {
-  for (let i = 0; i < g.teams[d]; i++) if (teamCount(g, d, i) < g.config.teamSize[d]) return i;
+  const size = Math.min(d === 4 ? 25 : Infinity, g.config.teamSize[d]);
+  for (let i = 0; i < g.teams[d]; i++) if (teamCount(g, d, i) < size) return i;
+  if (d !== 4 && g.unlocked[d]) return g.teams[d]++;
   return -1;
 }
 export function recruitReason(g: Game) {
   if (count(g) >= capacities(g).total) return 'Capacity reached. Expand the facility that limits your squad.';
-  if (teamWithSpace(g, 0) < 0) return 'Children teams are full. Add another team.';
   return '';
 }
 function addRecruit(g: Game) {
@@ -245,8 +287,8 @@ export const sponsorReady = (g: Game) => sponsorUnlocked(g) && g.activeSeconds >
 // ---------------------------------------------------------------------------
 // Matchday
 // ---------------------------------------------------------------------------
-const YOUTH_LEVEL = [5, 17, 37, 75];
-function playMatchday(g: Game) {
+function playMatchday(g: Game, activeAt = g.activeSeconds) {
+  if (!leagueEligibility(g).eligible) return;
   const c = g.config, L = g.league;
   const opps = L.opponents;
   const oi = L.round % opps.length;
@@ -282,17 +324,8 @@ function playMatchday(g: Game) {
   const cleaning = att * c.cleaningPerSpectator * mm;
   const tv = c.tvBase * (mm - 1);
   const youth: YouthResult[] = [];
-  let youthGate = 0, youthWins = 0;
-  for (let d = 0; d < 4; d++) {
-    const ps = g.players.filter(p => p.department === d);
-    if (!g.unlocked[d] || !ps.length) continue;
-    const avg = ps.reduce((n, p) => n + p.level, 0) / ps.length * Math.sqrt(Math.min(1, ps.length / 11));
-    const o = YOUTH_LEVEL[d] * (0.6 + rand(g) * 0.8);
-    const r = { department: d, gf: poisson(g, expectedGoals(avg, o)), ga: poisson(g, expectedGoals(o, avg)) };
-    if (r.gf > r.ga) youthWins++;
-    youth.push(r);
-    youthGate += ps.length * c.youthGate * mm;
-  }
+  // Kept as zero/empty fields for compatibility with historical match reports.
+  const youthGate = 0;
   const net = tickets + food + shop + tv + youthGate - stock - cleaning;
   g.cash += net;
 
@@ -300,7 +333,7 @@ function playMatchday(g: Game) {
   const before = g.fans;
   let delta = gf > ga ? Math.max(2, g.fans * 0.03) : gf === ga ? g.fans * 0.01 : -g.fans * 0.005;
   delta += g.players.filter(p => p.department === 4 && p.level >= 50).length;
-  delta += g.stadium.marketing * c.marketingFans + youthWins;
+  delta += g.stadium.marketing * c.marketingFans;
   if (g.campaign) delta += Math.max(3, g.fans * 0.1);
   const warnings = [...f.warnings];
   if (att > 0 && f.satisfaction >= 0.85) delta += g.fans * 0.01;
@@ -328,7 +361,7 @@ function playMatchday(g: Game) {
   g.campaign = false;
 
   const report: MatchReport = {
-    id: g.eventId + 1, season: L.season, round: L.round + 1, division: L.division, opponent: opp.name, opponentColor: opp.color,
+    id: g.eventId + 1, activeAt, season: L.season, round: L.round + 1, division: L.division, opponent: opp.name, opponentColor: opp.color,
     gf, ga, strength: S, opponentStrength: opp.strength, attendance: att, capacity: f.capacity, satisfaction: f.satisfaction,
     tickets, food, shop, tv, youthGate, stock, cleaning, net, fansDelta: g.fans - before, youth, warnings,
   };
@@ -368,6 +401,7 @@ export const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 's
 // ---------------------------------------------------------------------------
 export function advance(input: Game, seconds: number, offline = false): Game {
   const g = clone(input);
+  organizeTeams(g);
   let remaining = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
   if (offline) remaining = Math.min(remaining, Math.min(4, g.config.offlineHours) * 3600);
   if (!offline) g.activeSeconds += remaining;
@@ -378,19 +412,22 @@ export function advance(input: Game, seconds: number, offline = false): Game {
     const auto = g.facilities.recruitment > 0 && !recruitReason(g);
     const interval = recruitInterval(g);
     const toRecruit = auto ? Math.max(0, interval - g.recruitProgress) : Infinity;
-    const toMatch = offline ? Infinity : Math.max(0, matchSeconds(g) - g.league.matchTimer);
+    const leagueActive = !offline && leagueEligibility(g).eligible;
+    // No countdown, accrued matches or rewards before a senior side is ready.
+    if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;
+    const toMatch = leagueActive ? Math.max(0, matchSeconds(g) - g.league.matchTimer) : Infinity;
     const step = Math.min(remaining, toRecruit, toMatch);
     g.cash += economy(g).net * step / 60;
     if (auto) g.recruitProgress += step; else g.recruitProgress = 0;
-    if (!offline) g.league.matchTimer += step;
+    if (leagueActive) g.league.matchTimer += step;
     remaining -= step;
     if (auto && g.recruitProgress + 1e-8 >= interval) {
       g.recruitProgress = 0;
       if (g.cash >= g.config.recruitCost) { g.cash -= g.config.recruitCost; addRecruit(g); }
     }
-    if (!offline && g.league.matchTimer + 1e-8 >= matchSeconds(g)) {
+    if (leagueActive && g.league.matchTimer + 1e-8 >= matchSeconds(g)) {
       g.league.matchTimer = 0;
-      playMatchday(g);
+      playMatchday(g, g.activeSeconds - remaining);
     }
   }
   return g;
@@ -432,15 +469,14 @@ export function suggestions(g: Game): Suggestion[] {
   if (next > 0 && g.players.some(p => p.department === next - 1 && p.level >= g.config.promotion[next - 1])) {
     const missing = (['clubhouse', 'lockers'] as const).find(k => g.facilities[k] < next + 1);
     if (missing) out.push({ id: 'unlock-fac', label: missing === 'clubhouse' ? 'Clubhouse' : 'Lockers', sub: 'for new dept', cost: facilityPrice(g, missing), action: { type: 'buy', key: missing } });
-    else if (g.facilities.pitch <= g.teams.reduce((n, t) => n + t, 0)) out.push({ id: 'unlock-pitch', label: 'Pitch', sub: 'for new dept', cost: facilityPrice(g, 'pitch'), action: { type: 'buy', key: 'pitch' } });
+    else if (g.facilities.pitch < next + 1) out.push({ id: 'unlock-pitch', label: 'Pitch', sub: 'for new dept', cost: facilityPrice(g, 'pitch'), action: { type: 'buy', key: 'pitch' } });
     else out.push({ id: 'unlock', label: 'Open dept', sub: 'next level', cost: unlockPrice(g, next), action: { type: 'unlock', department: next } });
   }
   const cap = capacities(g);
   if (count(g) >= cap.total) {
     const order = ['coaches', 'balls', 'equipment', 'lockers', 'clubhouse', 'pitch'] as const;
     const limit = order.reduce((a, k) => cap[k] < cap[a] ? k : a, order[0]);
-    if (cap.teams <= cap[limit] && teamWithSpace(g, 0) < 0 && g.facilities.pitch > g.teams.reduce((n, t) => n + t, 0)) out.push({ id: 'team', label: 'New team', sub: 'Children', cost: teamPrice(g, 0), action: { type: 'team', department: 0 } });
-    else out.push({ id: 'cap', label: `+ ${limit === 'equipment' ? 'Kit' : limit[0].toUpperCase() + limit.slice(1)}`, sub: 'capacity', cost: facilityPrice(g, limit), action: { type: 'buy', key: limit } });
+    out.push({ id: 'cap', label: `+ ${limit === 'equipment' ? 'Kit' : limit[0].toUpperCase() + limit.slice(1)}`, sub: 'capacity', cost: facilityPrice(g, limit), action: { type: 'buy', key: limit } });
   } else out.push({ id: 'recruit', label: 'Sign player', sub: 'Children', cost: g.config.recruitCost, action: { type: 'recruit' } });
   const trainable = g.players.filter(p => !atCap(g, p)).sort((a, b) => upgradeCost(g, a) - upgradeCost(g, b))[0];
   if (trainable) out.push({ id: 'train', label: `Train ${trainable.name}`, sub: `Lv ${trainable.level + 1}`, cost: upgradeCost(g, trainable), action: { type: 'upgrade', ids: [trainable.id], amount: 1 } });
@@ -496,7 +532,15 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       g.facilities[action.key] += action.key === 'balls' || action.key === 'equipment' ? 5 : 1;
       message = 'Club facilities expanded.'; break;
     }
+    case 'build-stadium': {
+      if (g.stadiumOwned) return fail('Your stadium is already built.');
+      if (!pay(g.config.prices.stadium)) return fail(broke);
+      g.stadiumOwned = true;
+      message = 'Senior stadium built. Buy each stand separately to add seats.';
+      break;
+    }
     case 'stadium': {
+      if (!g.stadiumOwned && ((STANDS as readonly string[]).includes(action.key) || action.key === 'vip')) return fail('Build your Senior stadium before adding stands or VIP boxes.');
       if (!STADIUM_KEYS.includes(action.key)) return fail('Unknown stadium item.');
       if (action.key === 'vip' && standLevels(g) < 4) return fail('VIP boxes need at least 4 stand levels.');
       if (!pay(stadiumPrice(g, action.key))) return fail(broke);
@@ -517,19 +561,13 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       message = `Sponsor bonus: +$${amount}.`; break;
     }
     case 'team': {
-      const d = action.department;
-      if (!g.unlocked[d]) return fail('Open this department first.');
-      if (d === 4) return fail('Only one Senior team is allowed.');
-      if (g.teams.reduce((n, t) => n + t, 0) >= g.facilities.pitch) return fail('Upgrade the pitch to support another team.');
-      if (!pay(teamPrice(g, d))) return fail(broke);
-      g.teams[d]++; message = 'New team created.'; break;
+      return fail('Teams form automatically for free as your squad grows. Senior has one team, up to 25 players.');
     }
     case 'unlock': {
       const d = action.department;
       if (d < 1 || d > 4 || g.unlocked[d] || !g.unlocked[d - 1]) return fail('Unlock departments in order.');
       if (!g.players.some(p => p.department === d - 1 && p.level >= g.config.promotion[d - 1])) return fail(`A player at level ${g.config.promotion[d - 1]} in the previous department is required.`);
-      const usedTeams = g.teams.reduce((n, t) => n + t, 0);
-      if (g.facilities.clubhouse < d + 1 || g.facilities.lockers < d + 1 || g.facilities.pitch <= usedTeams) return fail(`Requires clubhouse and lockers level ${d + 1}, plus a free pitch slot.`);
+      if (g.facilities.clubhouse < d + 1 || g.facilities.lockers < d + 1 || g.facilities.pitch < d + 1) return fail(`Requires clubhouse, lockers and pitch level ${d + 1}.`);
       if (!pay(unlockPrice(g, d))) return fail(broke);
       g.unlocked[d] = true; g.teams[d] = 1; message = 'New department opened with its first team.'; break;
     }
@@ -550,6 +588,7 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       message = `Trained ${levels} level${levels === 1 ? '' : 's'}.`; break;
     }
     case 'promote': {
+      if (count(g) > capacities(g).total) return fail('Restore shared capacity before promoting players.');
       let promoted = 0;
       const ids = new Set(action.ids);
       for (const p of g.players) {
@@ -558,7 +597,7 @@ export function act(input: Game, action: Action): { game: Game; message: string 
         if (team < 0) continue;
         p.department++; p.team = team; promoted++;
       }
-      if (!promoted) return fail('No eligible players with room in the next department. Add a team there.');
+      if (!promoted) return fail('No eligible players with room in the next department. Senior is limited to 25 players.');
       message = `Promoted ${promoted} player${promoted === 1 ? '' : 's'}.`; break;
     }
     case 'sell': {
@@ -593,6 +632,8 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       g.cash += m.reward; g.claimed.push(m.id); message = `Milestone reward: $${m.reward}.`; break;
     }
   }
+  organizeTeams(g);
+  if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;
   return { game: g, message };
 }
 
@@ -600,13 +641,18 @@ export function act(input: Game, action: Action): { game: Game; message: string 
 // Persistence
 // ---------------------------------------------------------------------------
 type AnySave = Record<string, unknown> & { version?: number };
+function legacyStadiumOwned(g: Partial<Game>): boolean {
+  return STADIUM_KEYS.some(k => typeof g.stadium?.[k] === 'number' && g.stadium[k] > 0)
+    || (g.league?.round ?? 0) > 0 || (g.league?.season ?? 1) > 1
+    || (g.league?.reports?.length ?? 0) > 0 || (g.league?.history?.length ?? 0) > 0;
+}
 function migrate(raw: AnySave): Game {
   if (raw.version === 1) {
     const old = raw as unknown as Omit<Game, 'version'> & { version: 1 };
     const oldConfig = (old.config ?? {}) as Partial<Config>;
     const config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...oldConfig, prices: { ...DEFAULT_CONFIG.prices, ...(oldConfig.prices ?? {}) } } as Config;
     const fresh = createGame(typeof old.lastSeen === 'number' ? old.lastSeen : 0);
-    const g = { ...fresh, ...old, version: 2, config, stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
+    const g = { ...fresh, ...old, version: 2, config, stadiumOwned: old.stadiumOwned ?? legacyStadiumOwned(old as unknown as Game), stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
     g.league = { ...fresh.league, division: config.divisions, best: config.divisions };
     newSeason(g);
     return g;
@@ -619,6 +665,7 @@ function migrate(raw: AnySave): Game {
   }
   if (g && g.shopReceiptIds === undefined) g.shopReceiptIds = [];
   if (g && g.testAdClaimedAt === undefined) g.testAdClaimedAt = 0;
+  if (g && g.stadiumOwned === undefined) g.stadiumOwned = legacyStadiumOwned(g);
   return g;
 }
 export function parseSave(raw: string): Game {
@@ -632,9 +679,12 @@ export function parseSave(raw: string): Game {
   if (!g.club || typeof g.club.name !== 'string' || typeof g.club.shortName !== 'string' || typeof g.club.crest !== 'string' || !/^#[a-f0-9]{6}$/i.test(g.club.primary) || !/^#[a-f0-9]{6}$/i.test(g.club.secondary)) bad('Club identity is invalid.');
   if (!Array.isArray(g.claimed) || !g.claimed.every(s => typeof s === 'string') || !Array.isArray(g.teams) || g.teams.length !== 5 || !g.teams.every(natural) || g.teams[0] < 1 || g.teams[4] > 1 || !Array.isArray(g.unlocked) || g.unlocked.length !== 5 || !g.unlocked.every(v => typeof v === 'boolean') || !g.unlocked[0]) bad('Departments are invalid.');
   if (!g.facilities || !Object.keys(createGame(0).facilities).every(k => natural(g.facilities[k as keyof Game['facilities']]))) bad('Facilities are invalid.');
-  if (!g.stadium || !STADIUM_KEYS.every(k => natural(g.stadium[k])) || !natural(g.fans) || typeof g.campaign !== 'boolean' || !Number.isFinite(g.sponsorReadyAt) || !natural(g.problemStreak) || !natural(g.eventId) || !natural(g.rng) || !Array.isArray(g.events)) bad('Stadium data is invalid.');
+  if (typeof g.stadiumOwned !== 'boolean' || !g.stadium || !STADIUM_KEYS.every(k => natural(g.stadium[k])) || !natural(g.fans) || typeof g.campaign !== 'boolean' || !Number.isFinite(g.sponsorReadyAt) || !natural(g.problemStreak) || !natural(g.eventId) || !natural(g.rng) || !Array.isArray(g.events)) bad('Stadium data is invalid.');
   const L = g.league;
   if (!L || !natural(L.division) || L.division < 1 || !natural(L.season) || L.season < 1 || !natural(L.round) || !Number.isFinite(L.matchTimer) || L.matchTimer < 0 || !Number.isFinite(L.growth) || L.growth < 1 || !Array.isArray(L.opponents) || L.opponents.length < 2 || !L.opponents.every(o => typeof o.name === 'string' && Number.isFinite(o.strength) && o.strength > 0) || !Array.isArray(L.table) || L.table.length !== L.opponents.length + 1 || L.table.filter(r => r.club).length !== 1 || !Array.isArray(L.reports) || !Array.isArray(L.history) || !natural(L.best)) bad('League data is invalid.');
-  if (!g.players.every(p => natural(p.id) && typeof p.name === 'string' && natural(p.department) && p.department < 5 && g.unlocked[p.department] && natural(p.team) && p.team < g.teams[p.department] && natural(p.level) && p.level >= 1) || new Set(g.players.map(p => p.id)).size !== g.players.length || g.players.some(p => p.id >= g.nextId)) bad('Player data is invalid.');
+  if (!Array.isArray(g.players) || !g.players.every(p => natural(p.id) && typeof p.name === 'string' && natural(p.department) && p.department < 5 && g.unlocked[p.department] && natural(p.team) && p.team < g.teams[p.department] && natural(p.level) && p.level >= 1) || new Set(g.players.map(p => p.id)).size !== g.players.length || g.players.some(p => p.id >= g.nextId)) bad('Player data is invalid.');
+  if (count(g, 4) > 25) bad('Senior roster exceeds 25 players.');
+  organizeTeams(g);
+  if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;
   return g;
 }

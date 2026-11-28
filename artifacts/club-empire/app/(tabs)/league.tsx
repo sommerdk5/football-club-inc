@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { DEPARTMENTS } from '@/game/config';
-import { clubStrength, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type MatchReport } from '@/game/engine';
+import { capacities, clubStrength, count, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type MatchReport } from '@/game/engine';
 import { clock, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
-import { Bar, Card, F, Muted, Screen, tap } from '@/components/ui';
+import { Bar, Btn, Card, F, Muted, Screen, tap } from '@/components/ui';
+import { router } from 'expo-router';
 
 function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }) {
   const c = useColors();
@@ -28,7 +28,7 @@ function ReportRow({ r, open, onToggle }: { r: MatchReport; open: boolean; onTog
   const c = useColors();
   const res = r.gf > r.ga ? 'W' : r.gf === r.ga ? 'D' : 'L';
   const tone = res === 'W' ? c.turf : res === 'L' ? c.primary : c.mutedForeground;
-  const lines: [string, number][] = [['Tickets', r.tickets], ['Food stalls', r.food], ['Fan shop', r.shop], ['TV money', r.tv], ['Youth gates', r.youthGate], ['Stock bought', -r.stock], ['Cleaning', -r.cleaning]];
+  const lines: [string, number][] = [['Tickets', r.tickets], ['Food stalls', r.food], ['Fan shop', r.shop], ['TV money', r.tv], ['Stock bought', -r.stock], ['Cleaning', -r.cleaning]];
   return (
     <View style={{ borderTopWidth: 1, borderColor: c.border, paddingTop: 10 }}>
       <Pressable testID={`report-${r.id}`} onPress={() => { tap(); onToggle(); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>
@@ -54,7 +54,6 @@ function ReportRow({ r, open, onToggle }: { r: MatchReport; open: boolean; onTog
             <Text style={{ fontFamily: F.b, color: r.net >= 0 ? c.positive : c.destructive }}>{money(r.net)}</Text>
           </View>
           <Muted>Satisfaction {Math.round(r.satisfaction * 100)}% · Fans {r.fansDelta >= 0 ? '+' : ''}{r.fansDelta} · Strength {r.strength.toFixed(1)} vs {r.opponentStrength.toFixed(1)}</Muted>
-          {r.youth.length > 0 && <Muted>{r.youth.map((y) => `${DEPARTMENTS[y.department]} ${y.gf}–${y.ga}`).join('  ·  ')}</Muted>}
           {r.warnings.map((w) => <Text key={w} style={{ fontFamily: F.m, fontSize: 12, color: c.primary }}>{w}</Text>)}
         </Animated.View>
       )}
@@ -75,6 +74,8 @@ export default function LeagueScreen() {
   const table = sortTable(L.table);
   const myPos = table.findIndex((r) => r.club) + 1;
   const maxS = Math.max(me, opp.strength);
+  const el = leagueEligibility(game);
+  if (!el.eligible) return <FrozenLeague />;
   return (
     <Screen title="League">
       <Animated.View entering={FadeInDown.duration(300)}>
@@ -101,7 +102,7 @@ export default function LeagueScreen() {
             <Text style={{ fontFamily: F.b, fontSize: 20, color: wc >= 0.5 ? '#9BE5AE' : wc >= 0.3 ? c.accent : '#FFA594' }}>{Math.round(wc * 100)}%</Text>
           </View>
           <Text style={{ fontFamily: F.r, fontSize: 12, lineHeight: 17, color: c.secondaryForeground, opacity: 0.7 }}>
-            Strength is the average level of your best 11 players. Train them in Squad to tip the odds.
+            Strength comes from your Senior team only. Train them in Squad to tip the odds.
           </Text>
         </Card>
       </Animated.View>
@@ -169,5 +170,71 @@ function Legend({ color, label }: { color: string; label: string }) {
       <View style={{ width: 4, height: 12, backgroundColor: color, borderRadius: 2 }} />
       <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{label}</Text>
     </View>
+  );
+}
+
+function FrozenLeague() {
+  const c = useColors();
+  const { game } = useGame();
+  const [open, setOpen] = useState<number | null>(null);
+  if (!game) return null;
+  const L = game.league;
+  const el = leagueEligibility(game);
+  const frac = el.seniorCount / Math.max(1, el.minimum);
+  const hasHistory = L.reports.length > 0 || L.history.length > 0;
+  const table = sortTable(L.table);
+  const played = table.some((r) => r.p > 0);
+  return (
+    <Screen title="League">
+      <Animated.View entering={FadeInDown.duration(300)}>
+        <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.rose }}>NOT YET REGISTERED · DIV {L.division}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 22, color: c.secondaryForeground }}>Build your Senior team</Text>
+              <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.8 }}>{el.reason}</Text>
+            </View>
+            <Ring frac={Math.min(1, frac)} label={`${el.seniorCount}/${el.minimum}`} sub="SENIOR" />
+          </View>
+          <Btn kind="gold" testID="frozen-squad" label="Develop players in Squad" onPress={() => router.push('/squad')} />
+        </Card>
+      </Animated.View>
+      <Card kicker="Progression" title="How to enter the league">
+        {[
+          [`Register ${el.minimum} Senior players`, `${el.seniorCount} so far${el.shortfall > 0 ? `, ${el.shortfall} to go` : ''}`, el.seniorCount >= el.minimum],
+          ['Promote players up through the departments', 'Children, Youth, Talent, Academy, then Senior', game.players.some((p) => p.department >= 1)],
+          ['Keep the training ground big enough', `${count(game)}/${capacities(game).total} places used`, count(game) <= capacities(game).total],
+          ['Build your Senior stadium', game.stadiumOwned ? 'Stadium built' : `${money(game.config.prices.stadium)} game cash · one-time construction`, game.stadiumOwned],
+        ].map(([t, d, done]) => (
+          <View key={String(t)} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <View style={{ width: 10, height: 10, marginTop: 5, borderRadius: 3, backgroundColor: done ? c.turf : c.accent }} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{String(t)}</Text>
+              <Muted>{String(d)}</Muted>
+            </View>
+          </View>
+        ))}
+        <Btn small kind="ghost" testID="frozen-grounds" label="Expand training ground" onPress={() => router.push({ pathname: '/business', params: { tab: 'club' } })} />
+        {!game.stadiumOwned && <Btn small kind="gold" testID="frozen-build-stadium" label="Build Senior stadium" sub={`${money(game.config.prices.stadium)} game cash`}
+          onPress={() => router.push({ pathname: '/business', params: { tab: 'stadium' } })} />}
+        <Muted>Only the Senior team plays league matches. Other departments recruit, pay fees and develop talent. No fixtures run until registration.</Muted>
+      </Card>
+      {hasHistory && (
+        <Card kicker="Historical" title="Earlier campaigns" style={{ opacity: 0.92 }}>
+          <Muted>From before the current league rules. Kept for your records, not active standings.</Muted>
+          {played && table.slice(0, 6).map((r, i) => (
+            <View key={r.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}>
+              <Text style={{ width: 20, fontFamily: F.b, fontSize: 12, color: c.mutedForeground }}>{i + 1}</Text>
+              <Text style={{ flex: 1, fontFamily: r.club ? F.b : F.m, fontSize: 13, color: c.foreground }} numberOfLines={1}>{r.name}</Text>
+              <Text style={{ fontFamily: F.s, fontSize: 12, color: c.mutedForeground, fontVariant: ['tabular-nums'] }}>{r.p}P {r.pts}pts</Text>
+            </View>
+          ))}
+          {[...L.reports].reverse().slice(0, 10).map((r) => <ReportRow key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />)}
+          {[...L.history].reverse().slice(0, 10).map((h) => (
+            <Text key={h.season} style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>Season {h.season} · Div {h.division} · {ordinal(h.position)}{h.promoted ? ' · Up' : h.relegated ? ' · Down' : ''}</Text>
+          ))}
+        </Card>
+      )}
+    </Screen>
   );
 }
