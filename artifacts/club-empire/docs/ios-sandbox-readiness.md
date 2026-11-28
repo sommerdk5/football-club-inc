@@ -54,7 +54,7 @@ The intended release price for ad removal remains **49 DKK**, one-time, no subsc
 - The current backend cash-credit webhook accepts signed `SANDBOX` **Test Store** events only. Apple sandbox consumable verification is **not yet enabled**. Do not enable the Apple purchase key before that flow is deliberately adapted, verified and reconciled with the correct app association.
 - **Task #3 (Verify iOS purchases and ads in a native test build):** remains responsible for native purchase/cancel/restore and AdMob consent/completion checks after separate build authorization. Native builds are not authorized by the current work.
 - Preserve Test Store versus Apple Sandbox distinctions. Real localized Apple prices, actual restore behavior and native AdMob completion have not been tested.
-- Keep official Google AdMob test app IDs and `TestIds.REWARDED`; no live ads. No production store purchases, App Store review, release or publishing.
+- AdMob uses the production iOS App ID with Google test ad units until live ads are explicitly approved (see `admob-ios.md`); no live ads. No production store purchases, App Store review, release or publishing.
 
 ## Remaining acceptance blockers
 1. Establish a playable native preview and resolve any remaining ExpoAsset runtime error.

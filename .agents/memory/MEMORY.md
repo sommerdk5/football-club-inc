@@ -4,3 +4,4 @@
 - [Spilleridentiteter](player-identity-principles.md) — internationale fiktive navne, stabil nationalitet og ID, ingen talnavne eller nationalitetsbonus
 - [Levende klubverden](living-club-world.md) — faktiske baner, ejerskabsbundet stadionudvikling, seniorkampdage og skalerbar touch-navigation
 - [Farveroller i UI](ui-colors.md) — grøn for køb/opgraderinger, grå for utilgængeligt, rød kun for advarsler/underskud/destruktivt
+- [AdMob-beslutninger](admob-decisions.md) — test-annoncer indtil godkendelse, sponsorbesked adskilt fra gratis sponsorbonus, interstitial hver 2. seniorkamp, ingen ATT

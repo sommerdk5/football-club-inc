@@ -8,11 +8,11 @@ import {
   TEST_AD_CREDIT_ID,
 } from '@workspace/api-zod';
 import { Btn, Card, F, Muted } from '@/components/ui';
-import { RewardedAdOffer } from '@/components/RewardedAdOffer';
+import { SponsorMessage } from '@/components/SponsorMessage';
+import { rememberAdFree, setAdState } from '@/components/adState';
 import {
   getShopSession,
-  shopRequest,
-  type PendingShopCredit,
+  syncVerifiedCredits,
   type ShopSession,
 } from '@/components/shopApi';
 import { money, useGame } from '@/context/GameContext';
@@ -56,25 +56,22 @@ export function CashShop() {
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
 
   const syncCredits = useCallback(async (identity: ShopSession) => {
-    const response = await shopRequest<{ credits: PendingShopCredit[] }>('/credits', identity);
-    const acknowledged: string[] = [];
-    for (const credit of response.credits ?? []) {
-      const productId =
-        credit.productId === TEST_AD_CREDIT_ID
-          ? TEST_AD_CREDIT_ID
-          : findCashShopPack(credit.productId)?.identifier;
-      if (!productId) continue;
-      const saved = await applyVerifiedShopCredit(credit.transactionId, productId);
-      if (saved) acknowledged.push(credit.transactionId);
-    }
-    if (acknowledged.length) {
-      await shopRequest('/credits/ack', identity, {
-        method: 'POST',
-        body: JSON.stringify({ transactionIds: acknowledged }),
-      });
-    }
-    return acknowledged.length;
+    const applied = await syncVerifiedCredits(
+      identity,
+      applyVerifiedShopCredit,
+      (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
+    );
+    return applied.length;
   }, [applyVerifiedShopCredit]);
+
+  // Share ad-free status and purchase activity so ads never interrupt a purchase.
+  useEffect(() => {
+    if (hasAdFree !== null) void rememberAdFree(hasAdFree);
+  }, [hasAdFree]);
+  useEffect(() => {
+    setAdState({ purchaseInProgress: !!pendingPurchase || isPurchasing || isRestoring });
+    return () => setAdState({ purchaseInProgress: false });
+  }, [pendingPurchase, isPurchasing, isRestoring]);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,11 +208,16 @@ export function CashShop() {
 
   if (!__DEV__ || !storeApiKey) {
     return (
-      <Card title="Club investments">
-        <Muted>
-          Purchases are disabled outside development. No real payments are enabled.
-        </Muted>
-      </Card>
+      <>
+        <Card title="Club investments">
+          <Muted>
+            Purchases are disabled outside development. No real payments are enabled.
+          </Muted>
+        </Card>
+        <Card title="Sponsor message" kicker="Optional">
+          <SponsorMessage />
+        </Card>
+      </>
     );
   }
 
@@ -314,7 +316,7 @@ export function CashShop() {
           <Muted>Ad removal is active. Your club can still progress fully through free play.</Muted>
         ) : (
           <>
-            <Muted>Remove the optional rewarded ads. No club cash, facilities or sporting progress are included.</Muted>
+            <Muted>Removes the ads shown after every second senior match. Sponsor messages are then collected without watching an ad. No club cash, facilities or sporting progress are included.</Muted>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <Text style={{ fontFamily: F.b, fontSize: 14, color: c.foreground }}>
                 {adRemovalPrice ?? 'Price unavailable'}
@@ -348,11 +350,14 @@ export function CashShop() {
         {restoreMessage && <Muted>{restoreMessage}</Muted>}
       </Card>
 
-      {status === 'ready' && !hasAdFree && (
-        <Card title="Optional rewarded ad">
-          <RewardedAdOffer session={session} />
-        </Card>
-      )}
+      <Card title="Sponsor message" kicker="Optional">
+        {status === 'loading' ? (
+          <Muted>Checking ad removal before the sponsor message is offered…</Muted>
+        ) : (
+          // When the store is unreachable, the last verified ad-free status is used.
+          <SponsorMessage adFree={status === 'ready' ? hasAdFree === true : undefined} />
+        )}
+      </Card>
 
       <Modal
         visible={!!pendingPurchase}

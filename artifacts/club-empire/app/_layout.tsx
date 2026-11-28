@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { GameProvider } from '@/context/GameContext';
 import { Gate } from '@/components/ui';
+import { InterstitialPacer } from '@/components/InterstitialPacer';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -52,6 +53,7 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <KeyboardProvider>
               <GameProvider>
+                <InterstitialPacer />
                 <Gate>
                   <RootLayoutNav />
                 </Gate>

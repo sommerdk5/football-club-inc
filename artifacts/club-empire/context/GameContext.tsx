@@ -8,6 +8,9 @@ import {
   TEST_AD_REWARD_CASH,
 } from '@workspace/api-zod';
 import { act, advance, createGame, parseSave, reconcile, type Game, type GameEvent } from '@/game/engine';
+import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
+import { getAdState, markGameplayInteraction } from '@/components/adState';
+import { LIVE_ADS } from '@/components/ads';
 
 const SAVE_KEY = 'club-empire/save/v1';
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
@@ -31,8 +34,9 @@ interface GameCtx {
   retry: () => void;
   notify: (m: string) => void;
   applyVerifiedShopCredit: (transactionId: string, productId: string) => Promise<boolean>;
-  claimTestAdReward: () => Promise<boolean>;
-  testAdAvailable: boolean;
+  /** Grants the sponsor-message cash for a test-ad SDK reward or an ad-free direct claim. */
+  claimSponsorMessage: (source: 'test_sdk_earned' | 'ad_free') => Promise<boolean>;
+  sponsorMessageClaimedAt: number;
   banner: Banner | null;
   dismissBanner: () => void;
 }
@@ -205,6 +209,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useCallback((a: Action) => {
     const g = gameRef.current;
     if (!g) return '';
+    markGameplayInteraction();
     const r = act(g, a);
     commit(r.game, true);
     if (r.message) notify(r.message);
@@ -241,23 +246,27 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         ...current,
         cash: current.cash + amount,
         shopReceiptIds: [...current.shopReceiptIds, transactionId],
+        // A server-verified sponsor-message reward starts the shared 24-hour cooldown.
+        testAdClaimedAt: productId === TEST_AD_CREDIT_ID
+          ? Math.max(current.testAdClaimedAt, Date.now())
+          : current.testAdClaimedAt,
       }, false);
     }
     return saveImmediately();
   }, [commit, saveImmediately]);
 
-  const claimTestAdReward = useCallback(async () => {
-    if (!__DEV__) return false;
+  const claimSponsorMessage = useCallback(async (source: 'test_sdk_earned' | 'ad_free') => {
+    if (!rewardSourceAllowed(source, LIVE_ADS, getAdState().adFree)) return false;
     const current = gameRef.current;
     const now = Date.now();
-    if (!current || now - current.testAdClaimedAt < 24 * 60 * 60 * 1000) return false;
+    if (!current || now - current.testAdClaimedAt < SPONSOR_MESSAGE_COOLDOWN_MS) return false;
     commit({
       ...current,
       cash: current.cash + TEST_AD_REWARD_CASH,
       testAdClaimedAt: now,
     }, false);
     const saved = await saveImmediately();
-    if (saved) notify(`Test ad reward: +$${TEST_AD_REWARD_CASH}.`);
+    if (saved) notify(`Sponsor message: +$${TEST_AD_REWARD_CASH}.`);
     return saved;
   }, [commit, notify, saveImmediately]);
 
@@ -270,10 +279,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<GameCtx>(() => ({
     status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
-    applyVerifiedShopCredit, claimTestAdReward,
-    testAdAvailable: !!game && Date.now() - game.testAdClaimedAt >= 24 * 60 * 60 * 1000,
+    applyVerifiedShopCredit, claimSponsorMessage,
+    sponsorMessageClaimedAt: game?.testAdClaimedAt ?? 0,
     banner, dismissBanner,
-  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimTestAdReward, banner, dismissBanner]);
+  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, banner, dismissBanner]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

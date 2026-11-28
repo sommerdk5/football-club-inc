@@ -23,7 +23,16 @@ import {
 
 const router: IRouter = Router();
 const AD_REWARD_NONCE_TTL_MS = 30 * 60 * 1000;
-const TEST_IOS_REWARDED_AD_UNIT_ID = '1712485313';
+// Rewarded ad units whose signed SSV callbacks may grant the sponsor-message reward:
+// Google's iOS demo unit and the production "sponsor message" unit. The reward is
+// in-game cash only and keeps the same 24-hour cooldown and one-time nonce.
+const ADMOB_PUBLISHER = 'ca-app-pub-9821583598062006';
+const REWARDED_AD_UNIT_IDS = new Set([
+  '1712485313',
+  'ca-app-pub-3940256099942544/1712485313',
+  '1942362858',
+  `${ADMOB_PUBLISHER}/1942362858`,
+]);
 const ADMOB_PUBLIC_KEYS_URL = 'https://www.gstatic.com/admob/reward/verifier-keys.json';
 let cachedAdMobKeys: { expiresAt: number; keys: Map<number, string> } | null = null;
 
@@ -224,10 +233,7 @@ router.get('/shop/webhook/admob', async (req, res) => {
   const appUserId = params.get('user_id');
   const nonce = params.get('custom_data');
   const transactionId = params.get('transaction_id');
-  if (
-    adUnitId !== TEST_IOS_REWARDED_AD_UNIT_ID &&
-    adUnitId !== `ca-app-pub-3940256099942544/${TEST_IOS_REWARDED_AD_UNIT_ID}`
-  ) {
+  if (!adUnitId || !REWARDED_AD_UNIT_IDS.has(adUnitId)) {
     return res.json({ received: true, ignored: true });
   }
   if (!appUserId || !nonce || !transactionId || transactionId.length > 255) {

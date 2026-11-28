@@ -72,3 +72,32 @@ export async function getShopSession(): Promise<ShopSession> {
   await AsyncStorage.setItem(SHOP_SESSION_KEY, JSON.stringify(created));
   return created;
 }
+
+/**
+ * Pulls server-verified credits (store receipts and AdMob SSV rewards), applies each
+ * one to the save and acknowledges only those that were saved. Returns the
+ * product ids that were applied.
+ */
+export async function syncVerifiedCredits(
+  session: ShopSession,
+  apply: (transactionId: string, productId: string) => Promise<boolean>,
+  isKnownProduct: (productId: string) => boolean,
+): Promise<string[]> {
+  const response = await shopRequest<{ credits: PendingShopCredit[] }>('/credits', session);
+  const acknowledged: string[] = [];
+  const applied: string[] = [];
+  for (const credit of response.credits ?? []) {
+    if (!isKnownProduct(credit.productId)) continue;
+    if (await apply(credit.transactionId, credit.productId)) {
+      acknowledged.push(credit.transactionId);
+      applied.push(credit.productId);
+    }
+  }
+  if (acknowledged.length) {
+    await shopRequest('/credits/ack', session, {
+      method: 'POST',
+      body: JSON.stringify({ transactionIds: acknowledged }),
+    });
+  }
+  return applied;
+}
