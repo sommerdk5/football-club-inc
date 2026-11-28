@@ -63,6 +63,19 @@ function TeamTag({ x, y, fs, groups, nameOf }: { x: number; y: number; fs: numbe
   );
 }
 
+/** Zoomed-out pitch marker: department colours only, sits on the pitch so markers never pile up. */
+function DotBadge({ x, y, fs, groups }: { x: number; y: number; fs: number; groups: PitchGroup[] }) {
+  const depts = [...new Set(groups.map(g => g.department))].slice(0, 3);
+  if (!depts.length) return null;
+  const r = fs * 0.42, gap = fs * 0.3, w = depts.length * r * 2 + (depts.length - 1) * gap + fs * 0.6, h = r * 2 + fs * 0.4;
+  return (
+    <G>
+      <Rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={h / 2} fill={NAVY} opacity={0.85} />
+      {depts.map((d, i) => <Ellipse key={d} cx={x - w / 2 + fs * 0.3 + r + i * (r * 2 + gap)} cy={y} rx={r} ry={r} fill={DEPT_COLORS[d]} stroke={CHALK} strokeWidth={Math.max(0.5, fs * 0.07)} />)}
+    </G>
+  );
+}
+
 function Plot({ x, y, w, d, fs, label }: { x: number; y: number; w: number; d: number; fs: number; label?: string }) {
   const c = project(x + w / 2, y + d / 2), s = project(x + 0.3, y + 0.3);
   return (
@@ -195,7 +208,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             <Flag clk={clk} a={pole.x} top={pole.y - 26} fill={col} stroke={gr.department === 4 ? GOLD : NAVY} />
           </G>;
         })}
-        <TeamTag x={lab.x} y={lab.y - 4} fs={fs} groups={occ.groups} nameOf={nameOf} />
+        {detail ? <TeamTag x={lab.x} y={lab.y - 4} fs={fs} groups={occ.groups} nameOf={nameOf} />
+          : <DotBadge x={c.x} y={c.y} fs={fs} groups={occ.groups} />}
         {detail && <SvgText x={c.x} y={c.y + 30} fontSize={fs * 0.85} fontWeight="700" fill={CHALK} textAnchor="middle">
           {occ.players ? `${occ.players} training${occ.coaches ? ` · ${Math.min(2, occ.coaches)} coach${Math.min(2, occ.coaches) > 1 ? 'es' : ''}` : ''}` : `Field ${pl.first + 1} · open for new players`}
         </SvgText>}
