@@ -24,7 +24,7 @@ type Hit = { b: Bounds; polygon: Point[]; depth: number; act: () => void };
 
 const NAVY = '#14213D', CHALK = '#FFFBF0', GOLD = '#F4C430', CORAL = '#E4482F', TURF = '#3FA35B';
 const ROOF: Record<FacKey, string> = {
-  clubhouse: CORAL, lockers: '#F0705A', coaches: GOLD, balls: '#2E7F45', equipment: '#24345E', scouts: '#2BB3A8', recruitment: '#FF8A3D',
+  clubhouse: CORAL, lockers: '#F0705A', coaches: GOLD, balls: '#2E7F45', equipment: '#24345E', social: '#2BB3A8', recruitment: '#FF8A3D',
 } as Record<FacKey, string>;
 const SERVICE_ROOF: Partial<Record<StadiumKey, string>> = { food: '#FF8A3D', shop: CORAL, toilets: '#2BB3A8', staff: '#24345E', marketing: GOLD };
 const CROWD = [CORAL, GOLD, CHALK, '#4F7CFF', NAVY];
@@ -235,7 +235,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     if (f.key === 'clubhouse') art = <ClubhouseArt x={f.x} y={f.y} w={f.w} d={f.d} tier={geometry.tier} primary={game.club.primary} secondary={game.club.secondary} detail={detail} />;
     else if (f.key === 'lockers') art = <LockersArt x={f.x} y={f.y} w={f.w} d={f.d} h={h} tier={geometry.tier} primary={game.club.primary} />;
     else {
-      // Recruitment office and scouting hut: modest buildings that grow with level.
+      // Recruitment office and SoMe center: modest buildings that grow with level.
       const win = Math.min(4, 1 + Math.floor(lv / 3));
       art = <>
         <Box x={f.x} y={f.y} w={f.w} d={f.d} h={h} wall="#F6EBD3" roof={ROOF[f.key]} />
@@ -474,7 +474,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
 
   // ---------- one-shot build feedback when a real level rises ----------
   const levels: Record<string, number> = {
-    clubhouse: game.facilities.clubhouse, lockers: game.facilities.lockers, recruitment: game.facilities.recruitment, scouts: game.facilities.scouts,
+    clubhouse: game.facilities.clubhouse, lockers: game.facilities.lockers, recruitment: game.facilities.recruitment, social: game.facilities.social,
     academy: academyLevel(game), pitch: game.facilities.pitch, stadium: game.stadiumOwned ? 1 : 0,
     north: st.north, south: st.south, east: st.east, west: st.west, parking: st.parking, shop: st.shop, food: st.food, toilets: st.toilets, staff: st.staff, marketing: st.marketing,
   };

@@ -1,4 +1,4 @@
-import { act, advance, expectedDemand, GOODS, capacities, count, economy, facilityPrice, matchSeconds, matchdayForecast, stadiumPrice, clubStrength, sortTable, STANDS, MILESTONES, leagueEligibility, type Action, type Game, type StadiumKey } from './engine';
+import { act, advance, moneyMult, expectedDemand, GOODS, capacities, count, economy, facilityPrice, matchSeconds, matchdayForecast, stadiumPrice, clubStrength, sortTable, STANDS, MILESTONES, leagueEligibility, type Action, type Game, type StadiumKey } from './engine';
 
 // Headless balance tooling. "manager" is a simple greedy autopilot that plays the
 // way an engaged player would; "idle" never taps anything.
@@ -44,6 +44,8 @@ function choose(g: Game): Game | null {
     attempts.push({ type: 'buy', key: limit });
   } else attempts.push({ type: 'recruit' });
   if (g.facilities.recruitment === 0 && g.cash > facilityPrice(g, 'recruitment') * 2) attempts.push({ type: 'buy', key: 'recruitment' });
+  // SoMe center when it pays back within about an hour of play.
+  if (facilityPrice(g, 'social') < g.cash * 0.3 && facilityPrice(g, 'social') < g.config.socialIncome * moneyMult(g) * 60) attempts.push({ type: 'buy', key: 'social' });
 
   // Stadium: fix the worst matchday problem when it is cheap relative to cash.
   const f = matchdayForecast(g);

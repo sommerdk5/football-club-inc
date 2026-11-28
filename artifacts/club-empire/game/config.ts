@@ -13,7 +13,7 @@ export const DEFAULT_CONFIG = {
   upgradeGrowth: 1.075,
   departmentGrowth: 2.2,
   prices: {
-    coach: 8, balls: 3, equipment: 3, locker: 10, pitch: 25, clubhouse: 20, recruitment: 60, scout: 40, department: 25, team: 25,
+    coach: 8, balls: 3, equipment: 3, locker: 10, pitch: 25, clubhouse: 20, recruitment: 60, social: 45, department: 25, team: 25,
     stadium: 150, stand: 30, vip: 150, toilets: 15, food: 20, shop: 60, parking: 12, staff: 18, marketing: 70, campaign: 12,
   },
   costGrowth: 1.45,
@@ -21,6 +21,8 @@ export const DEFAULT_CONFIG = {
   maintenancePerPlayer: 0.04,
   facilityUpkeep: 0.1,
   seniorWage: 0.02,
+  /** SoMe center: game cash per minute for each level, scaled by the division money level. */
+  socialIncome: 0.25,
   transferPerLevel: 0.5,
 
   // Senior careers. Seniors join at seniorStartAge and age one year per finished season.

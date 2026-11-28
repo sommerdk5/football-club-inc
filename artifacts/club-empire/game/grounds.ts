@@ -20,7 +20,7 @@ export const SENIOR_ORIGIN: Point = { x: -15, y: 3 };
 export const GROUND_FACILITIES: { key: FacilityKey; label: string; x: number; y: number; w: number; d: number }[] = [
   { key: 'clubhouse', label: 'Clubhouse', x: -6, y: -4, w: 4, d: 3 },
   { key: 'lockers', label: 'Changing rooms', x: -6, y: -0.6, w: 4, d: 2.3 },
-  { key: 'scouts', label: 'Scouting', x: 8, y: -7, w: 2, d: 2 },
+  { key: 'social', label: 'SoMe center', x: 8, y: -7, w: 2, d: 2 },
   { key: 'recruitment', label: 'Recruitment', x: 4, y: -7, w: 3, d: 2 },
 ];
 /**

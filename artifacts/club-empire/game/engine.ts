@@ -40,7 +40,7 @@ export type Game = {
   version: 2;
   club: { name: string; shortName: string; primary: string; secondary: string; crest: string };
   cash: number; players: Player[]; teams: number[]; unlocked: boolean[];
-  facilities: { coaches: number; balls: number; equipment: number; lockers: number; pitch: number; clubhouse: number; recruitment: number; scouts: number };
+  facilities: { coaches: number; balls: number; equipment: number; lockers: number; pitch: number; clubhouse: number; recruitment: number; social: number };
   stadium: Record<StadiumKey, number>;
   stadiumOwned: boolean;
   fans: number; campaign: boolean; sponsorReadyAt: number; problemStreak: number;
@@ -58,7 +58,7 @@ export type Action =
   | { type: 'upgrade'; ids: number[]; amount: 1 | 5 | 10 | 'max' }
   | { type: 'promote'; ids: number[] }
   | { type: 'sell'; id: number }
-  | { type: 'downsize'; key: 'coaches' | 'scouts' | 'recruitment' | 'staff' | 'marketing' }
+  | { type: 'downsize'; key: 'coaches' | 'recruitment' | 'staff' | 'marketing' }
   | { type: 'campaign' }
   | { type: 'sponsor' }
   | { type: 'club'; club: Game['club'] }
@@ -199,7 +199,7 @@ export function createGame(now = Date.now()): Game {
     version: 2, club: { name: 'Evergreen FC', shortName: 'EFC', primary: '#147D50', secondary: '#FFD466', crest: 'shield' },
     cash: 25, players: Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: names[i], department: 0, team: 0, level: 1 })),
     teams: [1, 0, 0, 0, 0], unlocked: [true, false, false, false, false],
-    facilities: { coaches: 1, balls: 5, equipment: 5, lockers: 1, pitch: 1, clubhouse: 1, recruitment: 0, scouts: 0 },
+    facilities: { coaches: 1, balls: 5, equipment: 5, lockers: 1, pitch: 1, clubhouse: 1, recruitment: 0, social: 0 },
     stadium: { north: 0, south: 0, east: 0, west: 0, vip: 0, toilets: 0, food: 0, shop: 0, parking: 0, staff: 0, marketing: 0 },
     stadiumOwned: false,
     fans: DEFAULT_CONFIG.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0,
@@ -257,15 +257,17 @@ export function economy(g: Game) {
   const c = g.config, f = g.facilities, s = g.stadium;
   const fees = g.players.reduce((n, p) => n + c.fees[p.department], 0);
   const sponsors = s.marketing * c.sponsorPerMarketing * moneyMult(g);
-  const income = fees + sponsors;
+  // SoMe center: steady per-minute income that grows with its level.
+  const social = f.social * c.socialIncome * moneyMult(g);
+  const income = fees + sponsors + social;
   const seniorWages = g.players.reduce((n, p) => n + seniorWage(g, p), 0);
   const wages = f.coaches * c.coachWage + s.staff * c.staffWage + seniorWages;
   const maintenance = g.players.length * c.maintenancePerPlayer;
   // Permanent capacity upgrades do not add unavoidable debt. Optional services
-  // (recruitment, scouts, staff) can always be closed without a fee.
-  const upkeep = c.facilityUpkeep * (1 + f.recruitment + f.scouts);
+  // (recruitment, staff) can always be closed without a fee.
+  const upkeep = c.facilityUpkeep * (1 + f.recruitment);
   const expenses = wages + maintenance + upkeep;
-  return { income, fees, sponsors, wages, seniorWages, maintenance, upkeep, expenses, net: income - expenses };
+  return { income, fees, sponsors, social, wages, seniorWages, maintenance, upkeep, expenses, net: income - expenses };
 }
 
 // ---------------------------------------------------------------------------
@@ -327,7 +329,7 @@ export function refillPlan(g: Game) {
   const cost = units.reduce((n, x) => n + x.units * goodBuyPrice(g, x.key), 0);
   return { units, cost, fullCost: full, complete: share >= 1 && full > 0 };
 }
-const facilityPriceKey = { coaches: 'coach', balls: 'balls', equipment: 'equipment', lockers: 'locker', pitch: 'pitch', clubhouse: 'clubhouse', recruitment: 'recruitment', scouts: 'scout' } as const;
+const facilityPriceKey = { coaches: 'coach', balls: 'balls', equipment: 'equipment', lockers: 'locker', pitch: 'pitch', clubhouse: 'clubhouse', recruitment: 'recruitment', social: 'social' } as const;
 export function price(g: Game, key: keyof Config['prices']) {
   const fkey = (Object.keys(facilityPriceKey) as (keyof Game['facilities'])[]).find(k => facilityPriceKey[k] === key);
   const level = fkey ? g.facilities[fkey] : 0;
@@ -360,7 +362,7 @@ function addRecruit(g: Game) {
   const id = g.nextId++;
   g.players.push({ id, name: `${names[(id - 1) % names.length]} ${Math.floor((id - 1) / names.length) + 1}`, department: 0, team: teamWithSpace(g, 0), level: 1 });
 }
-export const recruitInterval = (g: Game) => Math.max(1, g.config.recruitSeconds / Math.max(1, g.facilities.recruitment + g.facilities.scouts));
+export const recruitInterval = (g: Game) => Math.max(1, g.config.recruitSeconds / Math.max(1, g.facilities.recruitment));
 export const matchSeconds = (g: Game) => Math.max(6, g.config.matchMinutes * 60);
 export const sponsorUnlocked = (g: Game) => g.league.history.length > 0;
 // Capped at a few minutes of normal income so it helps without replacing play.
@@ -624,7 +626,6 @@ export function act(input: Game, action: Action): { game: Game; message: string 
     }
     case 'buy': {
       if (!(action.key in facilityPriceKey)) return fail('Unknown facility.');
-      if (action.key === 'scouts' && !g.facilities.recruitment) return fail('Build a recruitment center first.');
       if (!pay(facilityPrice(g, action.key))) return fail(broke);
       g.facilities[action.key] += action.key === 'balls' || action.key === 'equipment' ? 5 : 1;
       message = 'Club facilities expanded.'; break;
@@ -713,7 +714,6 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       } else {
         const min = action.key === 'coaches' ? 1 : 0;
         if (g.facilities[action.key] <= min) return fail('Already at the minimum. One coach always stays.');
-        if (action.key === 'recruitment' && g.facilities.scouts > 0) return fail('Release scouts before closing recruitment.');
         g.facilities[action.key]--;
       }
       message = 'Operating costs reduced.'; break;
@@ -782,6 +782,13 @@ function migrate(raw: AnySave): Game {
       goodsBuy: { ...DEFAULT_CONFIG.goodsBuy, ...(c.goodsBuy ?? {}) }, goodsSell: { ...DEFAULT_CONFIG.goodsSell, ...(c.goodsSell ?? {}) },
       goodsDemand: { ...DEFAULT_CONFIG.goodsDemand, ...(c.goodsDemand ?? {}) } } as Config;
   }
+  // Scouts were replaced by the SoMe center: owned scout levels carry over as SoMe levels.
+  if (g && g.facilities && typeof g.facilities === 'object') {
+    const f = g.facilities as Game['facilities'] & { scouts?: number };
+    if (f.social === undefined) f.social = typeof f.scouts === 'number' ? f.scouts : 0;
+    delete f.scouts;
+  }
+  if (g && g.config?.prices) delete (g.config.prices as Record<string, unknown>).scout;
   // Virtual food/shop spend was replaced by real stock; drop the retired tunables.
   if (g && g.config) for (const k of ['foodSpend', 'shopSpend', 'shopShare', 'stockCostShare']) delete (g.config as Record<string, unknown>)[k];
   // Stock arrived later: older saves start with empty storage (never free goods).

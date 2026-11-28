@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { capacities, facilityPrice, stadiumPrice, standLevels, STANDS, type Action } from '@/game/engine';
+import { capacities, facilityPrice, moneyMult, stadiumPrice, standLevels, STANDS, type Action } from '@/game/engine';
 import { type GroundTarget, type FacilityKey } from '@/game/grounds';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
@@ -11,7 +11,7 @@ import { Btn, F, Muted } from '@/components/ui';
 export type UpgradeTarget = GroundTarget | { kind: 'build-stadium' };
 const FACILITY_NAMES: Record<FacilityKey, string> = {
   coaches: 'Coaches', balls: 'Training balls', equipment: 'Kit & equipment', lockers: 'Changing rooms',
-  pitch: 'Training pitch', clubhouse: 'Clubhouse', recruitment: 'Recruitment office', scouts: 'Scouts',
+  pitch: 'Training pitch', clubhouse: 'Clubhouse', recruitment: 'Recruitment office', social: 'SoMe center',
 };
 const STADIUM_NAMES = { north: 'North End', south: 'South End', east: 'East Stand', west: 'Main Stand', vip: 'VIP boxes',
   food: 'Food stalls', shop: 'Fan shop', parking: 'Parking', toilets: 'Toilets', staff: 'Stewards', marketing: 'Marketing center' };
@@ -40,6 +40,8 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
       ? 'Adds one real training pitch to the club world and capacity for 10 players. Pan across the grounds to see every purchased pitch.'
       : facility && target.key === 'lockers'
         ? 'Adds changing-room space to your clubhouse and capacity for 10 players.'
+        : facility && target.key === 'social'
+          ? `Your club's social media team. Earns ${money(game.config.socialIncome * moneyMult(game))}/min per level in game cash, no running cost.`
         : facility && target.key === 'coaches'
           ? 'Adds one coach for five players. Coaches have a regular wage; the world shows representative staff at larger clubs.'
           : target.kind === 'stadium' && (STANDS as readonly string[]).includes(target.key)

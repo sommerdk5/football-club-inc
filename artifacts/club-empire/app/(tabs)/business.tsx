@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CAPACITY_KEYS, capacities, capacityBottlenecks, count, economy, price, type Game, type CapacityKey } from '@/game/engine';
+import { CAPACITY_KEYS, capacities, capacityBottlenecks, count, economy, moneyMult, price, type Game, type CapacityKey } from '@/game/engine';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, Stat } from '@/components/ui';
@@ -11,7 +11,7 @@ import { CashShop } from '@/components/CashShop';
 type FacKey = keyof Game['facilities'];
 type PriceKey = keyof Game['config']['prices'];
 
-const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: CapacityKey; downsize?: 'coaches' | 'scouts' | 'recruitment' }[] = [
+const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: CapacityKey; downsize?: 'coaches' | 'recruitment' }[] = [
   { key: 'coaches', price: 'coach', name: 'Coach', note: 'Raises player capacity. Paid a wage every minute.', cap: 'coaches', downsize: 'coaches' },
   { key: 'balls', price: 'balls', name: 'Ball pack', note: 'More balls, more players in training.', cap: 'balls' },
   { key: 'equipment', price: 'equipment', name: 'Kit & equipment', note: 'Raises capacity.', cap: 'equipment' },
@@ -19,7 +19,7 @@ const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: Ca
   { key: 'pitch', price: 'pitch', name: 'Training pitch', note: 'Adds one visible training pitch and capacity for 10 players.', cap: 'pitch' },
   { key: 'clubhouse', price: 'clubhouse', name: 'Clubhouse', note: 'Shared club space for 10 players per level.', cap: 'clubhouse' },
   { key: 'recruitment', price: 'recruitment', name: 'Recruitment office', note: 'Signs Children automatically. Optional cost.', downsize: 'recruitment' },
-  { key: 'scouts', price: 'scout', name: 'Scout', note: 'Optional staff. Can be let go to save money.', downsize: 'scouts' },
+  { key: 'social', price: 'social', name: 'SoMe center', note: 'Social media team. Earns game cash every minute; more per level.' },
 ];
 
 export default function BusinessScreen() {
@@ -46,13 +46,14 @@ export default function BusinessScreen() {
           <Stat label="Costs" value={money(eco.expenses)} tone={c.destructive} />
           <Stat label="Net" value={money(eco.net)} tone={eco.net >= 0 ? c.positive : c.destructive} />
         </View>
+        {eco.social > 0 && <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Muted>SoMe center income</Muted><Text style={{ fontFamily: F.s, color: c.positive }}>{money(eco.social)}</Text></View>}
         {[['Wages', eco.wages], ['Player maintenance', eco.maintenance], ['Facility upkeep', eco.upkeep]].map(([l, v]) => (
           <View key={l as string} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Muted>{l as string}</Muted>
             <Text style={{ fontFamily: F.s, color: c.foreground }}>{money(v as number)}</Text>
           </View>
         ))}
-        {(eco.net < 0 || g.cash < 0) && <Muted>To recover from debt: let go of scouts, close recruitment, reduce coaches, or sell players in Squad.</Muted>}
+        {(eco.net < 0 || g.cash < 0) && <Muted>To recover from debt: close recruitment, reduce coaches, or sell players in Squad.</Muted>}
       </Card>
 
       <Card title="Capacity" right={<Text style={{ fontFamily: F.b, color: total >= cap.total ? c.alert : c.foreground }}>{total}/{cap.total}</Text>}>
@@ -83,7 +84,7 @@ export default function BusinessScreen() {
         const n = g.facilities[f.key];
         return (
           <Card key={f.key} title={`${f.name}`} right={<Text style={{ fontFamily: F.b, color: c.primary }}>x{n}</Text>}>
-            <Muted>{f.note}{f.cap ? ` Supports ${cap[f.cap]} players.` : ''}</Muted>
+            <Muted>{f.note}{f.cap ? ` Supports ${cap[f.cap]} players.` : ''}{f.key === 'social' ? ` Now ${money(eco.social)}/min, +${money(g.config.socialIncome * moneyMult(g))}/min per level.` : ''}</Muted>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Btn testID={`buy-${f.key}`} label="Buy" sub={money(p)} disabled={g.cash < p} reason={`Need ${money(p - g.cash)} more`}

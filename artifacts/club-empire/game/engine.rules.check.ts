@@ -342,3 +342,27 @@ function matchdayHappy(g: Game) { return advance(act(g, { type: 'refill' }).game
   assert.throws(() => parseSave(JSON.stringify({ ...g, config: { ...g.config, retirementRisk: [0.1, 0.2] } })), /not been overwritten/);
 }
 console.log('senior career, wage, retirement, stock, matchday income and save checks passed');
+
+{
+  // SoMe center replaces scouts: income per minute grows with its level, no upkeep.
+  const g = supported(20);
+  g.cash = 1000;
+  const base = economy(g);
+  assert.equal(base.social, 0);
+  const one = act(g, { type: 'buy', key: 'social' }).game;
+  assert.equal(one.facilities.social, 1);
+  assert.equal(one.cash, g.cash - g.config.prices.social);
+  const two = act(one, { type: 'buy', key: 'social' }).game;
+  assert.ok(Math.abs(economy(two).social - 2 * g.config.socialIncome) < 1e-9);
+  assert.equal(economy(two).upkeep, base.upkeep, 'no running cost');
+  assert.ok(Math.abs(economy(two).net - (base.net + 2 * g.config.socialIncome)) < 1e-9);
+  // Old saves: scout levels carry over as SoMe levels and the scout key disappears.
+  const old = JSON.parse(JSON.stringify(g));
+  delete old.facilities.social; old.facilities.scouts = 3; old.config.prices.scout = 40;
+  const migrated = parseSave(JSON.stringify(old));
+  assert.equal(migrated.facilities.social, 3);
+  assert.equal((migrated.facilities as Record<string, number>).scouts, undefined);
+  assert.equal((migrated.config.prices as Record<string, number>).scout, undefined);
+  assert.equal(migrated.cash, g.cash);
+}
+console.log('SoMe center checks passed');

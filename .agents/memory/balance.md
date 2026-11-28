@@ -18,3 +18,5 @@ description: Balance targets chosen for the league economy, and the rule for add
 **How to apply:** tune retirementRisk / seniorWageRaise before touching opponent scaling if late-game pace needs to move.
 - Food stalls and fan shop sell only from stock bought with game cash (no free refills, no expiry). Old saves start with empty stock.
 **Why:** user wanted a real stock economy; sales only on Senior matchdays.
+- Scouts were removed at the user's request and replaced by a SoMe center (income per minute per level, scaled by division money level, no upkeep). Old saves keep their scout levels as SoMe levels.
+**Why:** user wanted a facility that earns money per minute based on its upgrade level instead of scouts.
