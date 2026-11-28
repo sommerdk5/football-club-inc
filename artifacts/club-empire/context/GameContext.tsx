@@ -1,0 +1,203 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, advance, createGame, parseSave, reconcile, type Game } from '@/game/engine';
+
+const SAVE_KEY = 'club-empire/save/v1';
+const ONBOARD_KEY = 'club-empire/onboarded/v1';
+
+type Action = Parameters<typeof act>[1];
+type Status = 'loading' | 'ready' | 'error';
+
+interface GameCtx {
+  status: Status;
+  error: string | null;
+  game: Game | null;
+  onboarded: boolean;
+  message: string | null;
+  speed: number;
+  setSpeed: (s: number) => void;
+  dispatch: (a: Action) => string;
+  setOnboarded: () => void;
+  devAdvance: (seconds: number) => void;
+  reset: () => void;
+  retry: () => void;
+  notify: (m: string) => void;
+}
+
+const Ctx = createContext<GameCtx | null>(null);
+
+export function GameProvider({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = useState<Status>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const [game, setGame] = useState<Game | null>(null);
+  const [onboarded, setOnb] = useState(true);
+  const [message, setMessage] = useState<string | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const gameRef = useRef<Game | null>(null);
+  const writeChain = useRef<Promise<void>>(Promise.resolve());
+  const lastTick = useRef(0);
+  const lastSave = useRef(0);
+  const active = useRef(AppState.currentState === 'active');
+  const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [loadNonce, setLoadNonce] = useState(0);
+
+  const notify = useCallback((m: string) => {
+    setMessage(m);
+    if (msgTimer.current) clearTimeout(msgTimer.current);
+    msgTimer.current = setTimeout(() => setMessage(null), 2600);
+  }, []);
+
+  // Serialized write queue: each write serializes the LATEST state at execution time,
+  // so a slow earlier write can never overwrite newer progress.
+  const save = useCallback(() => {
+    if (!gameRef.current) return;
+    lastSave.current = Date.now();
+    writeChain.current = writeChain.current
+      .then(async () => {
+        const g = gameRef.current;
+        if (!g) return;
+        const snap: Game = { ...g, lastSeen: Date.now() };
+        await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+      })
+      .catch(() => {});
+  }, []);
+
+  const commit = useCallback((g: Game, persist: boolean) => {
+    gameRef.current = g;
+    setGame(g);
+    if (persist) save();
+  }, [save]);
+
+  // Load
+  useEffect(() => {
+    let cancelled = false;
+    setStatus('loading');
+    setError(null);
+    (async () => {
+      try {
+        const [raw, onb] = await Promise.all([AsyncStorage.getItem(SAVE_KEY), AsyncStorage.getItem(ONBOARD_KEY)]);
+        let g: Game;
+        let note: string | null = null;
+        if (raw) {
+          const parsed = parseSave(raw);
+          const r = reconcile(parsed, Date.now());
+          g = r.game;
+          if (r.clockChanged) note = 'Device clock changed. Offline time ignored.';
+          else if (r.seconds > 60) note = `Away ${fmtDuration(r.seconds)}: ${r.amount >= 0 ? '+' : '-'}${money(Math.abs(r.amount))}`;
+        } else {
+          g = createGame(Date.now());
+        }
+        if (cancelled) return;
+        lastTick.current = performance.now();
+        setOnb(onb === '1' || !!raw);
+        commit(g, true);
+        setStatus('ready');
+        if (note) notify(note);
+      } catch (e) {
+        if (cancelled) return;
+        // Never overwrite an unreadable save.
+        setError(e instanceof Error ? e.message : 'Save could not be read.');
+        setStatus('error');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [loadNonce, commit, notify]);
+
+  // Foreground tick (monotonic clock, only while active)
+  useEffect(() => {
+    if (status !== 'ready') return;
+    lastTick.current = performance.now();
+    const id = setInterval(() => {
+      const g = gameRef.current;
+      if (!g || !active.current) return;
+      const now = performance.now();
+      const dt = Math.min(5, Math.max(0, (now - lastTick.current) / 1000));
+      lastTick.current = now;
+      const next = advance(g, dt * speed);
+      const due = Date.now() - lastSave.current > 5000;
+      commit(next, due);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [status, speed, commit]);
+
+  // AppState: snapshot on background, settle once on resume
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const sub = AppState.addEventListener('change', (s) => {
+      const wasActive = active.current;
+      active.current = s === 'active';
+      if (!active.current && wasActive) {
+        save();
+      } else if (active.current && !wasActive) {
+        const g = gameRef.current;
+        if (!g) return;
+        const r = reconcile(g, Date.now());
+        lastTick.current = performance.now();
+        commit(r.game, true);
+        if (r.clockChanged) notify('Device clock changed. Offline time ignored.');
+        else if (r.seconds > 60) notify(`Away ${fmtDuration(r.seconds)}: ${r.amount >= 0 ? '+' : '-'}${money(Math.abs(r.amount))}`);
+      }
+    });
+    return () => sub.remove();
+  }, [status, save, commit, notify]);
+
+  const dispatch = useCallback((a: Action) => {
+    const g = gameRef.current;
+    if (!g) return '';
+    const r = act(g, a);
+    commit(r.game, true);
+    if (r.message) notify(r.message);
+    return r.message;
+  }, [commit, notify]);
+
+  const devAdvance = useCallback((seconds: number) => {
+    const g = gameRef.current;
+    if (!g) return;
+    commit(advance(g, seconds), true);
+    notify(`Advanced ${fmtDuration(seconds)}`);
+  }, [commit, notify]);
+
+  const reset = useCallback(() => {
+    commit(createGame(Date.now()), true);
+    setOnb(false);
+    AsyncStorage.removeItem(ONBOARD_KEY).catch(() => {});
+    notify('New club started');
+  }, [commit, notify]);
+
+  const setOnboarded = useCallback(() => {
+    setOnb(true);
+    AsyncStorage.setItem(ONBOARD_KEY, '1').catch(() => {});
+  }, []);
+
+  const retry = useCallback(() => setLoadNonce((n) => n + 1), []);
+
+  const value = useMemo<GameCtx>(() => ({
+    status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
+  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useGame() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useGame must be inside GameProvider');
+  return c;
+}
+
+export function money(n: number): string {
+  const s = n < 0 ? '-' : '';
+  const a = Math.abs(n);
+  if (a >= 1e9) return `${s}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(2)}M`;
+  if (a >= 1e4) return `${s}$${(a / 1e3).toFixed(1)}K`;
+  return `${s}$${a.toFixed(a < 100 ? 2 : 0)}`;
+}
+
+export function fmtDuration(sec: number): string {
+  if (sec < 60) return `${Math.round(sec)}s`;
+  if (sec < 3600) return `${Math.round(sec / 60)}m`;
+  const h = Math.floor(sec / 3600);
+  const m = Math.round((sec % 3600) / 60);
+  return m ? `${h}h ${m}m` : `${h}h`;
+}

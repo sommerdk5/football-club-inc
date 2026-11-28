@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/"
+title = "Club Empire – Football Tycoon"
+description = "A native iOS-first portrait idle football club tycoon. Build a grassroots club into an empire with local offline progression, recruitment, five development departments and expandable facilities. English UI, dollar game currency, no server, ads or in-app purchases in phase one."
+version = "1.0.0"
+id = "artifacts/club-empire"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/" ]
+localPort = 22612
+
+[services.development]
+run = "pnpm --filter @workspace/club-empire run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/club-empire", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/club-empire", "run", "serve" ]
+
+[services.env]
+PORT = "22612"
+BASE_PATH = "/"
