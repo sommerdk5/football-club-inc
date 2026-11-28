@@ -8,7 +8,7 @@
     "scheme": "club-empire",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "dk.asstudio.clubempire",
+      "bundleIdentifier": "dk.asstudio.footballclubinc",
       "supportsTablet": false
     },
     "android": {},
