@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
-import { act, advance, capacities, createGame, economy, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast } from './engine';
+import { act, advance, capacities, createGame, economy, facilityPrice, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast, unlockPrice } from './engine';
 import { simulate, simulateSeasons } from './sim';
+import { CASH_SHOP_PACKS } from '@workspace/api-zod';
 
 let g = createGame(0);
 assert.equal(g.cash, 25);
 assert.equal(g.players.length, 5);
+assert.deepEqual(CASH_SHOP_PACKS.map((pack) => pack.cash), [10, 20, 30, 40, 60]);
+const firstDepartmentCost =
+  facilityPrice(g, 'clubhouse') +
+  facilityPrice(g, 'lockers') +
+  facilityPrice(g, 'pitch') +
+  unlockPrice(g, 1);
+assert.equal(firstDepartmentCost, 80, 'first new department requires facilities as well as cash');
+assert.ok(Math.max(...CASH_SHOP_PACKS.map((pack) => pack.cash)) < firstDepartmentCost, 'one pack cannot fund the first department unlock');
 assert.ok(economy(g).net > 0, 'starting economy must be positive');
 assert.equal(capacities(g).total, 5);
 
@@ -111,6 +120,10 @@ assert.equal(migrated.league.division, 20);
 assert.deepEqual(parseSave(JSON.stringify(m)), m);
 const older = JSON.parse(JSON.stringify(m)); delete older.config.fanBase; delete older.config.prices.campaign;
 assert.equal(parseSave(JSON.stringify(older)).config.fanBase, 500, 'new settings filled into old v2 save');
+const preShop = JSON.parse(JSON.stringify(m));
+delete preShop.shopReceiptIds; delete preShop.testAdClaimedAt;
+assert.deepEqual(parseSave(JSON.stringify(preShop)).shopReceiptIds, [], 'older v2 saves gain an empty shop receipt list');
+assert.equal(parseSave(JSON.stringify(preShop)).testAdClaimedAt, 0, 'older v2 saves gain no ad cooldown');
 
 // 100 seasons headless: autopilot manager and idle.
 const t0 = Date.now();

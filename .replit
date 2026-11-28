@@ -18,3 +18,13 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.development]
+EXPO_PUBLIC_REVENUECAT_TEST_API_KEY = "test_FlqWSjQqvSmrnmYyWFsPLcOrgjv"
+REVENUECAT_PROJECT_ID = "proj42b7fef5"
+REVENUECAT_TEST_STORE_APP_ID = "appd12e54454b"
+
+[nix]
+channel = "stable-25_05"

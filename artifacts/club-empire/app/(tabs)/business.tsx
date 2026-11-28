@@ -6,6 +6,7 @@ import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, Stat } from '@/components/ui';
 import { StadiumPanel } from '@/components/Stadium';
+import { CashShop } from '@/components/CashShop';
 
 type FacKey = keyof Game['facilities'];
 type PriceKey = keyof Game['config']['prices'];
@@ -25,7 +26,7 @@ export default function BusinessScreen() {
   const c = useColors();
   const { game, dispatch } = useGame();
   const params = useLocalSearchParams<{ tab?: string }>();
-  const tab = params.tab === 'club' ? 'club' : 'stadium';
+  const tab = params.tab === 'club' ? 'club' : params.tab === 'shop' ? 'shop' : 'stadium';
   if (!game) return null;
   const g = game;
   const eco = economy(g);
@@ -37,8 +38,8 @@ export default function BusinessScreen() {
 
   return (
     <Screen title="Business">
-      <Seg testID="business-tab" options={['stadium', 'club'] as const} value={tab} onChange={(value) => router.setParams({ tab: value })} labels={['Stadium', 'Training ground']} />
-      {tab === 'stadium' ? <StadiumPanel /> : <>
+      <Seg testID="business-tab" options={['stadium', 'club', 'shop'] as const} value={tab} onChange={(value) => router.setParams({ tab: value })} labels={['Stadium', 'Training ground', 'Club shop']} />
+      {tab === 'shop' ? <CashShop /> : tab === 'stadium' ? <StadiumPanel /> : <>
       <Card title="Money per minute">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Stat label="Fees in" value={money(eco.income)} tone={c.positive} />

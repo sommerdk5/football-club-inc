@@ -2,6 +2,11 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  findCashShopPack,
+  TEST_AD_CREDIT_ID,
+  TEST_AD_REWARD_CASH,
+} from '@workspace/api-zod';
 import { act, advance, createGame, parseSave, reconcile, type Game, type GameEvent } from '@/game/engine';
 
 const SAVE_KEY = 'club-empire/save/v1';
@@ -25,6 +30,9 @@ interface GameCtx {
   reset: () => void;
   retry: () => void;
   notify: (m: string) => void;
+  applyVerifiedShopCredit: (transactionId: string, productId: string) => Promise<boolean>;
+  claimTestAdReward: () => Promise<boolean>;
+  testAdAvailable: boolean;
   banner: Banner | null;
   dismissBanner: () => void;
 }
@@ -69,6 +77,23 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(snap));
       })
       .catch(() => {});
+  }, []);
+
+  const saveImmediately = useCallback(async () => {
+    if (!gameRef.current) return false;
+    lastSave.current = Date.now();
+    const write = writeChain.current.then(async () => {
+      const current = gameRef.current;
+      if (!current) throw new Error('Game save is unavailable.');
+      await AsyncStorage.setItem(SAVE_KEY, JSON.stringify({ ...current, lastSeen: Date.now() }));
+    });
+    writeChain.current = write.catch(() => {});
+    try {
+      await write;
+      return true;
+    } catch {
+      return false;
+    }
   }, []);
 
   const commit = useCallback((g: Game, persist: boolean) => {
@@ -194,11 +219,47 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [commit, notify]);
 
   const reset = useCallback(() => {
-    commit(createGame(Date.now()), true);
+    const previous = gameRef.current;
+    const fresh = createGame(Date.now());
+    fresh.shopReceiptIds = previous?.shopReceiptIds ?? [];
+    fresh.testAdClaimedAt = previous?.testAdClaimedAt ?? 0;
+    commit(fresh, true);
     setOnb(false);
     AsyncStorage.removeItem(ONBOARD_KEY).catch(() => {});
     notify('New club started');
   }, [commit, notify]);
+
+  const applyVerifiedShopCredit = useCallback(async (transactionId: string, productId: string) => {
+    const amount =
+      productId === TEST_AD_CREDIT_ID
+        ? TEST_AD_REWARD_CASH
+        : findCashShopPack(productId)?.cash;
+    const current = gameRef.current;
+    if (!amount || !current || !transactionId || transactionId.length > 255) return false;
+    if (!current.shopReceiptIds.includes(transactionId)) {
+      commit({
+        ...current,
+        cash: current.cash + amount,
+        shopReceiptIds: [...current.shopReceiptIds, transactionId],
+      }, false);
+    }
+    return saveImmediately();
+  }, [commit, saveImmediately]);
+
+  const claimTestAdReward = useCallback(async () => {
+    if (!__DEV__) return false;
+    const current = gameRef.current;
+    const now = Date.now();
+    if (!current || now - current.testAdClaimedAt < 24 * 60 * 60 * 1000) return false;
+    commit({
+      ...current,
+      cash: current.cash + TEST_AD_REWARD_CASH,
+      testAdClaimedAt: now,
+    }, false);
+    const saved = await saveImmediately();
+    if (saved) notify(`Test ad reward: +$${TEST_AD_REWARD_CASH}.`);
+    return saved;
+  }, [commit, notify, saveImmediately]);
 
   const setOnboarded = useCallback(() => {
     setOnb(true);
@@ -208,8 +269,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const retry = useCallback(() => setLoadNonce((n) => n + 1), []);
 
   const value = useMemo<GameCtx>(() => ({
-    status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify, banner, dismissBanner,
-  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, banner, dismissBanner]);
+    status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
+    applyVerifiedShopCredit, claimTestAdReward,
+    testAdAvailable: !!game && Date.now() - game.testAdClaimedAt >= 24 * 60 * 60 * 1000,
+    banner, dismissBanner,
+  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimTestAdReward, banner, dismissBanner]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

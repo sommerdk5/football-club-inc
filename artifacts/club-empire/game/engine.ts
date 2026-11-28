@@ -33,6 +33,7 @@ export type Game = {
   fans: number; campaign: boolean; sponsorReadyAt: number; problemStreak: number;
   league: League; events: GameEvent[]; eventId: number; rng: number;
   claimed: string[]; activeSeconds: number; recruitProgress: number; lastSeen: number; nextId: number; config: Config;
+  shopReceiptIds: string[]; testAdClaimedAt: number;
 };
 export type Action =
   | { type: 'recruit' }
@@ -175,6 +176,7 @@ export function createGame(now = Date.now()): Game {
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
     events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0,
     claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, nextId: 6,
+    shopReceiptIds: [], testAdClaimedAt: 0,
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
   };
   newSeason(g);
@@ -615,6 +617,8 @@ function migrate(raw: AnySave): Game {
     const c = g.config as Partial<Config>;
     g.config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...c, prices: { ...DEFAULT_CONFIG.prices, ...(c.prices ?? {}) } } as Config;
   }
+  if (g && g.shopReceiptIds === undefined) g.shopReceiptIds = [];
+  if (g && g.testAdClaimedAt === undefined) g.testAdClaimedAt = 0;
   return g;
 }
 export function parseSave(raw: string): Game {
@@ -623,6 +627,7 @@ export function parseSave(raw: string): Game {
   const bad = (m: string) => { throw new Error(`${m} Your stored save has not been overwritten.`); };
   if (!g || g.version !== 2) bad('Save data is from an unsupported version.');
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0) bad('Save numbers are invalid.');
+  if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');
   if (!g.config || !validConfig(g.config)) bad('Saved settings are invalid.');
   if (!g.club || typeof g.club.name !== 'string' || typeof g.club.shortName !== 'string' || typeof g.club.crest !== 'string' || !/^#[a-f0-9]{6}$/i.test(g.club.primary) || !/^#[a-f0-9]{6}$/i.test(g.club.secondary)) bad('Club identity is invalid.');
   if (!Array.isArray(g.claimed) || !g.claimed.every(s => typeof s === 'string') || !Array.isArray(g.teams) || g.teams.length !== 5 || !g.teams.every(natural) || g.teams[0] < 1 || g.teams[4] > 1 || !Array.isArray(g.unlocked) || g.unlocked.length !== 5 || !g.unlocked.every(v => typeof v === 'boolean') || !g.unlocked[0]) bad('Departments are invalid.');

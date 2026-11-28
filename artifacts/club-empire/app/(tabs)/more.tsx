@@ -191,7 +191,7 @@ export default function MoreScreen() {
 
       <Card title="Danger zone">
         <Muted>Wipes your club and starts over. This cannot be undone.</Muted>
-        <Btn testID="reset" kind="danger" label="Reset club" onPress={() => confirm('Reset club?', 'All progress will be lost.', reset)} />
+        <Btn testID="reset" kind="danger" label="Reset club" onPress={() => confirm('Reset club?', 'All progress and current cash, including unspent Club Cash, will be lost.', reset)} />
       </Card>
     </Screen>
   );
