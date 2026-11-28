@@ -13,3 +13,8 @@ description: Balance targets chosen for the league economy, and the rule for add
 - League opponents are lifted toward the club: new-season base = max(division ladder, Senior strength × opponentMatch 0.6). Old saves with a grossly outmatched field (<50% of target) are lifted once on load.
 **Why:** the user arrived with level-105 seniors and found the league trivially easy. 0.8 felt fair but pushed Division 1 past season 50; 0.6 keeps the 24–30 season target while keeping the club the favourite.
 **How to apply:** re-run the engine balance sweep after touching opponentMatch.
+- Senior careers (age 18 at promotion, +1/season, 5% compounding wage, retirement risk 33+, out by 38) make the top flight contested: by season 30 only ~3/6 sweep seeds reach Division 1, the rest sit in Division 2–3 and most get there by ~35. The sweep assertion was relaxed from 4 to 3 seeds for this reason.
+**Why:** user approved ageing/retirement and said promotion is never guaranteed; numbers are provisional.
+**How to apply:** tune retirementRisk / seniorWageRaise before touching opponent scaling if late-game pace needs to move.
+- Food stalls and fan shop sell only from stock bought with game cash (no free refills, no expiry). Old saves start with empty stock.
+**Why:** user wanted a real stock economy; sales only on Senior matchdays.

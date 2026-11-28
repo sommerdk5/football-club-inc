@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { act, advance, capacities, capacityBottlenecks, clubStrength, count, createGame, economy, leagueEligibility, matchSeconds, parseSave, teamCount, type Game } from './engine';
+import { act, advance, capacities, capacityBottlenecks, clubStrength, count, createGame, economy, expectedDemand, goodBuyPrice, goodSellPrice, GOODS, leagueEligibility, matchSeconds, parseSave, refillPlan, retirementChance, seniorWage, stockCapacity, teamCount, upcomingWageRise, type Game } from './engine';
 import { autopilot } from './sim';
 
 function supported(size: number): Game {
@@ -156,3 +156,189 @@ for (const seed of [0, 1, 2]) {
   assert.deepEqual(parseSave(JSON.stringify(lifted)).league.opponents, lifted.league.opponents, 'lift is one-time, not on every load');
 }
 console.log('capacity, free teams, senior-only league and save checks passed');
+
+// ---------------------------------------------------------------------------
+// Senior careers: age, 5% seasonal wage rise, retirement, season end once.
+// ---------------------------------------------------------------------------
+function leagueClub(seed = 0): Game {
+  const g = supported(60);
+  g.rng = seed;
+  g.stadiumOwned = true;
+  roster(g, 4, 11, g.config.promotion[3]);
+  g.players.forEach(p => { p.age = 18; });
+  return g;
+}
+{
+  // Promotion into Senior starts the career at 18; development departments never age.
+  const g = supported(40);
+  roster(g, 3, 2, g.config.promotion[3]);
+  const promoted = act(g, { type: 'promote', ids: [1] }).game;
+  assert.equal(promoted.players.find(p => p.id === 1)!.age, 18);
+  assert.equal(promoted.players.find(p => p.id === 2)!.age, undefined, 'academy players have no age');
+
+  // Wage = level x seniorWage x 1.05^(seasons as senior), charged once inside economy().
+  const club = leagueClub();
+  const base = economy(club);
+  assert.ok(Math.abs(base.seniorWages - 11 * 15 * club.config.seniorWage) < 1e-9);
+  club.players[0].age = 20;
+  assert.ok(Math.abs(seniorWage(club, club.players[0]) - 15 * club.config.seniorWage * 1.05 ** 2) < 1e-12);
+  const e = economy(club);
+  assert.ok(Math.abs(e.wages - (club.facilities.coaches * club.config.coachWage + club.stadium.staff * club.config.staffWage + e.seniorWages)) < 1e-9, 'senior wages counted exactly once');
+  assert.ok(Math.abs(upcomingWageRise(club) - e.seniorWages * 0.05) < 1e-9, 'upcoming raise is 5% of current senior wages');
+  // Over five minutes of play the club pays exactly the per-minute wage, no extra.
+  const devOnly = { ...club, stadiumOwned: false };
+  assert.ok(Math.abs(advance(devOnly, 60).cash - (devOnly.cash + economy(devOnly).net)) < 1e-9);
+}
+{
+  // Season transition runs exactly once: ages +1 on the final match only.
+  let g = leagueClub(3);
+  g.league.round = g.config.matchesPerSeason - 1;
+  g.league.matchTimer = 0;
+  const season = g.league.season;
+  g = advance(g, matchSeconds(g) - 1);
+  assert.equal(g.league.season, season, 'no season change before the final match');
+  assert.ok(g.players.every(p => p.age === 18));
+  g = advance(g, 1);
+  assert.equal(g.league.season, season + 1);
+  assert.equal(g.league.history.length, 1);
+  assert.ok(g.players.filter(p => p.department === 4).every(p => p.age === 19), 'every senior ages exactly one year');
+  const wageAfter = economy(g).seniorWages;
+  g = advance(g, matchSeconds(g) * 3);
+  assert.equal(g.league.season, season + 1, 'a few matches later still the same season');
+  assert.ok(g.players.filter(p => p.department === 4).every(p => p.age === 19), 'no extra ageing within a season');
+  assert.ok(Math.abs(economy(g).seniorWages - wageAfter) < 1e-9, 'no extra wage rise within a season');
+  // Juniors on the same club do not age at season end.
+  let mixed = leagueClub(4);
+  mixed.players.push({ id: 99, name: 'Kid', department: 0, team: 0, level: 1 });
+  mixed.league.round = mixed.config.matchesPerSeason - 1;
+  mixed = advance(mixed, matchSeconds(mixed));
+  assert.equal(mixed.players.find(p => p.id === 99)!.age, undefined);
+}
+{
+  // Retirement: no risk before 33, certain by 37 (announced), gone after the next season (38 at the latest).
+  const g = leagueClub();
+  assert.equal(retirementChance(g, 32), 0);
+  assert.ok(retirementChance(g, 33) > 0 && retirementChance(g, 35) < 1);
+  assert.equal(retirementChance(g, 37), 1);
+  const endSeason = (x: Game) => { x.league.round = x.config.matchesPerSeason - 1; x.league.matchTimer = 0; return advance(x, matchSeconds(x)); };
+  let old = leagueClub(5);
+  old.players.push({ id: 50, name: 'Veteran', department: 4, team: 0, level: 40, age: 36 });
+  old.players.push({ id: 51, name: 'Young', department: 4, team: 0, level: 40, age: 25 });
+  old = endSeason(old);
+  const vet = old.players.find(p => p.id === 50)!;
+  assert.equal(vet.age, 37);
+  assert.equal(vet.retiring, true, 'announced a season in advance');
+  assert.ok(old.events.some(e => e.title === 'Retirement announced' && e.text.includes('Veteran')));
+  assert.ok(!old.players.find(p => p.id === 51)!.retiring);
+  old = endSeason(old);
+  assert.equal(old.players.find(p => p.id === 50), undefined, 'retired after the announced season');
+  assert.ok(old.events.some(e => e.title === 'Veteran retired'));
+  // Long run: no senior ever plays at 39 or older.
+  let long = leagueClub(6);
+  for (let s = 0; s < 25; s++) { long = endSeason(long); assert.ok(long.players.every(p => (p.age ?? 18) <= 38)); }
+  assert.ok(count(long, 4) < 11, 'a squad that is never renewed eventually retires');
+}
+
+// ---------------------------------------------------------------------------
+// Matchday stock: real purchases with game cash, sales only on senior matchdays.
+// ---------------------------------------------------------------------------
+function stockClub(): Game {
+  const g = leagueClub(7);
+  g.stadium = { ...g.stadium, north: 10, south: 10, food: 3, shop: 2, toilets: 10, parking: 40, staff: 10 };
+  g.fans = 2000;
+  g.cash = 10_000;
+  return g;
+}
+{
+  const g = stockClub();
+  assert.equal(stockCapacity(g, 'water'), 300);
+  assert.equal(stockCapacity(g, 'shirt'), 200);
+  const bought = act(g, { type: 'stock', key: 'beer', amount: 100 }).game;
+  assert.equal(bought.stock.beer, 100);
+  assert.ok(Math.abs(bought.cash - (g.cash - 100 * goodBuyPrice(g, 'beer'))) < 1e-9, 'cash and stock move together');
+  assert.equal(g.stock.beer, 0, 'original state is untouched');
+  // Orders are capped at storage space; a full store refuses further orders.
+  const capped = act(bought, { type: 'stock', key: 'beer', amount: 500 }).game;
+  assert.equal(capped.stock.beer, 300);
+  assert.ok(Math.abs(capped.cash - (g.cash - 300 * goodBuyPrice(g, 'beer'))) < 1e-9);
+  assert.strictEqual(act(capped, { type: 'stock', key: 'beer', amount: 10 }).game, capped);
+  // Insufficient funds: nothing changes, no partial order, no negative balance.
+  const poor = { ...g, cash: 9 * goodBuyPrice(g, 'shirt') };
+  const r = act(poor, { type: 'stock', key: 'shirt', amount: 10 });
+  assert.strictEqual(r.game, poor);
+  assert.match(r.message, /Need/);
+  // No storage without a stall or shop.
+  const noShop = { ...g, stadium: { ...g.stadium, shop: 0 } };
+  assert.strictEqual(act(noShop, { type: 'stock', key: 'cap', amount: 10 }).game, noShop);
+  assert.strictEqual(act(g, { type: 'stock', key: 'cap', amount: -5 }).game, g);
+  // Refill all: fills every store when affordable, for exactly the quoted price.
+  const plan = refillPlan(g);
+  const full = act(g, { type: 'refill' }).game;
+  assert.ok(GOODS.every(x => full.stock[x.key] === stockCapacity(g, x.key)));
+  assert.ok(Math.abs(full.cash - (g.cash - plan.cost)) < 1e-9);
+  // With little cash it buys only what the balance covers and never goes below zero.
+  const tight = { ...g, cash: 100 };
+  const tPlan = refillPlan(tight);
+  const partial = act(tight, { type: 'refill' }).game;
+  assert.ok(!tPlan.complete && tPlan.cost <= 100 && partial.cash >= 0);
+  assert.ok(Math.abs(partial.cash - (100 - tPlan.cost)) < 1e-9);
+  assert.strictEqual(act({ ...g, cash: 0 }, { type: 'refill' }).game.cash, 0);
+  assert.strictEqual(act(full, { type: 'refill' }).game, full, 'nothing to refill when full');
+}
+{
+  // Matchday income: no stock means no food or shop revenue, and a sell-out warning.
+  const empty = stockClub();
+  const m0 = advance(empty, matchSeconds(empty));
+  const r0 = m0.league.reports.at(-1)!;
+  assert.equal(r0.food, 0); assert.equal(r0.shop, 0);
+  assert.ok(r0.warnings.some(w => w.startsWith('Sold out:')));
+  assert.ok(r0.satisfaction < matchdayHappy(empty), 'sell-outs cost satisfaction');
+  // With stock: sales are limited by demand, revenue equals units x sell price.
+  const stocked = act(stockClub(), { type: 'refill' }).game;
+  const before = { ...stocked.stock };
+  const m1 = advance(stocked, matchSeconds(stocked));
+  const r1 = m1.league.reports.at(-1)!;
+  let food = 0, shop = 0;
+  for (const x of GOODS) {
+    const sold = before[x.key] - m1.stock[x.key];
+    assert.equal(sold, r1.sold?.[x.key] ?? 0);
+    assert.equal(sold, Math.min(before[x.key], expectedDemand(stocked, x.key)));
+    if (x.kind === 'food') food += sold * goodSellPrice(stocked, x.key); else shop += sold * goodSellPrice(stocked, x.key);
+  }
+  assert.ok(food > 0 && shop > 0);
+  assert.ok(Math.abs(r1.food - food) < 1e-9 && Math.abs(r1.shop - shop) < 1e-9);
+  assert.equal(r1.stock, 0, 'stock cost was paid at purchase, not again on matchday');
+  assert.ok(r1.satisfaction > r0.satisfaction);
+  // Between matchdays nothing sells.
+  assert.deepEqual(advance(stocked, matchSeconds(stocked) - 1).stock, stocked.stock);
+  // Development-only clubs never sell stock.
+  const dev = { ...stocked, stadiumOwned: false };
+  assert.deepEqual(advance(dev, 3600).stock, stocked.stock);
+}
+function matchdayHappy(g: Game) { return advance(act(g, { type: 'refill' }).game, matchSeconds(g)).league.reports.at(-1)!.satisfaction; }
+{
+  // Save/load: stock, ages and retirement flags round-trip; older saves get empty stock
+  // and a senior starting age, keeping identity, level and cash. Bad data is rejected.
+  const g = act(stockClub(), { type: 'stock', key: 'water', amount: 42 }).game;
+  g.players[0].age = 34; g.players[0].retiring = true;
+  g.config.goodsSell.water = 2.5;
+  const back = parseSave(JSON.stringify(g));
+  assert.equal(back.stock.water, 42);
+  assert.equal(back.players[0].age, 34);
+  assert.equal(back.players[0].retiring, true);
+  assert.equal(back.config.goodsSell.water, 2.5, 'dev-panel prices survive');
+  assert.equal(back.cash, g.cash);
+  const old = JSON.parse(JSON.stringify(g));
+  delete old.stock; delete old.config.goodsBuy; delete old.config.retirementRisk;
+  old.players.forEach((p: { age?: number; retiring?: boolean }) => { delete p.age; delete p.retiring; });
+  const migrated = parseSave(JSON.stringify(old));
+  assert.ok(GOODS.every(x => migrated.stock[x.key] === 0), 'no free stock for old saves');
+  assert.ok(migrated.players.every(p => p.age === 18));
+  assert.deepEqual(migrated.players.map(p => [p.id, p.name, p.level]), g.players.map(p => [p.id, p.name, p.level]));
+  assert.deepEqual(migrated.config.goodsBuy, migrated.config.goodsBuy && createGame(0).config.goodsBuy);
+  assert.equal(migrated.cash, g.cash);
+  assert.throws(() => parseSave(JSON.stringify({ ...g, stock: { ...g.stock, beer: -1 } })), /not been overwritten/);
+  assert.throws(() => parseSave(JSON.stringify({ ...g, players: [{ ...g.players[0], age: 'old' }, ...g.players.slice(1)] })), /not been overwritten/);
+  assert.throws(() => parseSave(JSON.stringify({ ...g, config: { ...g.config, retirementRisk: [0.1, 0.2] } })), /not been overwritten/);
+}
+console.log('senior career, wage, retirement, stock, matchday income and save checks passed');

@@ -28,7 +28,7 @@ function ReportRow({ r, open, onToggle }: { r: MatchReport; open: boolean; onTog
   const c = useColors();
   const res = r.gf > r.ga ? 'W' : r.gf === r.ga ? 'D' : 'L';
   const tone = res === 'W' ? c.turf : res === 'L' ? c.alert : c.mutedForeground;
-  const lines: [string, number][] = [['Tickets', r.tickets], ['Food stalls', r.food], ['Fan shop', r.shop], ['TV money', r.tv], ['Stock bought', -r.stock], ['Cleaning', -r.cleaning]];
+  const lines: [string, number][] = [['Tickets', r.tickets], ['Food stalls', r.food], ['Fan shop', r.shop], ['TV money', r.tv], ...(r.stock ? [['Stock bought', -r.stock] as [string, number]] : []), ['Cleaning', -r.cleaning]];
   return (
     <View style={{ borderTopWidth: 1, borderColor: c.border, paddingTop: 10 }}>
       <Pressable testID={`report-${r.id}`} onPress={() => { tap(); onToggle(); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>

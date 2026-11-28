@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { STANDS, campaignPrice, economy, matchdayForecast, moneyMult, sponsorReady, sponsorUnlocked, stadiumPrice, standLevels, type Game, type StadiumKey } from '@/game/engine';
+import { StockCard } from '@/components/StockCard';
 import { fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted } from '@/components/ui';
@@ -69,13 +70,13 @@ export function StadiumPanel() {
   const eco = economy(g);
   const svc: { k: StadiumKey; name: string; effect: string; cover?: Cover; down?: 'staff' | 'marketing' }[] = [
     { k: 'toilets', name: 'Toilets', effect: `Each block serves ${cfg.serviceCapacity} fans.`, cover: 'toilets' },
-    { k: 'food', name: 'Food stalls', effect: `Serves ${cfg.serviceCapacity} fans each, ~${money(cfg.foodSpend * mm)} per fan served.`, cover: 'food' },
+    { k: 'food', name: 'Food stalls', effect: `Serves ${cfg.serviceCapacity} fans each. Stores ${cfg.stockPerLevel} of each food and drink.`, cover: 'food' },
     { k: 'parking', name: 'Parking', effect: `+${cfg.parkingPerLevel} spaces. ${Math.round(cfg.parkingRatio * 100)}% of fans drive.`, cover: 'parking' },
     { k: 'staff', name: 'Stewards', effect: `Each looks after ${cfg.staffCapacity} fans. Wage ${money(cfg.staffWage)}/min.`, cover: 'staff', down: 'staff' },
   ];
   const biz: { k: StadiumKey; name: string; effect: string; down?: 'marketing' }[] = [
     { k: 'vip', name: 'VIP boxes', effect: `+${cfg.vipSeats} seats at ${cfg.vipMultiplier}x ticket price. Needs 4 stand levels.` },
-    { k: 'shop', name: 'Fan shop', effect: `${Math.round(cfg.shopShare * 100)}% of served fans buy merch for ~${money(cfg.shopSpend * mm)}.` },
+    { k: 'shop', name: 'Fan shop', effect: `Serves ${cfg.serviceCapacity} fans. Stores ${cfg.stockPerLevel} of each merch item.` },
     { k: 'marketing', name: 'Marketing center', effect: `+${cfg.marketingFans} fans per match and ${money(cfg.sponsorPerMarketing * mm)}/min sponsorship. Now ${money(eco.sponsors)}/min.`, down: 'marketing' },
   ];
   return (
@@ -148,6 +149,8 @@ export function StadiumPanel() {
       <Card kicker="Commercial" title="Money makers">
         {biz.map((s, i) => <ItemRow key={s.k} g={g} k={s.k} name={s.name} effect={s.effect} downsize={s.down} i={i} />)}
       </Card>
+
+      <StockCard />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { act, advance, capacities, count, economy, facilityPrice, matchSeconds, matchdayForecast, stadiumPrice, clubStrength, sortTable, STANDS, MILESTONES, leagueEligibility, type Action, type Game, type StadiumKey } from './engine';
+import { act, advance, expectedDemand, GOODS, capacities, count, economy, facilityPrice, matchSeconds, matchdayForecast, stadiumPrice, clubStrength, sortTable, STANDS, MILESTONES, leagueEligibility, type Action, type Game, type StadiumKey } from './engine';
 
 // Headless balance tooling. "manager" is a simple greedy autopilot that plays the
 // way an engaged player would; "idle" never taps anything.
@@ -55,12 +55,20 @@ function choose(g: Game): Game | null {
   if (f.cover.staff < 1) fixes.push('staff');
   if (g.stadium.shop < g.stadium.food / 2) fixes.push('shop');
   if (g.stadium.marketing < 1 + g.league.history.length / 4) fixes.push('marketing');
+  // Keep roughly two matchdays of goods in stock before each kick-off.
+  if (leagueEligibility(g).eligible && GOODS.some(x => g.stock[x.key] < expectedDemand(g, x.key) * 2)) attempts.push({ type: 'refill' });
   for (const k of fixes) if (leagueEligibility(g).eligible && stadiumPrice(g, k) < g.cash * 0.5) attempts.push({ type: 'stadium', key: k });
 
   for (const a of attempts) { const r = tryAct(g, a); if (r) return r; }
   // Spend the rest on training the strongest department first (keeps 11 best strong).
   const leadCount = count(g, 4) === 0 ? 1 : 11;
-  const trainable = [...g.players].filter(p => p.department === 4 || p.level < g.config.promotion[p.department]).sort((a, b) => b.department - a.department || b.level - a.level).slice(0, leadCount).map(p => p.id);
+  // Seniors who are not retiring come first; once the XI ages, successors are developed too.
+  // Seniors who are not retiring come first; once the XI ages, successors are developed too.
+  const lead = [...g.players].filter(p => (p.department === 4 && !p.retiring) || (p.department < 4 && p.level < g.config.promotion[p.department]))
+    .sort((a, b) => b.department - a.department || b.level - a.level).slice(0, leadCount);
+  const ageing = lead.some(p => p.department === 4 && (p.age ?? 18) >= g.config.retirementFromAge - 4);
+  const successors = ageing ? g.players.filter(p => p.department === 4 && !p.retiring && !lead.includes(p)).sort((a, b) => (a.age ?? 18) - (b.age ?? 18)).slice(0, 6) : [];
+  const trainable = [...lead, ...successors].map(p => p.id);
   return tryAct(g, { type: 'upgrade', ids: trainable, amount: 1 }) ?? tryAct(g, { type: 'upgrade', ids: all, amount: 1 });
 }
 

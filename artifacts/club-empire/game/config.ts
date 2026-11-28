@@ -22,6 +22,15 @@ export const DEFAULT_CONFIG = {
   facilityUpkeep: 0.1,
   seniorWage: 0.02,
   transferPerLevel: 0.5,
+
+  // Senior careers. Seniors join at seniorStartAge and age one year per finished season.
+  // Wage = level x seniorWage x (1 + seniorWageRaise)^(seasons as a senior), one charge.
+  seniorStartAge: 18,
+  seniorWageRaise: 0.05,
+  retirementFromAge: 33,
+  /** Chance a senior announces retirement at season end, by age from retirementFromAge.
+   *  They play one more season, then retire. The last value must be 1 (no one plays past 38). */
+  retirementRisk: [0.1, 0.2, 0.35, 0.6, 1],
   recruitSeconds: 45,
   recruitCost: 2,
   offlineHours: 4,
@@ -56,16 +65,22 @@ export const DEFAULT_CONFIG = {
   staffCapacity: 200,
   parkingRatio: 0.4,
   parkingPerLevel: 40,
-  foodSpend: 0.6,
-  shopSpend: 2,
-  shopShare: 0.15,
-  stockCostShare: 0.55,
   cleaningPerSpectator: 0.05,
   staffWage: 0.3,
   sponsorPerMarketing: 0.5,
   marketingFans: 2,
   campaignBoost: 0.4,
   youthGate: 0.3,
+
+  // Matchday stock. Base USD prices at Division 20; like tickets they scale with the division
+  // price level. Demand is units per served fan. Nothing sells without stock bought in advance.
+  goodsBuy: { water: 0.5, soda: 1, beer: 2, hotdog: 2, burger: 3, scarf: 4, cap: 5, shirt: 10 },
+  goodsSell: { water: 2, soda: 3, beer: 5, hotdog: 6, burger: 8, scarf: 12, cap: 15, shirt: 30 },
+  goodsDemand: { water: 0.04, soda: 0.035, beer: 0.03, hotdog: 0.0125, burger: 0.008, scarf: 0.006, cap: 0.004, shirt: 0.0025 },
+  /** Storage per item for each food-stall or fan-shop level. */
+  stockPerLevel: 100,
+  /** Satisfaction lost when every wanted sale is missed (scaled by the missed share). */
+  stockoutPenalty: 0.15,
 
   // Rewards (ads and IAP are not live yet)
   adIntervalMinutes: 10,

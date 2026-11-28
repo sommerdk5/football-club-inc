@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DEPARTMENTS } from '@/game/config';
-import { atCap, saleValue, teamCount, unlockPrice, upgradeCost, type Game, type Player } from '@/game/engine';
+import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, teamCount, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, tap } from '@/components/ui';
@@ -69,7 +69,11 @@ export default function SquadScreen() {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.s, fontSize: 15, color: c.foreground }}>{p.name}</Text>
-          <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>Team {p.team + 1} · next level {money(upgradeCost(g, p))}</Text>
+          <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
+            {p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `Team ${p.team + 1} · next level ${money(upgradeCost(g, p))}`}
+          </Text>
+          {p.department === 4 && p.retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.alert }}>Retires after this season</Text>}
+          {p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 && <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>Veteran · may retire from {cfg.retirementFromAge}, by 38 at the latest</Text>}
         </View>
         {!isLast && p.level >= cfg.promotion[dept] && <Text style={{ fontFamily: F.b, fontSize: 11, color: c.positive }}>READY</Text>}
       </Pressable>
@@ -115,6 +119,13 @@ export default function SquadScreen() {
             </View>
             {!isLast && <Muted>Free promotion at level {cfg.promotion[dept]}. Membership income: {money(cfg.fees[dept])} per player/min. Development only — no league matches.</Muted>}
             {isLast && <Muted>Your only league squad. Maximum 25 seniors; your best 11 determine match strength.</Muted>}
+            {isLast && players.length > 0 && (() => {
+              const out = retiringPlayers(g);
+              return (<>
+                <Muted>Senior wages {money(economy(g).seniorWages)}/min. Each senior gets a {Math.round(cfg.seniorWageRaise * 100)}% raise and turns a year older after every season: +{money(upcomingWageRise(g))}/min from next season.</Muted>
+                {out.length > 0 && <Text style={{ fontFamily: F.s, fontSize: 12, color: c.alert }}>{out.length} retiring after this season: {out.map((p) => p.name).join(', ')}. Develop replacements in time.</Text>}
+              </>);
+            })()}
             <Muted>{teams} {teams === 1 ? 'team' : 'teams'} · up to {cfg.teamSize[dept]} players each. Teams form automatically for free when resources allow.</Muted>
           </Card>
 

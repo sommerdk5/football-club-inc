@@ -128,7 +128,9 @@ for (const mode of ['fresh', 'investment', 'established'] as const) {
   assert.equal(migrated.stadiumOwned, mode !== 'fresh');
   assert.equal(migrated.config.prices.stadium, 150);
   assert.equal(migrated.cash, saved.cash, 'no charge when migrating old investments');
-  assert.deepEqual(migrated.players, saved.players);
+  // Identity and levels survive; legacy seniors only gain a starting career age.
+  assert.deepEqual(migrated.players.map(({ age: _a, ...p }) => p), saved.players);
+  assert.ok(migrated.players.every(p => p.department !== 4 || p.age === migrated.config.seniorStartAge));
   assert.deepEqual(migrated.stadium, saved.stadium);
   assert.deepEqual(migrated.league.reports, saved.league.reports);
   assert.equal(parseSave(JSON.stringify(migrated)).stadiumOwned, migrated.stadiumOwned);
