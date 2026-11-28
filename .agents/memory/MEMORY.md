@@ -1,2 +1,3 @@
 - [Balance and save rules](balance.md) — progression targets, fan ceiling, sponsor cap, config-key save merge
 - [Principper for pengebutikken](club-shop-principles.md) — køb må kun give et beskedent tidsmæssigt forspring; sportsmål og faciliteter forbliver gratis
+- [Hold og seniorliga](gameplay-principles.md) — gratis automatiske hold, kun senior spiller liga, og en levende mobil tycoon-oplevelse
