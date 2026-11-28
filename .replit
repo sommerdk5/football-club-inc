@@ -27,5 +27,8 @@ REVENUECAT_PROJECT_ID = "proj42b7fef5"
 REVENUECAT_TEST_STORE_APP_ID = "appd12e54454b"
 EXPO_PUBLIC_ENABLE_APPLE_SANDBOX = "false"
 
+[userenv.shared]
+EXPO_PUBLIC_REVENUECAT_IOS_API_KEY = "appl_SigxahlExZHirqRPJPOTgWBfNck"
+
 [nix]
 channel = "stable-25_05"

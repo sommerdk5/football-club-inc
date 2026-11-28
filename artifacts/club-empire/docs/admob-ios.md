@@ -25,13 +25,18 @@
 - **SKAdNetwork:** Google's `cstr6suwn9.skadnetwork` is included.
 
 ## Manual owner steps (not done by the agent)
-1. **app-ads.txt:** publish the contents of `docs/app-ads.txt` at `https://<developer-domain>/app-ads.txt`, at the root of the domain listed as the developer website in App Store Connect. The verified developer domain is not known, and no domain was changed.
+1. **app-ads.txt:** the file is already reachable at `https://as-studio.dk/app-ads.txt`. In App Store Connect, confirm the app's developer website is `https://as-studio.dk`; then open the app-ads.txt status in AdMob and verify that Google has crawled it. No domain was changed.
 2. In App Store Connect, set the app's Marketing/Support URL to that same domain. In AdMob, open Apps → Football Club Inc → app-ads.txt and click "Check for updates".
 3. In AdMob, open the rewarded unit 1942362858 → Server-side verification and set the callback URL to the production API `https://<published-domain>/api/shop/webhook/admob`. Use "Verify URL" there. This requires a published API and has not been done.
 4. In AdMob, open Privacy & messaging → create and publish a GDPR consent message (plus a US state regulations message if wanted) for this app. Without a published message, UMP shows nothing.
 5. Under App Store privacy "nutrition labels", declare the data collected by the Google Mobile Ads SDK per Google's guidance. This includes device ID, product interaction, advertising data, crash and performance data, and coarse location. Mark it "not used for tracking".
 6. Before going live, add Google's full current SKAdNetwork buyer list to `skAdNetworkItems` in `app.json`.
 7. Register test devices in AdMob before any build that uses live units.
+
+## User-provided website checks
+- `https://as-studio.dk/app-ads.txt` is reachable and currently returns the expected publisher line: `google.com, pub-9821583598062006, DIRECT, f08c47fec0942fa0`.
+- `https://as-studio.dk/footballclubinc/privacy.html` is reachable and mentions AdMob, non-personalised ads, consent, Apple and RevenueCat. It currently labels itself **“Draft for review before publication.”** Keep it in draft until its final wording and the App Store privacy answers are reviewed.
+- The policy says privacy choices are available through the app's privacy settings. In this app the UMP choices control is shown in the Shop's sponsor-message section when Google says it is required; verify that placement is acceptable before release.
 
 ## Verified so far
 - Policy checks (`game/adPolicy.check.ts`): live/test switch, pacing, ad-free skip, the purchase/action/banner wait, the shared cooldown and the reward-source rules.

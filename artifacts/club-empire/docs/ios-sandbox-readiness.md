@@ -40,24 +40,27 @@ Owner steps when Launch preparation is authorized:
 3. Select the owner's correct Apple team and existing **Football Club Inc**, Apple App ID **6840331126**, bundle **dk.asstudio.footballclubinc**, SKU **footballclubinc**, English UK.
 4. Stop before any build/upload. If the existing app is missing, the destination is locked or any identifier differs, do not create an alternative. Resolve the selection first.
 
-## RevenueCat read-only audit
-The existing project still has an App Store association named **Club Empire – iOS**, with the old bundle **dk.asstudio.clubempire**. It also has the existing Test Store. No app, product, key or association was created or changed during this audit.
+## RevenueCat and TestFlight preparation
+The RevenueCat API reports the App Store app as **Football Club Inc. – iOS**, with bundle **dk.asstudio.footballclubinc**. Its App Store Connect API key and subscription key are configured. The App Store app record exposes the bundle ID, but not the numeric Apple App ID; the supplied **6840331126** was not independently read back from RevenueCat.
 
-The five cash consumables exist for the old App Store association and Test Store. The ad-removal non-consumable `club_empire_remove_ads_v1` was found only in Test Store, not the App Store association. The `ad_free` entitlement exists.
+The current offering `club_empire_cash` is active. Its existing `ad_free` package contains the Apple non-consumable `dk.asstudio.footballclubinc.remove_ads` and the separate Test Store non-consumable `club_empire_remove_ads_v1`. Both products are linked to the active `ad_free` entitlement. Apple reports `non_consumable` / `is_consumable: false`; the Test Store product remains intact. The five investment packages and their product mappings were not changed.
 
-The intended release price for ad removal remains **49 DKK**, one-time, no subscription. The approved **USD 1.99** price belongs to the temporary Test Store test, not a verified Danish Apple store price. Actual displayed checkout prices come from the store. Production purchasing is disabled in app code.
+The development RevenueCat Test Store public key matched the connected Test Store. The Apple public SDK key was added as `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY`; the Test Store key remains in the development environment. The Apple sandbox mode flag is currently false in both development and production. TestFlight requires enabling `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=true` for that build; TestFlight purchases use Apple's sandbox. Do not use that flag on an App Store release build: that build uses live Apple transactions.
+
+The app selects by RevenueCat package identifier `ad_free` plus the exact product identifier expected for the selected store. Apple mode refuses to fall back to the legacy Test Store product. The UI obtains the price from the store-backed RevenueCat product's localized `priceString`. Purchase and restore grant ad removal only when the `ad_free` entitlement is active in returned `CustomerInfo`; a missing entitlement or cancelled/failed purchase does not unlock it. Apple sandbox cash-pack purchase buttons are paused because their server credit webhook accepts Test Store events only; the existing packages and products remain unchanged.
+
+The intended release price for ad removal remains **49 DKK**, one-time, no subscription. The approved **USD 1.99** price belongs to the Test Store test, not a verified Danish Apple price. No purchase, restore, localized Apple price or permanent entitlement has been exercised on a native device.
 
 ### Coordination with existing payment work
 - **Task #2 (Configure localized Apple sandbox prices):** its old instruction to create a separate App Store app is superseded. Reuse the existing association and the confirmed Apple app. Do not execute the obsolete creation instruction.
-- In RevenueCat's existing App Store app settings, correct the association in place to `dk.asstudio.footballclubinc` and the existing Apple app, if supported. If locked, stop and obtain the provider's supported in-place correction path; do not create another Apple app or alternate bundle.
-- After correcting the association, configure/verify Apple's sandbox products against that same app. Add or attach ad removal only if absent, with `ad_free` and the existing offering. Do not create duplicate identifiers or delete consumables.
-- The current backend cash-credit webhook accepts signed `SANDBOX` **Test Store** events only. Apple sandbox consumable verification is **not yet enabled**. Do not enable the Apple purchase key before that flow is deliberately adapted, verified and reconciled with the correct app association.
-- **Task #3 (Verify iOS purchases and ads in a native test build):** remains responsible for native purchase/cancel/restore and AdMob consent/completion checks after separate build authorization. Native builds are not authorized by the current work.
+- RevenueCat's existing App Store app now has the correct bundle ID, and the Apple product is already in the existing offering/package/entitlement. Do not recreate or relink products unless a later audit shows they have changed.
+- The current backend cash-credit webhook accepts signed `SANDBOX` **Test Store** events only. Apple sandbox consumable verification is **not yet enabled**. Keep Apple cash-pack purchases paused until that flow is deliberately adapted and verified against the existing correct app association.
+- **Task #3 (Verify iOS purchases and ads in a native test build):** remains responsible for native purchase/cancel/restore and AdMob consent/completion checks after the Launch destination is verified. No native build or upload was initiated.
 - Preserve Test Store versus Apple Sandbox distinctions. Real localized Apple prices, actual restore behavior and native AdMob completion have not been tested.
 - AdMob uses the production iOS App ID with Google test ad units until live ads are explicitly approved (see `admob-ios.md`); no live ads. No production store purchases, App Store review, release or publishing.
 
 ## Remaining acceptance blockers
 1. Establish a playable native preview and resolve any remaining ExpoAsset runtime error.
 2. Verify mobile visuals and interaction on the native runtime, not the holding page.
-3. Correct the existing RevenueCat association safely, coordinate the outdated payment-task instruction, and finish real Apple sandbox configuration/verification.
-4. Verify the actual existing Launch destination before allowing any native build/upload.
+3. Run native Apple sandbox purchase/cancel/restore checks and verify the localized price and permanent entitlement.
+4. Verify the actual existing Launch destination before allowing any native build/upload. Replit currently reports no published project, and there was no active Launch destination to inspect.

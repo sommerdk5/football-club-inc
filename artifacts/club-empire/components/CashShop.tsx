@@ -11,6 +11,12 @@ import { Btn, Card, F, Muted } from '@/components/ui';
 import { SponsorMessage } from '@/components/SponsorMessage';
 import { rememberAdFree, setAdState } from '@/components/adState';
 import {
+  AD_FREE_ENTITLEMENT_ID,
+  cashPurchasesEnabled,
+  findAdFreePackage,
+  REVENUECAT_OFFERING_ID,
+} from '@/components/revenueCatProducts';
+import {
   getShopSession,
   syncVerifiedCredits,
   type ShopSession,
@@ -19,26 +25,27 @@ import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 
 type ShopStatus = 'loading' | 'ready' | 'unavailable' | 'error';
-type CurrentOffering = { availablePackages: PurchasesPackage[] };
+type CurrentOffering = { identifier: string; availablePackages: PurchasesPackage[] };
 type PendingPurchase =
   | { kind: 'cash'; packId: string; price: string; cash: number; name: string }
   | { kind: 'ad_removal'; price: string; name: string }
   | null;
 let configuredAppUserId: string | null = null;
 
-const AD_FREE_PRODUCT_ID = 'club_empire_remove_ads_v1';
-const AD_FREE_ENTITLEMENT = 'ad_free';
 const testApiKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
-const iosSandboxApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
+const iosApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const isExpoGo = Constants.appOwnership === 'expo';
 const appleSandboxEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_SANDBOX === 'true';
 const useAppleSandbox =
   Platform.OS === 'ios' &&
   !isExpoGo &&
   appleSandboxEnabled &&
-  !!iosSandboxApiKey;
-const storeApiKey = useAppleSandbox ? iosSandboxApiKey : testApiKey;
+  !!iosApiKey;
+const storeApiKey = useAppleSandbox ? iosApiKey : testApiKey;
 const storeName = useAppleSandbox ? 'Apple Sandbox' : 'Test Store';
+const storeEnabled =
+  Platform.OS === 'ios' &&
+  (useAppleSandbox || (__DEV__ && !!testApiKey));
 
 export function CashShop() {
   const c = useColors();
@@ -77,7 +84,7 @@ export function CashShop() {
     let cancelled = false;
     async function initialize() {
       if (
-        !__DEV__ ||
+        !storeEnabled ||
         !storeApiKey ||
         Platform.OS !== 'ios'
       ) {
@@ -105,8 +112,11 @@ export function CashShop() {
         ]);
         const current = offerings.current as CurrentOffering | null;
         if (cancelled) return;
+        if (current && current.identifier !== REVENUECAT_OFFERING_ID) {
+          throw new Error(`RevenueCat returned "${current.identifier}" instead of the configured ${REVENUECAT_OFFERING_ID} offering.`);
+        }
         setPackages(current?.availablePackages ?? []);
-        setHasAdFree(Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT]));
+        setHasAdFree(Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT_ID]));
         setStatus('ready');
         try {
           await syncCredits(identity);
@@ -126,9 +136,10 @@ export function CashShop() {
   const purchase = async () => {
     const request = pendingPurchase;
     if (!request) return;
-    const selected = packages.find((pkg) =>
-      pkg.product.identifier === (request.kind === 'cash' ? request.packId : AD_FREE_PRODUCT_ID),
-    );
+    const selected =
+      request.kind === 'cash'
+        ? packages.find((pkg) => pkg.product.identifier === request.packId)
+        : findAdFreePackage(packages, useAppleSandbox);
     if (!selected || !session) return;
     setPendingPurchase(null);
     setIsPurchasing(true);
@@ -138,7 +149,7 @@ export function CashShop() {
       const { default: Purchases } = await import('react-native-purchases');
       const { customerInfo } = await Purchases.purchasePackage(selected);
       if (request.kind === 'ad_removal') {
-        const active = Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT]);
+        const active = Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT_ID]);
         setHasAdFree(active);
         if (!active) setError('The ad-removal purchase is not verified yet. Ads remain available.');
         return;
@@ -165,7 +176,7 @@ export function CashShop() {
     try {
       const { default: Purchases } = await import('react-native-purchases');
       const customerInfo = await Purchases.restorePurchases();
-      const active = Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT]);
+      const active = Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT_ID]);
       setHasAdFree(active);
       setRestoreMessage(
         active
@@ -193,10 +204,9 @@ export function CashShop() {
     }
   };
 
-  const adRemovalPackage = packages.find(
-    (pkg) => pkg.product.identifier === AD_FREE_PRODUCT_ID,
-  );
+  const adRemovalPackage = findAdFreePackage(packages, useAppleSandbox);
   const adRemovalPrice = adRemovalPackage?.product.priceString;
+  const canBuyCashPacks = cashPurchasesEnabled(useAppleSandbox);
 
   if (Platform.OS !== 'ios') {
     return (
@@ -206,12 +216,16 @@ export function CashShop() {
     );
   }
 
-  if (!__DEV__ || !storeApiKey) {
+  if (!storeEnabled || !storeApiKey) {
     return (
       <>
         <Card title="Club investments">
           <Muted>
-            Purchases are disabled outside development. No real payments are enabled.
+            {Platform.OS !== 'ios'
+              ? 'Purchases are available only on iOS.'
+              : isExpoGo
+                ? 'Apple sandbox purchases require a native iOS test build.'
+                : 'Purchases are disabled until the Apple sandbox build is explicitly enabled.'}
           </Muted>
         </Card>
         <Card title="Sponsor message" kicker="Optional">
@@ -231,7 +245,7 @@ export function CashShop() {
         <View style={{ gap: 9 }}>
           {CASH_SHOP_PACKS.map((pack) => {
             const available = packages.find((pkg) => pkg.product.identifier === pack.identifier);
-            const price = available?.product.priceString;
+            const price = canBuyCashPacks ? available?.product.priceString : undefined;
             return (
               <View
                 key={pack.identifier}
@@ -257,9 +271,15 @@ export function CashShop() {
                     small
                     testID={`buy-cash-${pack.key}`}
                     kind="ghost"
-                    label={isPurchasing ? 'Working…' : 'Review'}
-                    disabled={status !== 'ready' || !available || isPurchasing}
-                    reason={status !== 'ready' ? `${storeName} is loading` : 'This pack is not available in the store'}
+                    label={isPurchasing ? 'Working…' : canBuyCashPacks ? 'Review' : 'Paused'}
+                    disabled={status !== 'ready' || !available || isPurchasing || !canBuyCashPacks}
+                    reason={
+                      !canBuyCashPacks
+                        ? 'Apple sandbox cash credit verification is not enabled yet'
+                        : status !== 'ready'
+                          ? `${storeName} is loading`
+                          : 'This pack is not available in the store'
+                    }
                     onPress={() => {
                       if (available && price) {
                         setPendingPurchase({ kind: 'cash', packId: pack.identifier, price, cash: pack.cash, name: pack.name });
@@ -271,6 +291,9 @@ export function CashShop() {
             );
           })}
         </View>
+        {!canBuyCashPacks && (
+          <Muted>Cash packs are paused in Apple sandbox until their server receipt-credit flow is verified. Their RevenueCat products and packages are unchanged.</Muted>
+        )}
         <Muted>
           {useAppleSandbox
             ? 'Apple sandbox prices come directly from the localized iOS store listing.'
