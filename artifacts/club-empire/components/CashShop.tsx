@@ -24,6 +24,10 @@ type PendingPurchase = { packId: string; price: string; cash: number; name: stri
 let configuredAppUserId: string | null = null;
 
 const testApiKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
+const iosSandboxApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
+const isExpoGo = Constants.appOwnership === 'expo';
+const storeApiKey = isExpoGo ? testApiKey : iosSandboxApiKey;
+const storeName = isExpoGo ? 'Test Store' : 'Apple Sandbox';
 
 export function CashShop() {
   const c = useColors();
@@ -63,9 +67,8 @@ export function CashShop() {
     async function initialize() {
       if (
         !__DEV__ ||
-        !testApiKey ||
-        Platform.OS !== 'ios' ||
-        Constants.appOwnership === 'expo'
+        !storeApiKey ||
+        Platform.OS !== 'ios'
       ) {
         setStatus('unavailable');
         return;
@@ -78,7 +81,7 @@ export function CashShop() {
 
         if (configuredAppUserId !== identity.appUserId) {
           if (!configuredAppUserId) {
-            Purchases.configure({ apiKey: testApiKey, appUserID: identity.appUserId });
+            Purchases.configure({ apiKey: storeApiKey, appUserID: identity.appUserId });
           } else {
             await Purchases.logIn(identity.appUserId);
           }
@@ -151,11 +154,11 @@ export function CashShop() {
     );
   }
 
-  if (!__DEV__ || !testApiKey) {
+  if (!__DEV__ || !storeApiKey) {
     return (
       <Card title="Club investments">
         <Muted>
-          Purchases are disabled outside the development Test Store. No App Store products or real payments are configured.
+          Purchases are disabled outside development. No real payments are enabled.
         </Muted>
       </Card>
     );
@@ -163,7 +166,7 @@ export function CashShop() {
 
   return (
     <>
-      <Card title="Club investments" kicker="Optional · Test Store">
+      <Card title="Club investments" kicker={`Optional · ${storeName}`}>
         <Muted>
           A small head start, never a shortcut to success. Every facility, league goal and milestone remains available through free play.
         </Muted>
@@ -199,7 +202,7 @@ export function CashShop() {
                     kind="ghost"
                     label={isPurchasing ? 'Working…' : 'Review'}
                     disabled={status !== 'ready' || !available || isPurchasing}
-                    reason={status !== 'ready' ? 'Test Store is loading' : 'This pack is not available in the store'}
+                    reason={status !== 'ready' ? `${storeName} is loading` : 'This pack is not available in the store'}
                     onPress={() => {
                       if (available && price) {
                         setPendingPurchase({ packId: pack.identifier, price, cash: pack.cash, name: pack.name });
@@ -212,16 +215,22 @@ export function CashShop() {
           })}
         </View>
         <Muted>
-          Test Store prices are shown exactly as provided by RevenueCat. The sandbox currently uses USD; final iOS prices will come from Apple’s localized store listing.
+          {isExpoGo
+            ? 'Test Store prices come directly from RevenueCat. Final iOS prices will use Apple’s localized store listing.'
+            : 'Apple sandbox prices come directly from the localized iOS store listing.'}
         </Muted>
-        {Constants.appOwnership === 'expo' && (
-          <Muted>Connect an iOS development build to display sandbox prices and complete test purchases.</Muted>
+        {isExpoGo && (
+          <Muted>Apple sandbox purchases require a native iOS test build; Expo Go can only preview the shop.</Muted>
         )}
-        <Muted>Test purchases are simulated in this development build only and never charge real money.</Muted>
+        <Muted>
+          {isExpoGo
+            ? 'Test Store purchases are simulated and never charge real money.'
+            : 'Apple sandbox transactions do not charge real money.'}
+        </Muted>
         {status === 'loading' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <ActivityIndicator color={c.primary} />
-            <Muted>Connecting to the Test Store…</Muted>
+            <Muted>Connecting to {storeName}…</Muted>
           </View>
         )}
         {status === 'error' && error && <Muted>{error}</Muted>}
@@ -252,16 +261,16 @@ export function CashShop() {
       >
         <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#101B2BCC' }}>
           <View style={{ backgroundColor: c.card, borderRadius: c.radius + 4, padding: 18, gap: 12 }}>
-            <Text style={{ fontFamily: F.b, fontSize: 20, color: c.foreground }}>Confirm test purchase</Text>
+            <Text style={{ fontFamily: F.b, fontSize: 20, color: c.foreground }}>Confirm sandbox purchase</Text>
             <Text style={{ fontFamily: F.m, fontSize: 15, lineHeight: 22, color: c.foreground }}>
               {pendingPurchase?.name} · {money(pendingPurchase?.cash ?? 0)} club cash
             </Text>
             <Text style={{ fontFamily: F.s, fontSize: 17, color: c.primary }}>
-              Test Store price: {pendingPurchase?.price}
+              {storeName} price: {pendingPurchase?.price}
             </Text>
             <Muted>This is a development sandbox transaction. It will not charge you.</Muted>
             <Btn
-              testID="confirm-test-purchase"
+              testID="confirm-sandbox-purchase"
               kind="primary"
               label={isPurchasing ? 'Processing…' : `Confirm test purchase · ${pendingPurchase?.price ?? ''}`}
               disabled={isPurchasing || !pendingPurchase}

@@ -8,6 +8,7 @@
     "scheme": "club-empire",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "dk.asstudio.clubempire",
       "supportsTablet": false
     },
     "android": {},
