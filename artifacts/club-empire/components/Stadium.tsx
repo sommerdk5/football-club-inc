@@ -10,7 +10,7 @@ type Cover = 'toilets' | 'food' | 'parking' | 'staff';
 const STAND_NAMES: Record<string, string> = { north: 'North End', south: 'South End', east: 'East Stand', west: 'Main Stand' };
 
 function coverTone(v: number, c: ReturnType<typeof useColors>) {
-  return v >= 1 ? c.turf : v >= 0.8 ? c.accent : c.primary;
+  return v >= 1 ? c.turf : v >= 0.8 ? c.accent : c.alert;
 }
 
 function BuyBtn({ g, k }: { g: Game; k: StadiumKey }) {
@@ -110,7 +110,7 @@ export function StadiumPanel() {
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Card style={{ flex: 1, backgroundColor: c.coralSoft, borderColor: c.primary }} kicker="Campaign" title={g.campaign ? 'Booked' : 'Fill the ground'}>
+        <Card style={{ flex: 1, backgroundColor: c.primarySoft, borderColor: c.primary }} kicker="Campaign" title={g.campaign ? 'Booked' : 'Fill the ground'}>
           <Muted>+{Math.round(cfg.campaignBoost * 100)}% crowd and extra new fans next match.</Muted>
           <Btn testID="campaign" small label={g.campaign ? 'Running' : 'Book'} sub={g.campaign ? 'next match' : money(camp)}
             disabled={g.campaign || g.cash < camp} reason={g.campaign ? 'Already booked for the next match.' : `Need ${money(camp - g.cash)} more`}

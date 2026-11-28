@@ -3,3 +3,4 @@
 - [Hold og seniorliga](gameplay-principles.md) — gratis automatiske hold, kun senior spiller liga, og en levende mobil tycoon-oplevelse
 - [Spilleridentiteter](player-identity-principles.md) — internationale fiktive navne, stabil nationalitet og ID, ingen talnavne eller nationalitetsbonus
 - [Levende klubverden](living-club-world.md) — faktiske baner, ejerskabsbundet stadionudvikling, seniorkampdage og skalerbar touch-navigation
+- [Farveroller i UI](ui-colors.md) — grøn for køb/opgraderinger, grå for utilgængeligt, rød kun for advarsler/underskud/destruktivt

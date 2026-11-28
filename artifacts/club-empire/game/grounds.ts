@@ -20,12 +20,48 @@ export const SENIOR_ORIGIN: Point = { x: -15, y: 3 };
 export const GROUND_FACILITIES: { key: FacilityKey; label: string; x: number; y: number; w: number; d: number }[] = [
   { key: 'clubhouse', label: 'Clubhouse', x: -6, y: -4, w: 4, d: 3 },
   { key: 'lockers', label: 'Changing rooms', x: -6, y: -0.6, w: 4, d: 2.3 },
-  { key: 'coaches', label: 'Coaching', x: 0, y: -4, w: 2, d: 2 },
-  { key: 'balls', label: 'Balls', x: 3, y: -4, w: 2, d: 2 },
-  { key: 'equipment', label: 'Kit', x: 6, y: -4, w: 2, d: 2 },
   { key: 'scouts', label: 'Scouting', x: 8, y: -7, w: 2, d: 2 },
   { key: 'recruitment', label: 'Recruitment', x: 4, y: -7, w: 3, d: 2 },
 ];
+/**
+ * Coaches, balls and kit are bought in the Business menu and appear as activity on
+ * the pitches (coaches, balls, drills), never as separate buildings on the map.
+ */
+export const HIDDEN_ON_MAP: FacilityKey[] = ['coaches', 'balls', 'equipment'];
+
+/** Visual stage from a real purchased level. 0 = not owned. Thresholds never skip a purchase. */
+export const TIER_STEPS = [1, 3, 6, 12] as const;
+export type Tier = 0 | 1 | 2 | 3 | 4;
+export function visualTier(level: number): Tier {
+  let t = 0;
+  for (const step of TIER_STEPS) if (level >= step) t++;
+  return t as Tier;
+}
+export const PITCH_STAGE = ['', 'Worn grass', 'Maintained', 'Professional', 'Elite floodlit'] as const;
+export const CLUBHOUSE_STAGE = ['', 'Wooden hut', 'Brick clubhouse', 'Modern clubhouse', 'Flagship club centre'] as const;
+export const ACADEMY_STAGE = ['', 'Academy house', 'Academy building', 'Talent centre', 'Elite talent campus'] as const;
+export const PARKING_STAGE = ['', 'Gravel lot', 'Asphalt car park', 'Lit car park', 'Multi-storey'] as const;
+export const SHOP_STAGE = ['', 'Merch stall', 'Kiosk', 'Club store', 'Megastore'] as const;
+export const FOOD_STAGE = ['', 'Food cart', 'Food stalls', 'Food court', 'Food hall'] as const;
+
+/** Academy grows with its actual teams (automatic, free), not with an invented level. */
+export const academyLevel = (g: Game) => (g.unlocked[3] ? Math.max(1, g.teams[3]) : 0);
+
+/** Every visual stage on the map, from real state only. */
+export function visualStages(g: Game) {
+  return {
+    pitch: visualTier(g.facilities.pitch),
+    clubhouse: visualTier(g.facilities.clubhouse),
+    lockers: visualTier(g.facilities.lockers),
+    academy: visualTier(academyLevel(g)),
+    parking: visualTier(g.stadium.parking),
+    shop: visualTier(g.stadium.shop),
+    food: visualTier(g.stadium.food),
+    stands: { north: visualTier(g.stadium.north), south: visualTier(g.stadium.south), east: visualTier(g.stadium.east), west: visualTier(g.stadium.west) },
+    floodlights: g.stadiumOwned && (g.stadium.north + g.stadium.south + g.stadium.east + g.stadium.west) >= 8,
+  };
+}
+
 export const ACADEMY_PLOT = { x: -11, y: -5, w: 3.5, d: 4 };
 export const SERVICE_PLOTS: { key: StadiumKey; label: string; x: number; y: number; w: number; d: number }[] = [
   { key: 'food', label: 'Food', x: -18.5, y: 4, w: 2, d: 2 },
@@ -65,8 +101,12 @@ export function standGeometry(level: number) {
     tierHeight: 5 + Math.log2(level + 1) * 2 };
 }
 export function facilityGeometry(key: FacilityKey, level: number, baseDepth: number) {
+  const t = visualTier(level);
   return { height: level ? 10 + Math.log2(level + 1) * 7 : 0,
-    depth: baseDepth + (key === 'lockers' && level > 0 ? 1 - 1 / (level + 1) : 0) };
+    depth: baseDepth + (key === 'lockers' && level > 0 ? 1 - 1 / (level + 1) : 0),
+    /** Clubhouse footprint widens with its stage (uses the space freed by kit/ball/coach boxes). */
+    width: key === 'clubhouse' ? [4, 3, 3.6, 4.4, 5][t] : undefined,
+    tier: t };
 }
 
 /** O(visible plots), including for millions of purchased fields. Never create an array of every field. */

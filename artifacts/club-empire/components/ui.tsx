@@ -79,7 +79,7 @@ function Hud() {
         <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button"
           accessibilityLabel={el.eligible ? `Kick-off in ${clock(left)}` : `Senior squad ${el.seniorCount} of ${el.minimum}. League locked.`}
           style={({ pressed }) => [s.hudPill, { backgroundColor: c.navySoft, flex: 1, opacity: pressed ? 0.8 : 1 }]}>
-          <Text style={[s.hudLabel, { color: el.eligible ? c.accent : c.rose }]}>{el.eligible ? 'KICK-OFF' : 'SENIOR XI'}</Text>
+          <Text style={[s.hudLabel, { color: el.eligible ? c.accent : '#FFF8ECB8' }]}>{el.eligible ? 'KICK-OFF' : 'SENIOR XI'}</Text>
           <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{el.eligible ? clock(left) : `${el.seniorCount}/${el.minimum}`}</Text>
           <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#FFF8EC22', overflow: 'hidden' }}>
             <View style={{ width: `${frac * 100}%`, height: 6, backgroundColor: el.eligible ? c.primary : c.accent, borderRadius: 3 }} />
@@ -93,7 +93,7 @@ function Hud() {
             return (
               <Pressable key={q.id} testID={`quick-${q.id}`} accessibilityRole="button" accessibilityLabel={`${q.label}, ${q.cost ? money(q.cost) : q.sub}`}
                 onPress={() => { tap(); dispatch(q.action); }}
-                style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC18', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+                style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
                 <Text style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
                 <Text style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]}>{q.cost ? money(q.cost) : q.sub}</Text>
               </Pressable>
@@ -123,7 +123,7 @@ export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number
       style={[s.banner, { bottom, backgroundColor: bg, borderColor: banner.kind === 'promoted' ? c.primary : c.navySoft }]}>
       <Pressable testID="banner-dismiss" onPress={dismissBanner} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {score && (
-          <Animated.View style={[popSt, s.scoreBox, { backgroundColor: result === 'Win' ? c.turf : result === 'Loss' ? c.primary : c.navySoft }]}>
+          <Animated.View style={[popSt, s.scoreBox, { backgroundColor: result === 'Win' ? c.turf : result === 'Loss' ? c.alert : c.navySoft }]}>
             <Text style={s.score}>{score[1]}<Text style={{ opacity: 0.6 }}>–</Text>{score[2]}</Text>
             <Text style={s.scoreSub}>{result.toUpperCase()}</Text>
           </Animated.View>
@@ -207,9 +207,10 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
 }) {
   const c = useColors();
   const { notify } = useGame();
-  const bg = { primary: c.primary, dark: c.secondary, ghost: c.muted, danger: c.destructive, gold: c.accent }[kind];
-  const edge = { primary: '#B8341F', dark: '#0A1428', ghost: c.border, danger: '#7E1A14', gold: '#C99A12' }[kind];
-  const fg = kind === 'ghost' || kind === 'gold' ? c.foreground : c.primaryForeground;
+  // Unavailable actions are neutral grey (not faded red/green) so price and label stay readable.
+  const bg = disabled ? c.unavailable : { primary: c.primary, dark: c.secondary, ghost: c.muted, danger: c.destructive, gold: c.accent }[kind];
+  const edge = disabled ? c.unavailableEdge : { primary: c.primaryEdge, dark: '#0A1428', ghost: c.border, danger: '#7E1A14', gold: '#C99A12' }[kind];
+  const fg = disabled ? c.unavailableForeground : kind === 'ghost' || kind === 'gold' ? c.foreground : c.primaryForeground;
   return (
     <Pressable
       testID={testID}
@@ -217,7 +218,7 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
       style={({ pressed }) => [{
         backgroundColor: bg, borderRadius: 999, paddingVertical: small ? 7 : 11, paddingHorizontal: small ? 12 : 16,
         borderBottomWidth: pressed && !disabled ? 0 : 3, borderBottomColor: edge, marginTop: pressed && !disabled ? 3 : 0,
-        alignItems: 'center', opacity: disabled ? 0.42 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
+        alignItems: 'center', transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
       }]}
     >
       <Text style={{ color: fg, fontFamily: F.b, fontSize: small ? 13 : 15 }}>{label}</Text>

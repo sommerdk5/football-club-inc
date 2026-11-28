@@ -27,7 +27,7 @@ function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }
 function ReportRow({ r, open, onToggle }: { r: MatchReport; open: boolean; onToggle: () => void }) {
   const c = useColors();
   const res = r.gf > r.ga ? 'W' : r.gf === r.ga ? 'D' : 'L';
-  const tone = res === 'W' ? c.turf : res === 'L' ? c.primary : c.mutedForeground;
+  const tone = res === 'W' ? c.turf : res === 'L' ? c.alert : c.mutedForeground;
   const lines: [string, number][] = [['Tickets', r.tickets], ['Food stalls', r.food], ['Fan shop', r.shop], ['TV money', r.tv], ['Stock bought', -r.stock], ['Cleaning', -r.cleaning]];
   return (
     <View style={{ borderTopWidth: 1, borderColor: c.border, paddingTop: 10 }}>
@@ -54,7 +54,7 @@ function ReportRow({ r, open, onToggle }: { r: MatchReport; open: boolean; onTog
             <Text style={{ fontFamily: F.b, color: r.net >= 0 ? c.positive : c.destructive }}>{money(r.net)}</Text>
           </View>
           <Muted>Satisfaction {Math.round(r.satisfaction * 100)}% · Fans {r.fansDelta >= 0 ? '+' : ''}{r.fansDelta} · Strength {r.strength.toFixed(1)} vs {r.opponentStrength.toFixed(1)}</Muted>
-          {r.warnings.map((w) => <Text key={w} style={{ fontFamily: F.m, fontSize: 12, color: c.primary }}>{w}</Text>)}
+          {r.warnings.map((w) => <Text key={w} style={{ fontFamily: F.m, fontSize: 12, color: c.alert }}>{w}</Text>)}
         </Animated.View>
       )}
     </View>
@@ -117,7 +117,7 @@ export default function LeagueScreen() {
           const up = i === 0 && L.division > 1, down = i === table.length - 1 && L.division < cfg.divisions;
           return (
             <Animated.View key={r.name} entering={FadeInDown.delay(i * 40).duration(260)}
-              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8, borderRadius: 10, backgroundColor: r.club ? c.goldSoft : 'transparent', borderLeftWidth: 3, borderLeftColor: up ? c.turf : down ? c.primary : 'transparent' }}>
+              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8, borderRadius: 10, backgroundColor: r.club ? c.goldSoft : 'transparent', borderLeftWidth: 3, borderLeftColor: up ? c.turf : down ? c.alert : 'transparent' }}>
               <Text style={{ width: 20, fontFamily: F.b, fontSize: 13, color: c.foreground }}>{i + 1}</Text>
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: r.color }} />
@@ -131,7 +131,7 @@ export default function LeagueScreen() {
         })}
         <View style={{ flexDirection: 'row', gap: 14 }}>
           <Legend color={c.turf} label="Champion goes up" />
-          <Legend color={c.primary} label="Last place goes down" />
+          <Legend color={c.alert} label="Last place goes down" />
         </View>
       </Card>
 
@@ -152,7 +152,7 @@ export default function LeagueScreen() {
               <Text style={{ flex: 1, fontFamily: F.m, color: c.mutedForeground }}>Div {h.division} · {ordinal(h.position)}</Text>
               {(h.promoted || h.relegated) && (
                 <View style={{ backgroundColor: h.promoted ? c.turfSoft : c.coralSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                  <Text style={{ fontFamily: F.b, fontSize: 11, color: h.promoted ? c.positive : c.primary }}>{h.promoted ? 'UP' : 'DOWN'}</Text>
+                  <Text style={{ fontFamily: F.b, fontSize: 11, color: h.promoted ? c.positive : c.alert }}>{h.promoted ? 'UP' : 'DOWN'}</Text>
                 </View>
               )}
               <Text style={{ fontFamily: F.b, color: c.positive }}>{money(h.prize)}</Text>
@@ -190,7 +190,7 @@ function FrozenLeague() {
         <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.rose }}>NOT YET REGISTERED · DIV {L.division}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>NOT YET REGISTERED · DIV {L.division}</Text>
               <Text style={{ fontFamily: F.b, fontSize: 22, color: c.secondaryForeground }}>Build your Senior team</Text>
               <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.8 }}>{el.reason}</Text>
             </View>
@@ -215,7 +215,7 @@ function FrozenLeague() {
           </View>
         ))}
         <Btn small kind="ghost" testID="frozen-grounds" label="Expand training ground" onPress={() => router.push({ pathname: '/business', params: { tab: 'club' } })} />
-        {!game.stadiumOwned && <Btn small kind="gold" testID="frozen-build-stadium" label="Build Senior stadium" sub={`${money(game.config.prices.stadium)} game cash`}
+        {!game.stadiumOwned && <Btn small kind="primary" testID="frozen-build-stadium" label="Build Senior stadium" sub={`${money(game.config.prices.stadium)} game cash`}
           onPress={() => router.push({ pathname: '/business', params: { tab: 'stadium' } })} />}
         <Muted>Only the Senior team plays league matches. Other departments recruit, pay fees and develop talent. No fixtures run until registration.</Muted>
       </Card>

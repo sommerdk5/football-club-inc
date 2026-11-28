@@ -7,11 +7,12 @@ import { matchdayForecast, matchSeconds, STANDS, type Game, type StadiumKey } fr
 import {
   ACADEMY_PLOT, cameraViewport, fitCamera, GROUND_FACILITIES, groundsState, pitchOccupancy, plotBounds, project,
   SENIOR_ORIGIN, SERVICE_PLOTS, visiblePitchPlots, worldBounds, FIELD_COLUMNS, FIELD_STEP_X, FIELD_STEP_Y, FIELD_WIDTH,
-  facilityGeometry, standGeometry, prismOutline, pointInPolygon,
+  facilityGeometry, standGeometry, prismOutline, pointInPolygon, visualStages, academyLevel, pitchPlot,
   type Bounds, type PitchPlot, type Point, type PitchGroup, trainingOrder, groupLabel, DEPT_SHORT,
 } from '@/game/grounds';
 import { money } from '@/context/GameContext';
-import { Arriver, Ball, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from '@/components/GroundsMotion';
+import { Arriver, Ball, BuildPulse, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from '@/components/GroundsMotion';
+import { AcademyArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
 import { useGroundsCamera } from '@/components/GroundsCamera';
 
 export const DEPT_COLORS = ['#F4C430', '#FF8A3D', '#E4482F', '#4F7CFF', '#14213D'];
@@ -20,7 +21,7 @@ type FacKey = keyof Game['facilities'];
 type StandKey = typeof STANDS[number];
 type Hit = { b: Bounds; polygon: Point[]; depth: number; act: () => void };
 
-const NAVY = '#14213D', CHALK = '#FFFBF0', GOLD = '#F4C430', CORAL = '#E4482F', TURF = '#3FA35B', TURF2 = '#4DB368';
+const NAVY = '#14213D', CHALK = '#FFFBF0', GOLD = '#F4C430', CORAL = '#E4482F', TURF = '#3FA35B';
 const ROOF: Record<FacKey, string> = {
   clubhouse: CORAL, lockers: '#F0705A', coaches: GOLD, balls: '#2E7F45', equipment: '#24345E', scouts: '#2BB3A8', recruitment: '#FF8A3D',
 } as Record<FacKey, string>;
@@ -29,23 +30,6 @@ const CROWD = [CORAL, GOLD, CHALK, '#4F7CFF', NAVY];
 const CAR_COLORS = [CORAL, '#4F7CFF', GOLD, CHALK, '#2BB3A8'];
 const PLAYER_BUDGET = 48;
 const DETAIL = 0.55;
-
-const P = (x: number, y: number, z = 0) => { const p = project(x, y); return `${p.x},${p.y - z}`; };
-const quad = (x: number, y: number, w: number, d: number, z = 0) => [P(x, y, z), P(x + w, y, z), P(x + w, y + d, z), P(x, y + d, z)].join(' ');
-
-function Box({ x, y, w, d, h, wall, roof, z = 0 }: { x: number; y: number; w: number; d: number; h: number; wall: string; roof: string; z?: number }) {
-  const left = [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)].join(' ');
-  const right = [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)].join(' ');
-  return (
-    <>
-      <Polygon points={left} fill={wall} />
-      <Polygon points={left} fill={NAVY} opacity={0.1} />
-      <Polygon points={right} fill={wall} />
-      <Polygon points={right} fill={NAVY} opacity={0.26} />
-      <Polygon points={quad(x, y, w, d, z + h)} fill={roof} stroke={NAVY} strokeOpacity={0.3} strokeWidth={0.8} />
-    </>
-  );
-}
 
 function Tag({ x, y, text, fs, dark = true }: { x: number; y: number; text: string; fs: number; dark?: boolean }) {
   const w = text.length * fs * 0.58 + fs * 1.2, h = fs * 1.6;
@@ -86,7 +70,7 @@ function Plot({ x, y, w, d, fs, label }: { x: number; y: number; w: number; d: n
       <Polygon points={quad(x, y, w, d)} fill={GOLD} opacity={0.18} stroke={NAVY} strokeOpacity={0.45} strokeDasharray="3,3" strokeWidth={0.8} />
       <Line x1={s.x} y1={s.y} x2={s.x} y2={s.y - 14} stroke="#FF8A3D" strokeWidth={1.4} />
       <Polygon points={`${s.x},${s.y - 14} ${s.x + 6},${s.y - 12} ${s.x},${s.y - 10}`} fill="#FF8A3D" />
-      {label && <Tag x={c.x} y={c.y - 2} text={label} fs={fs} dark={false} />}
+      {label && <SvgText x={c.x} y={c.y + fs * 0.35} fontSize={fs * 0.85} fontWeight="800" fill={NAVY} opacity={0.55} textAnchor="middle">{`+ ${label}`}</SvgText>}
     </G>
   );
 }
@@ -126,6 +110,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const minScale = Math.min(homeCam.scale, fitCamera(bounds, W, H).scale);
   const clk = useGroundClock();
   const hits = useRef<Hit[]>([]);
+  const seen = useRef<Record<string, number> | null>(null);
+  const pulses = useRef<{ k: string; lv: number; at: number; big: boolean }[]>([]);
 
   const cb = useRef({ onPitch, onBuilding, onStadium, onAcademy, onBuildStadium });
   cb.current = { onPitch, onBuilding, onStadium, onAcademy, onBuildStadium };
@@ -161,9 +147,11 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   let budget = PLAYER_BUDGET, balls = 0, flags = 8;
   const order = trainingOrder(game);
   const nameOf = (gr: PitchGroup) => groupLabel(gr, game.teams[gr.department] ?? 1);
+  const stages = visualStages(game);
+  const [turfA, turfB] = PITCH_TURF[Math.max(1, stages.pitch)];
   const pitchNodes = plots.map((pl) => {
     const key = `${pl.first}-${pl.last}`;
-    if (pl.count > 1) return <District key={key} pl={pl} fs={fs} hit={hit} groups={pitchOccupancy(game, pl, order).groups} zoomTo={(b) => {
+    if (pl.count > 1) return <District key={key} pl={pl} fs={fs} hit={hit} groups={pitchOccupancy(game, pl, order).groups} turf={[turfA, turfB]} zoomTo={(b) => {
       const f = fitCamera(b, W, H);
       camera.set({ ...f, scale: Math.max(f.scale, camera.camera().scale * 1.6) });
     }} />;
@@ -184,17 +172,13 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         <Polygon points={quad(pl.x - 0.5, pl.y - 0.5, 7, 9)} fill="#E8DDBF" />
         <Polygon points={quad(pl.x - 0.5, pl.y - 0.5, 0.35, 9)} fill={tint} opacity={0.9} />
         <Polygon points={quad(pl.x + 6.15, pl.y - 0.5, 0.35, 9)} fill={tint} opacity={0.9} />
-        {detail ? Array.from({ length: 8 }).map((_, i) => <Polygon key={i} points={quad(pl.x, pl.y + i, 6, 1)} fill={i % 2 ? TURF : TURF2} />)
-          : <Polygon points={quad(pl.x, pl.y, 6, 8)} fill={TURF} />}
-        <Polygon points={quad(pl.x + 0.3, pl.y + 0.3, 5.4, 7.4)} fill="none" stroke={CHALK} strokeWidth={1.2} />
-        <Line x1={project(pl.x + 0.3, pl.y + 4).x} y1={project(pl.x + 0.3, pl.y + 4).y} x2={project(pl.x + 5.7, pl.y + 4).x} y2={project(pl.x + 5.7, pl.y + 4).y} stroke={CHALK} strokeWidth={1.2} />
-        <Ellipse cx={c.x} cy={c.y} rx={24} ry={12} fill="none" stroke={CHALK} strokeWidth={1.2} />
-        {detail && <>
-          <Polygon points={quad(pl.x + 1.8, pl.y + 0.3, 2.4, 1.2)} fill="none" stroke={CHALK} strokeWidth={1} />
-          <Polygon points={quad(pl.x + 1.8, pl.y + 6.5, 2.4, 1.2)} fill="none" stroke={CHALK} strokeWidth={1} />
-          <Box x={pl.x + 2.5} y={pl.y + 0.05} w={1} d={0.2} h={5} wall={CHALK} roof={CHALK} />
-          <Box x={pl.x + 2.5} y={pl.y + 7.75} w={1} d={0.2} h={5} wall={CHALK} roof={CHALK} />
-        </>}
+        {detail && stages.pitch >= 2 ? Array.from({ length: 8 }).map((_, i) => <Polygon key={i} points={quad(pl.x, pl.y + i, 6, 1)} fill={i % 2 ? turfA : turfB} />)
+          : <Polygon points={quad(pl.x, pl.y, 6, 8)} fill={turfA} />}
+        {stages.pitch >= 4 && <PitchFence x={pl.x} y={pl.y} />}
+        <Polygon points={quad(pl.x + 0.3, pl.y + 0.3, 5.4, 7.4)} fill="none" stroke={CHALK} strokeWidth={1.2} opacity={stages.pitch <= 1 ? 0.55 : 1} />
+        <Line x1={project(pl.x + 0.3, pl.y + 4).x} y1={project(pl.x + 0.3, pl.y + 4).y} x2={project(pl.x + 5.7, pl.y + 4).x} y2={project(pl.x + 5.7, pl.y + 4).y} stroke={CHALK} strokeWidth={1.2} opacity={stages.pitch <= 1 ? 0.55 : 1} />
+        <Ellipse cx={c.x} cy={c.y} rx={24} ry={12} fill="none" stroke={CHALK} strokeWidth={1.2} opacity={stages.pitch <= 1 ? 0.55 : 1} />
+        <PitchDressing x={pl.x} y={pl.y} tier={stages.pitch} detail={detail} />
         {samples.map((p, i) => (
           <Mover key={p.id} clk={clk} i={i} id={p.id} ox={o.x} oy={o.y} r={Math.max(1.8 / s0, 2.3 + Math.min(p.level, 40) * 0.05 + p.department * 0.3)} color={DEPT_COLORS[p.department] ?? CHALK} />
         ))}
@@ -202,6 +186,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
           <Mover key={`c${i}`} clk={clk} i={40 + i} id={-(pl.first * 2 + i + 1)} ox={o.x} oy={o.y} r={Math.max(2.8, 1.8 / s0)} color={NAVY} stroke={GOLD} />
         ))}
         {withBall && <Ball clk={clk} ox={o.x} oy={o.y} ids={samples.map((p) => p.id)} />}
+        {stages.pitch >= 4 && s0 > 0.3 && <PitchLights x={pl.x} y={pl.y} />}
         {detail && flags > 0 && occ.groups.slice(0, (flags -= 2, 2)).map((gr, i) => {
           const pole = project(pl.x - 0.2 + i * 6.4, pl.y + 8.4);
           const col = DEPT_COLORS[gr.department] ?? GOLD;
@@ -218,52 +203,57 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     );
   });
 
-  // ---------- facilities ----------
+  // ---------- facilities (coaches, balls and kit live on the pitches, not as boxes) ----------
+  const anchors: Record<string, { x: number; y: number; h: number }> = {};
   const facNodes = GROUND_FACILITIES.map((base) => {
     const f = { ...base };
     const lv = game.facilities[f.key] ?? 0;
     const geometry = facilityGeometry(f.key, lv, f.d);
-    const h = geometry.height;
+    const h = f.key === 'clubhouse' ? [0, 18, 23, 18, 33][geometry.tier] : geometry.height;
     f.d = geometry.depth;
+    if (geometry.width) f.w = geometry.width;
     hit(f.x, f.y, f.w, f.d, h + 14, () => cb.current.onBuilding(f.key));
     const top = project(f.x + f.w / 2, f.y + f.d / 2);
-    if (!lv) return { depth: f.x + f.y, node: <Plot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} fs={fs * 0.9} label={s0 > 0.35 ? `+ ${f.label}` : undefined} /> };
-    const wall = f.key === 'lockers' || f.key === 'clubhouse' ? '#FFF4DE' : '#F6EBD3';
-    const win = Math.min(6, 1 + Math.floor(lv / 2));
+    anchors[f.key] = { x: top.x, y: top.y, h };
+    if (!lv) return { depth: f.x + f.y, node: <Plot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} fs={fs * 0.9} label={detail ? f.label : undefined} /> };
+    let art: React.ReactNode;
+    if (f.key === 'clubhouse') art = <ClubhouseArt x={f.x} y={f.y} w={f.w} d={f.d} tier={geometry.tier} primary={game.club.primary} secondary={game.club.secondary} detail={detail} />;
+    else if (f.key === 'lockers') art = <LockersArt x={f.x} y={f.y} w={f.w} d={f.d} h={h} tier={geometry.tier} primary={game.club.primary} />;
+    else {
+      // Recruitment office and scouting hut: modest buildings that grow with level.
+      const win = Math.min(4, 1 + Math.floor(lv / 3));
+      art = <>
+        <Box x={f.x} y={f.y} w={f.w} d={f.d} h={h} wall="#F6EBD3" roof={ROOF[f.key]} />
+        {detail && Array.from({ length: win }).map((_, i) => {
+          const u = f.x + ((i + 0.5) / win) * f.w, a2 = project(u, f.y + f.d);
+          return <Rect key={i} x={a2.x - 2} y={a2.y - h + 4} width={4} height={Math.max(3, h - 9)} rx={1} fill="#8FD3F0" opacity={0.85} />;
+        })}
+      </>;
+    }
     return {
       depth: f.x + f.y,
       node: (
         <G key={f.key}>
-          <Polygon points={quad(f.x - 0.2, f.y - 0.2, f.w + 0.4, f.d + 0.4)} fill={NAVY} opacity={0.12} />
-          <Box x={f.x} y={f.y} w={f.w} d={f.d} h={h} wall={wall} roof={ROOF[f.key]} />
-          {f.key === 'lockers' && <Box x={f.x} y={-1.05} w={f.w} d={0.5} h={Math.min(h, facilityGeometry('clubhouse', game.facilities.clubhouse, 3).height)} wall={wall} roof={ROOF.lockers} />}
-          {detail && Array.from({ length: win }).map((_, i) => {
-            const u = f.x + ((i + 0.5) / win) * f.w, a = project(u, f.y + f.d);
-            return <Rect key={i} x={a.x - 2} y={a.y - h + 4} width={4} height={Math.max(3, h - 9)} rx={1} fill={NAVY} opacity={0.45} />;
-          })}
+          <Polygon points={quad(f.x - 0.3, f.y - 0.3, f.w + 0.6, f.d + 0.6)} fill={NAVY} opacity={0.12} />
+          {art}
           {f.key === 'clubhouse' && <>
-            <Line x1={top.x} y1={top.y - h} x2={top.x} y2={top.y - h - 22} stroke={NAVY} strokeWidth={1.2} />
-            <Flag clk={clk} a={top.x} top={top.y - h - 22} fill={game.club.primary} stroke={game.club.secondary} />
+            <Line x1={top.x + 14} y1={top.y + 4} x2={top.x + 14} y2={top.y - h - 18} stroke={NAVY} strokeWidth={1.2} />
+            <Flag clk={clk} a={top.x + 14} top={top.y - h - 18} fill={game.club.primary} stroke={game.club.secondary} />
           </>}
-          {s0 > 0.35 && <Tag x={top.x} y={top.y - h - (f.key === 'clubhouse' ? 26 : 4)} text={`${f.label} ${lv}`} fs={fs * 0.9} />}
         </G>
       ),
     };
   });
 
-  // ---------- academy (only when department unlocked) ----------
+  // ---------- academy (only when department unlocked; grows with its real teams) ----------
   const academyNode = state.academyBuilt ? (() => {
     const a = ACADEMY_PLOT, top = project(a.x + a.w / 2, a.y + a.d / 2);
-    hit(a.x, a.y, a.w, a.d, 40, () => cb.current.onAcademy?.());
+    const ah = [0, 20, 22, 26, 46][stages.academy];
+    hit(stages.academy >= 3 ? a.x - 2.4 : a.x, a.y, stages.academy >= 3 ? a.w + 2.4 : a.w, a.d, ah + 6, () => cb.current.onAcademy?.());
+    anchors.academy = { x: top.x, y: top.y, h: ah };
     return {
       depth: a.x + a.y,
-      node: (
-        <G key="academy">
-          <Box x={a.x} y={a.y} w={a.w} d={a.d} h={16} wall="#F6EBD3" roof="#4F7CFF" />
-          <Box x={a.x + 0.6} y={a.y + 0.8} w={a.w - 1.2} d={a.d - 1.6} h={8} z={16} wall="#FFF4DE" roof={GOLD} />
-          {s0 > 0.35 && <Tag x={top.x} y={top.y - 30} text="Academy" fs={fs * 0.9} />}
-        </G>
-      ),
+      node: <G key="academy"><AcademyArt x={a.x} y={a.y} w={a.w} d={a.d} tier={stages.academy} primary={game.club.primary} detail={detail} /></G>,
     };
   })() : null;
 
@@ -321,7 +311,11 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
           <G key={k}>
             {order.map((t) => { const [tx, ty, tw, tdd] = tierRect(t); return <Box key={t} x={tx} y={ty} w={tw} d={tdd} h={(t + 1) * hs} wall="#D8CFB6" roof={t % 2 ? game.club.secondary : game.club.primary} />; })}
             {fans}
-            {s0 > 0.35 && <Tag x={lab.x} y={lab.y - totalH - 6} text={`${k[0].toUpperCase()}${k.slice(1)} ${lv}`} fs={fs * 0.85} />}
+            {stages.stands[k] >= 3 && (() => {
+              // Cantilever roof over the outer tier from stage 3 (6+ levels on this stand).
+              const [rx, ry, rw, rd] = tierRect(tiers - 1);
+              return <Box x={rx - (horiz ? 0.1 : 0)} y={ry - (horiz ? 0 : 0.1)} w={rw + (horiz ? 0.2 : 0)} d={rd + (horiz ? 0 : 0.2)} h={1.2} z={totalH + 6} wall="#C9CFD9" roof={stages.stands[k] >= 4 ? '#E9EEF5' : '#C9CFD9'} />;
+            })()}
           </G>
         ),
       };
@@ -336,7 +330,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
       list[list.length - 1].depth += 50;
       stadiumNodes.push({ depth: O.x + O.y + 60, node: <G key="vip">
         <Box x={O.x + 1.8} y={yN} w={2.4} d={0.7} h={height} wall={NAVY} roof={GOLD} />
-        {s0 > 0.35 && <Tag x={p.x} y={p.y - height - 4} text={`VIP ${st.vip}`} fs={fs * 0.85} />}
+        <Polygon points={[P(O.x + 1.9, yN + 0.7, height * 0.35), P(O.x + 4.1, yN + 0.7, height * 0.35), P(O.x + 4.1, yN + 0.7, height - 3), P(O.x + 1.9, yN + 0.7, height - 3)].join(' ')} fill="#8FD3F0" opacity={0.85} />
       </G> });
     }
     const n = stand('north'), wv = stand('west'), e = stand('east'), sv = stand('south');
@@ -349,48 +343,58 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         <Ellipse cx={c.x} cy={c.y} rx={24} ry={12} fill="none" stroke={CHALK} strokeWidth={1.4} />
         <Line x1={project(O.x + 0.3, O.y + 4).x} y1={project(O.x + 0.3, O.y + 4).y} x2={project(O.x + 5.7, O.y + 4).x} y2={project(O.x + 5.7, O.y + 4).y} stroke={CHALK} strokeWidth={1.4} />
         {Array.from({ length: stewards }).map((_, i) => <Steward key={i} clk={clk} i={i} ox={o.x} oy={o.y} />)}
-        {s0 > 0.3 && <Tag x={c.x} y={c.y - 8} text="Senior ground" fs={fs} />}
       </G>
     ) }, e, sv);
+    anchors.stadium = { x: c.x, y: c.y, h: 30 };
+    for (const k of STANDS) { const g2 = standGeometry(state.stands[k]); const m = k === 'north' ? project(O.x + 3, O.y - g2.depth / 2) : k === 'south' ? project(O.x + 3, O.y + 8.2 + g2.depth / 2) : k === 'west' ? project(O.x - g2.depth / 2, O.y + 4) : project(O.x + 6.2 + g2.depth / 2, O.y + 4); anchors[k] = { x: m.x, y: m.y, h: g2.tiers * g2.tierHeight }; }
+    if (stages.floodlights) {
+      const maxD = Math.max(...STANDS.map(k => standGeometry(state.stands[k]).depth)) + 0.6;
+      const mast = 52 + Math.max(...STANDS.map(k => standGeometry(state.stands[k]).tiers * standGeometry(state.stands[k]).tierHeight));
+      ([[O.x - maxD, O.y - maxD, 1, 0], [O.x + 6 + maxD, O.y - maxD, -1, 0.5], [O.x - maxD, O.y + 8 + maxD, 1, 0.5], [O.x + 6 + maxD, O.y + 8 + maxD, -1, 9]] as const).forEach(([fx, fy, face, dep], i) =>
+        stadiumNodes.push({ depth: fx + fy + dep, node: <Floodlight key={`fl${i}`} x={fx} y={fy} h={mast} facing={face} /> }));
+    }
   }
 
-  // ---------- services (only real ownership builds; empty lots are tappable plots) ----------
-  const serviceNodes = SERVICE_PLOTS.map((base) => {
+  // ---------- services (only real ownership builds; empty lots are quiet build sites) ----------
+  const serviceNodes: { depth: number; node: React.ReactNode }[] = [];
+  for (const base of SERVICE_PLOTS) {
     const sp = { ...base };
     const lv = st[sp.key];
     if (sp.key === 'parking' && lv > 0) sp.d += Math.log2(lv + 1) * 0.8;
     const top = project(sp.x + sp.w / 2, sp.y + sp.d / 2);
     if (sp.key === 'parking') {
-      hit(sp.x, sp.y, sp.w, sp.d, 8, () => cb.current.onStadium?.('parking'));
-      if (!lv) return { depth: sp.x + sp.y, node: <Plot key="parking" x={sp.x} y={sp.y} w={sp.w} d={sp.d} fs={fs * 0.9} label={s0 > 0.35 ? '+ Parking' : undefined} /> };
+      hit(sp.x, sp.y, sp.w, sp.d, stages.parking >= 4 ? 14 : 8, () => cb.current.onStadium?.('parking'));
+      anchors.parking = { x: top.x, y: top.y, h: 10 };
+      if (!lv) { serviceNodes.push({ depth: sp.x + sp.y, node: <Plot key="parking" x={sp.x} y={sp.y} w={sp.w} d={sp.d} fs={fs * 0.9} label={detail ? 'Parking' : undefined} /> }); continue; }
       const shown = Math.min(24, state.cars);
-      return { depth: sp.x + sp.y, node: (
+      serviceNodes.push({ depth: sp.x + sp.y, node: (
         <G key="parking">
-          <Polygon points={quad(sp.x, sp.y, sp.w, sp.d)} fill="#4A5163" />
-          {Array.from({ length: Math.min(24, state.parkingSpaces) }).map((_, i) => <Polygon key={i}
-            points={quad(sp.x + 0.3 + (i % 8) * 0.9, sp.y + 0.15 + Math.floor(i / 8) * 0.9, 0.8, 0.8)}
-            fill="none" stroke={CHALK} strokeWidth={0.8} opacity={0.7} />)}
+          <ParkingArt x={sp.x} y={sp.y} w={sp.w} d={sp.d} tier={stages.parking} spaces={state.parkingSpaces} />
           {Array.from({ length: shown }).map((_, i) => (
             <Box key={i} x={sp.x + 0.5 + (i % 8) * 0.9} y={sp.y + 0.3 + Math.floor(i / 8) * 0.9} w={0.55} d={0.45} h={4} wall={CAR_COLORS[i % CAR_COLORS.length]} roof={CHALK} />
           ))}
-          {s0 > 0.35 && <Tag x={top.x} y={top.y - 8} text={`Parking ${lv} · ${state.parkingSpaces} spaces`} fs={fs * 0.85} />}
+          {stages.parking >= 4 && <ParkingDeck x={sp.x} y={sp.y} w={sp.w} d={sp.d} />}
         </G>
-      ) };
+      ) });
+      continue;
     }
-    const h = lv ? 8 + Math.log2(lv + 1) * 5 : 0;
+    const tier = stages[sp.key as 'shop' | 'food'] ?? 0;
+    const h = lv ? (sp.key === 'shop' ? [0, 12, 10, 13, 18][tier] : sp.key === 'food' ? [0, 9, 7, 11, 15][tier] : 8 + Math.log2(lv + 1) * 5) : 0;
     hit(sp.x, sp.y, sp.w, sp.d, h + 12, () => cb.current.onStadium?.(sp.key));
-    if (!lv) return { depth: sp.x + sp.y, node: <Plot key={sp.key} x={sp.x} y={sp.y} w={sp.w} d={sp.d} fs={fs * 0.85} label={s0 > 0.5 ? `+ ${sp.label}` : undefined} /> };
-    return { depth: sp.x + sp.y, node: (
+    anchors[sp.key] = { x: top.x, y: top.y, h };
+    if (!lv) { serviceNodes.push({ depth: sp.x + sp.y, node: <Plot key={sp.key} x={sp.x} y={sp.y} w={sp.w} d={sp.d} fs={fs * 0.85} label={s0 > 0.7 ? sp.label : undefined} /> }); continue; }
+    serviceNodes.push({ depth: sp.x + sp.y, node: (
       <G key={sp.key}>
         {sp.key === 'marketing' ? <>
           <Box x={sp.x + 0.4} y={sp.y + 0.9} w={0.15} d={0.15} h={h + 6} wall={NAVY} roof={NAVY} />
           <Box x={sp.x + 1.4} y={sp.y + 0.9} w={0.15} d={0.15} h={h + 6} wall={NAVY} roof={NAVY} />
           <Box x={sp.x + 0.1} y={sp.y + 0.8} w={1.8} d={0.25} h={10} z={h} wall={game.club.primary} roof={GOLD} />
-        </> : <Box x={sp.x} y={sp.y} w={sp.w} d={sp.d} h={h} wall="#F6EBD3" roof={SERVICE_ROOF[sp.key] ?? CORAL} />}
-        {s0 > 0.45 && <Tag x={top.x} y={top.y - h - (sp.key === 'marketing' ? 16 : 4)} text={`${sp.label} ${lv}`} fs={fs * 0.85} />}
+        </> : sp.key === 'shop' ? <ShopArt x={sp.x} y={sp.y} w={sp.w} d={sp.d} tier={tier} primary={game.club.primary} secondary={game.club.secondary} />
+          : sp.key === 'food' ? <FoodArt x={sp.x} y={sp.y} w={sp.w} d={sp.d} tier={tier} primary={game.club.primary} />
+          : <Box x={sp.x} y={sp.y} w={sp.w} d={sp.d} h={h} wall="#F6EBD3" roof={SERVICE_ROOF[sp.key] ?? CORAL} />}
       </G>
-    ) };
-  });
+    ) });
+  }
 
   // ---------- matchday traffic tied to real state ----------
   const moving: React.ReactNode[] = [];
@@ -406,6 +410,29 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   }
 
   hits.current = list;
+
+  // ---------- one-shot build feedback when a real level rises ----------
+  const levels: Record<string, number> = {
+    clubhouse: game.facilities.clubhouse, lockers: game.facilities.lockers, recruitment: game.facilities.recruitment, scouts: game.facilities.scouts,
+    academy: academyLevel(game), pitch: game.facilities.pitch, stadium: game.stadiumOwned ? 1 : 0,
+    north: st.north, south: st.south, east: st.east, west: st.west, parking: st.parking, shop: st.shop, food: st.food, toilets: st.toilets, staff: st.staff, marketing: st.marketing,
+  };
+  const now = Date.now();
+  if (seen.current) for (const k in levels) {
+    const before = seen.current[k] ?? 0;
+    if (levels[k] > before) {
+      const tierChanged = Math.floor(Math.log2(levels[k] + 1)) !== Math.floor(Math.log2(before + 1)) || k === 'stadium' || k === 'pitch';
+      pulses.current.push({ k, lv: levels[k], at: now, big: tierChanged });
+    }
+  }
+  seen.current = levels;
+  pulses.current = pulses.current.filter(p => now - p.at < 3000).slice(-6);
+  const lastPitch = pitchPlot(Math.max(0, count - 1)), lp = project(lastPitch.x + 3, lastPitch.y + 4);
+  anchors.pitch = { x: lp.x, y: lp.y, h: 6 };
+  const pulseNodes = pulses.current.map(p => {
+    const a = anchors[p.k];
+    return a ? <BuildPulse key={`${p.k}-${p.lv}`} x={a.x} y={a.y} h={a.h} big={p.big} /> : null;
+  });
   const solids = [...facNodes, ...(academyNode ? [academyNode] : []), ...stadiumNodes, ...serviceNodes].sort((p, q) => p.depth - q.depth);
 
   // ---------- ground plane ----------
@@ -449,6 +476,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             })}
             {solids.map((s) => s.node)}
             {moving}
+            {pulseNodes}
           </Svg>
         </Animated.View>
       </View>
@@ -474,7 +502,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
 }
 
 /** A grouped run of real training fields (count > 1). Exact range and count, tap to zoom in. */
-function District({ pl, fs, hit, zoomTo, groups }: { pl: PitchPlot; groups: PitchGroup[]; fs: number; hit: (x: number, y: number, w: number, d: number, h: number, act: () => void) => void; zoomTo: (b: Bounds) => void }) {
+function District({ pl, fs, hit, zoomTo, groups, turf }: { pl: PitchPlot; groups: PitchGroup[]; turf: [string, string]; fs: number; hit: (x: number, y: number, w: number, d: number, h: number, act: () => void) => void; zoomTo: (b: Bounds) => void }) {
   const b = plotBounds(pl.x, pl.y, pl.w, pl.d);
   hit(pl.x, pl.y, pl.w, pl.d, 10, () => zoomTo(b));
   const cols = Math.min(FIELD_COLUMNS, pl.count);
@@ -487,7 +515,7 @@ function District({ pl, fs, hit, zoomTo, groups }: { pl: PitchPlot; groups: Pitc
       {Array.from({ length: cols }).map((_, i) => {
         const colRows = fullRows + (i < rem ? 1 : 0);
         const d = (colRows - 1) * FIELD_STEP_Y + 8;
-        return <Polygon key={i} points={quad(i * FIELD_STEP_X, pl.y, FIELD_WIDTH, d)} fill={i % 2 ? TURF : TURF2} stroke={CHALK} strokeWidth={1} />;
+        return <Polygon key={i} points={quad(i * FIELD_STEP_X, pl.y, FIELD_WIDTH, d)} fill={turf[i % 2]} stroke={CHALK} strokeWidth={1} />;
       })}
       {rows <= 24 && Array.from({ length: rows - 1 }).map((_, r) => (
         <Polygon key={`r${r}`} points={quad(0, pl.y + r * FIELD_STEP_Y + 8, pl.w, FIELD_STEP_Y - 8)} fill="#E8DDBF" />

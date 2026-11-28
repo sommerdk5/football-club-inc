@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Circle, Ellipse, Polygon, Rect } from 'react-native-svg';
-import Animated, { useAnimatedProps, useFrameCallback, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useFrameCallback, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 /**
  * One shared UI-thread clock for every moving object in the grounds.
@@ -167,4 +167,33 @@ export function Flag({ clk, a, top, fill, stroke }: { clk: Clk; a: number; top: 
 export function Fan({ clk, i, cx, cy, fill }: { clk: Clk; i: number; cx: number; cy: number; fill: string }) {
   const ap = useAnimatedProps(() => ({ cy: cy - Math.max(0, Math.sin(clk.value * 3 + i * 1.3) - 0.6) * 3 }));
   return <AC animatedProps={ap} cx={cx} r={1.5} fill={fill} />;
+}
+
+/**
+ * One-shot construction feedback after a real upgrade: dust ring, rising sparkles
+ * and a short scaffold flash. Plays once per mount (the caller keys it by level).
+ */
+export function BuildPulse({ x, y, h, big }: { x: number; y: number; h: number; big?: boolean }) {
+  const t = useSharedValue(0);
+  const reduced = useReducedMotion();
+  useEffect(() => { if (!reduced) t.value = withTiming(1, { duration: big ? 2200 : 1500, easing: Easing.out(Easing.cubic) }); }, [t, reduced, big]);
+  const R = big ? 34 : 22;
+  const ring = useAnimatedProps(() => ({ rx: 4 + t.value * R, ry: 2 + t.value * R * 0.5, opacity: t.value >= 1 ? 0 : 0.55 * (1 - t.value) }));
+  const scaffold = useAnimatedProps(() => ({ opacity: t.value >= 1 ? 0 : Math.max(0, 0.7 - t.value * 1.4) }));
+  if (reduced) return null;
+  return (
+    <>
+      <AE animatedProps={ring} cx={x} cy={y} fill="none" stroke="#F4C430" strokeWidth={2} />
+      <AR animatedProps={scaffold} x={x - 9} y={y - h - 4} width={18} height={h + 4} fill="none" stroke="#FF8A3D" strokeWidth={1} strokeDasharray="2,2" />
+      {[0, 1, 2, 3, 4, 5].map(i => <Spark key={i} t={t} i={i} x={x} y={y} h={h} spread={big ? 22 : 14} />)}
+    </>
+  );
+}
+
+function Spark({ t, i, x, y, h, spread }: { t: SharedValue<number>; i: number; x: number; y: number; h: number; spread: number }) {
+  const ap = useAnimatedProps(() => {
+    const a = i * 1.047 + 0.3, r = 6 + t.value * spread;
+    return { cx: x + Math.cos(a) * r, cy: y - h * 0.5 - t.value * (h * 0.6 + 14) + Math.sin(a) * r * 0.4, opacity: t.value >= 1 ? 0 : 1 - t.value };
+  });
+  return <AC animatedProps={ap} r={i % 2 ? 1.6 : 2.2} fill={i % 3 ? '#F4C430' : '#FFFBF0'} />;
 }

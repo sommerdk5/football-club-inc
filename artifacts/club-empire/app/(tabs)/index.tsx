@@ -41,7 +41,7 @@ export default function ClubScreen() {
             onPress={() => { tap(); router.push('/squad'); }}
             style={({ pressed }) => ({ backgroundColor: c.goldSoft, borderRadius: 16, borderWidth: 1.5, borderColor: c.accent, padding: 12, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.primary }}>LEAGUE LOCKED · DIV {game.league.division}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.navySoft }}>LEAGUE LOCKED · DIV {game.league.division}</Text>
               <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{el.seniorCount}/{el.minimum} Senior</Text>
             </View>
             <Bar value={el.seniorCount / Math.max(1, el.minimum)} color={c.primary} track="#14213D18" />
@@ -77,7 +77,7 @@ export default function ClubScreen() {
           {auto ? <Bar value={frac} color={c.turf} height={5} /> : null}
         </View>
         <View style={{ flex: 1 }}>
-          <Btn testID="upgrade-grounds" kind={full ? 'gold' : 'dark'} label="Upgrade" sub={full ? 'Add capacity' : 'Training ground'} onPress={openClub} />
+          <Btn testID="upgrade-grounds" kind="primary" label="Upgrade" sub={full ? 'Add capacity' : 'Training ground'} onPress={openClub} />
         </View>
       </View>
 
@@ -108,10 +108,10 @@ export default function ClubScreen() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                 <Stat label="Win chance" value={`${Math.round(winChance(game) * 100)}%`} />
                 <Stat label="Fans" value={String(game.fans)} tone={c.positive} />
-                <Stat label="Crowd" value={`${fc.attendance}/${fc.capacity}`} tone={fc.demand > fc.capacity ? c.primary : c.foreground} />
+                <Stat label="Crowd" value={`${fc.attendance}/${fc.capacity}`} tone={fc.demand > fc.capacity ? c.alert : c.foreground} />
               </View>
               {lastR && <Muted>Last: {lastR.gf}–{lastR.ga} vs {lastR.opponent}, {lastR.attendance} fans, {lastR.net >= 0 ? '+' : ''}{money(lastR.net)}.</Muted>}
-              {fc.warnings[0] && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.primary }}>{fc.warnings[0]}</Text>}
+              {fc.warnings[0] && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.alert }}>{fc.warnings[0]}</Text>}
             </Card>
           ) : (
             <Card kicker="Matchday" title="No fixtures yet">

@@ -55,8 +55,10 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
           <Text accessibilityRole="header" style={{ color: c.foreground, fontFamily: F.b, fontSize: 24 }}>{title}</Text>
           <Muted>{detail}</Muted>
           <Text style={{ color: c.foreground, fontFamily: F.s, fontSize: 15 }}>{building ? game.stadiumOwned ? 'Already built' : 'Not built yet' : `Owned: ${level}`}{capacity !== undefined ? ` · supports ${capacity} players` : ''}</Text>
-          <Text style={{ color: c.foreground, fontFamily: F.b, fontSize: 20 }}>{money(price)} game cash</Text>
-          <Muted>Available: {money(game.cash)}. No real-money purchase.</Muted>
+          <View style={{ backgroundColor: reason ? c.muted : c.primarySoft, borderColor: reason ? c.unavailableEdge : c.primary, borderWidth: 1.5, borderRadius: 16, padding: 12, gap: 2 }}>
+            <Text style={{ color: reason ? c.unavailableForeground : c.primaryEdge, fontFamily: F.b, fontSize: 20, fontVariant: ['tabular-nums'] }}>{money(price)} game cash</Text>
+            <Muted>Available: {money(game.cash)}. No real-money purchase.</Muted>
+          </View>
           <Btn testID={building ? 'ground-build-stadium' : `ground-upgrade-${target.key}`} label={building ? 'Build stadium' : facility ? 'Buy upgrade' : 'Build / upgrade'} sub={money(price)}
             disabled={Boolean(reason)} reason={reason}
             onPress={() => { dispatch(action); onClose(); }} />

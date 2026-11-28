@@ -1,14 +1,21 @@
-// "Floodlit Saturday" palette: matchday coral on stadium navy, yellow-card gold,
-// fresh-cut turf and chalk-line cream. Bold, warm, high-contrast on a mint-chalk ground.
+// "Floodlit Saturday" palette: stadium navy, yellow-card gold, fresh-cut turf and
+// chalk-line cream. Green = actions/purchases, grey = unavailable, red (alert) is
+// reserved for real warnings, deficits and destructive actions.
 const colors = {
   light: {
     text: '#14213D',
-    tint: '#E4482F',
+    tint: '#1B7A43',
     background: '#EEF1E2',
     foreground: '#14213D',
     card: '#FFFBF0',
     cardForeground: '#14213D',
-    primary: '#E4482F',
+    primary: '#1B7A43',
+    primaryEdge: '#12592F',
+    primarySoft: '#DDF2E3',
+    alert: '#E4482F',
+    unavailable: '#CDD0C4',
+    unavailableEdge: '#B3B7A8',
+    unavailableForeground: '#4F5346',
     primaryForeground: '#FFF8EC',
     secondary: '#14213D',
     secondaryForeground: '#FFF8EC',

@@ -20,3 +20,9 @@ Touch-venlig panorering og pinch-zoom er påkrævet. Tryk på en facilitet åbne
 **Why:** Ejeren har udtrykkeligt godkendt disse krav.
 
 **How to apply:** Prioritér den faktiske mobile spiloplevelse og rapportér ærligt, hvad der er implementeret, testet og stadig uverificeret på en fysisk enhed.
+
+Kit, bolde og trænere må ikke vises som separate kasser/bygninger på klubkortet; de købes i forretningsmenuen og ses som aktivitet på banerne. Ingen svævende level-skilte over bygninger. Visuelle stadier (beskeden → professionel) skal følge faktiske levels med faste trin (1/3/6/12): baner følger banelevel, klubhus og omklædning deres egne levels, akademi antal akademihold, parkering/fanshop/mad deres stadionlevels; lysmaster på stadion kræver købt stadion.
+
+**Why:** Ejeren godkendte denne designretning og vil se tydelig visuel vækst uden falske faciliteter eller dashboard-look.
+
+**How to apply:** Nye bygningsstadier skal afledes af eksisterende spiltilstand, aldrig af nye save-felter eller dekorationer uden køb.

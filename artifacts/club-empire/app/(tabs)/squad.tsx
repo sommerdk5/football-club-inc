@@ -50,7 +50,7 @@ export default function SquadScreen() {
     const none = trainable.length === 0;
     const poor = g.cash < first;
     return (
-      <Btn testID={id} small kind="dark" label={`${label} x${amt === 'max' ? 'MAX' : amt}`}
+      <Btn testID={id} small kind="primary" label={`${label} x${amt === 'max' ? 'MAX' : amt}`}
         sub={none ? 'Promote to develop further' : cost !== null ? `up to ${money(cost)}` : `from ${money(first)}`}
         disabled={none || poor} reason={none ? 'No trainable players here. Promote players at their level limit.' : `Need ${money(first - g.cash)} more`}
         onPress={() => dispatch({ type: 'upgrade', ids: ps.map((p) => p.id), amount: amt })} />

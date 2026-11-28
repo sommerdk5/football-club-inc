@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { act, advance, createGame, leagueEligibility, parseSave, type Game } from './engine';
-import { boundCamera, cameraViewport, groupLabel, trainingOrder, facilityGeometry, fitCamera, groundsState, pitchOccupancy, pitchPlot, plotBounds, pointInPolygon, prismOutline, project, standGeometry, unproject, visiblePitchPlots, worldBounds, zoomCamera } from './grounds';
+import { boundCamera, cameraViewport, groupLabel, trainingOrder, visualTier, visualStages, GROUND_FACILITIES, HIDDEN_ON_MAP, facilityGeometry, fitCamera, groundsState, pitchOccupancy, pitchPlot, plotBounds, pointInPolygon, prismOutline, project, standGeometry, unproject, visiblePitchPlots, worldBounds, zoomCamera } from './grounds';
 
 const initial = createGame(0);
 const original = JSON.stringify(initial);
@@ -158,3 +158,19 @@ assert.equal(groupLabel(g1[2], 2), 'Youth 2');
 assert.equal(groupLabel({ department: 0, team: 0, count: 3 }, 1), 'Children');
 assert.equal(mixed.players[0].id, 100, 'rota is a copy; save order untouched');
 console.log('pitch team labels ok');
+
+// Visual stages come only from real levels; kit/balls/coaching are not map buildings.
+assert.deepEqual([0, 1, 2, 3, 5, 6, 11, 12, 500].map(visualTier), [0, 1, 1, 2, 2, 3, 3, 4, 4]);
+assert.ok(!GROUND_FACILITIES.some(f => HIDDEN_ON_MAP.includes(f.key)), 'kit, balls and coaching are not drawn as boxes');
+const fresh = visualStages(createGame(0));
+assert.equal(fresh.pitch, 1); assert.equal(fresh.clubhouse, 1); assert.equal(fresh.academy, 0);
+assert.equal(fresh.parking, 0); assert.equal(fresh.shop, 0); assert.equal(fresh.floodlights, false);
+const grown = createGame(0);
+grown.facilities.pitch = 12; grown.facilities.clubhouse = 6; grown.stadium.parking = 3; grown.stadium.shop = 12;
+grown.stadiumOwned = true; grown.stadium.north = 6; grown.stadium.south = 2;
+const gs = visualStages(grown);
+assert.deepEqual([gs.pitch, gs.clubhouse, gs.parking, gs.shop, gs.stands.north, gs.stands.south, gs.stands.east], [4, 3, 2, 4, 3, 1, 0]);
+assert.equal(gs.floodlights, true);
+grown.stadiumOwned = false;
+assert.equal(visualStages(grown).floodlights, false, 'no stadium lights without a bought stadium');
+console.log('visual stages ok');
