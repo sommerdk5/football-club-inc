@@ -167,6 +167,7 @@ export function CashShop() {
         <Muted>
           A small head start, never a shortcut to success. Every facility, league goal and milestone remains available through free play.
         </Muted>
+        <Muted>Each pack is a one-time purchase. No subscription is required, and you can play without buying anything.</Muted>
         <View style={{ gap: 9 }}>
           {CASH_SHOP_PACKS.map((pack) => {
             const available = packages.find((pkg) => pkg.product.identifier === pack.identifier);
