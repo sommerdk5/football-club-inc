@@ -86,6 +86,14 @@ function addEvent(g: Game, kind: GameEvent['kind'], title: string, text: string,
 export const moneyMult = (g: Game) => Math.pow(g.config.moneyGrowth, Math.max(0, g.config.divisions - g.league.division));
 export const divisionStrength = (g: Game, division = g.league.division) =>
   g.config.divisionBase * Math.pow(g.config.divisionSteepness, Math.max(0, g.config.divisions - division)) * g.league.growth;
+/** Base strength for a season's opponents: the division ladder, lifted toward a club that has outgrown it. */
+export const seasonStrength = (g: Game) => Math.max(divisionStrength(g), clubStrength(g) * g.config.opponentMatch);
+/** Older saves can hold opponents generated before the lift; raise a grossly outmatched field once, keeping names and table. */
+function liftOpponents(g: Game) {
+  const o = g.league.opponents;
+  const avg = o.reduce((n, x) => n + x.strength, 0) / o.length, target = seasonStrength(g);
+  if (avg > 0 && avg < target * 0.5) for (const x of o) x.strength *= target / avg;
+}
 export function clubStrength(g: Game) {
   const levels = g.players.filter(p => p.department === 4).map(p => p.level).sort((a, b) => b - a).slice(0, 11);
   if (!levels.length) return 0.1;
@@ -114,7 +122,7 @@ function makeOpponents(g: Game): Opponent[] {
   const n = Math.max(2, g.config.teamsPerDivision) - 1;
   const used = new Set<string>([g.club.name]);
   const out: Opponent[] = [];
-  const base = divisionStrength(g);
+  const base = seasonStrength(g);
   for (let i = 0; i < n; i++) {
     let name = '';
     for (let tries = 0; tries < 30 && (!name || used.has(name)); tries++) name = `${towns[Math.floor(rand(g) * towns.length)]} ${suffixes[Math.floor(rand(g) * suffixes.length)]}`;
@@ -685,6 +693,7 @@ export function parseSave(raw: string): Game {
   if (!Array.isArray(g.players) || !g.players.every(p => natural(p.id) && typeof p.name === 'string' && natural(p.department) && p.department < 5 && g.unlocked[p.department] && natural(p.team) && p.team < g.teams[p.department] && natural(p.level) && p.level >= 1) || new Set(g.players.map(p => p.id)).size !== g.players.length || g.players.some(p => p.id >= g.nextId)) bad('Player data is invalid.');
   if (count(g, 4) > 25) bad('Senior roster exceeds 25 players.');
   organizeTeams(g);
+  liftOpponents(g);
   if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;
   return g;
 }

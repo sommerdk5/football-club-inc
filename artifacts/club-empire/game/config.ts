@@ -35,6 +35,8 @@ export const DEFAULT_CONFIG = {
   divisionSteepness: 1.25,
   opponentGrowth: 0.05,
   opponentGrowthCap: 1.6,
+  /** New-season opponents are at least this share of your Senior strength, so a strong club still meets real resistance. */
+  opponentMatch: 0.6,
   moneyGrowth: 1.4,
   prizeBase: 40,
   seasonSponsor: 30,

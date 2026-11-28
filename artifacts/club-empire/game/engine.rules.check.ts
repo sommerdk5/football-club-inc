@@ -141,4 +141,18 @@ for (const seed of [0, 1, 2]) {
   assert.ok(firstSenior !== null && firstSenior <= 120, 'first senior should not take hours');
   assert.ok(firstXI !== null, 'senior XI must be reachable without purchases');
 }
+// A club with high-level seniors meets a field lifted toward its strength, not division-20 minnows.
+{
+  const strong = supported(40);
+  strong.stadiumOwned = true;
+  roster(strong, 4, 11, 105);
+  const S = clubStrength(strong);
+  const avg = (g: Game) => g.league.opponents.reduce((n, o) => n + o.strength, 0) / g.league.opponents.length;
+  assert.ok(avg(strong) < S * 0.1, 'fixture: old field is far weaker than the club');
+  const lifted = parseSave(JSON.stringify(strong));
+  assert.ok(Math.abs(avg(lifted) - S * strong.config.opponentMatch) < 1e-6, 'loading lifts a grossly outmatched field');
+  assert.deepEqual(lifted.league.opponents.map(o => o.name), strong.league.opponents.map(o => o.name), 'names and table survive the lift');
+  assert.ok(Math.max(...lifted.league.opponents.map(o => o.strength)) < S, 'the strong club stays the favourite');
+  assert.deepEqual(parseSave(JSON.stringify(lifted)).league.opponents, lifted.league.opponents, 'lift is one-time, not on every load');
+}
 console.log('capacity, free teams, senior-only league and save checks passed');

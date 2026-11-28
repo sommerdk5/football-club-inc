@@ -10,3 +10,6 @@ description: Balance targets chosen for the league economy, and the rule for add
 - Sponsor bonus ($500–1000 per user) is capped at rewardNetMinutes of net income so it is not a superpower early.
 - Adding a config key: parseSave merges DEFAULT_CONFIG into every save. Without that merge, old saves fail validation and show "save could not be read".
 **How to apply:** any new tunable goes in config.ts only; never bump save version just for config keys.
+- League opponents are lifted toward the club: new-season base = max(division ladder, Senior strength × opponentMatch 0.6). Old saves with a grossly outmatched field (<50% of target) are lifted once on load.
+**Why:** the user arrived with level-105 seniors and found the league trivially easy. 0.8 felt fair but pushed Division 1 past season 50; 0.6 keeps the 24–30 season target while keeping the club the favourite.
+**How to apply:** re-run the engine balance sweep after touching opponentMatch.
