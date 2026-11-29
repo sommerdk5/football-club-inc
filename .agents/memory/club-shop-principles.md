@@ -16,3 +16,9 @@ De godkendte cash rewards følger 12/30/70/150/340 minutter af klubbens netto dr
 **Why:** Brugeren godkendte den justerede 12/30/70/150/340-minutters ladder og lokal glatning frem for en serverbaseret indkomstmåling.
 
 **How to apply:** Bevar denne ladder og minimumsindtægt ved ændringer af reward-beregningen. Vær tydelig om, at lokal glatning ikke forhindrer bevidst redigering af save-data.
+
+Empire Investment koster 179 DKK, ikke 169 DKK. Alle fem Apple-consumables er oprettet af ejeren.
+
+**Why:** Brugeren bekræftede oprettelsen og valgte 179 DKK for Empire.
+
+**How to apply:** Bevar de eksisterende Apple- og RevenueCat-identifikatorer. Hent den viste pris fra butikken; ændr ikke automatisk belønningens godkendte 340 minutter.

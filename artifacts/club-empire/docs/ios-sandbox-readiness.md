@@ -42,7 +42,7 @@ The RevenueCat API reports the App Store app as **Football Club Inc. – iOS**, 
 
 The current offering `club_empire_cash` is active. Its existing `ad_free` package contains the Apple non-consumable `dk.asstudio.footballclubinc.remove_ads` and the separate Test Store non-consumable `club_empire_remove_ads_v1`. Both remain linked to the active `ad_free` entitlement. RevenueCat reports the Apple product as `non_consumable`; the Test Store product remains intact.
 
-RevenueCat already has the five Apple **catalog entries**, all marked consumable, attached to the existing packages. App Store Connect products have not yet been created, according to the owner. Create these exact Apple product IDs in the existing app—do not create new RevenueCat products, packages, offerings, or apps:
+RevenueCat has the five Apple **catalog entries**, all marked consumable, attached to the existing packages. The owner confirms all five products are now created in App Store Connect. Preserve these exact identifiers—do not recreate products, packages, offerings, or apps:
 
 | Existing RevenueCat package | Apple Product ID to create | Type | Danish target price* | Approved income minutes | English display name | English description |
 | --- | --- | --- | ---: | ---: | --- | --- |
@@ -50,14 +50,14 @@ RevenueCat already has the five Apple **catalog entries**, all marked consumable
 | `club_investment` | `club_empire_cash_club_v1` | Consumable | 19 DKK | 30 min | Club Investment | A one-time cash boost for a growing club. |
 | `major_investment` | `club_empire_cash_major_v1` | Consumable | 39 DKK | 70 min | Major Investment | A one-time cash boost for an ambitious club. |
 | `elite_investment` | `club_empire_cash_elite_v1` | Consumable | 79 DKK | 150 min | Elite Investment | A one-time cash boost for a top-tier club. |
-| `empire_investment` | `club_empire_cash_empire_v1` | Consumable | 169 DKK | 340 min | Empire Investment | A one-time cash boost for a leading club. |
+| `empire_investment` | `club_empire_cash_empire_v1` | Consumable | 179 DKK | 340 min | Empire Investment | A one-time cash boost for a leading club. |
 
-*These DKK amounts are the owner’s proposed Danish storefront targets, not verified Apple price points. Choose the exact matching Denmark price point in App Store Connect if offered; otherwise stop and ask the owner before selecting a substitute. Apple localizes displayed prices by storefront.
+*The owner reports these configured Danish prices, including Empire at 179 DKK. They have not been read back from native StoreKit. The UI always displays RevenueCat's localized `priceString`, not this table. At 179 DKK, Empire's minutes-per-krone advantage over Elite is only 0.037%; whole-dollar rounding can marginally reverse cash-per-krone at the floor ($1,513/179 vs $668/79). The approved 340-minute reward has not been silently changed.
 
 The former fixed **in-game cash units** 10/20/30/40/60 were displayed with a dollar sign; they were not Apple prices or RevenueCat product IDs. The approved duration ladder replaces those fixed rewards. App Store Connect does not store the cash reward, so keep the English descriptions generic.
 
 ### Manual App Store Connect entry
-In the existing app (**Football Club Inc**, owner-supplied Apple App ID `6840331126`, bundle `dk.asstudio.footballclubinc`), open **Monetization → In-App Purchases**, create each row above as a **Consumable**, and enter its exact Product ID, English display name and description. Set the Denmark price only if Apple offers the exact target; do not choose a replacement tier without the owner’s approval. Save the product metadata without submitting an app version or starting an upload. Do not create a second Apple app or duplicate RevenueCat records.
+The owner has completed product creation in the existing app (**Football Club Inc**, owner-supplied Apple App ID `6840331126`, bundle `dk.asstudio.footballclubinc`). Check each product's metadata, availability and native localized price during the next authorized sandbox test. Do not create a second Apple app or duplicate RevenueCat records.
 
 The Apple SDK key is configured for the app. `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=true` is now set as a shared, non-secret build flag; the old development override was removed. The app still requires the native StoreKit check to report sandbox before it selects the Apple store. `EXPO_PUBLIC_ENABLE_APPLE_LIVE_PURCHASES` and `EXPO_PUBLIC_ADMOB_LIVE_ADS` remain unset, so this work has not enabled live billing or live ads. An App Store production install fails closed even with the shared sandbox flag enabled.
 
@@ -72,16 +72,24 @@ At the `$4.45/min` floor, the five exact whole-cash quotes are `$53/$134/$312/$6
 
 The game now stores up to 60 local samples, at most one per active minute, and uses the median from the last active hour with a `$4.45/min` floor. Old saves receive an empty history and remain intact; their current operating rate is the initial sample fallback. This reduces short-lived spikes but cannot prevent deliberate save edits. Quotes are persisted before StoreKit opens, one outstanding attempt is allowed per package, and the quote is consumed only after the verified cash is saved and acknowledged. Transaction IDs and quote IDs prevent retries or duplicate webhook events from crediting twice. No native receipt/device test has verified this complete path yet.
 
+### Repeatable payment checks
+- `pnpm --filter @workspace/api-server run test:shop` runs synthetic HTTP requests against the real routes and development DB, with a test-only Authorization value confined to that process. It refuses the published DB and cleans up only its own fixtures.
+- It covers all five rewards, Apple/Test Store event filtering, six concurrent duplicate deliveries, double confirmation, cross-user isolation, repeated acknowledgement, reset/webhook races, cancel-then-purchase, stale receipts and retryable unmatched events. A missing secret fails closed. The real development index predicate is verified after schema push.
+- `pnpm --filter @workspace/scripts exec tsx ../artifacts/club-empire/game/shopCredit.check.ts` covers all five amounts, save/reload/replay deduplication, invalid credits and the sponsor reward cooldown. The app uses this same credit helper and acknowledges only after its save succeeds.
+- API/mobile typechecks, RevenueCat product mapping checks and the existing economy/save simulation pass. These checks do not constitute an Apple transaction, an authenticated RevenueCat delivery to production, or a native device test.
+
 ### Coordination with existing payment work
 - **Task #2 (Configure localized Apple sandbox prices):** its old instruction to create a separate App Store app is superseded. Reuse the existing association and the confirmed Apple app. Do not execute the obsolete creation instruction.
 - RevenueCat's App Store app has the correct bundle ID; the Apple product is already in the existing offering/package/entitlement. Do not recreate or relink products unless a later audit shows they have changed.
-- Local backend source accepts only authorized `SANDBOX` RevenueCat events for the existing Test Store app or the existing Apple app. It binds each event to the outstanding quote and only exposes a credit after the signed event is stored. The RevenueCat webhook still has no Authorization header and points to a private development URL; `REVENUECAT_WEBHOOK_SECRET` is not configured. The quote API returns unavailable until that secret is present, so cash purchases are currently paused in both Test Store and Apple Sandbox. The source change has not been published; do not redirect RevenueCat to `https://club-empire.replit.app/api/shop/webhook/revenuecat` before the API update is published and the same Bearer secret is added to the webhook.
+- Local backend source accepts only Bearer-authorized `SANDBOX` events for the existing Test Store or Apple app. It locks the quote row, checks the actual purchase timestamp and retains one transaction per quote. Unmatched paid events return 503 for RevenueCat retry, not a false success. Dashboard TEST events return 200 without credits; Remove Ads is ignored by the cash ledger. The owner reports a masked Authorization field and a manually added Production app secret. The read-only environment check still reports that production secret absent, so confirm after Republish; no value was inspected. The old webhook URL is a development address. After authorized Republish, set its URL to `https://club-empire.replit.app/api/shop/webhook/revenuecat`, Sandbox only, the existing Apple app plus Test Store (or All apps), Initial purchase and Non renewing purchase.
 - **Task #3 (Verify iOS purchases and ads in a native test build):** remains responsible for native purchase/cancel/restore and AdMob consent/completion checks after the Launch destination is verified. No native build or upload was initiated.
 - Preserve Test Store versus Apple Sandbox distinctions. Real localized Apple prices, actual restore behavior and native AdMob completion have not been tested.
 - AdMob uses the production iOS App ID with Google test ad units (see `admob-ios.md`); no live ads. No production store purchases, App Store review, release, Expo Launch upload, or publishing was initiated.
 
 ## Remaining acceptance blockers
-1. Create the five consumables in the existing App Store Connect app, using the exact IDs above; confirm the proposed Denmark price points exist before committing substitutes.
-2. After the API update is published, configure the RevenueCat webhook to a reachable URL with the matching Bearer secret; keep cash packs paused until then.
+1. Republish the API and apply the additive quote schema through Replit's normal publishing flow. Do not overwrite production data with development data. No deploy-time or startup DDL is used.
+2. Confirm `GET /api/shop/status` returns HTTP 200 with `protocol: locked-cash-v1`, `schemaReady: true`, `webhookConfigured: true`, `sandboxOnly: true`. A missing secret or schema returns 503. Then update the existing RevenueCat webhook URL/filters and test delivery; a 200 dashboard TEST alone does not verify a purchase.
 3. Confirm the existing Apple app in Expo Launch before starting any build/upload. The owner reports a TestFlight installation, but this agent has not inspected the selected Launch destination or run device tests.
 4. Review the privacy policy draft and finish the App Store privacy disclosures before any external TestFlight review or release.
+
+Before native testing, confirm the installed build contains the locked-quote client and that its `EXPO_PUBLIC_DOMAIN` points to the intended reachable backend. Republish alone does not update an already installed TestFlight binary. A build pointing at a private development URL cannot use the public payment server reliably.

@@ -116,6 +116,32 @@ router.post('/shop/session', async (_req, res) => {
   res.status(201).json({ appUserId, token });
 });
 
+// Non-sensitive deployment probe: never returns credentials or wallet data.
+router.get('/shop/status', async (_req, res) => {
+  let schemaReady = false;
+  try {
+    await db.select({
+      attemptedAt: clubEmpireShopQuotes.attemptedAt,
+      consumedAt: clubEmpireShopQuotes.consumedAt,
+      cancelledAt: clubEmpireShopQuotes.cancelledAt,
+      cashAmount: clubEmpireShopQuotes.cashAmount,
+    }).from(clubEmpireShopQuotes).limit(0);
+    await db.select({ quoteId: clubEmpireShopTransactions.quoteId })
+      .from(clubEmpireShopTransactions).limit(0);
+    schemaReady = true;
+  } catch {
+    // Publishing, not startup DDL, owns schema changes.
+  }
+  const webhookConfigured = Boolean(process.env.REVENUECAT_WEBHOOK_SECRET);
+  return res.status(schemaReady && webhookConfigured ? 200 : 503).json({
+    protocol: 'locked-cash-v1',
+    sandboxOnly: true,
+    schemaReady,
+    webhookConfigured,
+    ready: schemaReady && webhookConfigured,
+  });
+});
+
 router.post('/shop/quotes', async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
@@ -278,28 +304,32 @@ router.post('/shop/quotes/reset-attempt', async (req, res) => {
 
   const quoteId = typeof req.body?.quoteId === 'string' ? req.body.quoteId : '';
   if (quoteId.length !== 36) return res.status(400).json({ error: 'The cash quote is invalid.' });
-  const [verifiedTransaction] = await db
-    .select({ transactionId: clubEmpireShopTransactions.transactionId })
-    .from(clubEmpireShopTransactions)
-    .where(eq(clubEmpireShopTransactions.quoteId, quoteId))
-    .limit(1);
-  if (verifiedTransaction) {
-    return res.status(409).json({ error: 'A verified transaction is already tied to this quote.' });
-  }
-  const [reset] = await db
-    .update(clubEmpireShopQuotes)
-    .set({ attemptedAt: null })
-    .where(
-      and(
+  // Serialize with webhook delivery: a reset must never race a verified credit.
+  const reset = await db.transaction(async (tx) => {
+    const [quote] = await tx.select({ id: clubEmpireShopQuotes.id })
+      .from(clubEmpireShopQuotes)
+      .where(and(
         eq(clubEmpireShopQuotes.id, quoteId),
         eq(clubEmpireShopQuotes.appUserId, wallet.appUserId),
         isNotNull(clubEmpireShopQuotes.attemptedAt),
         isNull(clubEmpireShopQuotes.consumedAt),
         isNull(clubEmpireShopQuotes.cancelledAt),
-      ),
-    )
-    .returning({ quoteId: clubEmpireShopQuotes.id });
-  return res.json({ reset: Boolean(reset) });
+      )).for('update');
+    if (!quote) return 'unavailable';
+    const [verifiedTransaction] = await tx
+      .select({ transactionId: clubEmpireShopTransactions.transactionId })
+      .from(clubEmpireShopTransactions)
+      .where(eq(clubEmpireShopTransactions.quoteId, quoteId))
+      .limit(1);
+    if (verifiedTransaction) return 'verified';
+    await tx.update(clubEmpireShopQuotes).set({ attemptedAt: null })
+      .where(eq(clubEmpireShopQuotes.id, quoteId));
+    return 'reset';
+  });
+  if (reset === 'verified') {
+    return res.status(409).json({ error: 'A verified transaction is already tied to this quote.' });
+  }
+  return res.json({ reset: reset === 'reset' });
 });
 
 router.get('/shop/credits', async (req, res) => {
@@ -531,6 +561,8 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
   }
 
   const type = event.type;
+  // RevenueCat's dashboard connection test is not a purchase.
+  if (type === 'TEST') return res.json({ received: true, test: true });
   const environment = event.environment;
   const store = event.store;
   const appId = typeof event.app_id === 'string' ? event.app_id : '';
@@ -546,8 +578,16 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
   const transactionId = typeof event.transaction_id === 'string' ? event.transaction_id : '';
   const appUserId = typeof event.app_user_id === 'string' ? event.app_user_id : '';
   const productId = typeof event.product_id === 'string' ? event.product_id : '';
+  // Ad-free is managed by CustomerInfo, never by the cash-credit endpoint.
+  if (productId === 'dk.asstudio.footballclubinc.remove_ads' || productId === 'club_empire_remove_ads_v1') {
+    return res.json({ received: true, ignored: true });
+  }
   const pack = findCashShopPack(productId);
-  if (!eventId || !transactionId || !appUserId || !pack) {
+  const purchasedAtMs = event.purchased_at_ms;
+  if (!eventId || eventId.length > 180 || !transactionId || transactionId.length > 255 ||
+      !appUserId || appUserId.length > 180 || !pack ||
+      !Number.isSafeInteger(purchasedAtMs) || purchasedAtMs <= 0 ||
+      purchasedAtMs > Date.now() + 60_000) {
     return res.status(400).json({ error: 'RevenueCat purchase event is incomplete or unknown.' });
   }
 
@@ -556,7 +596,7 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
     .from(clubEmpireShopWallets)
     .where(eq(clubEmpireShopWallets.appUserId, appUserId))
     .limit(1);
-  if (!wallet) return res.json({ received: true, ignored: true });
+  if (!wallet) return res.status(503).json({ error: 'Purchase identity is not available yet; retry delivery.' });
 
   const credited = await db.transaction(async (tx) => {
     const [previous] = await tx
@@ -564,12 +604,13 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
       .from(clubEmpireShopTransactions)
       .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
       .limit(1);
-    if (previous) return false;
+    if (previous) return 'duplicate';
 
     const [quote] = await tx
       .select({
         id: clubEmpireShopQuotes.id,
         cashAmount: clubEmpireShopQuotes.cashAmount,
+        createdAt: clubEmpireShopQuotes.createdAt,
       })
       .from(clubEmpireShopQuotes)
       .where(
@@ -583,7 +624,8 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
       )
       .limit(1)
       .for('update');
-    if (!quote) return false;
+    // Never acknowledge a paid event we have not retained. RevenueCat must retry.
+    if (!quote || purchasedAtMs < quote.createdAt.getTime()) return 'pending';
 
     const [saved] = await tx
       .insert(clubEmpireShopTransactions)
@@ -597,12 +639,20 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
       })
       .onConflictDoNothing()
       .returning({ transactionId: clubEmpireShopTransactions.transactionId });
-    if (!saved) return false;
+    if (!saved) {
+      const [duplicate] = await tx.select({ id: clubEmpireShopTransactions.transactionId })
+        .from(clubEmpireShopTransactions)
+        .where(eq(clubEmpireShopTransactions.transactionId, transactionId)).limit(1);
+      return duplicate ? 'duplicate' : 'pending';
+    }
 
-    return true;
+    return 'credited';
   });
 
-  return res.json({ received: true, ignored: !credited });
+  if (credited === 'pending') {
+    return res.status(503).json({ error: 'Purchase is awaiting its locked quote; retry delivery.' });
+  }
+  return res.json({ received: true, ignored: credited === 'duplicate' });
 });
 
 export default router;

@@ -29,7 +29,7 @@ export const clubEmpireShopQuotes = pgTable(
   },
   (table) => [
     index('club_empire_shop_quotes_user_idx').on(table.appUserId, table.createdAt),
-    uniqueIndex('club_empire_shop_quotes_active_idx')
+    uniqueIndex('club_empire_shop_quotes_open_idx')
       .on(table.appUserId, table.productId)
       .where(sql`${table.consumedAt} is null and ${table.cancelledAt} is null`),
   ],

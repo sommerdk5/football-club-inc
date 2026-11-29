@@ -90,7 +90,7 @@ export function CashShop() {
       const pending = await getPendingCashShopAttempts(identity);
       setCashQuoteApiReady(pending.cashPurchasesReady);
       setPendingQuoteProductIds([...new Set(pending.quotes.map((quote) => quote.productId))]);
-      if (pending.quotes.length) setPendingVerification(true);
+      setPendingVerification(pending.quotes.length > 0);
       if (!pending.cashPurchasesReady) {
         setError('Cash purchases are paused until the RevenueCat webhook is secured.');
       }
@@ -246,7 +246,8 @@ export function CashShop() {
       );
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'The purchase could not be completed.';
-      const cancelled = /cancel/i.test(message);
+      const cancelled = !!cause && typeof cause === 'object' &&
+        'userCancelled' in cause && cause.userCancelled === true;
       if (request.kind === 'cash' && session && attemptMarked && (!storeCallStarted || cancelled)) {
         try {
           const reset = await resetCashShopQuoteAttempt(session, request.quoteId);
@@ -262,6 +263,16 @@ export function CashShop() {
         setPendingVerification(true);
       }
       if (!cancelled) setError(message);
+      if (request.kind === 'cash') {
+        // A lost verify response may have locked the server quote already.
+        setPendingPurchase(null);
+        try {
+          await syncCredits(session);
+        } catch {
+          setCashQuoteApiReady(false);
+          setPendingVerification(true);
+        }
+      }
     } finally {
       setIsPurchasing(false);
     }
@@ -296,7 +307,6 @@ export function CashShop() {
     try {
       const result = await syncCredits(session);
       setPendingVerification(
-        result.appliedProductIds.length === 0 ||
         result.pendingQuoteProductIds === null ||
         result.pendingQuoteProductIds.length > 0,
       );

@@ -5,3 +5,4 @@
 - [Levende klubverden](living-club-world.md) — faktiske baner, ejerskabsbundet stadionudvikling, seniorkampdage og skalerbar touch-navigation
 - [Farveroller i UI](ui-colors.md) — grøn for køb/opgraderinger, grå for utilgængeligt, rød kun for advarsler/underskud/destruktivt
 - [AdMob-beslutninger](admob-decisions.md) — test-annoncer indtil godkendelse, sponsorbesked adskilt fra gratis sponsorbonus, interstitial hver 2. seniorkamp, ingen ATT
+- [Payment test constraints](payment-test-constraints.md) — verify the actual development DB identity and partial-index predicates; runtime labels and successful pushes are insufficient.

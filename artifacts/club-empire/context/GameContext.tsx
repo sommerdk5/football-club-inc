@@ -3,11 +3,10 @@ import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  findCashShopPack,
-  TEST_AD_CREDIT_ID,
   TEST_AD_REWARD_CASH,
 } from '@workspace/api-zod';
 import { act, advance, createGame, parseSave, reconcile, type Game, type GameEvent } from '@/game/engine';
+import { applyShopCredit } from '@/game/shopCredit';
 import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { LIVE_ADS } from '@/components/ads';
@@ -240,28 +239,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     amount: number,
   ) => {
     const current = gameRef.current;
-    const isKnownCredit =
-      productId === TEST_AD_CREDIT_ID ||
-      !!findCashShopPack(productId);
-    if (
-      !isKnownCredit ||
-      !Number.isSafeInteger(amount) ||
-      amount < 1 ||
-      !current ||
-      !transactionId ||
-      transactionId.length > 255
-    ) return false;
-    if (!current.shopReceiptIds.includes(transactionId)) {
-      commit({
-        ...current,
-        cash: current.cash + amount,
-        shopReceiptIds: [...current.shopReceiptIds, transactionId],
-        // A server-verified sponsor-message reward starts the shared 24-hour cooldown.
-        testAdClaimedAt: productId === TEST_AD_CREDIT_ID
-          ? Math.max(current.testAdClaimedAt, Date.now())
-          : current.testAdClaimedAt,
-      }, false);
-    }
+    if (!current) return false;
+    const credited = applyShopCredit(current, transactionId, productId, amount, Date.now());
+    if (!credited) return false;
+    if (credited !== current) commit(credited, false);
     return saveImmediately();
   }, [commit, saveImmediately]);
 

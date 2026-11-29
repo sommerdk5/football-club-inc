@@ -32,7 +32,7 @@ assert.equal(firstDepartmentCost, 80, 'first new department requires facilities 
 const smallPackReward = calculateCashShopReward(CASH_SHOP_PACKS[0].identifier, economy(g).net)!.cashAmount;
 assert.ok(smallPackReward + g.cash < firstDepartmentCost, 'the smallest pack plus starting cash stays below the first department unlock');
 assert.ok(calculateCashShopReward(CASH_SHOP_PACKS[4].identifier, economy(g).net)!.cashAmount > firstDepartmentCost, 'the largest package is a deliberate time boost, not an unlock guarantee');
-const packagePricesDkk = [9, 19, 39, 79, 169];
+const packagePricesDkk = [9, 19, 39, 79, 179];
 assert.ok(CASH_SHOP_PACKS.every((pack, index, packs) =>
   index === 0 || pack.rewardMinutes / packagePricesDkk[index] >
     packs[index - 1].rewardMinutes / packagePricesDkk[index - 1],
