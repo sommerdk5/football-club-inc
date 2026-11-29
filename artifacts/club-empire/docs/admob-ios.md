@@ -45,6 +45,6 @@
 - The API rejects unsigned SSV callbacks (401).
 
 ## Not verified
-- No native build or device run was made. UMP form display, ad loading/showing, interstitial timing on device, the rewarded completion and the SSV round-trip are untested.
-- The ExpoAsset native error and the RevenueCat bundle association (still `dk.asstudio.clubempire`) remain open.
-- Release builds have purchases disabled. Ad-free status there is the last status verified in a development build (default: not ad-free).
+- The owner reports that the first TestFlight build is installed, but no device run was performed by the agent. UMP form display, ad loading/showing, interstitial timing, rewarded completion and the SSV round-trip remain untested on device.
+- The RevenueCat App Store bundle association is now confirmed as `dk.asstudio.footballclubinc`; Apple App ID `6840331126` was supplied by the owner but not independently read from App Store Connect.
+- The Apple sandbox build flag is set at shared scope, and the native StoreKit guard still rejects production Apple transactions. The App Store live-purchase flag and live-ad flag are unset. No live purchases or ads were enabled by this work.

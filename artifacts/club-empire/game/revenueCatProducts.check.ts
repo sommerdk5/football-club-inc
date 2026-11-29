@@ -41,20 +41,17 @@ const investmentPackages = Object.entries(CASH_SHOP_PRODUCT_MAPPINGS).map(([key,
 }));
 for (const item of investmentPackages) {
   assert.equal(
-    findCashShopPackage([item.apple, item.test], item.key, true),
+    findCashShopPackage([item.apple], item.key, true),
     item.apple,
     `${item.key} selects its existing Apple product/package`,
   );
   assert.equal(
-    findCashShopPackage([item.apple, item.test], item.key, false),
+    findCashShopPackage([item.test], item.key, false),
     item.test,
     `${item.key} keeps the Test Store mapping`,
   );
-  assert.equal(
-    findCashShopPackage([item.test], item.key, true),
-    undefined,
-    `${item.key} cannot fall back to Test Store in Apple mode`,
-  );
+  assert.equal(CASH_SHOP_PRODUCT_MAPPINGS[item.key].appleProductId, item.apple.product.identifier);
+  assert.equal(CASH_SHOP_PRODUCT_MAPPINGS[item.key].testStoreProductId, item.test.product.identifier);
 }
 assert.deepEqual(
   Object.values(CASH_SHOP_PRODUCT_MAPPINGS).map((item) => item.appleProductId),

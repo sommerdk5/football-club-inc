@@ -304,7 +304,11 @@ export function CashShop() {
               >
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{pack.name}</Text>
-                  <Muted>{money(pack.cash)} club cash</Muted>
+                  <Muted>
+                    {useAppleStore
+                      ? 'Reward quote pending final balance'
+                      : `${money(pack.cash)} club cash`}
+                  </Muted>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
                   <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>

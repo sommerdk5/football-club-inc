@@ -40,6 +40,14 @@ function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+function constantTimeTextEquals(left: string, right: string) {
+  const leftBytes = Buffer.from(left, 'utf8');
+  const rightBytes = Buffer.from(right, 'utf8');
+  return leftBytes.length > 0 &&
+    leftBytes.length === rightBytes.length &&
+    timingSafeEqual(leftBytes, rightBytes);
+}
+
 async function getWalletFromRequest(req: Request) {
   const match = /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.get('authorization') ?? '');
   if (!match) return null;
@@ -275,19 +283,24 @@ router.get('/shop/webhook/admob', async (req, res) => {
 });
 
 router.post('/shop/webhook/revenuecat', async (req, res) => {
-  const [secret] = await db
-    .select()
-    .from(clubEmpireShopWebhookSecrets)
-    .where(eq(clubEmpireShopWebhookSecrets.provider, 'revenuecat'))
-    .limit(1);
   const authorization = req.get('authorization') ?? '';
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
-  const actualHash = Buffer.from(hashToken(token), 'hex');
-  const expectedHash = Buffer.from(secret?.tokenHash ?? '0'.repeat(64), 'hex');
-  const validHeader =
-    token.length > 0 &&
-    actualHash.length === expectedHash.length &&
-    timingSafeEqual(actualHash, expectedHash);
+  let validHeader = false;
+  const configuredSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
+  if (configuredSecret) {
+    validHeader = constantTimeTextEquals(token, configuredSecret);
+  } else if (token) {
+    const [secret] = await db
+      .select()
+      .from(clubEmpireShopWebhookSecrets)
+      .where(eq(clubEmpireShopWebhookSecrets.provider, 'revenuecat'))
+      .limit(1);
+    const actualHash = Buffer.from(hashToken(token), 'hex');
+    const expectedHash = Buffer.from(secret?.tokenHash ?? '0'.repeat(64), 'hex');
+    validHeader =
+      actualHash.length === expectedHash.length &&
+      timingSafeEqual(actualHash, expectedHash);
+  }
   if (!validHeader) return res.status(401).json({ error: 'Invalid webhook authorization.' });
 
   const event = req.body?.event;
@@ -298,9 +311,11 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
   const type = event.type;
   const environment = event.environment;
   const store = event.store;
+  const appId = typeof event.app_id === 'string' ? event.app_id : '';
   if (
     environment !== 'SANDBOX' ||
     store !== 'TEST_STORE' ||
+    appId !== 'appd12e54454b' ||
     !['NON_RENEWING_PURCHASE', 'INITIAL_PURCHASE'].includes(type)
   ) {
     return res.json({ received: true, ignored: true });

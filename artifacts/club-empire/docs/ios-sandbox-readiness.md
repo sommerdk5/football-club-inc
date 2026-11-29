@@ -20,47 +20,69 @@
 - Mobile and scripts typechecks passed. iOS JavaScript/Hermes export passed; this is not a native build or device test.
 - Native Metro manifest advertises SDK 58, Football Club Inc and `dk.asstudio.footballclubinc`.
 
-## Native runtime: not yet signed off
-Earlier iOS logs reported missing native `ExpoAsset`, followed by an app-registration failure. Installed Expo Asset and Constants match the installed SDK's module list and both include Apple autolinking configuration. No missing module was replaced with a fake or disabled.
+## Native runtime: not yet signed off by the agent
+The owner reports that the first TestFlight build is installed. This agent has not run a device purchase, restore, ad, or gameplay test. Earlier development logs mentioned an `ExpoAsset` error; the owner’s report suggests the installed TestFlight app got past that earlier issue, but it is not a substitute for a verified current Launch build.
 
-The compatibility diagnostic passed 19/20 checks; its remaining check recommends newer minor versions of Expo, WebBrowser, Safe Area Context and React DOM types. Those recommendations alone do not establish the cause of the native-module error. No SDK upgrade, prebuild or native build was performed.
-
-The browser screenshot tool cannot certify an Expo Go native runtime. The current native app must still be opened in a matching iOS preview client to establish whether the old runtime error remains. Mobile gameplay, on-device visuals and smoothness are not yet verified. Do not call the overall task complete on the basis of the successful JavaScript export.
+The source now includes a local StoreKit check that permits Apple transactions only when the signed app transaction reports the sandbox environment. Missing, unverified, unsupported, and production environments fail closed. This has passed TypeScript checks, but the Swift module has not been compiled by Expo Launch or exercised on an iOS device. No SDK upgrade, prebuild, native build, or upload was performed.
 
 ## Web isolation and Launch
 The browser root is a non-playable holding page, without game/save/shop providers. AdMob is excluded from the web dependency graph.
 
 The configured production command serves only the holding page. Isolation tests reject Expo headers/manifests, native bundles, game routes, traversal routes and POSTs. There are no app deep links, QR codes or automatic downloads. Private development continues to use Metro for native previews. Published Expo Go preview downloads are intentionally not served by this holding-page configuration.
 
-No deployment exists at the time of this check, and no Expo Launch session is recorded. Actual Launch-to-Apple destination is therefore **unverified**. A minimal technical Replit publish would expose the holding page and the separately routed backend API, not browser gameplay or native download bundles; the API is not made private merely by using a holding page. No deployment was initiated.
+The current web/API deployment is publicly reachable at `https://club-empire.replit.app` and has a successful deployment build. That does not verify the app selected in Expo Launch. The actual Launch-to-Apple destination remains **unverified**; no Launch session was inspected and no native build or upload was initiated.
 
 Owner steps when Launch preparation is authorized:
-1. Complete the required technical Replit publishing prerequisite without exposing gameplay. Confirm Launch accepts this source-only holding-page setup before any native build; this has not been verified against an active Launch session.
-2. Open the iOS Launch flow and choose **Use existing**, not a new app.
-3. Select the owner's correct Apple team and existing **Football Club Inc**, Apple App ID **6840331126**, bundle **dk.asstudio.footballclubinc**, SKU **footballclubinc**, English UK.
-4. Stop before any build/upload. If the existing app is missing, the destination is locked or any identifier differs, do not create an alternative. Resolve the selection first.
+1. Before any native build, open the iOS Launch flow and choose **Use existing**, not a new app.
+2. Select the owner’s correct Apple team and existing **Football Club Inc**, Apple App ID **6840331126**, bundle **dk.asstudio.footballclubinc**, SKU **footballclubinc**, English UK.
+3. Stop before any build/upload until the destination screen visibly matches those identifiers. If it does not, do not create another app or continue.
 
 ## RevenueCat and TestFlight preparation
 The RevenueCat API reports the App Store app as **Football Club Inc. – iOS**, with bundle **dk.asstudio.footballclubinc**. Its App Store Connect API key and subscription key are configured. The App Store app record exposes the bundle ID, but not the numeric Apple App ID; the supplied **6840331126** was not independently read back from RevenueCat.
 
-The current offering `club_empire_cash` is active. Its existing `ad_free` package contains the Apple non-consumable `dk.asstudio.footballclubinc.remove_ads` and the separate Test Store non-consumable `club_empire_remove_ads_v1`. Both products are linked to the active `ad_free` entitlement. Apple reports `non_consumable` / `is_consumable: false`; the Test Store product remains intact. The five investment packages and their product mappings were not changed.
+The current offering `club_empire_cash` is active. Its existing `ad_free` package contains the Apple non-consumable `dk.asstudio.footballclubinc.remove_ads` and the separate Test Store non-consumable `club_empire_remove_ads_v1`. Both remain linked to the active `ad_free` entitlement. RevenueCat reports the Apple product as `non_consumable`; the Test Store product remains intact.
 
-The development RevenueCat Test Store public key matched the connected Test Store. The Apple public SDK key was added as `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY`; the Test Store key remains in the development environment. The Apple sandbox mode flag is currently false in both development and production. TestFlight requires enabling `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=true` for that build; TestFlight purchases use Apple's sandbox. Do not use that flag on an App Store release build: that build uses live Apple transactions.
+RevenueCat already has the five Apple **catalog entries**, all marked consumable, attached to the existing packages. App Store Connect products have not yet been created, according to the owner. Create these exact Apple product IDs in the existing app—do not create new RevenueCat products, packages, offerings, or apps:
 
-The app selects by RevenueCat package identifier `ad_free` plus the exact product identifier expected for the selected store. Apple mode refuses to fall back to the legacy Test Store product. The UI obtains the price from the store-backed RevenueCat product's localized `priceString`. Purchase and restore grant ad removal only when the `ad_free` entitlement is active in returned `CustomerInfo`; a missing entitlement or cancelled/failed purchase does not unlock it. Apple sandbox cash-pack purchase buttons are paused because their server credit webhook accepts Test Store events only; the existing packages and products remain unchanged.
+| Existing RevenueCat package | Apple Product ID to create | Type | Danish target price* | Current fixed in-game reward† | English display name | English description |
+| --- | --- | --- | ---: | ---: | --- | --- |
+| `small_investment` | `club_empire_cash_small_v1` | Consumable | 9 DKK | $10 club cash | Small Investment | A one-time cash boost for a small club. |
+| `club_investment` | `club_empire_cash_club_v1` | Consumable | 19 DKK | $20 club cash | Club Investment | A one-time cash boost for a growing club. |
+| `major_investment` | `club_empire_cash_major_v1` | Consumable | 39 DKK | $30 club cash | Major Investment | A one-time cash boost for an ambitious club. |
+| `elite_investment` | `club_empire_cash_elite_v1` | Consumable | 79 DKK | $40 club cash | Elite Investment | A one-time cash boost for a top-tier club. |
+| `empire_investment` | `club_empire_cash_empire_v1` | Consumable | 169 DKK | $60 club cash | Empire Investment | A one-time cash boost for a leading club. |
 
-The intended release price for ad removal remains **49 DKK**, one-time, no subscription. The approved **USD 1.99** price belongs to the Test Store test, not a verified Danish Apple price. No purchase, restore, localized Apple price or permanent entitlement has been exercised on a native device.
+*These DKK amounts are the owner’s proposed Danish storefront targets, not verified Apple price points. Choose the exact matching Denmark price point in App Store Connect if offered; otherwise stop and ask the owner before selecting a substitute. Apple localizes displayed prices by storefront.
+
+†The code currently grants fixed **in-game cash units** 10/20/30/40/60, displayed with a dollar sign; these are not the Apple prices or the RevenueCat package IDs. The owner previously approved replacing them with income-time-based rewards, so these fixed amounts are legacy values, not final reward promises. App Store Connect does not store the cash reward. Do not put fixed reward amounts in the product descriptions while the dynamic model is still being balanced.
+
+### Manual App Store Connect entry
+In the existing app (**Football Club Inc**, owner-supplied Apple App ID `6840331126`, bundle `dk.asstudio.footballclubinc`), open **Monetization → In-App Purchases**, create each row above as a **Consumable**, and enter its exact Product ID, English display name and description. Set the Denmark price only if Apple offers the exact target; do not choose a replacement tier without the owner’s approval. Save the product metadata without submitting an app version or starting an upload. Do not create a second Apple app or duplicate RevenueCat records.
+
+The Apple SDK key is configured for the app. `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=true` is now set as a shared, non-secret build flag; the old development override was removed. The app still requires the native StoreKit check to report sandbox before it selects the Apple store. `EXPO_PUBLIC_ENABLE_APPLE_LIVE_PURCHASES` and `EXPO_PUBLIC_ADMOB_LIVE_ADS` remain unset, so this work has not enabled live billing or live ads. An App Store production install fails closed even with the shared sandbox flag enabled.
+
+The app selects by RevenueCat package identifier `ad_free` plus the exact product identifier expected for the selected store. Apple mode refuses to fall back to `club_empire_remove_ads_v1`. The UI obtains the price from the store-backed RevenueCat product’s localized `priceString`. Purchase and restore grant ad removal only when the `ad_free` entitlement is active in returned `CustomerInfo`; missing entitlement, cancellation, or failure does not unlock it. The five cash packs remain visible, but Apple-sandbox purchase buttons are paused until the dynamic reward and locked-quote credit flow are approved and implemented.
+
+The intended ad-removal price remains **49 DKK**, one-time, no subscription; this is not a verified Danish Apple price point. The **USD 1.99** price belongs only to the Test Store. No purchase, restore, localized Apple price, or permanent entitlement has been exercised by the agent on a native device.
+
+### Cash-reward balance and quote locking
+The simulation used the current game economy at a fresh club, manager-led season 11, manager-led season 26, and a loss-making senior-club fixture. The steady net operating income is `$4.45/min` at start, with a median `$148.42/min` at season 11 and `$3,108.23/min` at season 26 across seeds 0–2. The loss fixture is `-$8.15/min`. The metric excludes one-off matchday and season payouts, but the current game save is local; a server cannot independently verify club economy yet.
+
+The owner-proposed 30/75/180/420/1000-minute durations would award approximately `$134/$334/$801/$1,869/$4,450` to a new club. The first amount alone exceeds the `$80` first-department unlock. A more restrained candidate ladder is 12/30/70/150/340 minutes. It still improves minutes per krone at every tier and yields about `$53/$134/$312/$668/$1,513` at the start rate. The smallest pack plus the new club’s `$25` starting cash remains below the `$80` first-department cost. These are simulations, not approved rewards. For a loss-making club, a minimum rate or payout rule is still needed.
+
+Before dynamic cash purchases can be enabled, choose the duration/floor rule. To resist transient income changes, use a smoothed operating-net rate that excludes matchday and one-off rewards; because current saves live on-device, preventing deliberate save edits would require a server-authoritative or otherwise authenticated game snapshot. The quote must be persisted before StoreKit opens and associated with the verified transaction so a retry or duplicate cannot change or repeat its reward.
 
 ### Coordination with existing payment work
 - **Task #2 (Configure localized Apple sandbox prices):** its old instruction to create a separate App Store app is superseded. Reuse the existing association and the confirmed Apple app. Do not execute the obsolete creation instruction.
-- RevenueCat's existing App Store app now has the correct bundle ID, and the Apple product is already in the existing offering/package/entitlement. Do not recreate or relink products unless a later audit shows they have changed.
-- The current backend cash-credit webhook accepts signed `SANDBOX` **Test Store** events only. Apple sandbox consumable verification is **not yet enabled**. Keep Apple cash-pack purchases paused until that flow is deliberately adapted and verified against the existing correct app association.
+- RevenueCat's App Store app has the correct bundle ID; the Apple product is already in the existing offering/package/entitlement. Do not recreate or relink products unless a later audit shows they have changed.
+- The current backend cash-credit webhook accepts `SANDBOX` **Test Store** events only. Its RevenueCat webhook has no Authorization header and points to a private development URL, while the API requires Bearer authorization. Local source now supports a `REVENUECAT_WEBHOOK_SECRET` secret, but none is configured and that source has not been published. The existing public API route is `https://club-empire.replit.app/api/shop/webhook/revenuecat`; do not redirect the RevenueCat webhook there until the updated source is published and the secret is configured. Apple sandbox cash credit is not enabled; do not add an Apple webhook until the quote/amount verification flow is in place.
 - **Task #3 (Verify iOS purchases and ads in a native test build):** remains responsible for native purchase/cancel/restore and AdMob consent/completion checks after the Launch destination is verified. No native build or upload was initiated.
 - Preserve Test Store versus Apple Sandbox distinctions. Real localized Apple prices, actual restore behavior and native AdMob completion have not been tested.
-- AdMob uses the production iOS App ID with Google test ad units until live ads are explicitly approved (see `admob-ios.md`); no live ads. No production store purchases, App Store review, release or publishing.
+- AdMob uses the production iOS App ID with Google test ad units (see `admob-ios.md`); no live ads. No production store purchases, App Store review, release, Expo Launch upload, or publishing was initiated.
 
 ## Remaining acceptance blockers
-1. Establish a playable native preview and resolve any remaining ExpoAsset runtime error.
-2. Verify mobile visuals and interaction on the native runtime, not the holding page.
-3. Run native Apple sandbox purchase/cancel/restore checks and verify the localized price and permanent entitlement.
-4. Verify the actual existing Launch destination before allowing any native build/upload. Replit currently reports no published project, and there was no active Launch destination to inspect.
+1. Complete and approve the dynamic reward/floor rule; keep Apple cash-pack purchases paused until then.
+2. Create the five consumables in the existing App Store Connect app, using the exact IDs above; confirm the proposed Denmark price points exist before committing substitutes.
+3. Configure a valid RevenueCat webhook secret and reachable production webhook only after the amount-locked quote flow accepts Apple sandbox events.
+4. Confirm the existing Apple app in Expo Launch before starting any build/upload. The owner reports a TestFlight installation, but this agent has not inspected the selected Launch destination or run device tests.
+5. Review the privacy policy draft and finish the App Store privacy disclosures before any external TestFlight review or release.
