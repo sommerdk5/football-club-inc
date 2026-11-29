@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "5gnpbw90_z6kbCiwCZLFE"
+uri = "file://artifacts/club-empire/assets/images/icon.png"
+type = "image"
+title = "Det aktuelt valgte appikon"
+description = "1024 × 1024: guldfarvet skjold, krone og fodbold på grøn baggrund. Allerede valgt i appens build-konfiguration."
+logical_id = "04372d67-2d79-4a82-9516-ebe6709469d0"
+content_hash = "sha256:581edba6a898b35c26bbd10bcf22b70b3170d3e8f3e2085f8a6a5bd222e53565"
+size = 1373682
+mtime_ms = 1795826567810
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:5a80655f-48ee-40be-b008-789d7e2f1074/04372d67-2d79-4a82-9516-ebe6709469d0/110dac1a-6575-42ec-b9e7-9bdd5ca0b7ad"
+storage_version_token = "1795994887845313"
+content_type = "image/png"
