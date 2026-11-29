@@ -24,9 +24,9 @@ Read-only production check on 2026-11-29:
 `https://club-empire.replit.app/api/shop/status` returned HTTP 200 with:
 `protocol=locked-cash-v1`, `schemaReady=true`, `webhookConfigured=true`, `sandboxOnly=true`, `ready=true`.
 
-This confirms production readiness settings, not a valid RevenueCat delivery or Apple purchase. The owner reports all five Apple consumables created; Empire is 179 DKK. Keep existing offering/package/product IDs and Test Store mappings. Rewards remain 12/30/70/150/340 income minutes; localized store prices and exact locked cash are shown before purchase.
+The owner has accepted the webhook connection as verified. Direct production probes without Authorization and with an incorrect Bearer value returned HTTP 401. Production logs record the owner's successful test POST on 29 November 2026 at 23:12:40 Copenhagen, with HTTP 200; RevenueCat displayed `{"received":true,"test":true}`. This is a verified connection test, not an Apple purchase. The owner reports all five Apple consumables created; Empire is 179 DKK. Keep existing offering/package/product IDs and Test Store mappings. Rewards remain 12/30/70/150/340 income minutes; localized store prices and exact locked cash are shown before purchase.
 
-The existing webhook must point at `https://club-empire.replit.app/api/shop/webhook/revenuecat`, Sandbox only, Apple app plus Test Store (or All apps), Initial purchase and Non renewing purchase. Set its Authorization header to `Bearer <same production secret>` directly in RevenueCat; never put the value in chat or source. The external webhook's current URL/filter/header equality has not been independently confirmed.
+Preserve the existing permanent webhook URL `https://club-empire.replit.app/api/shop/webhook/revenuecat`, sandbox scope, configured App Store association, purchase event filters and matching Bearer authorization. Do not re-enter or expose credentials based solely on incomplete integration metadata. Real purchase delivery and one-time crediting still need the physical-iPhone sandbox test.
 
 Before building, verify the native build's `EXPO_PUBLIC_DOMAIN` points at the intended reachable API. A binary aimed at a private development URL does not use the public payment server reliably. Republish does not update an already installed TestFlight binary.
 

@@ -6,6 +6,7 @@ import {
   cashPurchasesEnabled,
   findCashShopPackage,
   findAdFreePackage,
+  localizedStorePrice,
   REVENUECAT_OFFERING_ID,
 } from '../components/revenueCatProducts';
 
@@ -15,6 +16,19 @@ const packages = [
   { identifier: 'small_investment', product: { identifier: 'club_empire_cash_small_v1' } },
   { identifier: 'club_investment', product: { identifier: 'club_empire_cash_club_v1' } },
 ];
+
+for (const product of [
+  { priceString: '179,00 kr.', currencyCode: 'DKK', price: 179 },
+  { priceString: '$24.99', currencyCode: 'USD', price: 24.99 },
+  { priceString: '24,99 €', currencyCode: 'EUR', price: 24.99 },
+  { priceString: '￥3,800', currencyCode: 'JPY', price: 3800 },
+]) {
+  assert.equal(localizedStorePrice(product), product.priceString, 'preserve exact StoreKit price without a DKK restriction');
+}
+assert.equal(localizedStorePrice(undefined), undefined);
+assert.equal(localizedStorePrice({ priceString: ' ', currencyCode: 'DKK', price: 179 }), undefined);
+assert.equal(localizedStorePrice({ priceString: '$24.99', currencyCode: '', price: 24.99 }), undefined);
+assert.equal(localizedStorePrice({ priceString: '$24.99', currencyCode: 'USD', price: NaN }), undefined);
 
 assert.equal(REVENUECAT_OFFERING_ID, 'club_empire_cash');
 assert.equal(findAdFreePackage(packages, true), packages[0], 'Apple mode picks the permanent Apple product');

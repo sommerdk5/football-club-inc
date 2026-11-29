@@ -43,6 +43,17 @@ type PackageLike = {
   product: { identifier: string };
 };
 
+/** Display the exact store-provided amount in any storefront currency. */
+export function localizedStorePrice(product: {
+  priceString: string;
+  currencyCode: string;
+  price: number;
+} | undefined): string | undefined {
+  if (!product || !product.priceString.trim() || !product.currencyCode.trim() ||
+      !Number.isFinite(product.price) || product.price <= 0) return undefined;
+  return product.priceString;
+}
+
 /**
  * The package is stable across stores; its product is store-specific.
  * This keeps the existing Test Store mapping while requiring the Apple

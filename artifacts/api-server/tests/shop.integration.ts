@@ -46,6 +46,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     const session = await makeSession();
     const other = await makeSession();
     assert.equal((await request('/quotes', undefined, {})).status, 401);
+    assert.equal((await request('/webhook/revenuecat', undefined, { event: { type: 'TEST' } })).status, 401);
     assert.equal((await request('/webhook/revenuecat', 'wrong', {})).status, 401);
     assert.equal((await request('/webhook/revenuecat', testAuthorization, { event: { type: 'TEST' } })).body.test, true);
     const ids = ['small', 'club', 'major', 'elite', 'empire'];
@@ -88,6 +89,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
       assert.equal((await request('/credits', session.token)).body.credits.length, 0);
       assert.equal((await request('/quotes/pending', session.token)).body.quotes.length, 0);
       assert.equal((await webhook()).body.ignored, true, 'replay after acknowledgement is harmless');
+      assert.equal((await webhook({ id: randomUUID() })).body.ignored, true, 'a new event ID cannot replay an acknowledged transaction');
       assert.equal((await create()).status, 201, 'next genuine purchase receives a fresh quote');
     }
     const productId = 'club_empire_cash_small_v1';
@@ -136,12 +138,16 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     assert.equal((await request('/quotes/pending', session.token)).body.cashPurchasesReady, false);
   } finally {
     // Only delete this run's anonymous fixtures; existing game/wallet data is untouched.
-    for (const table of ['club_empire_shop_transactions', 'club_empire_shop_quotes', 'club_empire_shop_wallets']) {
-      await pool.query(`DELETE FROM ${table} WHERE app_user_id = ANY($1::text[])`, [users]);
+    try {
+      for (const table of ['club_empire_shop_transactions', 'club_empire_shop_quotes', 'club_empire_shop_wallets']) {
+        await pool.query(`DELETE FROM ${table} WHERE app_user_id = ANY($1::text[])`, [users]);
+      }
+    } finally {
+      if (originalSecret === undefined) delete process.env.REVENUECAT_WEBHOOK_SECRET;
+      else process.env.REVENUECAT_WEBHOOK_SECRET = originalSecret;
+      server.closeAllConnections();
+      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      await pool.end();
     }
-    if (originalSecret === undefined) delete process.env.REVENUECAT_WEBHOOK_SECRET;
-    else process.env.REVENUECAT_WEBHOOK_SECRET = originalSecret;
-    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-    await pool.end();
   }
 });

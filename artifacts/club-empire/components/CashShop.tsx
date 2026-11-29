@@ -16,6 +16,7 @@ import {
   cashPurchasesEnabled,
   findCashShopPackage,
   findAdFreePackage,
+  localizedStorePrice,
   REVENUECAT_OFFERING_ID,
   type RevenueCatStoreMode,
 } from '@/components/revenueCatProducts';
@@ -45,7 +46,6 @@ let configuredApiKey: string | null = null;
 function formatExactClubCash(amount: number) {
   return `$${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(amount)}`;
 }
-
 const testApiKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const iosApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const isExpoGo = Constants.appOwnership === 'expo';
@@ -367,7 +367,7 @@ export function CashShop() {
   };
 
   const adRemovalPackage = findAdFreePackage(packages, useAppleStore);
-  const adRemovalPrice = adRemovalPackage?.product.priceString;
+  const adRemovalPrice = localizedStorePrice(adRemovalPackage?.product);
   const canBuyCashPacks = cashPurchasesEnabled(
     storeMode === 'loading' ? 'disabled' : storeMode,
   ) && cashQuoteApiReady;
@@ -414,7 +414,7 @@ export function CashShop() {
         <View style={{ gap: 9 }}>
           {CASH_SHOP_PACKS.map((pack) => {
             const available = findCashShopPackage(packages, pack.key, useAppleStore);
-            const price = available?.product.priceString;
+            const price = localizedStorePrice(available?.product);
             const quotePending = pendingQuoteProductIds.includes(pack.identifier);
             return (
               <View
@@ -444,7 +444,7 @@ export function CashShop() {
                     testID={`buy-cash-${pack.key}`}
                     kind="ghost"
                     label={quotePending ? 'Checking receipt…' : quotingPackId === pack.identifier ? 'Quoting…' : isPurchasing ? 'Working…' : canBuyCashPacks ? 'Review' : 'Paused'}
-                    disabled={status !== 'ready' || !available || isPurchasing || !!quotingPackId || pendingVerification || quotePending || !canBuyCashPacks}
+                    disabled={status !== 'ready' || !available || !price || isPurchasing || !!quotingPackId || pendingVerification || quotePending || !canBuyCashPacks}
                     reason={
                       !cashQuoteApiReady
                         ? 'The locked reward service is not ready'

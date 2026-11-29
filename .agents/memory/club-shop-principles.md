@@ -7,6 +7,12 @@ For Club Empire skal køb kun give et beskedent tidsmæssigt forspring, aldrig s
 
 Club Empire skal være en mobilapp, ikke en browserudgave.
 
+Internationale priser skal vises direkte fra StoreKit i brugerens lokale valuta uden krav om DKK. De danske priser er katalogvalg for Danmark, ikke en begrænsning af andre butikkers valuta.
+
+**Why:** Brugeren krævede lokal StoreKit-valuta uden DKK-krav.
+
+**How to apply:** Brug butikkens uændrede lokaliserede prisstreng i både oversigten og købsbekræftelsen. Manglende pris skal blokere køb; en anden valuta må ikke blokere dem.
+
 De godkendte cash rewards følger 12/30/70/150/340 minutter af klubbens netto driftsindtægt. Brug en lokal median af aktive, ét-minuts indkomstmålinger fra den seneste aktive time, med et gulv på $4.45 pr. minut. Udelad engangsindtægter fra kampdage og sæsoner. Udjævningen dæmper kortvarige udsving, men kan ikke beskytte mod redigerede lokale saves.
 
 **Why:** Brugeren skrev: “Enig er forspring. Ikke succes.”, krævede gratis sportslige mål og faciliteter, og præciserede: “Den skal ikke være i browser kun app”.
