@@ -1,5 +1,5 @@
 - [Balance and save rules](balance.md) — progression targets, fan ceiling, sponsor cap, config-key save merge
-- [Principper for pengebutikken](club-shop-principles.md) — køb må kun give et beskedent tidsmæssigt forspring; sportsmål og faciliteter forbliver gratis
+- [Principper for pengebutikken](club-shop-principles.md) — køb giver tidsforspring; 12/30/70/150/340 min. beregnes med lokal median og $4.45/min.-gulv
 - [Hold og seniorliga](gameplay-principles.md) — gratis automatiske hold, kun senior spiller liga, og en levende mobil tycoon-oplevelse
 - [Spilleridentiteter](player-identity-principles.md) — internationale fiktive navne, stabil nationalitet og ID, ingen talnavne eller nationalitetsbonus
 - [Levende klubverden](living-club-world.md) — faktiske baner, ejerskabsbundet stadionudvikling, seniorkampdage og skalerbar touch-navigation

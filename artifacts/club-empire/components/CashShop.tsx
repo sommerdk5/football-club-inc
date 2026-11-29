@@ -88,10 +88,16 @@ export function CashShop() {
     );
     try {
       const pending = await getPendingCashShopAttempts(identity);
-      setCashQuoteApiReady(true);
-      setPendingQuoteProductIds([...new Set(pending.map((quote) => quote.productId))]);
-      if (pending.length) setPendingVerification(true);
-      return { appliedProductIds: applied, pendingQuoteProductIds: pending.map((quote) => quote.productId) };
+      setCashQuoteApiReady(pending.cashPurchasesReady);
+      setPendingQuoteProductIds([...new Set(pending.quotes.map((quote) => quote.productId))]);
+      if (pending.quotes.length) setPendingVerification(true);
+      if (!pending.cashPurchasesReady) {
+        setError('Cash purchases are paused until the RevenueCat webhook is secured.');
+      }
+      return {
+        appliedProductIds: applied,
+        pendingQuoteProductIds: pending.quotes.map((quote) => quote.productId),
+      };
     } catch (cause) {
       setCashQuoteApiReady(false);
       setError(cause instanceof Error ? cause.message : 'The cash quote service is not available.');

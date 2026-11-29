@@ -7,6 +7,12 @@ For Club Empire skal køb kun give et beskedent tidsmæssigt forspring, aldrig s
 
 Club Empire skal være en mobilapp, ikke en browserudgave.
 
+De godkendte cash rewards følger 12/30/70/150/340 minutter af klubbens netto driftsindtægt. Brug en lokal median af aktive, ét-minuts indkomstmålinger fra den seneste aktive time, med et gulv på $4.45 pr. minut. Udelad engangsindtægter fra kampdage og sæsoner. Udjævningen dæmper kortvarige udsving, men kan ikke beskytte mod redigerede lokale saves.
+
 **Why:** Brugeren skrev: “Enig er forspring. Ikke succes.”, krævede gratis sportslige mål og faciliteter, og præciserede: “Den skal ikke være i browser kun app”.
 
 **How to apply:** Hold produktet og dets nye funktioner i mobilappen. Vurder mængden og tilgængeligheden af betalte spilpenge og belønningsannoncer mod disse grænser, før pengebutikken ændres.
+
+**Why:** Brugeren godkendte den justerede 12/30/70/150/340-minutters ladder og lokal glatning frem for en serverbaseret indkomstmåling.
+
+**How to apply:** Bevar denne ladder og minimumsindtægt ved ændringer af reward-beregningen. Vær tydelig om, at lokal glatning ikke forhindrer bevidst redigering af save-data.

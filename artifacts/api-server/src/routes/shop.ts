@@ -278,6 +278,14 @@ router.post('/shop/quotes/reset-attempt', async (req, res) => {
 
   const quoteId = typeof req.body?.quoteId === 'string' ? req.body.quoteId : '';
   if (quoteId.length !== 36) return res.status(400).json({ error: 'The cash quote is invalid.' });
+  const [verifiedTransaction] = await db
+    .select({ transactionId: clubEmpireShopTransactions.transactionId })
+    .from(clubEmpireShopTransactions)
+    .where(eq(clubEmpireShopTransactions.quoteId, quoteId))
+    .limit(1);
+  if (verifiedTransaction) {
+    return res.status(409).json({ error: 'A verified transaction is already tied to this quote.' });
+  }
   const [reset] = await db
     .update(clubEmpireShopQuotes)
     .set({ attemptedAt: null })
