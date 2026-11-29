@@ -5,7 +5,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   TEST_AD_REWARD_CASH,
 } from '@workspace/api-zod';
-import { act, advance, createGame, parseSave, reconcile, type Game, type GameEvent } from '@/game/engine';
+import { act, advance, createGame, parseSave, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
+import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
+import { gameNow, refreshGameClock } from '@/components/gameClock';
 import { applyShopCredit } from '@/game/shopCredit';
 import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
 import { getAdState, markGameplayInteraction } from '@/components/adState';
@@ -38,6 +40,9 @@ interface GameCtx {
   sponsorMessageClaimedAt: number;
   banner: Banner | null;
   dismissBanner: () => void;
+  offlineSummary: OfflineSummary | null;
+  dismissOfflineSummary: () => void;
+  offlineTimeSource: 'server' | 'device';
 }
 
 const Ctx = createContext<GameCtx | null>(null);
@@ -57,6 +62,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loadNonce, setLoadNonce] = useState(0);
   const [banner, setBanner] = useState<Banner | null>(null);
+  const [offlineSummary, setOfflineSummary] = useState<OfflineSummary | null>(null);
+  const [offlineTimeSource, setOfflineTimeSource] = useState<'server' | 'device'>('device');
+  const dismissOfflineSummary = useCallback(() => setOfflineSummary(null), []);
+  const settling = useRef(false);
+  const resumeGeneration = useRef(0);
   const seenRef = useRef(-1);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissBanner = useCallback(() => { setBanner(null); if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
@@ -71,24 +81,25 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // so a slow earlier write can never overwrite newer progress.
   const save = useCallback(() => {
     if (!gameRef.current) return;
-    lastSave.current = Date.now();
+    gameRef.current = saveCheckpoint(gameRef.current, gameNow());
+    lastSave.current = performance.now();
     writeChain.current = writeChain.current
       .then(async () => {
         const g = gameRef.current;
         if (!g) return;
-        const snap: Game = { ...g, lastSeen: Date.now() };
-        await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+        await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(g));
       })
       .catch(() => {});
   }, []);
 
   const saveImmediately = useCallback(async () => {
     if (!gameRef.current) return false;
-    lastSave.current = Date.now();
+    gameRef.current = saveCheckpoint(gameRef.current, gameNow());
+    lastSave.current = performance.now();
     const write = writeChain.current.then(async () => {
       const current = gameRef.current;
       if (!current) throw new Error('Game save is unavailable.');
-      await AsyncStorage.setItem(SAVE_KEY, JSON.stringify({ ...current, lastSeen: Date.now() }));
+      await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(current));
     });
     writeChain.current = write.catch(() => {});
     try {
@@ -108,28 +119,38 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // Load
   useEffect(() => {
     let cancelled = false;
+    settling.current = true;
     setStatus('loading');
     setError(null);
     (async () => {
       try {
-        const [raw, onb] = await Promise.all([AsyncStorage.getItem(SAVE_KEY), AsyncStorage.getItem(ONBOARD_KEY)]);
+        await writeChain.current;
+        const [raw, onb, timeSource] = await Promise.all([
+          AsyncStorage.getItem(SAVE_KEY), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
+        ]);
         let g: Game;
-        let note: string | null = null;
+        let summary: OfflineSummary | null = null;
         if (raw) {
           const parsed = parseSave(raw);
-          const r = reconcile(parsed, Date.now());
+          const r = reconcile(parsed, gameNow());
           g = r.game;
-          if (r.clockChanged) note = 'Device clock changed. Offline time ignored.';
-          else if (r.seconds > 60) note = `Away ${fmtDuration(r.seconds)}: ${r.amount >= 0 ? '+' : '-'}${money(Math.abs(r.amount))}`;
+          const { game: _settledGame, ...details } = r;
+          if (r.clockChanged || r.seconds >= 60) summary = details;
         } else {
-          g = createGame(Date.now());
+          g = createGame(gameNow());
         }
         if (cancelled) return;
+        await persistSettlement(g, (snapshot) => AsyncStorage.setItem(SAVE_KEY, snapshot));
+        if (cancelled) return;
         lastTick.current = performance.now();
+        lastSave.current = performance.now();
+        active.current = AppState.currentState === 'active';
         setOnb(onb === '1' || !!raw);
-        commit(g, true);
+        commit(g, false);
+        setOfflineSummary(summary);
+        setOfflineTimeSource(timeSource);
+        settling.current = false;
         setStatus('ready');
-        if (note) notify(note);
       } catch (e) {
         if (cancelled) return;
         // Never overwrite an unreadable save.
@@ -146,12 +167,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     lastTick.current = performance.now();
     const id = setInterval(() => {
       const g = gameRef.current;
-      if (!g || !active.current) return;
+      if (!g || !active.current || settling.current) return;
       const now = performance.now();
       const dt = Math.min(5, Math.max(0, (now - lastTick.current) / 1000));
       lastTick.current = now;
       const next = advance(g, dt * speed);
-      const due = Date.now() - lastSave.current > 5000;
+      const due = performance.now() - lastSave.current > 5000;
       commit(next, due);
     }, 1000);
     return () => clearInterval(id);
@@ -164,15 +185,40 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const wasActive = active.current;
       active.current = s === 'active';
       if (!active.current && wasActive) {
-        save();
+        resumeGeneration.current++;
+        if (!settling.current) save();
       } else if (active.current && !wasActive) {
-        const g = gameRef.current;
-        if (!g) return;
-        const r = reconcile(g, Date.now());
-        lastTick.current = performance.now();
-        commit(r.game, true);
-        if (r.clockChanged) notify('Device clock changed. Offline time ignored.');
-        else if (r.seconds > 60) notify(`Away ${fmtDuration(r.seconds)}: ${r.amount >= 0 ? '+' : '-'}${money(Math.abs(r.amount))}`);
+        const generation = ++resumeGeneration.current;
+        settling.current = true;
+        void (async () => {
+          try {
+            await writeChain.current;
+            const timeSource = await refreshGameClock();
+            if (generation !== resumeGeneration.current || !active.current) return;
+            const g = gameRef.current;
+            if (!g) return;
+            const r = reconcile(g, gameNow());
+            const write = writeChain.current.then(async () => {
+              await persistSettlement(r.game, (snapshot) => AsyncStorage.setItem(SAVE_KEY, snapshot));
+              // Keep settlement and publication in the same serialized write.
+              commit(r.game, false);
+            });
+            writeChain.current = write.catch(() => {});
+            await write;
+            const { game: _settledGame, ...details } = r;
+            if (r.clockChanged || r.seconds >= 60) setOfflineSummary(details);
+            setOfflineTimeSource(timeSource);
+            lastSave.current = performance.now();
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : 'Offline progress could not be saved. Your previous save is intact.');
+            setStatus('error');
+          } finally {
+            if (generation === resumeGeneration.current) {
+              settling.current = false;
+              lastTick.current = performance.now();
+            }
+          }
+        })();
       }
     });
     return () => sub.remove();
@@ -206,6 +252,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [game, notify]);
 
   const dispatch = useCallback((a: Action) => {
+    if (settling.current) return 'Saving offline progress. Please wait.';
     const g = gameRef.current;
     if (!g) return '';
     markGameplayInteraction();
@@ -216,6 +263,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [commit, notify]);
 
   const devAdvance = useCallback((seconds: number) => {
+    if (settling.current) return;
     const g = gameRef.current;
     if (!g) return;
     commit(advance(g, seconds), true);
@@ -223,11 +271,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [commit, notify]);
 
   const reset = useCallback(() => {
+    if (settling.current) return;
     const previous = gameRef.current;
-    const fresh = createGame(Date.now());
+    const fresh = createGame(gameNow());
     fresh.shopReceiptIds = previous?.shopReceiptIds ?? [];
     fresh.testAdClaimedAt = previous?.testAdClaimedAt ?? 0;
     commit(fresh, true);
+    setOfflineSummary(null);
     setOnb(false);
     AsyncStorage.removeItem(ONBOARD_KEY).catch(() => {});
     notify('New club started');
@@ -238,6 +288,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     productId: string,
     amount: number,
   ) => {
+    if (settling.current) return false;
     const current = gameRef.current;
     if (!current) return false;
     const credited = applyShopCredit(current, transactionId, productId, amount, Date.now());
@@ -247,6 +298,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, [commit, saveImmediately]);
 
   const claimSponsorMessage = useCallback(async (source: 'test_sdk_earned' | 'ad_free') => {
+    if (settling.current) return false;
     if (!rewardSourceAllowed(source, LIVE_ADS, getAdState().adFree)) return false;
     const current = gameRef.current;
     const now = Date.now();
@@ -272,8 +324,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
     applyVerifiedShopCredit, claimSponsorMessage,
     sponsorMessageClaimedAt: game?.testAdClaimedAt ?? 0,
-    banner, dismissBanner,
-  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, banner, dismissBanner]);
+    banner, dismissBanner, offlineSummary, dismissOfflineSummary, offlineTimeSource,
+  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, banner, dismissBanner, offlineSummary, dismissOfflineSummary, offlineTimeSource]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

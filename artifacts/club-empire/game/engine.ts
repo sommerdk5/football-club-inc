@@ -535,11 +535,13 @@ export const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 's
 // ---------------------------------------------------------------------------
 // Time
 // ---------------------------------------------------------------------------
-export function advance(input: Game, seconds: number, offline = false): Game {
+export const MAX_OFFLINE_SECONDS = 7200;
+export type OfflineAccounting = { income: number; expenses: number; recruitmentCost: number; recruited: number };
+export function advance(input: Game, seconds: number, offline = false, accounting?: OfflineAccounting): Game {
   const g = clone(input);
   organizeTeams(g);
   let remaining = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
-  if (offline) remaining = Math.min(remaining, Math.min(4, g.config.offlineHours) * 3600);
+  if (offline) remaining = Math.min(remaining, MAX_OFFLINE_SECONDS);
   if (!offline) g.activeSeconds += remaining;
   // Event-based accounting: money accrues for the current roster until each
   // recruit or match event, which then changes the state. Matches never run offline.
@@ -550,16 +552,25 @@ export function advance(input: Game, seconds: number, offline = false): Game {
     const toRecruit = auto ? Math.max(0, interval - g.recruitProgress) : Infinity;
     const leagueActive = !offline && leagueEligibility(g).eligible;
     // No countdown, accrued matches or rewards before a senior side is ready.
-    if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;
+    if (!offline && !leagueEligibility(g).eligible) g.league.matchTimer = 0;
     const toMatch = leagueActive ? Math.max(0, matchSeconds(g) - g.league.matchTimer) : Infinity;
     const step = Math.min(remaining, toRecruit, toMatch);
-    g.cash += economy(g).net * step / 60;
+    const rate = economy(g);
+    g.cash += rate.net * step / 60;
+    if (accounting) {
+      accounting.income += rate.income * step / 60;
+      accounting.expenses += rate.expenses * step / 60;
+    }
     if (auto) g.recruitProgress += step; else g.recruitProgress = 0;
     if (leagueActive) g.league.matchTimer += step;
     remaining -= step;
     if (auto && g.recruitProgress + 1e-8 >= interval) {
       g.recruitProgress = 0;
-      if (g.cash >= g.config.recruitCost) { g.cash -= g.config.recruitCost; addRecruit(g); }
+      if (g.cash >= g.config.recruitCost) {
+        g.cash -= g.config.recruitCost;
+        addRecruit(g);
+        if (accounting) { accounting.recruitmentCost += g.config.recruitCost; accounting.recruited++; }
+      }
     }
     if (leagueActive && g.league.matchTimer + 1e-8 >= matchSeconds(g)) {
       g.league.matchTimer = 0;
@@ -570,14 +581,21 @@ export function advance(input: Game, seconds: number, offline = false): Game {
   return g;
 }
 export function reconcile(g: Game, now: number) {
-  const clockChanged = now < g.lastSeen;
-  const seconds = Math.min(Math.max(0, (now - g.lastSeen) / 1000), Math.min(4, g.config.offlineHours) * 3600);
-  const game = advance(g, seconds, true);
+  const clockChanged = !Number.isFinite(now) || now < g.lastSeen;
+  const safeNow = Number.isFinite(now) ? now : g.lastSeen;
+  const elapsedSeconds = Math.max(0, (safeNow - g.lastSeen) / 1000);
+  const seconds = Math.min(elapsedSeconds, MAX_OFFLINE_SECONDS);
+  const accounting: OfflineAccounting = { income: 0, expenses: 0, recruitmentCost: 0, recruited: 0 };
+  const game = advance(g, seconds, true, accounting);
   // Never move the high-water mark backwards: winding the clock back and
   // forward again cannot replay an already paid offline interval.
-  game.lastSeen = Math.max(g.lastSeen, now);
-  return { game, seconds, amount: game.cash - g.cash, clockChanged };
+  game.lastSeen = Math.max(g.lastSeen, safeNow);
+  return {
+    game, seconds, amount: game.cash - g.cash, clockChanged, ...accounting,
+    elapsedSeconds, discardedSeconds: elapsedSeconds - seconds,
+  };
 }
+export type OfflineSummary = Omit<ReturnType<typeof reconcile>, 'game'>;
 
 // ---------------------------------------------------------------------------
 // Milestones and suggestions

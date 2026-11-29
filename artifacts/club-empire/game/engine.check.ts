@@ -95,7 +95,7 @@ assert.ok(debt.cash > 0, 'debt must recover');
 // Offline cap and no double-pay after clock regressions.
 const base = createGame(0);
 const once = reconcile(base, 10 * 3600_000);
-assert.equal(once.seconds, 4 * 3600);
+assert.equal(once.seconds, 2 * 3600);
 const replay = reconcile(once.game, 5 * 3600_000);
 assert.equal(replay.seconds, 0);
 assert.equal(replay.clockChanged, true);

@@ -35,7 +35,7 @@ export const DEFAULT_CONFIG = {
   retirementRisk: [0.1, 0.2, 0.35, 0.6, 1],
   recruitSeconds: 45,
   recruitCost: 2,
-  offlineHours: 4,
+  offlineHours: 2,
 
   // League
   matchMinutes: 5,

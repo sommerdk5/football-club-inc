@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEPARTMENTS } from '@/game/config';
 import { capacities, count, economy, leagueEligibility, matchSeconds, matchdayForecast, nextOpponent, recruitInterval, winChance } from '@/game/engine';
-import { clock, money, useGame } from '@/context/GameContext';
+import { clock, fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Stat, tap } from '@/components/ui';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
@@ -16,7 +16,7 @@ import { GroundUpgrade, type UpgradeTarget } from '@/components/GroundUpgrade';
 export default function ClubScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { game, dispatch, onboarded, setOnboarded } = useGame();
+  const { game, dispatch, onboarded, setOnboarded, offlineSummary, dismissOfflineSummary, offlineTimeSource } = useGame();
   const [more, setMore] = useState(false);
   const [groundGesture, setGroundGesture] = useState(false);
   const [upgrade, setUpgrade] = useState<UpgradeTarget | null>(null);
@@ -35,6 +35,21 @@ export default function ClubScreen() {
 
   return (
     <Screen title="Club grounds" scrollEnabled={!groundGesture}>
+      {offlineSummary && (
+        <Card title="Welcome back" kicker="Offline progress · 2-hour limit">
+          <Muted>Time counted: {fmtDuration(offlineSummary.seconds)} of {fmtDuration(offlineSummary.elapsedSeconds)} away.</Muted>
+          <Text style={{ fontFamily: F.b, fontSize: 20, color: c.foreground }}>
+            Net change: {money(offlineSummary.amount)}
+          </Text>
+          <Muted>Income {money(offlineSummary.income)} · Operating costs {money(offlineSummary.expenses)}</Muted>
+          <Muted>New players: {offlineSummary.recruited} · Recruitment cost {money(offlineSummary.recruitmentCost)}</Muted>
+          {offlineSummary.discardedSeconds > 0 && <Muted>The 2-hour limit was reached. Remaining time gives no income, costs or recruits.</Muted>}
+          {offlineSummary.clockChanged && <Muted>The clock moved backwards. Previously settled time was not counted again.</Muted>}
+          <Muted>{offlineTimeSource === 'server' ? 'Time checked with the server.' : 'No server time available; using the device clock.'} No matches or seasons run offline.</Muted>
+          <Btn testID="dismiss-offline-summary" kind="ghost" label="Continue" onPress={dismissOfflineSummary} />
+        </Card>
+      )}
+      <Muted>Offline income, costs and automatic recruitment count for up to 2 hours per absence, equally for every club.</Muted>
       {!el.eligible && (
         <Animated.View entering={FadeInDown.duration(260)}>
           <Pressable testID="senior-progress" accessibilityRole="button" accessibilityLabel={`Senior squad ${el.seniorCount} of ${el.minimum}. ${el.reason}`}
