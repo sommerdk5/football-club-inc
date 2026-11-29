@@ -1,4 +1,5 @@
 import { Config, DEFAULT_CONFIG } from './config';
+import { CASH_SHOP_REFERENCE_RATE_FLOOR } from '@workspace/api-zod';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -36,6 +37,7 @@ export type League = {
   opponents: Opponent[]; table: Row[]; reports: MatchReport[]; history: SeasonRecord[]; best: number;
 };
 export type GameEvent = { id: number; kind: 'match' | 'season' | 'warning' | 'reward'; title: string; text: string; amount?: number };
+export type CashShopRateSample = { activeSeconds: number; netCashPerMinute: number };
 export type Game = {
   version: 2;
   club: { name: string; shortName: string; primary: string; secondary: string; crest: string };
@@ -46,7 +48,7 @@ export type Game = {
   fans: number; campaign: boolean; sponsorReadyAt: number; problemStreak: number;
   league: League; events: GameEvent[]; eventId: number; rng: number;
   claimed: string[]; activeSeconds: number; recruitProgress: number; lastSeen: number; nextId: number; config: Config;
-  shopReceiptIds: string[]; testAdClaimedAt: number;
+  shopReceiptIds: string[]; testAdClaimedAt: number; cashShopRateHistory: CashShopRateSample[];
   stock: Stock;
 };
 export type Action =
@@ -206,7 +208,7 @@ export function createGame(now = Date.now()): Game {
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
     events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0,
     claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, nextId: 6,
-    shopReceiptIds: [], testAdClaimedAt: 0, stock: emptyStock(),
+    shopReceiptIds: [], testAdClaimedAt: 0, cashShopRateHistory: [], stock: emptyStock(),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
   };
   newSeason(g);
@@ -268,6 +270,43 @@ export function economy(g: Game) {
   const upkeep = c.facilityUpkeep * (1 + f.recruitment);
   const expenses = wages + maintenance + upkeep;
   return { income, fees, sponsors, social, wages, seniorWages, maintenance, upkeep, expenses, net: income - expenses };
+}
+
+const CASH_SHOP_RATE_WINDOW_SECONDS = 60 * 60;
+const CASH_SHOP_RATE_SAMPLE_INTERVAL_SECONDS = 60;
+
+export function cashShopReferenceRate(g: Game): number {
+  const recent = (g.cashShopRateHistory ?? [])
+    .filter((sample) =>
+      Number.isFinite(sample.activeSeconds) &&
+      Number.isFinite(sample.netCashPerMinute) &&
+      sample.activeSeconds <= g.activeSeconds &&
+      g.activeSeconds - sample.activeSeconds <= CASH_SHOP_RATE_WINDOW_SECONDS,
+    )
+    .map((sample) => sample.netCashPerMinute)
+    .sort((a, b) => a - b);
+  const rates = recent.length ? recent : [economy(g).net];
+  const middle = Math.floor(rates.length / 2);
+  const median = rates.length % 2
+    ? rates[middle]
+    : (rates[middle - 1] + rates[middle]) / 2;
+  return Math.max(CASH_SHOP_REFERENCE_RATE_FLOOR, median);
+}
+
+function recordCashShopRateSample(g: Game) {
+  const latest = g.cashShopRateHistory.at(-1);
+  if (
+    latest &&
+    g.activeSeconds - latest.activeSeconds < CASH_SHOP_RATE_SAMPLE_INTERVAL_SECONDS
+  ) {
+    return;
+  }
+  g.cashShopRateHistory = [
+    ...g.cashShopRateHistory.filter(
+      (sample) => g.activeSeconds - sample.activeSeconds <= CASH_SHOP_RATE_WINDOW_SECONDS,
+    ),
+    { activeSeconds: g.activeSeconds, netCashPerMinute: economy(g).net },
+  ].slice(-60);
 }
 
 // ---------------------------------------------------------------------------
@@ -527,6 +566,7 @@ export function advance(input: Game, seconds: number, offline = false): Game {
       playMatchday(g, g.activeSeconds - remaining);
     }
   }
+  if (!offline && seconds > 0) recordCashShopRateSample(g);
   return g;
 }
 export function reconcile(g: Game, now: number) {
@@ -798,6 +838,7 @@ function migrate(raw: AnySave): Game {
   if (g && Array.isArray(g.players)) for (const p of g.players) if (p && p.department === 4 && p.age === undefined) p.age = (g.config?.seniorStartAge ?? DEFAULT_CONFIG.seniorStartAge);
   if (g && g.shopReceiptIds === undefined) g.shopReceiptIds = [];
   if (g && g.testAdClaimedAt === undefined) g.testAdClaimedAt = 0;
+  if (g && g.cashShopRateHistory === undefined) g.cashShopRateHistory = [];
   if (g && g.stadiumOwned === undefined) g.stadiumOwned = legacyStadiumOwned(g);
   return g;
 }
@@ -808,6 +849,7 @@ export function parseSave(raw: string): Game {
   if (!g || g.version !== 2) bad('Save data is from an unsupported version.');
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');
+  if (!Array.isArray(g.cashShopRateHistory) || g.cashShopRateHistory.length > 60 || !g.cashShopRateHistory.every((sample) => sample && Number.isFinite(sample.activeSeconds) && sample.activeSeconds >= 0 && sample.activeSeconds <= g.activeSeconds && Number.isFinite(sample.netCashPerMinute))) bad('Shop rate history is invalid.');
   if (!g.config || !validConfig(g.config)) bad('Saved settings are invalid.');
   if (!g.club || typeof g.club.name !== 'string' || typeof g.club.shortName !== 'string' || typeof g.club.crest !== 'string' || !/^#[a-f0-9]{6}$/i.test(g.club.primary) || !/^#[a-f0-9]{6}$/i.test(g.club.secondary)) bad('Club identity is invalid.');
   if (!Array.isArray(g.claimed) || !g.claimed.every(s => typeof s === 'string') || !Array.isArray(g.teams) || g.teams.length !== 5 || !g.teams.every(natural) || g.teams[0] < 1 || g.teams[4] > 1 || !Array.isArray(g.unlocked) || g.unlocked.length !== 5 || !g.unlocked.every(v => typeof v === 'boolean') || !g.unlocked[0]) bad('Departments are invalid.');

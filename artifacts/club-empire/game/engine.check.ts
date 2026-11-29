@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { act, advance, capacities, createGame, economy, facilityPrice, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast, unlockPrice, type Game } from './engine';
+import { act, advance, capacities, cashShopReferenceRate, createGame, economy, facilityPrice, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast, unlockPrice, type Game } from './engine';
 import { simulate, simulateSeasons } from './sim';
-import { CASH_SHOP_PACKS } from '@workspace/api-zod';
+import { CASH_SHOP_PACKS, calculateCashShopReward } from '@workspace/api-zod';
 
 function seniorGame(seed: number): Game {
   const game = createGame(seed);
@@ -17,15 +17,51 @@ function seniorGame(seed: number): Game {
 let g = createGame(0);
 assert.equal(g.cash, 25);
 assert.equal(g.players.length, 5);
-assert.deepEqual(CASH_SHOP_PACKS.map((pack) => pack.cash), [10, 20, 30, 40, 60]);
+assert.deepEqual(CASH_SHOP_PACKS.map((pack) => pack.rewardMinutes), [12, 30, 70, 150, 340]);
+assert.deepEqual(
+  CASH_SHOP_PACKS.map((pack) => calculateCashShopReward(pack.identifier, 4.45)?.cashAmount),
+  [53, 134, 312, 668, 1513],
+  'early-club quotes round to the approved exact rewards',
+);
 const firstDepartmentCost =
   facilityPrice(g, 'clubhouse') +
   facilityPrice(g, 'lockers') +
   facilityPrice(g, 'pitch') +
   unlockPrice(g, 1);
 assert.equal(firstDepartmentCost, 80, 'first new department requires facilities as well as cash');
-assert.ok(Math.max(...CASH_SHOP_PACKS.map((pack) => pack.cash)) < firstDepartmentCost, 'one pack cannot fund the first department unlock');
+const smallPackReward = calculateCashShopReward(CASH_SHOP_PACKS[0].identifier, economy(g).net)!.cashAmount;
+assert.ok(smallPackReward + g.cash < firstDepartmentCost, 'the smallest pack plus starting cash stays below the first department unlock');
+assert.ok(calculateCashShopReward(CASH_SHOP_PACKS[4].identifier, economy(g).net)!.cashAmount > firstDepartmentCost, 'the largest package is a deliberate time boost, not an unlock guarantee');
+const packagePricesDkk = [9, 19, 39, 79, 169];
+assert.ok(CASH_SHOP_PACKS.every((pack, index, packs) =>
+  index === 0 || pack.rewardMinutes / packagePricesDkk[index] >
+    packs[index - 1].rewardMinutes / packagePricesDkk[index - 1],
+), 'larger packages provide more income-equivalent minutes per krone');
 assert.ok(economy(g).net > 0, 'starting economy must be positive');
+assert.equal(cashShopReferenceRate(g), 4.45, 'new-club fallback uses the minimum reference income');
+assert.equal(
+  cashShopReferenceRate({
+    ...g,
+    cashShopRateHistory: [
+      { activeSeconds: 0, netCashPerMinute: 9 },
+      { activeSeconds: 0, netCashPerMinute: 10 },
+      { activeSeconds: 0, netCashPerMinute: 11 },
+    ],
+  }),
+  10,
+  'income quotes use the median of recent local samples',
+);
+assert.equal(
+  cashShopReferenceRate({
+    ...g,
+    cashShopRateHistory: [{ activeSeconds: 0, netCashPerMinute: -8.15 }],
+  }),
+  4.45,
+  'loss-making clubs receive the documented minimum reference rate',
+);
+const sampledGame = advance(g, 60);
+assert.equal(sampledGame.cashShopRateHistory.length, 1, 'active play records an income sample');
+assert.equal(advance(sampledGame, 60, true).cashShopRateHistory.length, 1, 'offline progress does not pollute quote history');
 assert.equal(capacities(g).total, 5);
 
 // First ten active minutes: frequent meaningful purchases are possible.
@@ -133,9 +169,10 @@ assert.deepEqual(parseSave(JSON.stringify(m)), m);
 const older = JSON.parse(JSON.stringify(m)); delete older.config.fanBase; delete older.config.prices.campaign;
 assert.equal(parseSave(JSON.stringify(older)).config.fanBase, 500, 'new settings filled into old v2 save');
 const preShop = JSON.parse(JSON.stringify(m));
-delete preShop.shopReceiptIds; delete preShop.testAdClaimedAt;
+delete preShop.shopReceiptIds; delete preShop.testAdClaimedAt; delete preShop.cashShopRateHistory;
 assert.deepEqual(parseSave(JSON.stringify(preShop)).shopReceiptIds, [], 'older v2 saves gain an empty shop receipt list');
 assert.equal(parseSave(JSON.stringify(preShop)).testAdClaimedAt, 0, 'older v2 saves gain no ad cooldown');
+assert.deepEqual(parseSave(JSON.stringify(preShop)).cashShopRateHistory, [], 'older v2 saves gain empty quote history without losing progress');
 
 // 100 seasons headless: autopilot manager and idle.
 const t0 = Date.now();

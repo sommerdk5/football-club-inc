@@ -20,9 +20,9 @@ assert.equal(REVENUECAT_OFFERING_ID, 'club_empire_cash');
 assert.equal(findAdFreePackage(packages, true), packages[0], 'Apple mode picks the permanent Apple product');
 assert.equal(findAdFreePackage(packages, false), packages[1], 'Test Store mode preserves the legacy test product');
 assert.equal(cashPurchasesEnabled('test_store'), true, 'Test Store cash packs remain enabled');
-assert.equal(cashPurchasesEnabled('apple_sandbox'), false, 'Apple cash packs stay disabled until dynamic rewards are finalized');
+assert.equal(cashPurchasesEnabled('apple_sandbox'), true, 'approved dynamic rewards are testable in Apple sandbox');
 assert.equal(cashPurchasesEnabled('disabled'), false, 'unknown store environments do not expose purchases');
-assert.equal(cashPurchasesEnabled('apple_live'), true, 'live packages require the separate explicit approval gate');
+assert.equal(cashPurchasesEnabled('apple_live'), false, 'cash packs never use live billing in this build');
 assert.equal(
   findAdFreePackage([packages[1]], true),
   undefined,

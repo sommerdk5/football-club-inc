@@ -76,7 +76,6 @@ export function findCashShopPackage<T extends PackageLike>(
 
 /** Live purchases remain unavailable unless a separate explicit approval flag is enabled. */
 export function cashPurchasesEnabled(mode: RevenueCatStoreMode): boolean {
-  // Apple consumables stay paused until the dynamic quote and receipt-credit
-  // contract is finalized. Test Store remains unchanged for development.
-  return mode === 'test_store' || mode === 'apple_live';
+  // Dynamic consumables are enabled only in non-live purchase environments.
+  return mode === 'test_store' || mode === 'apple_sandbox';
 }

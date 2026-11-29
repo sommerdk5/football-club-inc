@@ -5,16 +5,18 @@ import {
   timingSafeEqual,
   verify as verifySignature,
 } from 'node:crypto';
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { Router, type IRouter, type Request } from 'express';
 import {
   TEST_AD_CREDIT_ID,
   TEST_AD_REWARD_CASH,
+  calculateCashShopReward,
   findCashShopPack,
 } from '@workspace/api-zod';
 import {
   clubEmpireShopAdClaims,
   clubEmpireShopAdNonces,
+  clubEmpireShopQuotes,
   clubEmpireShopTransactions,
   clubEmpireShopWallets,
   clubEmpireShopWebhookSecrets,
@@ -23,6 +25,8 @@ import {
 
 const router: IRouter = Router();
 const AD_REWARD_NONCE_TTL_MS = 30 * 60 * 1000;
+const REVENUECAT_APPLE_APP_ID = 'app70ace5ecfe';
+const REVENUECAT_TEST_STORE_APP_ID = 'appd12e54454b';
 // Rewarded ad units whose signed SSV callbacks may grant the sponsor-message reward:
 // Google's iOS demo unit and the production "sponsor message" unit. The reward is
 // in-game cash only and keeps the same 24-hour cooldown and one-time nonce.
@@ -112,6 +116,184 @@ router.post('/shop/session', async (_req, res) => {
   res.status(201).json({ appUserId, token });
 });
 
+router.post('/shop/quotes', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+  if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
+    return res.status(503).json({ error: 'Cash purchases are paused until the RevenueCat webhook is secured.' });
+  }
+
+  const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
+  const referenceRate =
+    typeof req.body?.referenceRate === 'number' ? req.body.referenceRate : Number.NaN;
+  const reward = calculateCashShopReward(productId, referenceRate);
+  if (!reward) {
+    return res.status(400).json({ error: 'The cash pack or its income quote is invalid.' });
+  }
+
+  const [existing] = await db
+    .select({
+      quoteId: clubEmpireShopQuotes.id,
+      productId: clubEmpireShopQuotes.productId,
+      cashAmount: clubEmpireShopQuotes.cashAmount,
+      attemptedAt: clubEmpireShopQuotes.attemptedAt,
+    })
+    .from(clubEmpireShopQuotes)
+    .where(
+      and(
+        eq(clubEmpireShopQuotes.appUserId, wallet.appUserId),
+        eq(clubEmpireShopQuotes.productId, productId),
+        isNull(clubEmpireShopQuotes.consumedAt),
+        isNull(clubEmpireShopQuotes.cancelledAt),
+      ),
+    )
+    .limit(1);
+  if (existing) return res.json(existing);
+
+  const quoteId = randomUUID();
+  const [created] = await db
+    .insert(clubEmpireShopQuotes)
+    .values({
+      id: quoteId,
+      appUserId: wallet.appUserId,
+      productId,
+      cashAmount: reward.cashAmount,
+    })
+    .onConflictDoNothing()
+    .returning({
+      quoteId: clubEmpireShopQuotes.id,
+      productId: clubEmpireShopQuotes.productId,
+      cashAmount: clubEmpireShopQuotes.cashAmount,
+      attemptedAt: clubEmpireShopQuotes.attemptedAt,
+    });
+
+  if (created) return res.status(201).json(created);
+  const [racedQuote] = await db
+    .select({
+      quoteId: clubEmpireShopQuotes.id,
+      productId: clubEmpireShopQuotes.productId,
+      cashAmount: clubEmpireShopQuotes.cashAmount,
+      attemptedAt: clubEmpireShopQuotes.attemptedAt,
+    })
+    .from(clubEmpireShopQuotes)
+    .where(
+      and(
+        eq(clubEmpireShopQuotes.appUserId, wallet.appUserId),
+        eq(clubEmpireShopQuotes.productId, productId),
+        isNull(clubEmpireShopQuotes.consumedAt),
+        isNull(clubEmpireShopQuotes.cancelledAt),
+      ),
+    )
+    .limit(1);
+  if (!racedQuote) return res.status(503).json({ error: 'A cash quote could not be locked.' });
+  return res.json(racedQuote);
+});
+
+router.post('/shop/quotes/verify', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+  if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
+    return res.status(503).json({ error: 'Cash purchases are paused until the RevenueCat webhook is secured.' });
+  }
+
+  const quoteId = typeof req.body?.quoteId === 'string' ? req.body.quoteId : '';
+  const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
+  if (quoteId.length !== 36 || !findCashShopPack(productId)) {
+    return res.status(400).json({ error: 'The cash quote is invalid.' });
+  }
+
+  const [quote] = await db
+    .update(clubEmpireShopQuotes)
+    .set({ attemptedAt: new Date() })
+    .where(
+      and(
+        eq(clubEmpireShopQuotes.id, quoteId),
+        eq(clubEmpireShopQuotes.appUserId, wallet.appUserId),
+        eq(clubEmpireShopQuotes.productId, productId),
+        isNull(clubEmpireShopQuotes.attemptedAt),
+        isNull(clubEmpireShopQuotes.consumedAt),
+        isNull(clubEmpireShopQuotes.cancelledAt),
+      ),
+    )
+    .returning({
+      quoteId: clubEmpireShopQuotes.id,
+      productId: clubEmpireShopQuotes.productId,
+      cashAmount: clubEmpireShopQuotes.cashAmount,
+      attemptedAt: clubEmpireShopQuotes.attemptedAt,
+    });
+  if (!quote) return res.status(409).json({ error: 'A purchase for this quote is already pending verification.' });
+  return res.json(quote);
+});
+
+router.get('/shop/quotes/pending', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const quotes = await db
+    .select({
+      quoteId: clubEmpireShopQuotes.id,
+      productId: clubEmpireShopQuotes.productId,
+      attemptedAt: clubEmpireShopQuotes.attemptedAt,
+    })
+    .from(clubEmpireShopQuotes)
+    .where(
+      and(
+        eq(clubEmpireShopQuotes.appUserId, wallet.appUserId),
+        isNotNull(clubEmpireShopQuotes.attemptedAt),
+        isNull(clubEmpireShopQuotes.consumedAt),
+        isNull(clubEmpireShopQuotes.cancelledAt),
+      ),
+    );
+  return res.json({
+    quotes,
+    cashPurchasesReady: Boolean(process.env.REVENUECAT_WEBHOOK_SECRET),
+  });
+});
+
+router.post('/shop/quotes/cancel', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const quoteId = typeof req.body?.quoteId === 'string' ? req.body.quoteId : '';
+  if (quoteId.length !== 36) return res.status(400).json({ error: 'The cash quote is invalid.' });
+  const [cancelled] = await db
+    .update(clubEmpireShopQuotes)
+    .set({ cancelledAt: new Date() })
+    .where(
+      and(
+        eq(clubEmpireShopQuotes.id, quoteId),
+        eq(clubEmpireShopQuotes.appUserId, wallet.appUserId),
+        isNull(clubEmpireShopQuotes.attemptedAt),
+        isNull(clubEmpireShopQuotes.consumedAt),
+        isNull(clubEmpireShopQuotes.cancelledAt),
+      ),
+    )
+    .returning({ quoteId: clubEmpireShopQuotes.id });
+  return res.json({ cancelled: Boolean(cancelled) });
+});
+
+router.post('/shop/quotes/reset-attempt', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const quoteId = typeof req.body?.quoteId === 'string' ? req.body.quoteId : '';
+  if (quoteId.length !== 36) return res.status(400).json({ error: 'The cash quote is invalid.' });
+  const [reset] = await db
+    .update(clubEmpireShopQuotes)
+    .set({ attemptedAt: null })
+    .where(
+      and(
+        eq(clubEmpireShopQuotes.id, quoteId),
+        eq(clubEmpireShopQuotes.appUserId, wallet.appUserId),
+        isNotNull(clubEmpireShopQuotes.attemptedAt),
+        isNull(clubEmpireShopQuotes.consumedAt),
+        isNull(clubEmpireShopQuotes.cancelledAt),
+      ),
+    )
+    .returning({ quoteId: clubEmpireShopQuotes.id });
+  return res.json({ reset: Boolean(reset) });
+});
+
 router.get('/shop/credits', async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
@@ -120,6 +302,7 @@ router.get('/shop/credits', async (req, res) => {
     .select({
       transactionId: clubEmpireShopTransactions.transactionId,
       productId: clubEmpireShopTransactions.productId,
+      cashAmount: clubEmpireShopTransactions.cashAmount,
     })
     .from(clubEmpireShopTransactions)
     .where(
@@ -130,7 +313,10 @@ router.get('/shop/credits', async (req, res) => {
     );
 
   const adCredits = await db
-    .select({ transactionId: clubEmpireShopAdClaims.transactionId })
+    .select({
+      transactionId: clubEmpireShopAdClaims.transactionId,
+      cashAmount: clubEmpireShopAdClaims.cashAmount,
+    })
     .from(clubEmpireShopAdClaims)
     .where(
       and(
@@ -142,9 +328,10 @@ router.get('/shop/credits', async (req, res) => {
   return res.json({
     credits: [
       ...credits,
-      ...adCredits.map(({ transactionId }) => ({
+      ...adCredits.map(({ transactionId, cashAmount }) => ({
         transactionId,
         productId: TEST_AD_CREDIT_ID,
+        cashAmount,
       })),
     ],
   });
@@ -163,26 +350,53 @@ router.post('/shop/credits/ack', async (req, res) => {
     return res.status(400).json({ error: 'Invalid transaction acknowledgement.' });
   }
   if (transactionIds.length) {
-    await db
-      .update(clubEmpireShopTransactions)
-      .set({ acknowledgedAt: new Date() })
-      .where(
-        and(
-          eq(clubEmpireShopTransactions.appUserId, wallet.appUserId),
-          inArray(clubEmpireShopTransactions.transactionId, transactionIds),
-          isNull(clubEmpireShopTransactions.acknowledgedAt),
-        ),
-      );
-    await db
-      .update(clubEmpireShopAdClaims)
-      .set({ acknowledgedAt: new Date() })
-      .where(
-        and(
-          eq(clubEmpireShopAdClaims.appUserId, wallet.appUserId),
-          inArray(clubEmpireShopAdClaims.transactionId, transactionIds),
-          isNull(clubEmpireShopAdClaims.acknowledgedAt),
-        ),
-      );
+    await db.transaction(async (tx) => {
+      const quoteRows = await tx
+        .select({ quoteId: clubEmpireShopTransactions.quoteId })
+        .from(clubEmpireShopTransactions)
+        .where(
+          and(
+            eq(clubEmpireShopTransactions.appUserId, wallet.appUserId),
+            inArray(clubEmpireShopTransactions.transactionId, transactionIds),
+            isNull(clubEmpireShopTransactions.acknowledgedAt),
+            isNotNull(clubEmpireShopTransactions.quoteId),
+          ),
+        );
+      const quoteIds = quoteRows.flatMap((row) => row.quoteId ? [row.quoteId] : []);
+      const acknowledgedAt = new Date();
+      await tx
+        .update(clubEmpireShopTransactions)
+        .set({ acknowledgedAt })
+        .where(
+          and(
+            eq(clubEmpireShopTransactions.appUserId, wallet.appUserId),
+            inArray(clubEmpireShopTransactions.transactionId, transactionIds),
+            isNull(clubEmpireShopTransactions.acknowledgedAt),
+          ),
+        );
+      if (quoteIds.length) {
+        await tx
+          .update(clubEmpireShopQuotes)
+          .set({ consumedAt: acknowledgedAt })
+          .where(
+            and(
+              inArray(clubEmpireShopQuotes.id, quoteIds),
+              isNull(clubEmpireShopQuotes.consumedAt),
+              isNull(clubEmpireShopQuotes.cancelledAt),
+            ),
+          );
+      }
+      await tx
+        .update(clubEmpireShopAdClaims)
+        .set({ acknowledgedAt })
+        .where(
+          and(
+            eq(clubEmpireShopAdClaims.appUserId, wallet.appUserId),
+            inArray(clubEmpireShopAdClaims.transactionId, transactionIds),
+            isNull(clubEmpireShopAdClaims.acknowledgedAt),
+          ),
+        );
+    });
   }
   return res.json({ acknowledged: transactionIds.length });
 });
@@ -312,12 +526,11 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
   const environment = event.environment;
   const store = event.store;
   const appId = typeof event.app_id === 'string' ? event.app_id : '';
-  if (
-    environment !== 'SANDBOX' ||
-    store !== 'TEST_STORE' ||
-    appId !== 'appd12e54454b' ||
-    !['NON_RENEWING_PURCHASE', 'INITIAL_PURCHASE'].includes(type)
-  ) {
+  const allowedSandboxStore =
+    environment === 'SANDBOX' &&
+    ((store === 'TEST_STORE' && appId === REVENUECAT_TEST_STORE_APP_ID) ||
+      (store === 'APP_STORE' && appId === REVENUECAT_APPLE_APP_ID));
+  if (!allowedSandboxStore || !['NON_RENEWING_PURCHASE', 'INITIAL_PURCHASE'].includes(type)) {
     return res.json({ received: true, ignored: true });
   }
 
@@ -337,18 +550,51 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
     .limit(1);
   if (!wallet) return res.json({ received: true, ignored: true });
 
-  await db
-    .insert(clubEmpireShopTransactions)
-    .values({
-      eventId,
-      transactionId,
-      appUserId,
-      productId,
-      cashAmount: pack.cash,
-    })
-    .onConflictDoNothing();
+  const credited = await db.transaction(async (tx) => {
+    const [previous] = await tx
+      .select({ transactionId: clubEmpireShopTransactions.transactionId })
+      .from(clubEmpireShopTransactions)
+      .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
+      .limit(1);
+    if (previous) return false;
 
-  return res.json({ received: true });
+    const [quote] = await tx
+      .select({
+        id: clubEmpireShopQuotes.id,
+        cashAmount: clubEmpireShopQuotes.cashAmount,
+      })
+      .from(clubEmpireShopQuotes)
+      .where(
+        and(
+          eq(clubEmpireShopQuotes.appUserId, appUserId),
+          eq(clubEmpireShopQuotes.productId, productId),
+          isNotNull(clubEmpireShopQuotes.attemptedAt),
+          isNull(clubEmpireShopQuotes.consumedAt),
+          isNull(clubEmpireShopQuotes.cancelledAt),
+        ),
+      )
+      .limit(1)
+      .for('update');
+    if (!quote) return false;
+
+    const [saved] = await tx
+      .insert(clubEmpireShopTransactions)
+      .values({
+        eventId,
+        transactionId,
+        appUserId,
+        productId,
+        cashAmount: quote.cashAmount,
+        quoteId: quote.id,
+      })
+      .onConflictDoNothing()
+      .returning({ transactionId: clubEmpireShopTransactions.transactionId });
+    if (!saved) return false;
+
+    return true;
+  });
+
+  return res.json({ received: true, ignored: !credited });
 });
 
 export default router;

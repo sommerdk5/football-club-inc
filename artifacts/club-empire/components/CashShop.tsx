@@ -21,20 +21,30 @@ import {
 } from '@/components/revenueCatProducts';
 import {
   getShopSession,
+  createCashShopQuote,
+  cancelCashShopQuote,
+  getPendingCashShopAttempts,
+  resetCashShopQuoteAttempt,
+  verifyCashShopQuote,
   syncVerifiedCredits,
   type ShopSession,
 } from '@/components/shopApi';
-import { money, useGame } from '@/context/GameContext';
+import { useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
+import { cashShopReferenceRate } from '@/game/engine';
 
 type ShopStatus = 'loading' | 'ready' | 'unavailable' | 'error';
 type CurrentOffering = { identifier: string; availablePackages: PurchasesPackage[] };
 type PendingPurchase =
-  | { kind: 'cash'; packId: string; price: string; cash: number; name: string }
+  | { kind: 'cash'; packId: string; price: string; cashAmount: number; quoteId: string; name: string }
   | { kind: 'ad_removal'; price: string; name: string }
   | null;
 let configuredAppUserId: string | null = null;
 let configuredApiKey: string | null = null;
+
+function formatExactClubCash(amount: number) {
+  return `$${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(amount)}`;
+}
 
 const testApiKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const iosApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
@@ -44,7 +54,7 @@ const appleLivePurchasesEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_LIVE_PURC
 
 export function CashShop() {
   const c = useColors();
-  const { applyVerifiedShopCredit } = useGame();
+  const { game, applyVerifiedShopCredit } = useGame();
   const [status, setStatus] = useState<ShopStatus>('loading');
   const [storeMode, setStoreMode] = useState<RevenueCatStoreMode | 'loading'>('loading');
   const [storeModeReason, setStoreModeReason] = useState<string | null>(null);
@@ -57,6 +67,9 @@ export function CashShop() {
   const [hasAdFree, setHasAdFree] = useState<boolean | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(false);
+  const [pendingQuoteProductIds, setPendingQuoteProductIds] = useState<string[]>([]);
+  const [cashQuoteApiReady, setCashQuoteApiReady] = useState(false);
+  const [quotingPackId, setQuotingPackId] = useState<string | null>(null);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
   const useAppleStore = storeMode === 'apple_sandbox' || storeMode === 'apple_live';
   const useAppleSandbox = storeMode === 'apple_sandbox';
@@ -73,7 +86,17 @@ export function CashShop() {
       applyVerifiedShopCredit,
       (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
     );
-    return applied.length;
+    try {
+      const pending = await getPendingCashShopAttempts(identity);
+      setCashQuoteApiReady(true);
+      setPendingQuoteProductIds([...new Set(pending.map((quote) => quote.productId))]);
+      if (pending.length) setPendingVerification(true);
+      return { appliedProductIds: applied, pendingQuoteProductIds: pending.map((quote) => quote.productId) };
+    } catch (cause) {
+      setCashQuoteApiReady(false);
+      setError(cause instanceof Error ? cause.message : 'The cash quote service is not available.');
+      return { appliedProductIds: applied, pendingQuoteProductIds: null };
+    }
   }, [applyVerifiedShopCredit]);
 
   // Share ad-free status and purchase activity so ads never interrupt a purchase.
@@ -150,12 +173,12 @@ export function CashShop() {
         }
         setPackages(current?.availablePackages ?? []);
         setHasAdFree(Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT_ID]));
-        setStatus('ready');
         try {
           await syncCredits(identity);
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : 'A pending receipt could not be checked yet.');
         }
+        setStatus('ready');
       } catch (cause) {
         if (cancelled) return;
         setError(cause instanceof Error ? cause.message : 'The shop is temporarily unavailable.');
@@ -177,12 +200,24 @@ export function CashShop() {
           })()
         : findAdFreePackage(packages, useAppleStore);
     if (!selected || !session) return;
-    setPendingPurchase(null);
     setIsPurchasing(true);
     setError(null);
     setPendingVerification(false);
+    let attemptMarked = false;
+    let storeCallStarted = false;
     try {
+      if (request.kind === 'cash') {
+        const lockedQuote = await verifyCashShopQuote(session, request.quoteId, request.packId);
+        attemptMarked = true;
+        if (lockedQuote.cashAmount !== request.cashAmount) {
+          throw new Error('The reward quote changed. Review the updated amount before purchasing.');
+        }
+        setPendingQuoteProductIds((current) => [...new Set([...current, request.packId])]);
+        setPendingVerification(true);
+      }
+      setPendingPurchase(null);
       const { default: Purchases } = await import('react-native-purchases');
+      storeCallStarted = true;
       const { customerInfo } = await Purchases.purchasePackage(selected);
       if (request.kind === 'ad_removal') {
         const active = Boolean(customerInfo.entitlements.active[AD_FREE_ENTITLEMENT_ID]);
@@ -190,15 +225,37 @@ export function CashShop() {
         if (!active) setError('The ad-removal purchase is not verified yet. Ads remain available.');
         return;
       }
-      let credited = 0;
-      for (let attempt = 0; attempt < 12 && credited === 0; attempt++) {
-        credited = await syncCredits(session);
+      let credited = false;
+      let lastSync: Awaited<ReturnType<typeof syncCredits>> | null = null;
+      for (let attempt = 0; attempt < 12 && !credited; attempt++) {
+        lastSync = await syncCredits(session);
+        credited = lastSync.appliedProductIds.includes(request.packId);
         if (!credited && attempt < 11) await new Promise((resolve) => setTimeout(resolve, 1_000));
       }
-      if (credited === 0) setPendingVerification(true);
+      setPendingVerification(
+        !credited ||
+        !lastSync ||
+        lastSync.pendingQuoteProductIds === null ||
+        lastSync.pendingQuoteProductIds.length > 0,
+      );
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'The purchase could not be completed.';
-      if (!/cancel/i.test(message)) setError(message);
+      const cancelled = /cancel/i.test(message);
+      if (request.kind === 'cash' && session && attemptMarked && (!storeCallStarted || cancelled)) {
+        try {
+          const reset = await resetCashShopQuoteAttempt(session, request.quoteId);
+          if (reset) {
+            setPendingQuoteProductIds((current) => current.filter((id) => id !== request.packId));
+            setPendingVerification(false);
+          }
+        } catch {
+          setPendingVerification(true);
+          setError('The purchase result is still being checked. Do not retry until it is resolved.');
+        }
+      } else if (request.kind === 'cash' && storeCallStarted && !cancelled) {
+        setPendingVerification(true);
+      }
+      if (!cancelled) setError(message);
     } finally {
       setIsPurchasing(false);
     }
@@ -231,8 +288,12 @@ export function CashShop() {
     setSyncing(true);
     setError(null);
     try {
-      const count = await syncCredits(session);
-      setPendingVerification(count === 0);
+      const result = await syncCredits(session);
+      setPendingVerification(
+        result.appliedProductIds.length === 0 ||
+        result.pendingQuoteProductIds === null ||
+        result.pendingQuoteProductIds.length > 0,
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Secure receipt sync failed.');
     } finally {
@@ -240,11 +301,60 @@ export function CashShop() {
     }
   };
 
+  const reviewCashPack = async (packId: string, price: string, name: string) => {
+    if (!session || !game || quotingPackId) return;
+    setQuotingPackId(packId);
+    setError(null);
+    try {
+      const quote = await createCashShopQuote(
+        session,
+        packId,
+        cashShopReferenceRate(game),
+      );
+      if (quote.attemptedAt) {
+        setPendingQuoteProductIds((current) => [...new Set([...current, packId])]);
+        setPendingVerification(true);
+        setError('A previous purchase for this pack is still waiting for receipt verification.');
+        return;
+      }
+      setPendingPurchase({
+        kind: 'cash',
+        packId,
+        price,
+        cashAmount: quote.cashAmount,
+        quoteId: quote.quoteId,
+        name,
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'A locked reward quote could not be prepared.');
+    } finally {
+      setQuotingPackId(null);
+    }
+  };
+
+  const closePurchaseReview = async () => {
+    const request = pendingPurchase;
+    if (!request || isPurchasing) return;
+    if (request.kind === 'cash' && session) {
+      setIsPurchasing(true);
+      setError(null);
+      try {
+        await cancelCashShopQuote(session, request.quoteId);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'The unused reward quote could not be released.');
+        setIsPurchasing(false);
+        return;
+      }
+      setIsPurchasing(false);
+    }
+    setPendingPurchase(null);
+  };
+
   const adRemovalPackage = findAdFreePackage(packages, useAppleStore);
   const adRemovalPrice = adRemovalPackage?.product.priceString;
   const canBuyCashPacks = cashPurchasesEnabled(
     storeMode === 'loading' ? 'disabled' : storeMode,
-  );
+  ) && cashQuoteApiReady;
 
   if (Platform.OS !== 'ios') {
     return (
@@ -289,6 +399,7 @@ export function CashShop() {
           {CASH_SHOP_PACKS.map((pack) => {
             const available = findCashShopPackage(packages, pack.key, useAppleStore);
             const price = available?.product.priceString;
+            const quotePending = pendingQuoteProductIds.includes(pack.identifier);
             return (
               <View
                 key={pack.identifier}
@@ -305,9 +416,7 @@ export function CashShop() {
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{pack.name}</Text>
                   <Muted>
-                    {useAppleStore
-                      ? 'Reward quote pending final balance'
-                      : `${money(pack.cash)} club cash`}
+                    Income-based cash · exact reward shown before purchase
                   </Muted>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
@@ -318,19 +427,21 @@ export function CashShop() {
                     small
                     testID={`buy-cash-${pack.key}`}
                     kind="ghost"
-                    label={isPurchasing ? 'Working…' : canBuyCashPacks ? 'Review' : 'Paused'}
-                    disabled={status !== 'ready' || !available || isPurchasing || !canBuyCashPacks}
+                    label={quotePending ? 'Checking receipt…' : quotingPackId === pack.identifier ? 'Quoting…' : isPurchasing ? 'Working…' : canBuyCashPacks ? 'Review' : 'Paused'}
+                    disabled={status !== 'ready' || !available || isPurchasing || !!quotingPackId || pendingVerification || quotePending || !canBuyCashPacks}
                     reason={
-                      !canBuyCashPacks
-                        ? 'Apple cash packs are paused until the dynamic reward is finalized'
+                      !cashQuoteApiReady
+                        ? 'The locked reward service is not ready'
+                        : pendingVerification || quotePending
+                          ? 'A previous cash purchase is still being verified; check its receipt before retrying'
+                          : !canBuyCashPacks
+                        ? 'Cash packs are limited to Test Store and Apple sandbox'
                         : status !== 'ready'
                           ? `${storeName} is loading`
                           : 'This pack is not available in the store'
                     }
                     onPress={() => {
-                      if (available && price) {
-                        setPendingPurchase({ kind: 'cash', packId: pack.identifier, price, cash: pack.cash, name: pack.name });
-                      }
+                      if (available && price) void reviewCashPack(pack.identifier, price, pack.name);
                     }}
                   />
                 </View>
@@ -339,7 +450,11 @@ export function CashShop() {
           })}
         </View>
         {!canBuyCashPacks && (
-          <Muted>Apple sandbox cash packs remain paused while the dynamic reward amounts and locked-quote receipt flow are finalized. The five RevenueCat products and packages are unchanged.</Muted>
+          <Muted>
+            {cashQuoteApiReady
+              ? 'Cash packs are available only in Test Store or verified Apple sandbox. Live cash purchases remain disabled.'
+              : 'The locked quote service is unavailable; cash purchases stay paused.'}
+          </Muted>
         )}
         <Muted>
           {useAppleSandbox
@@ -367,7 +482,7 @@ export function CashShop() {
         {status === 'error' && error && <Muted>{error}</Muted>}
         {pendingVerification && (
           <View style={{ gap: 6 }}>
-            <Muted>The store returned the purchase; its signed server receipt is still being checked.</Muted>
+            <Muted>The purchase receipt is still being checked. Do not start another cash purchase until it resolves.</Muted>
             <Btn
               small
               kind="ghost"
@@ -433,7 +548,7 @@ export function CashShop() {
         visible={!!pendingPurchase}
         transparent
         animationType="fade"
-        onRequestClose={() => setPendingPurchase(null)}
+        onRequestClose={() => { void closePurchaseReview(); }}
       >
         <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#101B2BCC' }}>
           <View style={{ backgroundColor: c.card, borderRadius: c.radius + 4, padding: 18, gap: 12 }}>
@@ -442,12 +557,13 @@ export function CashShop() {
             </Text>
             <Text style={{ fontFamily: F.m, fontSize: 15, lineHeight: 22, color: c.foreground }}>
               {pendingPurchase?.kind === 'cash'
-                ? `${pendingPurchase.name} · ${money(pendingPurchase.cash)} club cash`
+                ? `${pendingPurchase.name} · ${formatExactClubCash(pendingPurchase.cashAmount)} club cash`
                 : pendingPurchase?.name}
             </Text>
             <Text style={{ fontFamily: F.s, fontSize: 17, color: c.primary }}>
               {storeName} price: {pendingPurchase?.price}
             </Text>
+            {error && <Muted>{error}</Muted>}
             <Muted>
               {storeMode === 'apple_live'
                 ? 'This Apple App Store purchase uses live billing.'
@@ -466,7 +582,7 @@ export function CashShop() {
               kind="ghost"
               label="Cancel"
               disabled={isPurchasing}
-              onPress={() => setPendingPurchase(null)}
+              onPress={() => { void closePurchaseReview(); }}
             />
           </View>
         </View>

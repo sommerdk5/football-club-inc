@@ -33,7 +33,7 @@ interface GameCtx {
   reset: () => void;
   retry: () => void;
   notify: (m: string) => void;
-  applyVerifiedShopCredit: (transactionId: string, productId: string) => Promise<boolean>;
+  applyVerifiedShopCredit: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>;
   /** Grants the sponsor-message cash for a test-ad SDK reward or an ad-free direct claim. */
   claimSponsorMessage: (source: 'test_sdk_earned' | 'ad_free') => Promise<boolean>;
   sponsorMessageClaimedAt: number;
@@ -234,13 +234,23 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     notify('New club started');
   }, [commit, notify]);
 
-  const applyVerifiedShopCredit = useCallback(async (transactionId: string, productId: string) => {
-    const amount =
-      productId === TEST_AD_CREDIT_ID
-        ? TEST_AD_REWARD_CASH
-        : findCashShopPack(productId)?.cash;
+  const applyVerifiedShopCredit = useCallback(async (
+    transactionId: string,
+    productId: string,
+    amount: number,
+  ) => {
     const current = gameRef.current;
-    if (!amount || !current || !transactionId || transactionId.length > 255) return false;
+    const isKnownCredit =
+      productId === TEST_AD_CREDIT_ID ||
+      !!findCashShopPack(productId);
+    if (
+      !isKnownCredit ||
+      !Number.isSafeInteger(amount) ||
+      amount < 1 ||
+      !current ||
+      !transactionId ||
+      transactionId.length > 255
+    ) return false;
     if (!current.shopReceiptIds.includes(transactionId)) {
       commit({
         ...current,

@@ -10,6 +10,25 @@ export type ShopSession = {
 export type PendingShopCredit = {
   transactionId: string;
   productId: string;
+  cashAmount: number;
+};
+
+export type CashShopQuote = {
+  quoteId: string;
+  productId: string;
+  cashAmount: number;
+  attemptedAt: string | null;
+};
+
+export type PendingCashShopAttempt = {
+  quoteId: string;
+  productId: string;
+  attemptedAt: string;
+};
+
+export type PendingCashShopState = {
+  quotes: PendingCashShopAttempt[];
+  cashPurchasesReady: boolean;
 };
 
 function shopBaseUrl() {
@@ -73,6 +92,93 @@ export async function getShopSession(): Promise<ShopSession> {
   return created;
 }
 
+export async function createCashShopQuote(
+  session: ShopSession,
+  productId: string,
+  referenceRate: number,
+): Promise<CashShopQuote> {
+  const quote = await shopRequest<CashShopQuote>('/quotes', session, {
+    method: 'POST',
+    body: JSON.stringify({ productId, referenceRate }),
+  });
+  if (
+    !quote ||
+    typeof quote.quoteId !== 'string' ||
+    quote.quoteId.length > 36 ||
+    quote.productId !== productId ||
+    !Number.isSafeInteger(quote.cashAmount) ||
+    quote.cashAmount < 1 ||
+    (quote.attemptedAt !== null && typeof quote.attemptedAt !== 'string')
+  ) {
+    throw new Error('The shop service returned an invalid cash quote.');
+  }
+  return quote;
+}
+
+export async function verifyCashShopQuote(
+  session: ShopSession,
+  quoteId: string,
+  productId: string,
+): Promise<CashShopQuote> {
+  const quote = await shopRequest<CashShopQuote>('/quotes/verify', session, {
+    method: 'POST',
+    body: JSON.stringify({ quoteId, productId }),
+  });
+  if (
+    !quote ||
+    quote.quoteId !== quoteId ||
+    quote.productId !== productId ||
+    !Number.isSafeInteger(quote.cashAmount) ||
+    quote.cashAmount < 1 ||
+    typeof quote.attemptedAt !== 'string'
+  ) {
+    throw new Error('The locked cash quote could not be verified.');
+  }
+  return quote;
+}
+
+export async function cancelCashShopQuote(
+  session: ShopSession,
+  quoteId: string,
+): Promise<void> {
+  await shopRequest<{ cancelled: boolean }>('/quotes/cancel', session, {
+    method: 'POST',
+    body: JSON.stringify({ quoteId }),
+  });
+}
+
+export async function resetCashShopQuoteAttempt(
+  session: ShopSession,
+  quoteId: string,
+): Promise<boolean> {
+  const result = await shopRequest<{ reset: boolean }>('/quotes/reset-attempt', session, {
+    method: 'POST',
+    body: JSON.stringify({ quoteId }),
+  });
+  return result.reset === true;
+}
+
+export async function getPendingCashShopAttempts(
+  session: ShopSession,
+): Promise<PendingCashShopState> {
+  const response = await shopRequest<PendingCashShopState>('/quotes/pending', session);
+  if (
+    !response ||
+    !Array.isArray(response.quotes) ||
+    typeof response.cashPurchasesReady !== 'boolean' ||
+    !response.quotes.every((quote) =>
+      quote &&
+      typeof quote.quoteId === 'string' &&
+      quote.quoteId.length === 36 &&
+      typeof quote.productId === 'string' &&
+      typeof quote.attemptedAt === 'string',
+    )
+  ) {
+    throw new Error('The shop service returned invalid pending-purchase data.');
+  }
+  return response;
+}
+
 /**
  * Pulls server-verified credits (store receipts and AdMob SSV rewards), applies each
  * one to the save and acknowledges only those that were saved. Returns the
@@ -80,7 +186,7 @@ export async function getShopSession(): Promise<ShopSession> {
  */
 export async function syncVerifiedCredits(
   session: ShopSession,
-  apply: (transactionId: string, productId: string) => Promise<boolean>,
+  apply: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>,
   isKnownProduct: (productId: string) => boolean,
 ): Promise<string[]> {
   const response = await shopRequest<{ credits: PendingShopCredit[] }>('/credits', session);
@@ -88,7 +194,8 @@ export async function syncVerifiedCredits(
   const applied: string[] = [];
   for (const credit of response.credits ?? []) {
     if (!isKnownProduct(credit.productId)) continue;
-    if (await apply(credit.transactionId, credit.productId)) {
+    if (!Number.isSafeInteger(credit.cashAmount) || credit.cashAmount < 1) continue;
+    if (await apply(credit.transactionId, credit.productId, credit.cashAmount)) {
       acknowledged.push(credit.transactionId);
       applied.push(credit.productId);
     }

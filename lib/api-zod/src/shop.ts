@@ -3,38 +3,52 @@ export const CASH_SHOP_PACKS = [
     identifier: 'club_empire_cash_small_v1',
     key: 'small_investment',
     name: 'Small Investment',
-    cash: 10,
+    rewardMinutes: 12,
   },
   {
     identifier: 'club_empire_cash_club_v1',
     key: 'club_investment',
     name: 'Club Investment',
-    cash: 20,
+    rewardMinutes: 30,
   },
   {
     identifier: 'club_empire_cash_major_v1',
     key: 'major_investment',
     name: 'Major Investment',
-    cash: 30,
+    rewardMinutes: 70,
   },
   {
     identifier: 'club_empire_cash_elite_v1',
     key: 'elite_investment',
     name: 'Elite Investment',
-    cash: 40,
+    rewardMinutes: 150,
   },
   {
     identifier: 'club_empire_cash_empire_v1',
     key: 'empire_investment',
     name: 'Empire Investment',
-    cash: 60,
+    rewardMinutes: 340,
   },
 ] as const;
+
+export const CASH_SHOP_REFERENCE_RATE_FLOOR = 4.45;
+export const CASH_SHOP_MAX_REWARD = 2_000_000_000;
 
 export type CashShopPack = (typeof CASH_SHOP_PACKS)[number];
 
 export function findCashShopPack(productId: string): CashShopPack | undefined {
   return CASH_SHOP_PACKS.find((pack) => pack.identifier === productId);
+}
+
+export function calculateCashShopReward(productId: string, netCashPerMinute: number) {
+  const pack = findCashShopPack(productId);
+  if (!pack || !Number.isFinite(netCashPerMinute)) return undefined;
+  const referenceRate = Math.max(CASH_SHOP_REFERENCE_RATE_FLOOR, netCashPerMinute);
+  const cashAmount = Math.round(referenceRate * pack.rewardMinutes);
+  if (!Number.isSafeInteger(cashAmount) || cashAmount < 1 || cashAmount > CASH_SHOP_MAX_REWARD) {
+    return undefined;
+  }
+  return { cashAmount, referenceRate, rewardMinutes: pack.rewardMinutes };
 }
 
 export const TEST_AD_CREDIT_ID = 'admob_reward';
