@@ -9,7 +9,7 @@ function seniorGame(seed: number): Game {
   game.unlocked = [true, true, true, true, true];
   game.teams = [1, 1, 1, 1, 1];
   game.facilities = { ...game.facilities, coaches: 4, balls: 20, equipment: 20, lockers: 5, pitch: 5, clubhouse: 5 };
-  game.players = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: `Senior ${i + 1}`, level: game.config.promotion[3], department: 4, team: 0 }));
+  game.players = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: `Senior ${i + 1}`, nationality: 'ZZ', level: game.config.promotion[3], department: 4, team: 0 }));
   game.nextId = 12;
   return game;
 }

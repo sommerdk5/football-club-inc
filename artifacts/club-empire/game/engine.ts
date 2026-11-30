@@ -1,5 +1,7 @@
 import { Config, DEFAULT_CONFIG } from './config';
 import { CASH_SHOP_REFERENCE_RATE_FLOOR } from '@workspace/api-zod';
+import { generatePlayerIdentity, identityHash, migratePlayerIdentities, NameSpaceExhaustedError, normalizePlayerName } from './playerIdentity';
+import { validNationality } from './playerNames';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -9,7 +11,7 @@ export type StadiumKey = typeof STADIUM_KEYS[number];
 export const STANDS = ['north', 'south', 'east', 'west'] as const;
 
 /** Seniors carry an age (from promotion) and an announced-retirement flag; juniors do not age. */
-export type Player = { id: number; name: string; department: number; team: number; level: number; age?: number; retiring?: boolean };
+export type Player = { id: number; name: string; nationality?: string; department: number; team: number; level: number; age?: number; retiring?: boolean };
 export const GOODS = [
   { key: 'water', name: 'Water', kind: 'food' }, { key: 'soda', name: 'Soda', kind: 'food' }, { key: 'beer', name: 'Beer', kind: 'food' },
   { key: 'hotdog', name: 'Hot dogs', kind: 'food' }, { key: 'burger', name: 'Burgers', kind: 'food' },
@@ -46,7 +48,7 @@ export type Game = {
   stadium: Record<StadiumKey, number>;
   stadiumOwned: boolean;
   fans: number; campaign: boolean; sponsorReadyAt: number; problemStreak: number;
-  league: League; events: GameEvent[]; eventId: number; rng: number;
+  league: League; events: GameEvent[]; eventId: number; rng: number; identitySeed: number;
   claimed: string[]; activeSeconds: number; recruitProgress: number; lastSeen: number; nextId: number; config: Config;
   shopReceiptIds: string[]; testAdClaimedAt: number; cashShopRateHistory: CashShopRateSample[];
   stock: Stock;
@@ -72,7 +74,6 @@ export type Action =
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-const names = ['Alex', 'Jamie', 'Morgan', 'Charlie', 'Sam', 'Taylor', 'Jordan', 'Riley', 'Casey', 'Robin', 'Avery', 'Drew', 'Ellis', 'Frankie', 'Kai'];
 const towns = ['Riverside', 'Oakfield', 'Harbor', 'Kingsbridge', 'Millbrook', 'Ashford', 'Northgate', 'Westbury', 'Stonehill', 'Lakeside', 'Redcliff', 'Brightwater', 'Elmwood', 'Granite', 'Foxley', 'Highfield', 'Marston', 'Crownhill', 'Bayview', 'Thornton', 'Sunvale', 'Copperton', 'Wexley', 'Pinecrest'];
 const suffixes = ['United', 'Rovers', 'Athletic', 'Town', 'City', 'Wanderers', 'Albion', 'FC', 'Rangers', 'Celtic'];
 const kitColors = ['#D7263D', '#1B998B', '#2E86DE', '#F46036', '#6A4C93', '#E9B44C', '#3D5A80', '#8AC926', '#FF5D8F', '#0B3954', '#C1292E', '#00A6A6'];
@@ -197,16 +198,24 @@ export const campaignPrice = (g: Game) => Math.ceil(g.config.prices.campaign * m
 // Creation
 // ---------------------------------------------------------------------------
 export function createGame(now = Date.now()): Game {
+  const identitySeed = identityHash(`new-club:${now}`);
+  const players: Player[] = [];
+  const occupied = new Set<string>();
+  for (let id = 1; id <= 5; id++) {
+    const identity = generatePlayerIdentity(identitySeed, id, occupied);
+    players.push({ id, ...identity, department: 0, team: 0, level: 1 });
+    occupied.add(normalizePlayerName(identity.name));
+  }
   const g: Game = {
     version: 2, club: { name: 'Evergreen FC', shortName: 'EFC', primary: '#147D50', secondary: '#FFD466', crest: 'shield' },
-    cash: 25, players: Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: names[i], department: 0, team: 0, level: 1 })),
+    cash: 25, players,
     teams: [1, 0, 0, 0, 0], unlocked: [true, false, false, false, false],
     facilities: { coaches: 1, balls: 5, equipment: 5, lockers: 1, pitch: 1, clubhouse: 1, recruitment: 0, social: 0 },
     stadium: { north: 0, south: 0, east: 0, west: 0, vip: 0, toilets: 0, food: 0, shop: 0, parking: 0, staff: 0, marketing: 0 },
     stadiumOwned: false,
     fans: DEFAULT_CONFIG.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0,
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
-    events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0,
+    events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0, identitySeed,
     claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, nextId: 6,
     shopReceiptIds: [], testAdClaimedAt: 0, cashShopRateHistory: [], stock: emptyStock(),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
@@ -398,8 +407,10 @@ export function recruitReason(g: Game) {
   return '';
 }
 function addRecruit(g: Game) {
-  const id = g.nextId++;
-  g.players.push({ id, name: `${names[(id - 1) % names.length]} ${Math.floor((id - 1) / names.length) + 1}`, department: 0, team: teamWithSpace(g, 0), level: 1 });
+  const id = g.nextId;
+  const identity = generatePlayerIdentity(g.identitySeed, id, new Set(g.players.map(p => normalizePlayerName(p.name))));
+  g.players.push({ id, ...identity, department: 0, team: teamWithSpace(g, 0), level: 1 });
+  g.nextId++;
 }
 export const recruitInterval = (g: Game) => Math.max(1, g.config.recruitSeconds / Math.max(1, g.facilities.recruitment));
 export const matchSeconds = (g: Game) => Math.max(6, g.config.matchMinutes * 60);
@@ -567,9 +578,14 @@ export function advance(input: Game, seconds: number, offline = false, accountin
     if (auto && g.recruitProgress + 1e-8 >= interval) {
       g.recruitProgress = 0;
       if (g.cash >= g.config.recruitCost) {
-        g.cash -= g.config.recruitCost;
-        addRecruit(g);
-        if (accounting) { accounting.recruitmentCost += g.config.recruitCost; accounting.recruited++; }
+        try {
+          addRecruit(g);
+          g.cash -= g.config.recruitCost;
+          if (accounting) { accounting.recruitmentCost += g.config.recruitCost; accounting.recruited++; }
+        } catch (error) {
+          if (!(error instanceof NameSpaceExhaustedError)) throw error;
+          addEvent(g, 'warning', 'Recruitment paused', error.message);
+        }
       }
     }
     if (leagueActive && g.league.matchTimer + 1e-8 >= matchSeconds(g)) {
@@ -680,7 +696,11 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       const reason = recruitReason(g); if (reason) return fail(reason);
       const rescue = g.players.length === 0;
       if (!rescue && !pay(g.config.recruitCost)) return fail(broke);
-      addRecruit(g); message = rescue ? 'Free grassroots recruit joined. Membership fees help repay debt.' : 'A level 1 player joined Children.'; break;
+      try { addRecruit(g); } catch (error) {
+        if (!(error instanceof NameSpaceExhaustedError)) throw error;
+        return fail(error.message);
+      }
+      message = rescue ? 'Free grassroots recruit joined. Membership fees help repay debt.' : 'A level 1 player joined Children.'; break;
     }
     case 'buy': {
       if (!(action.key in facilityPriceKey)) return fail('Unknown facility.');
@@ -876,9 +896,13 @@ export function parseSave(raw: string): Game {
   const L = g.league;
   if (!L || !natural(L.division) || L.division < 1 || !natural(L.season) || L.season < 1 || !natural(L.round) || !Number.isFinite(L.matchTimer) || L.matchTimer < 0 || !Number.isFinite(L.growth) || L.growth < 1 || !Array.isArray(L.opponents) || L.opponents.length < 2 || !L.opponents.every(o => typeof o.name === 'string' && Number.isFinite(o.strength) && o.strength > 0) || !Array.isArray(L.table) || L.table.length !== L.opponents.length + 1 || L.table.filter(r => r.club).length !== 1 || !Array.isArray(L.reports) || !Array.isArray(L.history) || !natural(L.best)) bad('League data is invalid.');
   if (!Array.isArray(g.players) || !g.players.every(p => natural(p.id) && typeof p.name === 'string' && natural(p.department) && p.department < 5 && g.unlocked[p.department] && natural(p.team) && p.team < g.teams[p.department] && natural(p.level) && p.level >= 1) || new Set(g.players.map(p => p.id)).size !== g.players.length || g.players.some(p => p.id >= g.nextId)) bad('Player data is invalid.');
+  if ((g.identitySeed !== undefined && !natural(g.identitySeed)) || g.players.some(p => p.nationality !== undefined && !validNationality(p.nationality))) bad('Player identity is invalid.');
   if (count(g, 4) > 25) bad('Senior roster exceeds 25 players.');
   if (!g.players.every(p => p.department !== 4 || (natural(p.age) && (p.age as number) >= 14 && (p.age as number) <= 60 && (p.retiring === undefined || typeof p.retiring === 'boolean')))) bad('Senior careers are invalid.');
   if (!g.stock || !GOODS.every(x => natural(g.stock[x.key]))) bad('Stock is invalid.');
+  // Only after validation: never "repair" an invalid save into something writable.
+  g.identitySeed ??= identityHash(`legacy-club:${g.club.name}:${g.club.shortName}`);
+  migratePlayerIdentities(g.players, g.identitySeed);
   organizeTeams(g);
   liftOpponents(g);
   if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;

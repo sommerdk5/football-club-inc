@@ -7,6 +7,8 @@ import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
+import { PlayerNationality } from '@/components/PlayerNationality';
+import { COUNTRY_LABELS } from '@/game/playerNames';
 
 type Amt = 1 | 5 | 10 | 'max';
 const AMTS: readonly Amt[] = [1, 5, 10, 'max'];
@@ -62,13 +64,18 @@ export default function SquadScreen() {
   const row = (p: Player) => {
     const on = p.id === sel;
     return (
-      <Pressable key={p.id} testID={`player-${p.id}`} onPress={() => { tap(); setSel(on ? null : p.id); }}
+      <Pressable key={p.id} testID={`player-${p.id}`} accessibilityRole="button"
+        accessibilityLabel={`${p.name}, ${COUNTRY_LABELS[p.nationality ?? 'ZZ']}, level ${p.level}`}
+        accessibilityState={{ expanded: on }} onPress={() => { tap(); setSel(on ? null : p.id); }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: on ? c.muted : 'transparent' }}>
         <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: DEPT_COLORS[p.department], alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: F.b, fontSize: 13, color: p.department >= 3 ? '#FFF8EC' : c.foreground }}>{p.level}</Text>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.s, fontSize: 15, color: c.foreground }}>{p.name}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.s, fontSize: 15, color: c.foreground }}>{p.name}</Text>
+            <PlayerNationality nationality={p.nationality} />
+          </View>
           <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
             {p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `Team ${p.team + 1} · next level ${money(upgradeCost(g, p))}`}
           </Text>
@@ -98,6 +105,7 @@ export default function SquadScreen() {
 
           {selected && selected.department === dept && (
             <Card title={selected.name} right={<Text style={{ fontFamily: F.b, color: c.primary }}>Lv {selected.level}</Text>}>
+              <PlayerNationality nationality={selected.nationality} showLabel />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {upgradeBtn([selected], 'Train', 'upgrade-player')}
                 <Btn small testID="promote-player" label={isLast ? 'Top level' : `Promote to ${DEPARTMENTS[dept + 1]}`}

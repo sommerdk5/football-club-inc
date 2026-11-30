@@ -14,3 +14,9 @@ Eksisterende navne med kunstige talsuffikser skal migreres forsigtigt uden at æ
 **Why:** Ejeren kræver beskyttelse af eksisterende spillere og saves.
 
 **How to apply:** Test navnekollisioner og save/load, og bevar alle øvrige godkendte gameplay- og mobilkrav.
+
+Bevar et eksisterende meningsfuldt navn frem for at omskrive hele truppen. Gæt ikke nationalitet ud fra et gammelt navn: brug en neutral ukendt nationalitet, når ingen tidligere er gemt. En allerede gemt nationalitet skal også bevares ved nødvendig navnekollisionsrettelse.
+
+**Why:** Den gamle generator gemte ingen nationalitet; en migration skal ikke opfinde denne oplysning eller unødigt omskrive spilleridentiteter.
+
+**How to apply:** Hold ukendt nationalitet tydeligt adskilt fra et konkret land, både ved visning og ved senere migrationer.

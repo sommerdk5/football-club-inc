@@ -1,7 +1,7 @@
 # Combined TestFlight candidate: 1.0.1
 
 ## Scope and publishing boundary
-One candidate combines the current payment safeguards, dynamic cash packages, existing gameplay improvements and the two-hour offline cap. No separate offline app, SDK upgrade, new Apple app, public App Store release or live monetization is authorized.
+One candidate combines the current payment safeguards, dynamic cash packages, existing gameplay improvements, international player identities, the owner-selected new app icon and the two-hour offline cap. No separate offline app, SDK upgrade, new Apple app, public App Store release or live monetization is authorized.
 
 - Existing Apple app: **6840331126** (owner supplied).
 - Bundle: **dk.asstudio.footballclubinc**, unchanged.
@@ -36,6 +36,7 @@ Before building, verify the native build's `EXPO_PUBLIC_DOMAIN` points at the in
 - `pnpm --filter @workspace/scripts exec tsx ../artifacts/club-empire/game/engine.rules.check.ts`
 - `pnpm --filter @workspace/scripts exec tsx ../artifacts/club-empire/game/shopCredit.check.ts`
 - `pnpm --filter @workspace/scripts exec tsx ../artifacts/club-empire/game/revenueCatProducts.check.ts`
+- `pnpm --filter @workspace/scripts exec tsx ../artifacts/club-empire/game/playerIdentity.check.ts`
 - `pnpm --filter @workspace/api-server run test:shop`
 - `pnpm --filter @workspace/club-empire run typecheck`
 - iOS and Android JavaScript exports, effective Expo configuration and module autolinking.
@@ -49,5 +50,6 @@ An export is not an IPA, native compilation, Launch upload, installed-device tes
 4. Review every cash pack's actual localized Apple price (Empire 179 DKK in Denmark) and exact quoted cash. Test cancel, successful purchase, restart while receipt is pending and duplicate delivery without duplicate credit.
 5. Buy/restore Remove Ads in Apple Sandbox. Confirm permanent `ad_free`, no cash grant for that product, no test-product fallback and the same sponsor reward/cooldown with and without ads.
 6. Test Google test ads and consent; no live ad units/charges. Never mark these device checks passed until observed.
+7. Confirm the owner-selected stadium/shield app icon. Review long international player names and flag/country labels, including larger text and VoiceOver. Verify old numeric names migrate without changing player counts, levels, club cash or receipts.
 
 Offline development does not depend on completion of this native payment test.
