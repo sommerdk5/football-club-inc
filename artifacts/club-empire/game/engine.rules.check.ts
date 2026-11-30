@@ -129,17 +129,29 @@ assert.throws(() => parseSave(JSON.stringify({ ...legacy, players: [{ ...legacy.
 for (const seed of [0, 1, 2]) {
   let game = createGame(seed);
   let firstYouth: number | null = null, firstSenior: number | null = null, firstXI: number | null = null;
+  let firstEligible: number | null = null, firstCompetitive: number | null = null;
   for (let minute = 0; minute <= 1440; minute++) {
     game = autopilot(game);
     if (firstYouth === null && count(game, 1)) firstYouth = minute;
     if (firstSenior === null && count(game, 4)) firstSenior = minute;
-    if (leagueEligibility(game).eligible) { firstXI = minute; break; }
+    if (firstXI === null && count(game, 4) >= 11) firstXI = minute;
+    if (leagueEligibility(game).eligible) {
+      if (firstEligible === null) firstEligible = minute;
+      const averageOpponent = game.league.opponents.reduce((sum, opponent) => sum + opponent.strength, 0) / game.league.opponents.length;
+      // A reproducible strength benchmark, not a promise of winning a fixture.
+      if (game.league.division === game.config.divisions && clubStrength(game) >= averageOpponent) {
+        firstCompetitive = minute;
+        break;
+      }
+    }
     game = advance(game, 60);
   }
-  console.log('early progression, active minutes', { seed, firstYouth, firstSenior, firstXI, cash: Math.round(game.cash), strength: clubStrength(game) });
+  const averageOpponent = game.league.opponents.reduce((sum, opponent) => sum + opponent.strength, 0) / game.league.opponents.length;
+  console.log('early progression, active minutes', { seed, firstYouth, firstSenior, firstXI, firstEligible, firstCompetitive, cash: Math.round(game.cash), strength: clubStrength(game), averageOpponent });
   assert.ok(firstYouth !== null && firstYouth <= 15, 'first development success should come quickly');
   assert.ok(firstSenior !== null && firstSenior <= 120, 'first senior should not take hours');
-  assert.ok(firstXI !== null, 'senior XI must be reachable without purchases');
+  assert.ok(firstXI !== null && firstEligible !== null && firstCompetitive !== null, 'a competitive, registered senior XI must be reachable without purchases');
+  assert.ok(firstSenior <= firstXI && firstXI <= firstEligible && firstEligible <= firstCompetitive);
 }
 // A club with high-level seniors meets a field lifted toward its strength, not division-20 minnows.
 {
