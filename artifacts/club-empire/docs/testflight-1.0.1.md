@@ -18,6 +18,8 @@ One candidate combines the current payment safeguards, dynamic cash packages, ex
 - Settlement is stored as one save before it is made playable. Resume writes share the existing serialized queue. A failed settlement write leaves the previous durable save intact and shows an error/retry rather than exposing an unsaved payout.
 - All save paths preserve the last-settled time high-water mark, including after a device-clock rollback.
 - Reachable HTTPS health responses provide server time; active sessions then use a monotonic clock. Fully offline cold starts fall back to device time. High-water marks prevent replaying settled intervals, but repeated artificial forward jumps or edited local saves cannot be independently authenticated without a server-authoritative game. Do not claim complete offline clock-tamper protection.
+- The offline test matrix covers 15 minutes, 1, 2, 8 and 24 hours for recruiting, full, loss-making and previously purchased clubs. Recruitment income/costs are independently integrated for the exact arrival time of each new player. A match-ready senior squad one second from season end keeps its league, ageing, retirement flags and RNG unchanged throughout every offline period.
+- Read-only verification on 2026-11-30: the published `https://club-empire.replit.app/api/healthz` returned HTTP 200 with a valid HTTPS response Date header. The native candidate must target this verified permanent API host, not a temporary development host, for both shop access and server-time refresh. Its actual embedded host still needs confirmation before upload.
 
 ## Payment/backend status
 Read-only production check on 2026-11-29:

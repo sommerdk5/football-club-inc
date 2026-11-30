@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { advance, capacities, createGame, economy, MAX_OFFLINE_SECONDS, parseSave, reconcile } from './engine';
+import { advance, capacities, createGame, economy, leagueEligibility, matchSeconds, MAX_OFFLINE_SECONDS, parseSave, reconcile, recruitInterval } from './engine';
 import { persistSettlement, saveCheckpoint } from './saveCheckpoint';
 import { gameNow, refreshGameClock } from '../components/gameClock';
 
@@ -7,7 +7,8 @@ async function main() {
 const start = 1_700_000_000_000;
 const baseline = createGame(start);
 const before = JSON.stringify(baseline);
-for (const [away, counted] of [[900, 900], [3600, 3600], [7200, 7200], [28800, 7200], [86400, 7200]]) {
+const periods = [[900, 900], [3600, 3600], [7200, 7200], [28800, 7200], [86400, 7200]] as const;
+for (const [away, counted] of periods) {
   const result = reconcile(baseline, start + away * 1000);
   const rate = economy(baseline);
   assert.equal(result.seconds, counted);
@@ -52,6 +53,72 @@ assert.equal(fullResult.recruited, 0);
 assert.deepEqual(fullResult.game.players, full.players);
 assert.equal(fullResult.recruitmentCost, 0);
 
+// All five periods, independently calculated event-by-event roster economics.
+// Each new junior adds fees and maintenance only for time after their arrival.
+for (const [away, counted] of periods) {
+  const result = reconcile(recruiting, start + away * 1000);
+  const expectedRecruits = Math.min(
+    capacities(recruiting).total - recruiting.players.length,
+    Math.floor(counted / recruitInterval(recruiting)),
+  );
+  const newPlayerSeconds = Array.from({ length: expectedRecruits },
+    (_, index) => counted - (index + 1) * recruitInterval(recruiting)).reduce((sum, seconds) => sum + seconds, 0);
+  const initialRate = economy(recruiting);
+  const expectedIncome = initialRate.income * counted / 60 + recruiting.config.fees[0] * newPlayerSeconds / 60;
+  const expectedExpenses = initialRate.expenses * counted / 60 + recruiting.config.maintenancePerPlayer * newPlayerSeconds / 60;
+  assert.equal(result.seconds, counted);
+  assert.equal(result.recruited, expectedRecruits);
+  assert.ok(Math.abs(result.income - expectedIncome) < 1e-6);
+  assert.ok(Math.abs(result.expenses - expectedExpenses) < 1e-6);
+  assert.equal(result.recruitmentCost, expectedRecruits * recruiting.config.recruitCost);
+  assert.ok(Math.abs(result.amount - (expectedIncome - expectedExpenses - result.recruitmentCost)) < 1e-6);
+  assert.deepEqual(result.game.players.slice(0, recruiting.players.length), recruiting.players);
+  for (const source of [full, losing]) {
+    const settled = reconcile(source, start + away * 1000);
+    assert.equal(settled.seconds, counted);
+    assert.equal(settled.recruited, 0);
+    assert.ok(Math.abs(settled.income - economy(source).income * counted / 60) < 1e-6);
+    assert.ok(Math.abs(settled.expenses - economy(source).expenses * counted / 60) < 1e-6);
+  }
+}
+
+// A match-ready senior squad one second before season end must also remain frozen.
+const senior = createGame(start);
+senior.stadiumOwned = true;
+senior.cash = 100_000;
+senior.unlocked = [true, true, true, true, true];
+senior.teams = [1, 1, 1, 1, 1];
+senior.facilities = { ...senior.facilities, coaches: 4, balls: 20, equipment: 20, pitch: 2, clubhouse: 2, lockers: 2 };
+senior.players = Array.from({ length: 11 }, (_, index) => ({
+  id: index + 1, name: `Preserved senior ${String.fromCharCode(65 + index)}`, nationality: 'ZZ',
+  department: 4, team: 0, level: 40, age: 35, retiring: true,
+}));
+senior.nextId = 12;
+senior.league.round = 11;
+senior.league.matchTimer = matchSeconds(senior) - 1;
+assert.equal(leagueEligibility(senior).eligible, true);
+for (const [away, counted] of periods) {
+  const settled = reconcile(senior, start + away * 1000);
+  assert.equal(settled.seconds, counted);
+  assert.deepEqual(settled.game.league, senior.league);
+  assert.deepEqual(settled.game.players, senior.players, 'no ageing, retirement or automatic promotion offline');
+  assert.equal(settled.game.rng, senior.rng);
+}
+
+// Balances and stored purchase/reward receipts cannot extend the cap.
+const purchased = {
+  ...baseline, cash: 1_000_000,
+  shopReceiptIds: ['test-small', 'test-club', 'test-major', 'test-elite', 'test-empire'],
+  testAdClaimedAt: start, sponsorReadyAt: 600,
+};
+for (const [away, counted] of periods) {
+  const settled = reconcile(parseSave(JSON.stringify(purchased)), start + away * 1000);
+  assert.equal(settled.seconds, counted);
+  assert.deepEqual(settled.game.shopReceiptIds, purchased.shopReceiptIds);
+  assert.equal(settled.game.testAdClaimedAt, purchased.testAdClaimedAt);
+  assert.equal(settled.game.sponsorReadyAt, purchased.sponsorReadyAt);
+}
+
 // Even an ineligible club's existing timer/history is untouched by offline accounting.
 baseline.league.matchTimer = 123;
 baseline.league.round = 3;
@@ -84,6 +151,7 @@ assert.deepEqual(parseSave(durable).players, baseline.players);
 // Trusted time wins over a falsely advanced local clock when a server is reachable.
 const realFetch = globalThis.fetch;
 const realNow = Date.now;
+const realDomain = process.env.EXPO_PUBLIC_DOMAIN;
 try {
   process.env.EXPO_PUBLIC_DOMAIN ||= 'time-test.invalid';
   Date.now = () => start + 30 * 86400_000;
@@ -91,13 +159,25 @@ try {
   assert.equal(await refreshGameClock(), 'server');
   assert.ok(Math.abs(gameNow() - (start + 3600_000)) < 1000);
   assert.equal(Math.floor(reconcile(baseline, gameNow()).seconds), 3600);
+  const trustedSettlement = parseSave(JSON.stringify(reconcile(baseline, gameNow()).game));
+  assert.equal(await refreshGameClock(), 'server', 'a restarted clock is anchored to server time again');
+  assert.ok(reconcile(trustedSettlement, gameNow()).seconds < 1, 'a false forward device clock cannot replay the trusted hour');
+  for (const response of [
+    new Response('{}', { status: 503, headers: { date: new Date(start).toUTCString() } }),
+    new Response('{}', { headers: { date: 'not-a-date' } }),
+  ]) {
+    globalThis.fetch = async () => response;
+    assert.equal(await refreshGameClock(), 'device', 'invalid/non-successful server replies are never trusted');
+  }
   globalThis.fetch = async () => { throw new Error('offline'); };
   assert.equal(await refreshGameClock(), 'device');
   assert.ok(gameNow() >= Date.now(), 'documented device-time fallback remains playable offline');
 } finally {
   globalThis.fetch = realFetch;
   Date.now = realNow;
+  if (realDomain === undefined) delete process.env.EXPO_PUBLIC_DOMAIN;
+  else process.env.EXPO_PUBLIC_DOMAIN = realDomain;
 }
-console.log('Offline checks passed: five periods, both cash flows, recruitment/full capacity, unchanged league, old saves, clock replay, failed writes and server time.');
+console.log('Offline checks passed: all five periods with independently calculated income/costs, recruiting/full/loss-making/purchased clubs, eligible senior season freeze, old saves, replay/restart, interrupted writes and server-time validation.');
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });
