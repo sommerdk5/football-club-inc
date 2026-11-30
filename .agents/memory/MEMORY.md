@@ -8,3 +8,4 @@
 - [AdMob-beslutninger](admob-decisions.md) — test-annoncer indtil godkendelse, sponsorbesked adskilt fra gratis sponsorbonus, interstitial hver 2. seniorkamp, ingen ATT
 - [Payment test constraints](payment-test-constraints.md) — verify the actual development DB identity and partial-index predicates; runtime labels and successful pushes are insufficient.
 - [Offline scope](offline-principles.md) — universal two-hour cap; develop alongside payments and combine in one TestFlight candidate; no public App Store release.
+- [Expo Launch preparation](expo-launch-preparation.md) — missing managed launching packages before app installation are not evidence for changing app dependencies or SDK.
