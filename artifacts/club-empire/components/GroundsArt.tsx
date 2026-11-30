@@ -116,6 +116,7 @@ export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail }: {
       <Door x={x} y={y + d} u={w * 0.45} />
       <Windows x={x} y={y} w={w} d={d} z0={4} z1={8} n={2} glass="#F7E3A8" onSide={false} />
       <Box x={x + w * 0.1} y={y + d + 0.2} w={1.2} d={0.3} h={1.8} wall={WOOD} roof={WOOD_DARK} line={false} />
+      {detail && <><Bush x={x + w + 0.3} y={y + d + 0.2} r={3} /><Box x={x + w + 0.2} y={y + 0.4} w={0.6} d={0.6} h={3} wall="#6B4F2E" roof={WOOD} line={false} /></>}
     </G>
   );
   if (tier === 2) return (
@@ -127,6 +128,12 @@ export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail }: {
       <Door x={x} y={y + d} u={w * 0.42} h={9} color={primary} />
       <Polygon points={[P(x + w * 0.3, y + d, 10), P(x + w * 0.7, y + d, 10), P(x + w * 0.7, y + d + 0.7, 9), P(x + w * 0.3, y + d + 0.7, 9)].join(' ')} fill={primary} />
       <Bush x={x + w + 0.4} y={y + d + 0.3} />
+      {detail && <>
+        {/* chimney and roof tile courses */}
+        <Box x={x + w * 0.7} y={y + 0.4} w={0.45} d={0.45} h={8} z={15} wall={BRICK} roof="#6E2E22" line={false} />
+        {[0.3, 0.6].map((f, i) => <Line key={i} x1={project(x - 0.15, y + d * f * 0.5 + d * 0.5 + 0.15).x} y1={project(x - 0.15, y + d * f * 0.5 + d * 0.5 + 0.15).y - 15 - 8 * (1 - f)} x2={project(x + w + 0.15, y + d * f * 0.5 + d * 0.5 + 0.15).x} y2={project(x + w + 0.15, y + d * f * 0.5 + d * 0.5 + 0.15).y - 15 - 8 * (1 - f)} stroke={NAVY} strokeOpacity={0.2} strokeWidth={0.6} />)}
+        <Bush x={x - 0.2} y={y + d + 0.4} r={2.6} />
+      </>}
     </G>
   );
   const h = tier === 3 ? 18 : 22;
@@ -153,7 +160,21 @@ export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail }: {
 
 // ---------------------------------------------------------------- changing rooms
 
-export function LockersArt({ x, y, w, d, h, tier, primary }: { x: number; y: number; w: number; d: number; h: number; tier: Tier; primary: string }) {
+export function LockersArt(props: { x: number; y: number; w: number; d: number; h: number; tier: Tier; primary: string }) {
+  const { x, y, w, d, h, tier } = props;
+  const top = tier <= 1 ? 9 : tier === 2 ? Math.min(h, 13) : Math.min(h, tier === 3 ? 15 : 18);
+  return (
+    <G>
+      <LockersBody {...props} />
+      {/* roof vents (showers) and a planter strip along the entrance side */}
+      {[0.25, 0.6].map((f, i) => <Box key={i} x={x + w * f} y={y + d * 0.35} w={0.35} d={0.35} h={1.8} z={top} wall="#C9CFD9" roof="#AEB5C2" line={false} />)}
+      <Polygon points={quad(x + 0.1, y + d + 0.05, w - 0.2, 0.3)} fill={HEDGE} />
+      <Bush x={x + w + 0.25} y={y + d * 0.5} r={2.4} />
+    </G>
+  );
+}
+
+function LockersBody({ x, y, w, d, h, tier, primary }: { x: number; y: number; w: number; d: number; h: number; tier: Tier; primary: string }) {
   if (tier <= 1) return (
     <G>
       <Box x={x + 0.2} y={y + 0.2} w={w - 0.4} d={d - 0.4} h={9} wall="#9DB4C9" roof="#7D93A8" />
@@ -189,6 +210,7 @@ export function AcademyArt({ x, y, w, d, tier, primary, detail }: { x: number; y
       <Gable x={x + 0.25} y={y + 0.45} w={w - 0.5} d={d - 0.9} h={13} r={7} color="#3D63D1" />
       <Windows x={x + 0.4} y={y + 0.6} w={w - 0.8} d={d - 1.2} z0={4} z1={9} n={2} glass="#FFF0B8" />
       <Door x={x + 0.4} y={y + d - 0.6} u={(w - 0.8) * 0.4} />
+      {detail && <><Bush x={x + w - 0.1} y={y + d - 0.3} r={3} /><Bush x={x + 0.2} y={y + d - 0.2} r={2.4} /></>}
     </G>
   );
   if (tier === 2) return (
@@ -198,6 +220,8 @@ export function AcademyArt({ x, y, w, d, tier, primary, detail }: { x: number; y
       <Windows x={x} y={y} w={w} d={d} z0={13} z1={18} n={3} />
       <Polygon points={front(y + d, x, x + w, 19.5, 22)} fill="#4F7CFF" />
       <Door x={x} y={y + d} u={w * 0.42} h={8} color="#4F7CFF" />
+      <RoofKit x={x} y={y} w={w} d={d} h={22} />
+      {detail && <><Bush x={x + w + 0.4} y={y + d + 0.3} /><Bush x={x - 0.1} y={y + d + 0.4} r={2.6} /></>}
     </G>
   );
   // Talent centre (3) and elite campus (4): main block, glass atrium, indoor hall.
@@ -334,6 +358,7 @@ export function PitchDressing({ x, y, tier, detail }: { x: number; y: number; ti
         <Polygon points={quad(x + 1.8, y + 6.5, 2.4, 1.2)} fill="none" stroke={CHALK} strokeWidth={1} />
         {goal(y + 0.05, 0)}{goal(y + 7.75, 1)}
       </>}
+      {detail && [1.6, 5.2].map((v, i) => <Box key={`bn${i}`} x={x - 0.45} y={y + v} w={0.25} d={1} h={1.6} wall={WOOD} roof={WOOD_DARK} line={false} />)}
       {tier >= 3 && detail && <>
         {/* dugouts on the touchline */}
         {[2.6, 4.6].map((v, i) => <G key={i}><Box x={x + 6.1} y={y + v} w={0.5} d={1.1} h={4} wall={GLASS_DARK} roof={GLASS} /></G>)}
@@ -351,4 +376,41 @@ export function PitchLights({ x, y }: { x: number; y: number }) {
 /** Fence around elite training pitches. */
 export function PitchFence({ x, y }: { x: number; y: number }) {
   return <Polygon points={quad(x - 0.45, y - 0.45, 6.9, 8.9)} fill="none" stroke={STEEL} strokeOpacity={0.55} strokeWidth={1} strokeDasharray="1.5,1.5" />;
+}
+
+// ---------------------------------------------------------------- SoMe centre and small service blocks
+
+/** SoMe centre: a media studio with a big facade screen, glass lobby and broadcast mast.
+ *  Height still follows the real level; the beacon is drawn by the caller (motion). */
+export function SocialArt({ x, y, w, d, h, primary, secondary, detail }: { x: number; y: number; w: number; d: number; h: number; primary: string; secondary: string; detail: boolean }) {
+  const mast = project(x + w - 0.4, y + 0.4);
+  return (
+    <G>
+      <Box x={x} y={y} w={w} d={d} h={h} wall="#2B3550" roof="#3B4766" />
+      <Polygon points={front(y + d, x + 0.15, x + w - 0.15, 0.5, 6)} fill={GLASS} opacity={0.9} />
+      <Polygon points={front(y + d, x + 0.2, x + w - 0.2, 8, h - 2)} fill={NAVY} />
+      {[0, 1, 2].map(i => <Polygon key={i} points={front(y + d, x + 0.35 + i * (w - 0.7) / 3, x + 0.3 + (i + 1) * (w - 0.7) / 3, 9, h - 3)} fill={[primary, '#2BB3A8', secondary][i]} opacity={0.85} />)}
+      <Polygon points={side(x + w, y + 0.2, y + d - 0.2, 2, h - 2)} fill="#2BB3A8" opacity={0.35} />
+      <Line x1={mast.x} y1={mast.y - h} x2={mast.x} y2={mast.y - h - 16} stroke={STEEL} strokeWidth={1.1} />
+      {[5, 10].map(z => <Line key={z} x1={mast.x - 2.5} y1={mast.y - h - z} x2={mast.x + 2.5} y2={mast.y - h - z} stroke={STEEL} strokeWidth={0.7} />)}
+      {(() => { const p = project(x + 0.6, y + 0.6); return <Ellipse cx={p.x} cy={p.y - h - 2.5} rx={3} ry={1.8} fill={CHALK} stroke={STEEL} strokeWidth={0.6} />; })()}
+      {detail && <><Bush x={x - 0.15} y={y + d + 0.35} r={2.4} /><Bush x={x + w + 0.3} y={y + d + 0.2} r={2.6} /></>}
+    </G>
+  );
+}
+
+/** Toilets and stewards' post: windows, door, roof vent, planting. Size from real level. */
+export function ServiceBlock({ x, y, w, d, h, roof, kind, detail }: { x: number; y: number; w: number; d: number; h: number; roof: string; kind: 'toilets' | 'staff'; detail: boolean }) {
+  return (
+    <G>
+      <Box x={x} y={y} w={w} d={d} h={h} wall={kind === 'staff' ? '#DCE6F5' : '#F6EBD3'} roof={roof} />
+      <Polygon points={front(y + d, x, x + w, h - 2, h)} fill={roof} />
+      {kind === 'toilets'
+        ? [0.15, 0.6].map((f, i) => <Polygon key={i} points={front(y + d, x + w * f, x + w * f + 0.45, 0, Math.min(7, h - 3))} fill={i ? '#2BB3A8' : NAVY} />)
+        : <Polygon points={front(y + d, x + 0.2, x + w - 0.2, h * 0.45, h - 3)} fill={GLASS} opacity={0.9} />}
+      <Polygon points={side(x + w, y + d * 0.3, y + d * 0.7, h * 0.4, h - 3)} fill={GLASS_DARK} opacity={0.8} />
+      <Box x={x + w * 0.4} y={y + d * 0.4} w={0.35} d={0.35} h={1.6} z={h} wall="#C9CFD9" roof="#AEB5C2" line={false} />
+      {detail && <Bush x={x + w + 0.25} y={y + d + 0.2} r={2.2} />}
+    </G>
+  );
 }

@@ -2,6 +2,7 @@ import { Config, DEFAULT_CONFIG } from './config';
 import { CASH_SHOP_REFERENCE_RATE_FLOOR } from '@workspace/api-zod';
 import { generatePlayerIdentity, identityHash, migratePlayerIdentities, NameSpaceExhaustedError, normalizePlayerName } from './playerIdentity';
 import { validNationality } from './playerNames';
+import { OFFICES, OFFICE_KEYS, officeBoost, officeDiscount, officePrice, officeReason, ownsOffice, runningCostFactor, type OfficeKey, type OfficeOwnership } from './offices';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,8 +53,12 @@ export type Game = {
   claimed: string[]; activeSeconds: number; recruitProgress: number; lastSeen: number; nextId: number; config: Config;
   shopReceiptIds: string[]; testAdClaimedAt: number; cashShopRateHistory: CashShopRateSample[];
   stock: Stock;
+  offices: OfficeOwnership;
+  recruitmentPaused: boolean;
 };
 export type Action =
+  | { type: 'office'; key: OfficeKey }
+  | { type: 'recruitment-toggle' }
   | { type: 'recruit' }
   | { type: 'build-stadium' }
   | { type: 'buy'; key: keyof Game['facilities'] }
@@ -212,7 +217,7 @@ export function createGame(now = Date.now()): Game {
     teams: [1, 0, 0, 0, 0], unlocked: [true, false, false, false, false],
     facilities: { coaches: 1, balls: 5, equipment: 5, lockers: 1, pitch: 1, clubhouse: 1, recruitment: 0, social: 0 },
     stadium: { north: 0, south: 0, east: 0, west: 0, vip: 0, toilets: 0, food: 0, shop: 0, parking: 0, staff: 0, marketing: 0 },
-    stadiumOwned: false,
+    stadiumOwned: false, offices: {}, recruitmentPaused: false,
     fans: DEFAULT_CONFIG.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0,
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
     events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0, identitySeed,
@@ -267,16 +272,16 @@ function organizeTeams(g: Game) {
 export function economy(g: Game) {
   const c = g.config, f = g.facilities, s = g.stadium;
   const fees = g.players.reduce((n, p) => n + c.fees[p.department], 0);
-  const sponsors = s.marketing * c.sponsorPerMarketing * moneyMult(g);
+  const sponsors = s.marketing * c.sponsorPerMarketing * moneyMult(g) * officeBoost(g, 'sponsorship', 'sponsors');
   // SoMe center: steady per-minute income that grows with its level.
   const social = f.social * c.socialIncome * moneyMult(g);
   const income = fees + sponsors + social;
   const seniorWages = g.players.reduce((n, p) => n + seniorWage(g, p), 0);
-  const wages = f.coaches * c.coachWage + s.staff * c.staffWage + seniorWages;
-  const maintenance = g.players.length * c.maintenancePerPlayer;
+  const wages = (f.coaches * c.coachWage * officeDiscount(g, 'hr', 'coachWage') + s.staff * c.staffWage) * runningCostFactor(g) + seniorWages;
+  const maintenance = g.players.length * c.maintenancePerPlayer * officeDiscount(g, 'maintenance', 'maintenance') * runningCostFactor(g);
   // Permanent capacity upgrades do not add unavoidable debt. Optional services
   // (recruitment, staff) can always be closed without a fee.
-  const upkeep = c.facilityUpkeep * (1 + f.recruitment);
+  const upkeep = c.facilityUpkeep * (1 + (g.recruitmentPaused ? 0 : f.recruitment)) * officeDiscount(g, 'finance', 'facilityUpkeep') * runningCostFactor(g);
   const expenses = wages + maintenance + upkeep;
   return { income, fees, sponsors, social, wages, seniorWages, maintenance, upkeep, expenses, net: income - expenses };
 }
@@ -326,7 +331,7 @@ export const seniorAge = (g: Game, p: Player) => p.age ?? g.config.seniorStartAg
 export function seniorWage(g: Game, p: Player) {
   if (p.department !== 4) return 0;
   const seasons = Math.max(0, seniorAge(g, p) - g.config.seniorStartAge);
-  return p.level * g.config.seniorWage * Math.pow(1 + g.config.seniorWageRaise, seasons);
+  return p.level * g.config.seniorWage * Math.pow(1 + g.config.seniorWageRaise, seasons) * runningCostFactor(g);
 }
 /** Extra senior wages per minute after this season ends (retiring players leave instead). */
 export const upcomingWageRise = (g: Game) =>
@@ -355,8 +360,8 @@ function seasonCareers(g: Game) {
 // ---------------------------------------------------------------------------
 export const goodKind = (k: GoodKey) => GOODS.find(x => x.key === k)!.kind;
 export const stockCapacity = (g: Game, k: GoodKey) => (goodKind(k) === 'food' ? g.stadium.food : g.stadium.shop) * g.config.stockPerLevel;
-export const goodBuyPrice = (g: Game, k: GoodKey) => g.config.goodsBuy[k] * moneyMult(g);
-export const goodSellPrice = (g: Game, k: GoodKey) => g.config.goodsSell[k] * moneyMult(g);
+export const goodBuyPrice = (g: Game, k: GoodKey) => g.config.goodsBuy[k] * moneyMult(g) * officeDiscount(g, 'logistics', 'stockBuy');
+export const goodSellPrice = (g: Game, k: GoodKey) => g.config.goodsSell[k] * moneyMult(g) * (goodKind(k) === 'shop' ? officeBoost(g, 'commercial', 'merchandise') : 1);
 /** Fans the stalls and shop can serve at the next matchday (outlets, then stewards). */
 export function servedFans(g: Game, attendance = matchdayForecast(g).attendance) {
   const f = matchdayForecast(g), staff = Math.min(1, f.cover.staff), cap = g.config.serviceCapacity;
@@ -385,7 +390,10 @@ export function price(g: Game, key: keyof Config['prices']) {
   const exponent = key === 'balls' || key === 'equipment' ? Math.max(0, level / 5 - 1) : Math.max(0, level - 1);
   return Math.ceil(g.config.prices[key] * Math.pow(g.config.costGrowth, exponent));
 }
-export const facilityPrice = (g: Game, key: keyof Game['facilities']) => price(g, facilityPriceKey[key]);
+export const facilityPrice = (g: Game, key: keyof Game['facilities']) =>
+  key === 'recruitment' ? officePrice(g, 'recruitment')
+    : key === 'coaches' ? price(g, facilityPriceKey[key]) * officeDiscount(g, 'hr', 'coachHire')
+    : price(g, facilityPriceKey[key]);
 // Compatibility for old consumers; automatic teams never charge a fee.
 export const teamPrice = (_g: Game, _d: number) => 0;
 export const unlockPrice = (g: Game, d: number) => Math.ceil(g.config.prices.department * Math.pow(g.config.departmentGrowth, d - 1));
@@ -412,7 +420,15 @@ function addRecruit(g: Game) {
   g.players.push({ id, ...identity, department: 0, team: teamWithSpace(g, 0), level: 1 });
   g.nextId++;
 }
-export const recruitInterval = (g: Game) => Math.max(1, g.config.recruitSeconds / Math.max(1, g.facilities.recruitment));
+export const recruitInterval = (g: Game) => Math.max(1, g.config.recruitSeconds / Math.max(1, g.facilities.recruitment)) / officeBoost(g, 'scouting', 'recruitSpeed');
+export const positiveFanGain = (g: Game, gain: number) => gain > 0 ? gain * officeBoost(g, 'marketing', 'fans') : gain;
+export const seasonSponsorship = (g: Game) => g.config.seasonSponsor * moneyMult(g) * officeBoost(g, 'sponsorship', 'sponsors');
+export const cleaningCost = (g: Game, attendance: number) => attendance * g.config.cleaningPerSpectator * moneyMult(g) * runningCostFactor(g);
+export const ticketRevenue = (g: Game, attendance: number) => {
+  const c = g.config;
+  const vipSold = Math.min(g.stadium.vip * c.vipSeats, Math.floor(g.fans * 0.05));
+  return (attendance * c.ticketPrice * moneyMult(g) + vipSold * c.ticketPrice * moneyMult(g) * c.vipMultiplier) * officeBoost(g, 'ticket', 'tickets');
+};
 export const matchSeconds = (g: Game) => Math.max(6, g.config.matchMinutes * 60);
 export const sponsorUnlocked = (g: Game) => g.league.history.length > 0;
 // Capped at a few minutes of normal income so it helps without replacing play.
@@ -450,8 +466,7 @@ function playMatchday(g: Game, activeAt = g.activeSeconds) {
   const mm = moneyMult(g);
   const f = matchdayForecast(g);
   const att = f.attendance;
-  const vipSold = Math.min(g.stadium.vip * c.vipSeats, Math.floor(g.fans * 0.05));
-  const tickets = att * c.ticketPrice * mm + vipSold * c.ticketPrice * mm * c.vipMultiplier;
+  const tickets = ticketRevenue(g, att);
   // Goods sell only from stock bought in advance; limited by demand, outlets and stewards.
   let food = 0, shop = 0, wanted = 0, missed = 0;
   const sold: Partial<Stock> = {}, short: string[] = [];
@@ -466,7 +481,7 @@ function playMatchday(g: Game, activeAt = g.activeSeconds) {
   }
   const stock = 0;
   const satisfaction = f.satisfaction * (1 - c.stockoutPenalty * (wanted ? missed / wanted : 0));
-  const cleaning = att * c.cleaningPerSpectator * mm;
+  const cleaning = cleaningCost(g, att);
   const tv = c.tvBase * (mm - 1);
   const youth: YouthResult[] = [];
   // Kept as zero/empty fields for compatibility with historical match reports.
@@ -487,6 +502,7 @@ function playMatchday(g: Game, activeAt = g.activeSeconds) {
   if (delta > 0) delta *= clamp(1 - g.fans / fanCeiling(g), 0.02, 1);
   if (att > 0 && satisfaction < 0.6) { delta -= g.fans * 0.03; g.problemStreak++; } else g.problemStreak = 0;
   const fanLimit = Math.max(10, fanCeiling(g));
+  delta = positiveFanGain(g, delta);
   const fanTotal = g.fans + delta;
   // Do not force existing clubs down if a future balance change lowers the
   // ceiling; simply stop growth until they naturally fall below it.
@@ -524,7 +540,7 @@ function endSeason(g: Game) {
   const pos = table.findIndex(r => r.club) + 1;
   const teams = table.length;
   const mm = moneyMult(g);
-  const prize = Math.round(c.prizeBase * mm * (teams - pos + 1) / teams + (pos <= 3 ? c.seasonSponsor * mm : 0));
+  const prize = Math.round(c.prizeBase * mm * (teams - pos + 1) / teams + (pos <= 3 ? seasonSponsorship(g) : 0));
   g.cash += prize;
   const promoted = pos === 1 && L.division > 1;
   const relegated = pos === teams && L.division < c.divisions;
@@ -558,7 +574,7 @@ export function advance(input: Game, seconds: number, offline = false, accountin
   // recruit or match event, which then changes the state. Matches never run offline.
   let iterations = 0;
   while (remaining > 0 && iterations++ < 500000) {
-    const auto = g.facilities.recruitment > 0 && !recruitReason(g);
+    const auto = g.facilities.recruitment > 0 && !g.recruitmentPaused && !recruitReason(g);
     const interval = recruitInterval(g);
     const toRecruit = auto ? Math.max(0, interval - g.recruitProgress) : Infinity;
     const leagueActive = !offline && leagueEligibility(g).eligible;
@@ -672,7 +688,8 @@ function validConfig(c: Config) {
     && Number.isInteger(c.matchesPerSeason) && c.matchesPerSeason >= 1 && c.matchMinutes >= 0.1
     && c.divisionSteepness >= 1 && c.opponentGrowthCap >= 1 && c.moneyGrowth >= 1 && c.rewardMax >= c.rewardMin
     && c.retirementRisk.every(r => r <= 1) && c.retirementRisk[c.retirementRisk.length - 1] === 1 && Number.isInteger(c.seniorStartAge) && Number.isInteger(c.retirementFromAge) && c.retirementFromAge > c.seniorStartAge
-    && Number.isInteger(c.stockPerLevel) && c.stockoutPenalty <= 1;
+    && Number.isInteger(c.stockPerLevel) && c.stockoutPenalty <= 1
+    && Object.values(c.officeEffects).every(v => v <= 1);
 }
 export function act(input: Game, action: Action): { game: Game; message: string } {
   const g = clone(input);
@@ -684,6 +701,21 @@ export function act(input: Game, action: Action): { game: Game; message: string 
   const broke = 'Not enough cash. Purchases are blocked while in debt.';
   let message = '';
   switch (action.type) {
+    case 'office': {
+      const reason = officeReason(g, action.key);
+      if (reason) return fail(reason);
+      if (!pay(officePrice(g, action.key))) return fail(broke);
+      g.offices ??= {};
+      g.offices[action.key] = true;
+      if (action.key === 'recruitment') { g.facilities.recruitment = Math.max(1, g.facilities.recruitment); g.recruitmentPaused = false; }
+      message = `${OFFICES.find(o => o.key === action.key)!.name} permanently owned.`; break;
+    }
+    case 'recruitment-toggle': {
+      if (!ownsOffice(g, 'recruitment')) return fail('Buy Recruitment Office first.');
+      g.recruitmentPaused = !g.recruitmentPaused;
+      g.recruitProgress = 0;
+      message = `Automatic recruitment ${g.recruitmentPaused ? 'paused' : 'resumed'}. Your office and paid speed are retained.`; break;
+    }
     case 'club': {
       const club = action.club;
       if (!club.name.trim() || !club.shortName.trim() || club.name.length > 32 || club.shortName.length > 5 || !/^#[a-f0-9]{6}$/i.test(club.primary) || !/^#[a-f0-9]{6}$/i.test(club.secondary)) return fail('Choose a club name, 1–5 letter abbreviation and colors.');
@@ -703,6 +735,7 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       message = rescue ? 'Free grassroots recruit joined. Membership fees help repay debt.' : 'A level 1 player joined Children.'; break;
     }
     case 'buy': {
+      if (action.key === 'recruitment') return act(input, { type: 'office', key: 'recruitment' });
       if (!(action.key in facilityPriceKey)) return fail('Unknown facility.');
       if (!pay(facilityPrice(g, action.key))) return fail(broke);
       g.facilities[action.key] += action.key === 'balls' || action.key === 'equipment' ? 5 : 1;
@@ -786,6 +819,10 @@ export function act(input: Game, action: Action): { game: Game; message: string 
       message = p.department === 4 ? `Player sold for $${value}.` : 'Player released. Juniors have no transfer value.'; break;
     }
     case 'downsize': {
+      if (action.key === 'recruitment') {
+        if (!ownsOffice(g, 'recruitment') || g.recruitmentPaused) return fail('Automatic recruitment is already paused.');
+        return act(input, { type: 'recruitment-toggle' });
+      }
       if (action.key === 'staff' || action.key === 'marketing') {
         if (g.stadium[action.key] <= 0) return fail('Nothing left to reduce.');
         g.stadium[action.key]--;
@@ -841,11 +878,24 @@ function legacyStadiumOwned(g: Partial<Game>): boolean {
     || (g.league?.round ?? 0) > 0 || (g.league?.season ?? 1) > 1
     || (g.league?.reports?.length ?? 0) > 0 || (g.league?.history?.length ?? 0) > 0;
 }
+function officeConfig(c: Partial<Config>) {
+  for (const k of ['officePrices', 'officeEffects'] as const) {
+    const value = c[k];
+    if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value))) {
+      throw new Error('Saved office settings are invalid. Your stored save has not been overwritten.');
+    }
+  }
+  return {
+    officePrices: { ...DEFAULT_CONFIG.officePrices, ...(c.officePrices ?? {}) },
+    officeEffects: { ...DEFAULT_CONFIG.officeEffects, ...(c.officeEffects ?? {}) },
+  };
+}
 function migrate(raw: AnySave): Game {
   if (raw.version === 1) {
     const old = raw as unknown as Omit<Game, 'version'> & { version: 1 };
     const oldConfig = (old.config ?? {}) as Partial<Config>;
-    const config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...oldConfig, prices: { ...DEFAULT_CONFIG.prices, ...(oldConfig.prices ?? {}) } } as Config;
+    const config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...oldConfig, prices: { ...DEFAULT_CONFIG.prices, ...(oldConfig.prices ?? {}) },
+      ...officeConfig(oldConfig) } as Config;
     const fresh = createGame(typeof old.lastSeen === 'number' ? old.lastSeen : 0);
     const g = { ...fresh, ...old, version: 2, config, stadiumOwned: old.stadiumOwned ?? legacyStadiumOwned(old as unknown as Game), stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
     g.league = { ...fresh.league, division: config.divisions, best: config.divisions };
@@ -857,6 +907,7 @@ function migrate(raw: AnySave): Game {
   if (g && typeof g.config === 'object' && g.config) {
     const c = g.config as Partial<Config>;
     g.config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...c, prices: { ...DEFAULT_CONFIG.prices, ...(c.prices ?? {}) },
+      ...officeConfig(c),
       goodsBuy: { ...DEFAULT_CONFIG.goodsBuy, ...(c.goodsBuy ?? {}) }, goodsSell: { ...DEFAULT_CONFIG.goodsSell, ...(c.goodsSell ?? {}) },
       goodsDemand: { ...DEFAULT_CONFIG.goodsDemand, ...(c.goodsDemand ?? {}) } } as Config;
   }
@@ -878,6 +929,8 @@ function migrate(raw: AnySave): Game {
   if (g && g.testAdClaimedAt === undefined) g.testAdClaimedAt = 0;
   if (g && g.cashShopRateHistory === undefined) g.cashShopRateHistory = [];
   if (g && g.stadiumOwned === undefined) g.stadiumOwned = legacyStadiumOwned(g);
+  if (g && g.offices === undefined) g.offices = {};
+  if (g && g.recruitmentPaused === undefined) g.recruitmentPaused = false;
   return g;
 }
 export function parseSave(raw: string): Game {
@@ -885,6 +938,9 @@ export function parseSave(raw: string): Game {
   const natural = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
   const bad = (m: string) => { throw new Error(`${m} Your stored save has not been overwritten.`); };
   if (!g || g.version !== 2) bad('Save data is from an unsupported version.');
+  if (!g.offices || typeof g.offices !== 'object' || Array.isArray(g.offices)
+    || Object.entries(g.offices).some(([k, v]) => !OFFICE_KEYS.includes(k as OfficeKey) || typeof v !== 'boolean')
+    || typeof g.recruitmentPaused !== 'boolean') bad('Office ownership is invalid.');
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');
   if (!Array.isArray(g.cashShopRateHistory) || g.cashShopRateHistory.length > 60 || !g.cashShopRateHistory.every((sample) => sample && Number.isFinite(sample.activeSeconds) && sample.activeSeconds >= 0 && sample.activeSeconds <= g.activeSeconds && Number.isFinite(sample.netCashPerMinute))) bad('Shop rate history is invalid.');
@@ -892,6 +948,8 @@ export function parseSave(raw: string): Game {
   if (!g.club || typeof g.club.name !== 'string' || typeof g.club.shortName !== 'string' || typeof g.club.crest !== 'string' || !/^#[a-f0-9]{6}$/i.test(g.club.primary) || !/^#[a-f0-9]{6}$/i.test(g.club.secondary)) bad('Club identity is invalid.');
   if (!Array.isArray(g.claimed) || !g.claimed.every(s => typeof s === 'string') || !Array.isArray(g.teams) || g.teams.length !== 5 || !g.teams.every(natural) || g.teams[0] < 1 || g.teams[4] > 1 || !Array.isArray(g.unlocked) || g.unlocked.length !== 5 || !g.unlocked.every(v => typeof v === 'boolean') || !g.unlocked[0]) bad('Departments are invalid.');
   if (!g.facilities || !Object.keys(createGame(0).facilities).every(k => natural(g.facilities[k as keyof Game['facilities']]))) bad('Facilities are invalid.');
+  if ((g.offices.recruitment && g.facilities.recruitment < 1) || (g.recruitmentPaused && !ownsOffice(g, 'recruitment'))
+    || (g.offices.headquarters && OFFICES.some(o => o.key !== 'headquarters' && !ownsOffice(g, o.key)))) bad('Office ownership is inconsistent.');
   if (typeof g.stadiumOwned !== 'boolean' || !g.stadium || !STADIUM_KEYS.every(k => natural(g.stadium[k])) || !natural(g.fans) || typeof g.campaign !== 'boolean' || !Number.isFinite(g.sponsorReadyAt) || !natural(g.problemStreak) || !natural(g.eventId) || !natural(g.rng) || !Array.isArray(g.events)) bad('Stadium data is invalid.');
   const L = g.league;
   if (!L || !natural(L.division) || L.division < 1 || !natural(L.season) || L.season < 1 || !natural(L.round) || !Number.isFinite(L.matchTimer) || L.matchTimer < 0 || !Number.isFinite(L.growth) || L.growth < 1 || !Array.isArray(L.opponents) || L.opponents.length < 2 || !L.opponents.every(o => typeof o.name === 'string' && Number.isFinite(o.strength) && o.strength > 0) || !Array.isArray(L.table) || L.table.length !== L.opponents.length + 1 || L.table.filter(r => r.club).length !== 1 || !Array.isArray(L.reports) || !Array.isArray(L.history) || !natural(L.best)) bad('League data is invalid.');

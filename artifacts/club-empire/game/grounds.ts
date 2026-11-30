@@ -1,11 +1,12 @@
 /** Read-only presentation model. Nothing here mutates a save, RNG or economy. */
+import type { OfficeKey } from './offices';
 import { leagueEligibility, matchdayForecast, matchSeconds, type Game, type StadiumKey } from './engine';
 
 export type Point = { x: number; y: number };
 export type Bounds = Point & { width: number; height: number };
 export type Camera = Point & { scale: number };
 export type FacilityKey = keyof Game['facilities'];
-export type GroundTarget = { kind: 'facility'; key: FacilityKey } | { kind: 'stadium'; key: StadiumKey };
+export type GroundTarget = { kind: 'facility'; key: FacilityKey } | { kind: 'stadium'; key: StadiumKey } | { kind: 'office'; key: OfficeKey };
 export type PitchPlot = {
   /** Inclusive zero-based indices. Summary plots represent real fields, not one large field. */
   first: number; last: number; count: number;
@@ -65,6 +66,21 @@ export function visualStages(g: Game) {
   };
 }
 
+/** Office district: north of the clubhouse road, outside the field/stadium/academy growth area
+ *  (fields grow to +y). Recruitment reuses its existing plot, so it never appears twice. */
+export const DISTRICT_TOP = -18;
+export const OFFICE_PLOTS: { key: Exclude<OfficeKey, 'recruitment'>; x: number; y: number; w: number; d: number }[] = [
+  { key: 'hr', x: -18, y: -16.6, w: 3, d: 2.6 },
+  { key: 'finance', x: -13.6, y: -16.6, w: 3, d: 2.6 },
+  { key: 'scouting', x: -9.2, y: -16.6, w: 3, d: 2.6 },
+  { key: 'maintenance', x: -4.8, y: -16.6, w: 3, d: 2.6 },
+  { key: 'marketing', x: -0.4, y: -16.6, w: 3, d: 2.6 },
+  { key: 'sponsorship', x: -18, y: -12.6, w: 3, d: 2.4 },
+  { key: 'ticket', x: -13.6, y: -12.6, w: 3, d: 2.4 },
+  { key: 'commercial', x: -9.2, y: -12.6, w: 3, d: 2.4 },
+  { key: 'logistics', x: -4.8, y: -12.6, w: 3, d: 2.4 },
+  { key: 'headquarters', x: 4.4, y: -16.8, w: 5, d: 5.6 },
+];
 export const ACADEMY_PLOT = { x: -11, y: -5, w: 3.5, d: 4 };
 export const SERVICE_PLOTS: { key: StadiumKey; label: string; x: number; y: number; w: number; d: number }[] = [
   { key: 'food', label: 'Food', x: -18.5, y: 4, w: 2, d: 2 },
@@ -151,8 +167,8 @@ export function visiblePitchPlots(count: number, viewport: Bounds, budget = 48):
 export function worldBounds(pitches: number, home = false, padding = 0): Bounds {
   const n = home ? Math.min(pitches, FIELD_COLUMNS) : pitches;
   const cols = Math.min(FIELD_COLUMNS, Math.max(1, n)), rows = Math.max(1, Math.ceil(n / FIELD_COLUMNS));
-  return plotBounds(-20 - padding, -9 - padding, 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3 + padding * 2,
-    9 + Math.max(20, (rows - 1) * FIELD_STEP_Y + FIELD_DEPTH + 3) + padding * 2, 60);
+  return plotBounds(-20 - padding, DISTRICT_TOP - padding, 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3 + padding * 2,
+    -DISTRICT_TOP + Math.max(20, (rows - 1) * FIELD_STEP_Y + FIELD_DEPTH + 3) + padding * 2, 60);
 }
 export function cameraViewport(camera: Camera, width: number, height: number): Bounds {
   return { x: camera.x - width / (2 * camera.scale), y: camera.y - height / (2 * camera.scale), width: width / camera.scale, height: height / camera.scale };

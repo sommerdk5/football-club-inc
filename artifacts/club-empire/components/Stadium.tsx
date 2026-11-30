@@ -1,7 +1,8 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { STANDS, campaignPrice, economy, matchdayForecast, moneyMult, sponsorReady, sponsorUnlocked, stadiumPrice, standLevels, type Game, type StadiumKey } from '@/game/engine';
+import { officeBoost, ownsOffice } from '@/game/offices';
+import { STANDS, campaignPrice, positiveFanGain, economy, matchdayForecast, moneyMult, sponsorReady, sponsorUnlocked, stadiumPrice, standLevels, type Game, type StadiumKey } from '@/game/engine';
 import { StockCard } from '@/components/StockCard';
 import { fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
@@ -77,7 +78,7 @@ export function StadiumPanel() {
   const biz: { k: StadiumKey; name: string; effect: string; down?: 'marketing' }[] = [
     { k: 'vip', name: 'VIP boxes', effect: `+${cfg.vipSeats} seats at ${cfg.vipMultiplier}x ticket price. Needs 4 stand levels.` },
     { k: 'shop', name: 'Fan shop', effect: `Serves ${cfg.serviceCapacity} fans. Stores ${cfg.stockPerLevel} of each merch item.` },
-    { k: 'marketing', name: 'Marketing center', effect: `+${cfg.marketingFans} fans per match and ${money(cfg.sponsorPerMarketing * mm)}/min sponsorship. Now ${money(eco.sponsors)}/min.`, down: 'marketing' },
+    { k: 'marketing', name: 'Marketing center', effect: `+${positiveFanGain(g, cfg.marketingFans).toFixed(1)} fans per match before rounding and ceiling, and ${money(cfg.sponsorPerMarketing * mm * officeBoost(g, 'sponsorship', 'sponsors'))}/min sponsorship per level${ownsOffice(g, 'sponsorship') ? ' incl. Sponsorship Office' : ''}. Now ${money(eco.sponsors)}/min total.`, down: 'marketing' },
   ];
   return (
     <>

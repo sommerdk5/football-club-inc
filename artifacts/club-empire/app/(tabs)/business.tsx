@@ -7,18 +7,18 @@ import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, Stat } from '@/components/ui';
 import { StadiumPanel } from '@/components/Stadium';
 import { CashShop } from '@/components/CashShop';
+import { OfficeList } from '@/components/OfficePanel';
 
 type FacKey = keyof Game['facilities'];
 type PriceKey = keyof Game['config']['prices'];
 
-const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: CapacityKey; downsize?: 'coaches' | 'recruitment' }[] = [
+const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: CapacityKey; downsize?: 'coaches' }[] = [
   { key: 'coaches', price: 'coach', name: 'Coach', note: 'Raises player capacity. Paid a wage every minute.', cap: 'coaches', downsize: 'coaches' },
   { key: 'balls', price: 'balls', name: 'Ball pack', note: 'More balls, more players in training.', cap: 'balls' },
   { key: 'equipment', price: 'equipment', name: 'Kit & equipment', note: 'Raises capacity.', cap: 'equipment' },
   { key: 'lockers', price: 'locker', name: 'Locker room', note: 'Raises capacity.', cap: 'lockers' },
   { key: 'pitch', price: 'pitch', name: 'Training pitch', note: 'Adds one visible training pitch and capacity for 10 players.', cap: 'pitch' },
   { key: 'clubhouse', price: 'clubhouse', name: 'Clubhouse', note: 'Shared club space for 10 players per level.', cap: 'clubhouse' },
-  { key: 'recruitment', price: 'recruitment', name: 'Recruitment office', note: 'Signs Children automatically. Optional cost.', downsize: 'recruitment' },
   { key: 'social', price: 'social', name: 'SoMe center', note: 'Social media team. Earns game cash every minute; more per level.' },
 ];
 
@@ -53,7 +53,7 @@ export default function BusinessScreen() {
             <Text style={{ fontFamily: F.s, color: c.foreground }}>{money(v as number)}</Text>
           </View>
         ))}
-        {(eco.net < 0 || g.cash < 0) && <Muted>To recover from debt: close recruitment, reduce coaches, or sell players in Squad.</Muted>}
+        {(eco.net < 0 || g.cash < 0) && <Muted>To recover from debt: pause automatic recruitment, reduce coaches, or sell players in Squad.</Muted>}
       </Card>
 
       <Card title="Capacity" right={<Text style={{ fontFamily: F.b, color: total >= cap.total ? c.alert : c.foreground }}>{total}/{cap.total}</Text>}>
@@ -92,7 +92,7 @@ export default function BusinessScreen() {
               </View>
               {f.downsize && (
                 <View style={{ flex: 1 }}>
-                  <Btn testID={`downsize-${f.key}`} kind="ghost" label={f.key === 'recruitment' ? 'Close one' : 'Let one go'} sub="cuts costs"
+                  <Btn testID={`downsize-${f.key}`} kind="ghost" label="Let one go" sub="cuts costs"
                     disabled={n <= 0} reason="Nothing to downsize"
                     onPress={() => dispatch({ type: 'downsize', key: f.downsize! })} />
                 </View>
@@ -101,6 +101,7 @@ export default function BusinessScreen() {
           </Card>
         );
       })}
+      <OfficeList />
       </>}
     </Screen>
   );

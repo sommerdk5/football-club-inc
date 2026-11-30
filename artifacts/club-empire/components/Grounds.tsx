@@ -8,11 +8,13 @@ import {
   ACADEMY_PLOT, cameraViewport, fitCamera, GROUND_FACILITIES, groundsState, pitchOccupancy, plotBounds, project,
   SENIOR_ORIGIN, SERVICE_PLOTS, visiblePitchPlots, worldBounds, FIELD_COLUMNS, FIELD_STEP_X, FIELD_STEP_Y, FIELD_WIDTH,
   facilityGeometry, standGeometry, prismOutline, pointInPolygon, visualStages, academyLevel, pitchPlot,
-  type Bounds, type PitchPlot, type Point, type PitchGroup, trainingOrder, groupLabel, DEPT_SHORT,
+  OFFICE_PLOTS, DISTRICT_TOP, type Bounds, type PitchPlot, type Point, type PitchGroup, trainingOrder, groupLabel, DEPT_SHORT,
 } from '@/game/grounds';
 import { money } from '@/context/GameContext';
-import { Arriver, Ball, BuildPulse, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from '@/components/GroundsMotion';
-import { AcademyArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
+import { Arriver, Beacon, Ball, BuildPulse, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from '@/components/GroundsMotion';
+import { AcademyArt, ServiceBlock, SocialArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
+import { OFFICES, ownsOffice, officeReason, type OfficeKey } from '@/game/offices';
+import { OfficeBuilding, OfficeLot, officeHeight } from '@/components/OfficeArt';
 import { useGroundsCamera } from '@/components/GroundsCamera';
 import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows } from '@/components/StadiumArt';
 
@@ -109,9 +111,9 @@ function CtlButton({ icon, label, onPress }: { icon: React.ComponentProps<typeof
   );
 }
 
-export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBuildStadium, onGestureActive }: {
+export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBuildStadium, onGestureActive, onOffice }: {
   game: Game; onPitch: () => void; onBuilding: (k: FacKey) => void; onStadium?: (key?: StadiumKey) => void;
-  onAcademy?: () => void; onBuildStadium?: () => void; onGestureActive?: (active: boolean) => void;
+  onAcademy?: () => void; onBuildStadium?: () => void; onGestureActive?: (active: boolean) => void; onOffice?: (key: OfficeKey) => void;
 }) {
   const { width } = useWindowDimensions();
   const W = Math.round(Math.min(width - 28, 560));
@@ -127,8 +129,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const seen = useRef<Record<string, number> | null>(null);
   const pulses = useRef<{ k: string; lv: number; at: number; big: boolean }[]>([]);
 
-  const cb = useRef({ onPitch, onBuilding, onStadium, onAcademy, onBuildStadium });
-  cb.current = { onPitch, onBuilding, onStadium, onAcademy, onBuildStadium };
+  const cb = useRef({ onPitch, onBuilding, onStadium, onAcademy, onBuildStadium, onOffice });
+  cb.current = { onPitch, onBuilding, onStadium, onAcademy, onBuildStadium, onOffice };
 
   const camera = useGroundsCamera({
     width: W, height: H, bounds, minScale, initial: homeCam, onGestureActive,
@@ -222,20 +224,28 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const anchors: Record<string, { x: number; y: number; h: number }> = {};
   const facNodes = GROUND_FACILITIES.map((base) => {
     const f = { ...base };
-    const lv = game.facilities[f.key] ?? 0;
+    const isRec = f.key === 'recruitment';
+    const lv = isRec ? (ownsOffice(game, 'recruitment') ? Math.max(1, game.facilities.recruitment) : 0) : game.facilities[f.key] ?? 0;
     const geometry = facilityGeometry(f.key, lv, f.d);
-    const h = f.key === 'clubhouse' ? [0, 18, 23, 18, 33][geometry.tier] : geometry.height;
+    const h = isRec ? officeHeight('recruitment') : f.key === 'clubhouse' ? [0, 18, 23, 18, 33][geometry.tier] : geometry.height;
     f.d = geometry.depth;
     if (geometry.width) f.w = geometry.width;
-    hit(f.x, f.y, f.w, f.d, h + 14, () => cb.current.onBuilding(f.key));
+    hit(f.x, f.y, f.w, f.d, h + 14, () => isRec && cb.current.onOffice ? cb.current.onOffice('recruitment') : cb.current.onBuilding(f.key));
     const top = project(f.x + f.w / 2, f.y + f.d / 2);
     anchors[f.key] = { x: top.x, y: top.y, h };
+    if (isRec) return { depth: f.x + f.y, node: lv
+      ? <G key={f.key}><OfficeBuilding k="recruitment" x={f.x} y={f.y} w={f.w} d={f.d} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} active={!game.recruitmentPaused} /></G>
+      : <OfficeLot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} name="Recruitment Office" ready={!officeReason(game, 'recruitment')} detail={detail} /> };
     if (!lv) return { depth: f.x + f.y, node: <Plot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} fs={fs * 0.9} label={detail ? f.label : undefined} /> };
     let art: React.ReactNode;
     if (f.key === 'clubhouse') art = <ClubhouseArt x={f.x} y={f.y} w={f.w} d={f.d} tier={geometry.tier} primary={game.club.primary} secondary={game.club.secondary} detail={detail} />;
     else if (f.key === 'lockers') art = <LockersArt x={f.x} y={f.y} w={f.w} d={f.d} h={h} tier={geometry.tier} primary={game.club.primary} />;
+    else if (f.key === 'social') art = <>
+      <SocialArt x={f.x} y={f.y} w={f.w} d={f.d} h={h} primary={game.club.primary} secondary={game.club.secondary} detail={detail} />
+      {s0 > 0.3 && (() => { const m = project(f.x + f.w - 0.4, f.y + 0.4); return <Beacon clk={clk} a={m.x} b={m.y - h - 16} />; })()}
+    </>;
     else {
-      // Recruitment office and SoMe center: modest buildings that grow with level.
+      // Fallback for any other visible facility: modest buildings that grow with level.
       const win = Math.min(4, 1 + Math.floor(lv / 3));
       art = <>
         <Box x={f.x} y={f.y} w={f.w} d={f.d} h={h} wall="#F6EBD3" roof={ROOF[f.key]} />
@@ -259,6 +269,20 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
       ),
     };
   });
+
+  // ---------- office district (real ownership only; one building per office) ----------
+  const officeNodes = OFFICE_PLOTS.map((o) => {
+    const owned = ownsOffice(game, o.key);
+    const h = owned ? officeHeight(o.key) : 2;
+    hit(o.x, o.y, o.w, o.d, h + 12, () => cb.current.onOffice?.(o.key));
+    const top = project(o.x + o.w / 2, o.y + o.d / 2);
+    anchors[`office-${o.key}`] = { x: top.x, y: top.y, h };
+    const name = OFFICES.find(x => x.key === o.key)!.name;
+    return { depth: o.x + o.y, node: owned
+      ? <G key={o.key}><OfficeBuilding k={o.key} x={o.x} y={o.y} w={o.w} d={o.d} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} /></G>
+      : <OfficeLot key={o.key} x={o.x} y={o.y} w={o.w} d={o.d} name={name.replace(' Office', '').replace('Club ', '')} ready={!officeReason(game, o.key)} detail={detail} /> };
+  });
+  anchors['office-recruitment'] = anchors.recruitment;
 
   // ---------- academy (only when department unlocked; grows with its real teams) ----------
   const academyNode = state.academyBuilt ? (() => {
@@ -446,12 +470,14 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     if (!lv) { serviceNodes.push({ depth: sp.x + sp.y, node: <Plot key={sp.key} x={sp.x} y={sp.y} w={sp.w} d={sp.d} fs={fs * 0.85} label={s0 > 0.7 ? sp.label : undefined} /> }); continue; }
     serviceNodes.push({ depth: sp.x + sp.y, node: (
       <G key={sp.key}>
+        <Polygon points={quad(sp.x - 0.2, sp.y - 0.1, sp.w + 0.6, sp.d + 0.4)} fill={NAVY} opacity={0.12} />
         {sp.key === 'marketing' ? <>
           <Box x={sp.x + 0.4} y={sp.y + 0.9} w={0.15} d={0.15} h={h + 6} wall={NAVY} roof={NAVY} />
           <Box x={sp.x + 1.4} y={sp.y + 0.9} w={0.15} d={0.15} h={h + 6} wall={NAVY} roof={NAVY} />
           <Box x={sp.x + 0.1} y={sp.y + 0.8} w={1.8} d={0.25} h={10} z={h} wall={game.club.primary} roof={GOLD} />
         </> : sp.key === 'shop' ? <ShopArt x={sp.x} y={sp.y} w={sp.w} d={sp.d} tier={tier} primary={game.club.primary} secondary={game.club.secondary} />
           : sp.key === 'food' ? <FoodArt x={sp.x} y={sp.y} w={sp.w} d={sp.d} tier={tier} primary={game.club.primary} />
+          : sp.key === 'toilets' || sp.key === 'staff' ? <ServiceBlock x={sp.x} y={sp.y} w={sp.w} d={sp.d} h={h} roof={SERVICE_ROOF[sp.key] ?? CORAL} kind={sp.key} detail={detail} />
           : <Box x={sp.x} y={sp.y} w={sp.w} d={sp.d} h={h} wall="#F6EBD3" roof={SERVICE_ROOF[sp.key] ?? CORAL} />}
       </G>
     ) });
@@ -475,7 +501,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   // ---------- one-shot build feedback when a real level rises ----------
   const levels: Record<string, number> = {
     clubhouse: game.facilities.clubhouse, lockers: game.facilities.lockers, recruitment: game.facilities.recruitment, social: game.facilities.social,
-    academy: academyLevel(game), pitch: game.facilities.pitch, stadium: game.stadiumOwned ? 1 : 0,
+    academy: academyLevel(game), ...Object.fromEntries(OFFICES.map(o => [`office-${o.key}`, ownsOffice(game, o.key) ? 1 : 0])), pitch: game.facilities.pitch, stadium: game.stadiumOwned ? 1 : 0,
     north: st.north, south: st.south, east: st.east, west: st.west, parking: st.parking, shop: st.shop, food: st.food, toilets: st.toilets, staff: st.staff, marketing: st.marketing,
   };
   const now = Date.now();
@@ -494,11 +520,11 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     const a = anchors[p.k];
     return a ? <BuildPulse key={`${p.k}-${p.lv}`} x={a.x} y={a.y} h={a.h} big={p.big} /> : null;
   });
-  const solids = [...facNodes, ...(academyNode ? [academyNode] : []), ...stadiumNodes, ...serviceNodes].sort((p, q) => p.depth - q.depth);
+  const solids = [...facNodes, ...officeNodes, ...(academyNode ? [academyNode] : []), ...stadiumNodes, ...serviceNodes].sort((p, q) => p.depth - q.depth);
 
   // ---------- ground plane ----------
   const cols = Math.min(FIELD_COLUMNS, Math.max(1, count)), rows = Math.max(1, Math.ceil(count / FIELD_COLUMNS));
-  const landW = 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3, landD = 9 + Math.max(20, (rows - 1) * FIELD_STEP_Y + 11);
+  const landW = 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3, landD = -DISTRICT_TOP + Math.max(20, (rows - 1) * FIELD_STEP_Y + 11);
   const trees: [number, number][] = [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [11, -8], [-19.4, 13], [-19.6, 19], [-1.8, 20], [-3, 6]];
 
   const remaining = Math.max(0, Math.ceil(matchSeconds(game) - game.league.matchTimer));
@@ -509,7 +535,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     <View
       ref={camera.view as never}
       onLayout={camera.onLayout}
-      accessibilityLabel={`${game.club.name} grounds. ${count} training fields, ${state.playerCount} players. Drag to pan, pinch to zoom, tap a building to upgrade it.`}
+      accessibilityLabel={`${game.club.name} grounds. ${count} training fields, ${state.playerCount} players. Offices owned: ${OFFICES.filter(o => ownsOffice(game, o.key)).length} of ${OFFICES.length}, in the office quarter north of the clubhouse. Drag to pan, pinch to zoom, tap a building to see or buy it. Offices are also listed in Business, Training ground.`}
       style={{ width: W, height: H, borderRadius: 24, overflow: 'hidden', backgroundColor: '#BFDCC8', alignSelf: 'center' }}
     >
       <Svg pointerEvents="none" width={W} height={H} style={{ position: 'absolute' }}>
@@ -524,9 +550,14 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
       <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} {...camera.panHandlers}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -W / 2, top: -H / 2, width: W * 2, height: H * 2 }, camera.style]}>
           <Svg width={W * 2} height={H * 2} viewBox={`${vp.x} ${vp.y} ${vp.width} ${vp.height}`}>
-            <Polygon points={quad(-20, -9, landW, landD)} fill="#CFE3B4" />
-            <Polygon points={[P(-20, -9 + landD), P(-20 + landW, -9 + landD), P(-20 + landW, -9 + landD, -12), P(-20, -9 + landD, -12)].join(' ')} fill="#8FB070" />
-            <Polygon points={[P(-20 + landW, -9), P(-20 + landW, -9 + landD), P(-20 + landW, -9 + landD, -12), P(-20 + landW, -9, -12)].join(' ')} fill="#6E9156" />
+            <Polygon points={quad(-20, DISTRICT_TOP, landW, landD)} fill="#CFE3B4" />
+            <Polygon points={[P(-20, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20, DISTRICT_TOP + landD, -12)].join(' ')} fill="#8FB070" />
+            <Polygon points={[P(-20 + landW, DISTRICT_TOP), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20 + landW, DISTRICT_TOP, -12)].join(' ')} fill="#6E9156" />
+            {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
+            <Polygon points={quad(-19, -17.4, 30, 7.6)} fill="#DCD3BC" opacity={0.55} />
+            <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#C7BDA3" />
+            <Polygon points={quad(2.9, -17.2, 0.9, 8.2)} fill="#C7BDA3" />
+            <Polygon points={quad(-2.6, -9.6, 1.4, 7.4)} fill="#E8DDBF" />
             <Polygon points={quad(-20, -2.2, landW, 1.2)} fill="#E8DDBF" />
             <Polygon points={quad(-2.6, -1, 1.4, landD - 8)} fill="#E8DDBF" />
             <Polygon points={quad(-27, 19, 26, 1.6)} fill="#4A5163" />

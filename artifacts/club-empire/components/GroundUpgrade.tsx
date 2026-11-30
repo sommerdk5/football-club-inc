@@ -7,6 +7,8 @@ import { type GroundTarget, type FacilityKey } from '@/game/grounds';
 import { money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, F, Muted } from '@/components/ui';
+import { OfficeDetail } from '@/components/OfficePanel';
+import { OFFICES } from '@/game/offices';
 
 export type UpgradeTarget = GroundTarget | { kind: 'build-stadium' };
 const FACILITY_NAMES: Record<FacilityKey, string> = {
@@ -21,6 +23,25 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
   const c = useColors(), insets = useSafeAreaInsets();
   const { game, dispatch } = useGame();
   if (!game || !target) return null;
+  // The Recruitment Office is a one-time office now; its old facility tap routes here.
+  const officeKey = target.kind === 'office' ? target.key : target.kind === 'facility' && target.key === 'recruitment' ? 'recruitment' : null;
+  if (officeKey) {
+    const o = OFFICES.find(x => x.key === officeKey)!;
+    return <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: `${c.foreground}88`, justifyContent: 'flex-end' }}>
+        <Pressable testID="ground-upgrade-backdrop" accessibilityRole="button" accessibilityLabel="Close office" onPress={onClose} style={{ flex: 1 }} />
+        <View accessibilityViewIsModal style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, maxHeight: '85%' }}>
+          <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
+            <Text style={{ color: c.primary, fontFamily: F.b, fontSize: 11, letterSpacing: 1.5 }}>CLUB OFFICE · GAME CASH</Text>
+            <Text accessibilityRole="header" style={{ color: c.foreground, fontFamily: F.b, fontSize: 24 }}>{o.name}</Text>
+            <OfficeDetail office={officeKey} />
+            <Btn kind="ghost" testID="ground-upgrade-close" label="Back to club grounds" onPress={onClose} />
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>;
+  }
+  if (target.kind === 'office') return null;
   const building = target.kind === 'build-stadium';
   const facility = target.kind === 'facility';
   const title = building ? 'Build your Senior stadium' : facility ? FACILITY_NAMES[target.key] : STADIUM_NAMES[target.key];

@@ -11,6 +11,7 @@ import { Bar, Btn, Card, F, Muted, Screen, Stat, tap } from '@/components/ui';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
 import { ClubForm } from '@/components/ClubForm';
 import { FirstSteps } from '@/components/FirstSteps';
+import { ownsOffice } from '@/game/offices';
 import { GroundUpgrade, type UpgradeTarget } from '@/components/GroundUpgrade';
 
 export default function ClubScreen() {
@@ -27,7 +28,8 @@ export default function ClubScreen() {
   const total = count(game);
   const cost = game.config.recruitCost;
   const full = total >= cap.total;
-  const auto = game.facilities.recruitment > 0;
+  const recOwned = ownsOffice(game, 'recruitment');
+  const auto = recOwned && !game.recruitmentPaused;
   const frac = Math.max(0, Math.min(1, game.recruitProgress / recruitInterval(game)));
   const fc = matchdayForecast(game);
   const lastR = el.eligible ? game.league.reports[game.league.reports.length - 1] : undefined;
@@ -69,6 +71,7 @@ export default function ClubScreen() {
         <Grounds game={game}
           onPitch={() => setUpgrade({ kind: 'facility', key: 'pitch' })}
           onBuilding={key => setUpgrade({ kind: 'facility', key })}
+          onOffice={key => setUpgrade({ kind: 'office', key })}
           onStadium={key => setUpgrade({ kind: 'stadium', key: key ?? 'north' })}
           onBuildStadium={() => setUpgrade({ kind: 'build-stadium' })}
           onAcademy={() => router.push({ pathname: '/squad', params: { department: '3' } })}
@@ -113,7 +116,7 @@ export default function ClubScreen() {
               <Stat label="Expenses" value={money(eco.expenses)} tone={c.destructive} />
               <Stat label="Net" value={money(eco.net)} tone={eco.net >= 0 ? c.positive : c.destructive} />
             </View>
-            {!auto && <Muted>Build a Recruitment office in Business to sign players automatically.</Muted>}
+            {!auto && <Muted>{recOwned ? 'Automatic recruitment is paused. Resume it from the Recruitment Office on the grounds or in Business.' : 'Build the Recruitment Office in Business to sign players automatically.'}</Muted>}
             {eco.net < 0 && <Muted>You are losing money. Downsize staff or sell players in Squad and Business to recover.</Muted>}
           </Card>
           {el.eligible ? (

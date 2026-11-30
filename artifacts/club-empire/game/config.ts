@@ -17,6 +17,16 @@ export const DEFAULT_CONFIG = {
     stadium: 150, stand: 30, vip: 150, toilets: 15, food: 20, shop: 60, parking: 12, staff: 18, marketing: 70, campaign: 12,
   },
   costGrowth: 1.45,
+  // One-time game-dollar investments. Recruitment retains its existing base price.
+  officePrices: {
+    hr: 35, finance: 1, scouting: 90, maintenance: 45, marketing: 120,
+    sponsorship: 150, ticket: 180, commercial: 220, logistics: 140, headquarters: 750,
+  },
+  officeEffects: {
+    coachHire: 0.1, coachWage: 0.05, facilityUpkeep: 0.05, recruitSpeed: 0.2,
+    maintenance: 0.1, fans: 0.1, sponsors: 0.1, tickets: 0.05,
+    merchandise: 0.1, stockBuy: 0.1, headquarters: 0.05,
+  },
   coachWage: 0.25,
   maintenancePerPlayer: 0.04,
   facilityUpkeep: 0.1,

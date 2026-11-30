@@ -55,6 +55,12 @@ export function SeatRows({ x, y, w, d, z, horiz, color }: { x: number; y: number
         const pa = project(a.x, a.y), pb = project(b.x, b.y);
         return line({ x: pa.x, y: pa.y - z }, { x: pb.x, y: pb.y - z }, `r${i}`, 0.7, color, 0.55);
       })}
+      {/* two stairway aisles across the rows */}
+      {[0.33, 0.67].map((f, i) => {
+        const a = horiz ? project(x + w * f, y + 0.05) : project(x + 0.05, y + d * f);
+        const b = horiz ? project(x + w * f, y + d - 0.05) : project(x + w - 0.05, y + d * f);
+        return line({ x: a.x, y: a.y - z }, { x: b.x, y: b.y - z }, `a${i}`, 1.4, NAVY, 0.3);
+      })}
     </G>
   );
 }

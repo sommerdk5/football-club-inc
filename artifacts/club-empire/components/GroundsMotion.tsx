@@ -156,6 +156,12 @@ export function Glow({ clk, i, a, b }: { clk: Clk; i: number; a: number; b: numb
   return <AE animatedProps={ap} cx={a} cy={b} rx={16} ry={12} fill="url(#glow)" />;
 }
 
+/** Small on-air beacon. Opacity only, on the shared bounded clock. */
+export function Beacon({ clk, a, b, color = '#E4482F' }: { clk: Clk; a: number; b: number; color?: string }) {
+  const ap = useAnimatedProps(() => ({ opacity: 0.35 + 0.65 * Math.max(0, Math.sin(clk.value * 1.6)) }));
+  return <AC animatedProps={ap} cx={a} cy={b} r={1.6} fill={color} />;
+}
+
 export function Flag({ clk, a, top, fill, stroke }: { clk: Clk; a: number; top: number; fill: string; stroke: string }) {
   const ap = useAnimatedProps(() => {
     const w = Math.sin(clk.value * 2) * 2;
