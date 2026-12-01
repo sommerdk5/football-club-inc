@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "dk.asstudio.footballclubinc",
+      "buildNumber": "6",
       "supportsTablet": false,
       "privacyManifests": {
         "NSPrivacyTracking": false,
