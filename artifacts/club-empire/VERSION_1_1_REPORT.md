@@ -193,6 +193,24 @@ activity and hit targets are unchanged.
 
 ## 4. Verification and limits
 
+### Follow-up field and stadium detail
+
+After approving the building-focused iteration, the owner asked to refine both
+training pitches and stadium. Fine pitch details now include penalty-area lines
+at both ends, framed goals with net outlines, corner flags and a small
+cones/bottles/kit stop just beyond the pitch. Close-view details remain zoom
+gated; players, coaching, balls, fences, ownership and training mechanics are
+untouched.
+
+Stadium stand levels independently gain up to five rows of six colored seat
+sections, two aisles and rail detail per tier. Each of the four stand sides
+gets its pitch-facing access fascia only when its own real stage is present;
+supports remain restricted to that side's existing purchased roof stage.
+Corners still join only when both neighboring real stands qualify. Existing
+crowd, floodlights, matchday beams and stand upgrade tap areas are unchanged.
+The empty-stand image asset is deliberately unused: dynamic stands remain
+procedural so each purchased side and stage stays truthful.
+
 Passed:
 
 - App TypeScript check and isolated visual-preview TypeScript check.
@@ -215,6 +233,10 @@ Passed:
 - Browser screenshots of **extracted real native graphics** at 390×844 (purchased
   club/all office modules) and 320×568 (new club: one field, no completed offices
   or stadium). The updated captures had no React/browser errors.
+- Follow-up browser captures at 390×844 and 320×568 using the same isolated
+  synthetic state, now with the new training pitch and stadium illustrations.
+  Browser logs had no render errors. These are static visual inspections, not
+  interaction or iPhone checks.
 
 The grounds test had an outdated synthetic Senior fixture lacking nationality;
 the fixture was marked with the established unknown-nationality `ZZ` convention,
@@ -228,6 +250,8 @@ Not verified:
   optimized building sprites and procedural SVG.
 - Raster building sprites can soften at extreme zoom. Crisp club branding and
   signs remain vector graphics; physical-device performance still needs checking.
+- Fine penalty boxes, goal nets, corner flags, seat sections and access details
+  are gated to zoomed-in views. The overview intentionally remains simpler.
 - Browser graphic extraction uses a frozen synthetic club and native-environment
   adapters. It does **not** prove the complete native screen, physical gestures,
   VoiceOver, iOS system text scaling, native frame rate, thermal/battery behavior,

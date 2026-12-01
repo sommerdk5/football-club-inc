@@ -45,24 +45,60 @@ export function AdBoards({ ox, oy, primary, secondary }: { ox: number; oy: numbe
   return <G>{out}</G>;
 }
 
-/** Seat rows on top of one stand tier, running along the stand. */
-export function SeatRows({ x, y, w, d, z, horiz, color }: { x: number; y: number; w: number; d: number; z: number; horiz: boolean; color: string }) {
+/** Dense, readable seating bands on one genuinely-owned stand tier. */
+export function SeatRows({ x, y, w, d, z, horiz, color, level = 2, tierIndex = 0 }: {
+  x: number; y: number; w: number; d: number; z: number; horiz: boolean; color: string; level?: number; tierIndex?: number;
+}) {
+  const rows = Math.min(5, 2 + Math.ceil(level / 2));
+  const seats = ['#E4482F', '#F4C430', '#FFFBF0', color, '#E4482F', '#F4C430'];
   return (
     <G>
-      {[0.3, 0.55, 0.8].map((f, i) => {
-        const a = horiz ? { x: x + 0.05, y: y + d * f } : { x: x + w * f, y: y + 0.05 };
-        const b = horiz ? { x: x + w - 0.05, y: y + d * f } : { x: x + w * f, y: y + d - 0.05 };
-        const pa = project(a.x, a.y), pb = project(b.x, b.y);
-        return line({ x: pa.x, y: pa.y - z }, { x: pb.x, y: pb.y - z }, `r${i}`, 0.7, color, 0.55);
+      {Array.from({ length: rows }, (_, row) => {
+        const f = (row + 0.65) / (rows + 0.25);
+        const segments = 6;
+        return Array.from({ length: segments }, (_, section) => {
+          const start = section / segments + 0.035, end = (section + 1) / segments - 0.035;
+          const a = horiz ? { x: x + w * start, y: y + d * f } : { x: x + w * f, y: y + d * start };
+          const b = horiz ? { x: x + w * end, y: y + d * f } : { x: x + w * f, y: y + d * end };
+          const pa = project(a.x, a.y), pb = project(b.x, b.y);
+          return line({ x: pa.x, y: pa.y - z }, { x: pb.x, y: pb.y - z }, `r${tierIndex}-${row}-${section}`, 1.15, seats[(section + row + tierIndex) % seats.length], 0.9);
+        });
       })}
       {/* two stairway aisles across the rows */}
       {[0.33, 0.67].map((f, i) => {
         const a = horiz ? project(x + w * f, y + 0.05) : project(x + 0.05, y + d * f);
         const b = horiz ? project(x + w * f, y + d - 0.05) : project(x + w - 0.05, y + d * f);
-        return line({ x: a.x, y: a.y - z }, { x: b.x, y: b.y - z }, `a${i}`, 1.4, NAVY, 0.3);
+        return line({ x: a.x, y: a.y - z }, { x: b.x, y: b.y - z }, `a${tierIndex}-${i}`, 1.6, NAVY, 0.48);
+      })}
+      {[0.08, 0.92].map((f, i) => {
+        const a = horiz ? project(x + 0.04, y + d * f) : project(x + w * f, y + 0.04);
+        const b = horiz ? project(x + w - 0.04, y + d * f) : project(x + w * f, y + d - 0.04);
+        return line({ x: a.x, y: a.y - z }, { x: b.x, y: b.y - z }, `rail-${tierIndex}-${i}`, 0.85, CHALK, 0.62);
       })}
     </G>
   );
+}
+
+/** Pitch-facing portal and fascia strip; dimensions follow the stand rectangle. */
+export function StandFrontage({ x, y, w, d, z, horiz, inward }: {
+  x: number; y: number; w: number; d: number; z: number; horiz: boolean; inward: 'north' | 'south' | 'east' | 'west';
+}) {
+  const portalW = Math.min(0.9, (horiz ? w : d) * 0.22);
+  const portalH = Math.min(4.2, Math.max(2.7, z * 0.58));
+  const center = horiz ? x + w / 2 : y + d / 2;
+  const points = horiz
+    ? [P(center - portalW / 2, inward === 'north' ? y + d : y, 0), P(center + portalW / 2, inward === 'north' ? y + d : y, 0),
+      P(center + portalW / 2, inward === 'north' ? y + d : y, portalH), P(center - portalW / 2, inward === 'north' ? y + d : y, portalH)].join(' ')
+    : [P(inward === 'west' ? x + w : x, center - portalW / 2, 0), P(inward === 'west' ? x + w : x, center + portalW / 2, 0),
+      P(inward === 'west' ? x + w : x, center + portalW / 2, portalH), P(inward === 'west' ? x + w : x, center - portalW / 2, portalH)].join(' ');
+  const fasciaA = horiz ? project(x + 0.08, inward === 'north' ? y + d : y) : project(inward === 'west' ? x + w : x, y + 0.08);
+  const fasciaB = horiz ? project(x + w - 0.08, inward === 'north' ? y + d : y) : project(inward === 'west' ? x + w : x, y + d - 0.08);
+  return <G>
+    <Line x1={fasciaA.x} y1={fasciaA.y - Math.min(2.1, z * 0.32)} x2={fasciaB.x} y2={fasciaB.y - Math.min(2.1, z * 0.32)}
+      stroke="#F4C430" strokeWidth={1.15} strokeOpacity={0.9} />
+    <Polygon points={points} fill="#14213D" stroke="#FFFBF0" strokeWidth={0.7} />
+    <Line x1={fasciaA.x} y1={fasciaA.y} x2={fasciaB.x} y2={fasciaB.y} stroke={STEEL} strokeWidth={0.8} strokeOpacity={0.85} />
+  </G>;
 }
 
 /** Closed corner block joining two neighbouring stands into a bowl. */

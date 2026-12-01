@@ -401,25 +401,70 @@ export const PITCH_TURF: Record<number, [string, string]> = { 1: ['#86A85A', '#8
 
 /** Pitch-stage dressing. Lives under players/labels. Stage comes from the real pitch level. */
 export function PitchDressing({ x, y, tier, detail }: { x: number; y: number; tier: Tier; detail: boolean }) {
-  const goal = (gy: number, k: number) => <Box key={k} x={x + 2.5} y={gy} w={1} d={0.2} h={5} wall={CHALK} roof={CHALK} line={false} />;
+  const goal = (end: 'near' | 'far') => {
+    const gy = end === 'near' ? y + 0.12 : y + 7.88;
+    const backY = gy + (end === 'near' ? -0.42 : 0.42);
+    const a = project(x + 2.35, gy), b = project(x + 3.65, gy);
+    const c = project(x + 3.65, backY), d = project(x + 2.35, backY);
+    const lift = 4.2;
+    return <G key={`goal-${end}`}>
+      {/* Net outline and mesh sit just behind a clear three-piece goal frame. */}
+      <Polygon points={`${a.x},${a.y - 0.4} ${b.x},${b.y - 0.4} ${c.x},${c.y - 0.4} ${d.x},${d.y - 0.4}`}
+        fill="#DDF4E9" fillOpacity={0.12} stroke={CHALK} strokeOpacity={0.75} strokeWidth={0.75} />
+      <Line x1={a.x} y1={a.y - 0.4} x2={c.x} y2={c.y - 0.4} stroke={CHALK} strokeOpacity={0.55} strokeWidth={0.55} />
+      <Line x1={b.x} y1={b.y - 0.4} x2={d.x} y2={d.y - 0.4} stroke={CHALK} strokeOpacity={0.55} strokeWidth={0.55} />
+      <Line x1={a.x} y1={a.y - 2.1} x2={c.x} y2={c.y - 2.1} stroke={CHALK} strokeOpacity={0.45} strokeWidth={0.5} />
+      <Line x1={b.x} y1={b.y - 2.1} x2={d.x} y2={d.y - 2.1} stroke={CHALK} strokeOpacity={0.45} strokeWidth={0.5} />
+      <Line x1={a.x} y1={a.y} x2={a.x} y2={a.y - lift} stroke={CHALK} strokeWidth={1.35} />
+      <Line x1={b.x} y1={b.y} x2={b.x} y2={b.y - lift} stroke={CHALK} strokeWidth={1.35} />
+      <Line x1={a.x} y1={a.y - lift} x2={b.x} y2={b.y - lift} stroke={CHALK} strokeWidth={1.5} />
+    </G>;
+  };
+  const cornerFlag = (u: number, v: number, k: number) => {
+    const a = project(x + u, y + v);
+    return <G key={`corner-flag-${k}`}>
+      <Line x1={a.x} y1={a.y} x2={a.x} y2={a.y - 5.5} stroke={CHALK} strokeWidth={0.75} />
+      <Polygon points={`${a.x},${a.y - 5.2} ${a.x + (u < 3 ? 2.8 : -2.8)},${a.y - 4.4} ${a.x},${a.y - 3.5}`} fill={k % 2 ? GOLD : CORAL} stroke={CHALK} strokeWidth={0.35} />
+    </G>;
+  };
+  const kitStop = detail && <G>
+    {/* A small training-side kit stop, outside the six-unit playable footprint. */}
+    <Box x={x + 6.28} y={y + 3.25} w={0.95} d={0.28} h={2.1} wall={WOOD} roof="#D8C7A5" line={false} />
+    <Line x1={project(x + 6.34, y + 3.48).x} y1={project(x + 6.34, y + 3.48).y - 2.5}
+      x2={project(x + 7.16, y + 3.48).x} y2={project(x + 7.16, y + 3.48).y - 2.5} stroke={CHALK} strokeWidth={0.75} />
+    {[0, 1, 2].map(i => {
+      const p = project(x + 6.38 + i * 0.25, y + 2.8);
+      return <Polygon key={`cone-${i}`} points={`${p.x},${p.y} ${p.x + 1.3},${p.y} ${p.x + 0.65},${p.y - 2.3}`} fill={i === 1 ? GOLD : CORAL} stroke={CHALK} strokeWidth={0.35} />;
+    })}
+    {[0, 1].map(i => {
+      const p = project(x + 6.48 + i * 0.45, y + 3.82);
+      return <Rect key={`bottle-${i}`} x={p.x - 0.55} y={p.y - 2.4} width={1.1} height={2.2} rx={0.35} fill={i ? '#4F7CFF' : '#2BB3A8'} stroke={CHALK} strokeWidth={0.3} />;
+    })}
+  </G>;
   if (tier <= 1) return (
     <G>
       {[[3, 0.9, 10, 5], [3, 7.1, 10, 5], [3, 4, 14, 6], [1.2, 2.5, 6, 3]].map(([u, v, rx, ry], i) => { const a = project(x + u, y + v); return <Ellipse key={i} cx={a.x} cy={a.y} rx={rx} ry={ry} fill="#B09461" opacity={0.75} />; })}
-      {detail && [goal(y + 0.05, 0), goal(y + 7.75, 1)]}
+      {detail && <>{goal('near')}{goal('far')}
+        <Polygon points={quad(x + 1.65, y + 0.3, 2.7, 1.25)} fill="none" stroke={CHALK} strokeWidth={1} />
+        <Polygon points={quad(x + 1.65, y + 6.45, 2.7, 1.25)} fill="none" stroke={CHALK} strokeWidth={1} />
+        {[[0.28, 0.28], [5.72, 0.28], [0.28, 7.72], [5.72, 7.72]].map(([u, v], i) => cornerFlag(u, v, i))}
+      </>}
+      {kitStop}
     </G>
   );
   return (
     <G>
       {detail && <>
-        <Polygon points={quad(x + 1.8, y + 0.3, 2.4, 1.2)} fill="none" stroke={CHALK} strokeWidth={1} />
-        <Polygon points={quad(x + 1.8, y + 6.5, 2.4, 1.2)} fill="none" stroke={CHALK} strokeWidth={1} />
-        {goal(y + 0.05, 0)}{goal(y + 7.75, 1)}
+        <Polygon points={quad(x + 1.65, y + 0.3, 2.7, 1.25)} fill="none" stroke={CHALK} strokeWidth={1} />
+        <Polygon points={quad(x + 1.65, y + 6.45, 2.7, 1.25)} fill="none" stroke={CHALK} strokeWidth={1} />
+        {goal('near')}{goal('far')}
       </>}
+      {detail && [[0.28, 0.28], [5.72, 0.28], [0.28, 7.72], [5.72, 7.72]].map(([u, v], i) => cornerFlag(u, v, i))}
       {detail && [1.6, 5.2].map((v, i) => <Box key={`bn${i}`} x={x - 0.45} y={y + v} w={0.25} d={1} h={1.6} wall={WOOD} roof={WOOD_DARK} line={false} />)}
+      {kitStop}
       {tier >= 3 && detail && <>
         {/* dugouts on the touchline */}
         {[2.6, 4.6].map((v, i) => <G key={i}><Box x={x + 6.1} y={y + v} w={0.5} d={1.1} h={4} wall={GLASS_DARK} roof={GLASS} /></G>)}
-        {[[0.3, 0.3], [5.7, 0.3], [0.3, 7.7], [5.7, 7.7]].map(([u, v], i) => { const a = project(x + u, y + v); return <G key={`c${i}`}><Line x1={a.x} y1={a.y} x2={a.x} y2={a.y - 5} stroke={CHALK} strokeWidth={0.6} /><Polygon points={`${a.x},${a.y - 5} ${a.x + 2.5},${a.y - 4.2} ${a.x},${a.y - 3.4}`} fill={CORAL} /></G>; })}
       </>}
     </G>
   );

@@ -17,7 +17,7 @@ import { OFFICES, ownsOffice, officeReason, type OfficeKey } from '@/game/office
 import { OfficeBuilding, OfficeLot, officeHeight } from '@/components/OfficeArt';
 import { GARDEN_ACCENTS, IsometricSprite } from '@/components/IsometricSprite';
 import { useGroundsCamera } from '@/components/GroundsCamera';
-import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows } from '@/components/StadiumArt';
+import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows, StandFrontage } from '@/components/StadiumArt';
 
 export const DEPT_COLORS = ['#F4C430', '#FF8A3D', '#E4482F', '#4F7CFF', '#14213D'];
 
@@ -354,10 +354,15 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
           <G key={k}>
             {order.map((t) => { const [tx, ty, tw, tdd] = tierRect(t); return <G key={t}>
               <Box x={tx} y={ty} w={tw} d={tdd} h={(t + 1) * hs} wall="#D8CFB6" roof={t % 2 ? game.club.secondary : game.club.primary} />
-              {stages.stadium >= 2 && detail && <SeatRows x={tx} y={ty} w={tw} d={tdd} z={(t + 1) * hs} horiz={horiz} color={t % 2 ? game.club.primary : CHALK} />}
+              {stages.stands[k] >= 2 && detail && <SeatRows x={tx} y={ty} w={tw} d={tdd} z={(t + 1) * hs}
+                horiz={horiz} color={t % 2 ? game.club.primary : CHALK} level={lv} tierIndex={t} />}
             </G>; })}
             {fans}
-            {stages.stadium >= 2 && (k === 'north' || k === 'west') && (() => {
+            {detail && stages.stands[k] >= 1 && (() => {
+              const [fx, fy, fw, fd] = tierRect(0);
+              return <StandFrontage x={fx} y={fy} w={fw} d={fd} z={hs} horiz={horiz} inward={k} />;
+            })()}
+            {stages.stands[k] >= 2 && (() => {
               const top = project(x + w / 2, y + d / 2);
               return <G><Line x1={top.x} y1={top.y - totalH} x2={top.x} y2={top.y - totalH - 20} stroke={NAVY} strokeWidth={1.1} />
                 <Flag clk={clk} a={top.x} top={top.y - totalH - 20} fill={game.club.primary} stroke={game.club.secondary} /></G>;
@@ -365,7 +370,14 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             {stages.stands[k] >= 3 && (() => {
               // Cantilever roof over the outer tier from stage 3 (6+ levels on this stand).
               const [rx, ry, rw, rd] = tierRect(tiers - 1);
-              return <Box x={rx - (horiz ? 0.1 : 0)} y={ry - (horiz ? 0 : 0.1)} w={rw + (horiz ? 0.2 : 0)} d={rd + (horiz ? 0 : 0.2)} h={1.2} z={totalH + 6} wall="#C9CFD9" roof={stages.stands[k] >= 4 ? '#E9EEF5' : '#C9CFD9'} />;
+              return <G>
+                <Box x={rx - (horiz ? 0.1 : 0)} y={ry - (horiz ? 0 : 0.1)} w={rw + (horiz ? 0.2 : 0)} d={rd + (horiz ? 0 : 0.2)} h={1.2} z={totalH + 6} wall="#C9CFD9" roof={stages.stands[k] >= 4 ? '#E9EEF5' : '#C9CFD9'} />
+                {detail && [0.2, 0.5, 0.8].map((f, i) => {
+                  const p = horiz ? project(rx + rw * f, ry + rd / 2) : project(rx + rw / 2, ry + rd * f);
+                  return <Line key={`canopy-post-${i}`} x1={p.x} y1={p.y - totalH} x2={p.x} y2={p.y - totalH - 6}
+                    stroke="#5B6478" strokeWidth={0.8} />;
+                })}
+              </G>;
             })()}
           </G>
         ),
