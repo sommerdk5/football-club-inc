@@ -37,7 +37,7 @@ export function officePreview(g: Game, key: OfficeKey): string[] {
       'Existing fans, fan losses and the division ceiling are unchanged.',
     ];
     case 'sponsorship': return [pair('Passive sponsors', e0.sponsors, e1.sponsors, '/min', 4),
-      pair('Top-three season sponsorship', seasonSponsorship(from), seasonSponsorship(to)), 'No effect on IAP, ads or the capped free sponsor bonus.', common()];
+      pair('Top-three season sponsorship', seasonSponsorship(from), seasonSponsorship(to)), 'No extra multiplier on IAP, ads or the capped free sponsor bonus.', common()];
     case 'ticket': {
       const att = matchdayForecast(g).attendance;
       return [pair(`Tickets at ${att} spectators (including VIP)`, ticketRevenue(from, att), ticketRevenue(to, att)), 'Forecast only; actual attendance and VIP demand determine matchday income.'];

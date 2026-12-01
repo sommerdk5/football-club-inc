@@ -1,0 +1,130 @@
+{
+  "clubhouse": {
+    "file": "clubhouse.png",
+    "width": 264,
+    "height": 213,
+    "bytes": 34409,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "recruitment": {
+    "file": "recruitment.png",
+    "width": 235,
+    "height": 151,
+    "bytes": 22547,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "hr": {
+    "file": "hr.png",
+    "width": 193,
+    "height": 223,
+    "bytes": 27241,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "finance": {
+    "file": "finance.png",
+    "width": 220,
+    "height": 199,
+    "bytes": 27762,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "scouting": {
+    "file": "scouting.png",
+    "width": 238,
+    "height": 202,
+    "bytes": 30307,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "maintenance": {
+    "file": "maintenance.png",
+    "width": 221,
+    "height": 180,
+    "bytes": 25167,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "marketing": {
+    "file": "marketing.png",
+    "width": 237,
+    "height": 207,
+    "bytes": 29843,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "sponsorship": {
+    "file": "sponsorship.png",
+    "width": 241,
+    "height": 238,
+    "bytes": 29855,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "ticket": {
+    "file": "ticket.png",
+    "width": 213,
+    "height": 157,
+    "bytes": 19535,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "commercial": {
+    "file": "commercial.png",
+    "width": 229,
+    "height": 219,
+    "bytes": 33572,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "logistics": {
+    "file": "logistics.png",
+    "width": 222,
+    "height": 186,
+    "bytes": 26166,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "headquarters": {
+    "file": "headquarters.png",
+    "width": 252,
+    "height": 216,
+    "bytes": 36684,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "tree": {
+    "file": "tree.png",
+    "width": 232,
+    "height": 185,
+    "bytes": 21762,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "blossom": {
+    "file": "blossom.png",
+    "width": 191,
+    "height": 188,
+    "bytes": 19293,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "stand": {
+    "file": "stand.png",
+    "width": 230,
+    "height": 201,
+    "bytes": 24573,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  },
+  "floodlight": {
+    "file": "floodlight.png",
+    "width": 68,
+    "height": 215,
+    "bytes": 6246,
+    "baseSpan": 0.92,
+    "baseV": 0.96
+  }
+}

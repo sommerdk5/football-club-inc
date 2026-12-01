@@ -1,5 +1,4 @@
 // @ts-nocheck
-// Extracted from native source; static browser-only environment adapter.
 /**
  * Original procedural isometric office buildings (see ART_LICENSE.md).
  * Each office has its own silhouette and street-level signals; nothing here
@@ -9,11 +8,13 @@ import React from 'react';
 import { Ellipse, G, Line, Polygon, Rect, Text as SvgText } from '../_svg';
 import { project } from './_game_grounds';
 import type { OfficeKey } from './_game_offices';
-import { Box, P, quad } from './_components_GroundsArt';
+import { Box, Bush, P, PlantedPath, quad } from './_components_GroundsArt';
 import { Flag } from './_components_GroundsMotion';
+import { CrestMark } from './_components_ClubBrand';
+import { IsometricSprite, hasSprite, spriteRise, type SpriteKey } from './_components_IsometricSprite';
 
 const NAVY = '#14213D', CHALK = '#FFFBF0', GOLD = '#F4C430', CORAL = '#E4482F';
-const GLASS = '#8FD3F0', GLASS_DARK = '#4C8FB8', STEEL = '#5B6478', HEDGE = '#3E8E4E';
+const GLASS = '#8FD3F0', GLASS_DARK = '#4C8FB8', STEEL = '#5B6478';
 
 const front = (y: number, u0: number, u1: number, z0: number, z1: number) => [P(u0, y, z0), P(u1, y, z0), P(u1, y, z1), P(u0, y, z1)].join(' ');
 const side = (x: number, v0: number, v1: number, z0: number, z1: number) => [P(x, v0, z0), P(x, v1, z0), P(x, v1, z1), P(x, v0, z1)].join(' ');
@@ -32,11 +33,13 @@ const STYLE: Record<OfficeKey, Style> = {
   logistics: { wall: '#D8CFB6', roof: '#7A4E2D', h: 12, band: '#FF8A3D', sign: 'LOGISTICS' },
   headquarters: { wall: '#EDE6D6', roof: '#E9E4D6', h: 40, band: NAVY, sign: 'HQ' },
 };
-export const officeHeight = (key: OfficeKey) => STYLE[key].h + (key === 'headquarters' ? 14 : key === 'scouting' || key === 'marketing' ? 10 : 0);
+const spriteKey = (k: OfficeKey): SpriteKey => (k === 'headquarters' ? 'headquarters' : `office-${k}` as SpriteKey);
+const baseHeight = (key: OfficeKey) => STYLE[key].h + (key === 'headquarters' ? 14 : key === 'scouting' || key === 'marketing' ? 10 : 0);
+/** Visual height used for hit areas: covers sprites that rise above the procedural massing. */
+export const officeHeight = (key: OfficeKey, w = 3, d = 2.6) => Math.max(baseHeight(key), spriteRise(spriteKey(key), w, d));
 
 function Shrub({ x, y, r = 3.2 }: { x: number; y: number; r?: number }) {
-  const p = project(x, y);
-  return <G><Ellipse cx={p.x} cy={p.y - r * 0.4} rx={r} ry={r * 0.7} fill={HEDGE} /><Ellipse cx={p.x - r * 0.3} cy={p.y - r * 0.75} rx={r * 0.5} ry={r * 0.35} fill="#5FB06A" /></G>;
+  return <Bush x={x} y={y} r={r} />;
 }
 
 function WindowGrid({ x, y, w, d, h, floors, glass, detail }: { x: number; y: number; w: number; d: number; h: number; floors: number; glass: string; detail: boolean }) {
@@ -68,11 +71,30 @@ function Sign({ x, y, w, d, z, text, color }: { x: number; y: number; w: number;
   </G>;
 }
 
-export function OfficeBuilding({ k, x, y, w, d, primary, secondary, detail, clk, active = true }: {
+export function OfficeBuilding({ k, x, y, w, d, primary, secondary, detail, clk, active = true, crest = 'shield', vectorOnly = false }: {
   k: OfficeKey; x: number; y: number; w: number; d: number; primary: string; secondary: string; detail: boolean;
-  clk: React.ComponentProps<typeof Flag>['clk']; active?: boolean;
+  clk: React.ComponentProps<typeof Flag>['clk']; active?: boolean; crest?: string; vectorOnly?: boolean;
 }) {
   const s = STYLE[k];
+  const sk = spriteKey(k);
+  if (!vectorOnly && hasSprite(sk)) {
+    const rise = spriteRise(sk, w, d);
+    const t = project(x + w - 0.4, y + 0.4), c = project(x + w / 2, y + d);
+    return (
+      <G>
+        <Polygon points={quad(x - 0.3, y - 0.2, w + 0.9, d + 0.7)} fill={NAVY} opacity={0.13} />
+        <PlantedPath x={x} y={y + d} w={w} detail={detail} />
+        <IsometricSprite k={sk} x={x} y={y} w={w} d={d}>
+          {/* Real SVG fallback until the PNG reports onLoad; its own sign is suppressed (detail off) since the overlay sign below is drawn. */}
+          <OfficeBuilding k={k} x={x} y={y} w={w} d={d} primary={primary} secondary={secondary} detail={false} clk={clk} active={false} crest={crest} vectorOnly />
+        </IsometricSprite>
+        {k === 'headquarters' && <CrestMark cx={c.x} cy={c.y - rise * 0.62} r={6} crest={crest} primary={primary} secondary={secondary} />}
+        {k === 'recruitment' && active && <G><Line x1={t.x} y1={t.y - rise * 0.55} x2={t.x} y2={t.y - rise * 0.55 - 12} stroke={NAVY} strokeWidth={1} />
+          <Flag clk={clk} a={t.x} top={t.y - rise * 0.55 - 12} fill={primary} stroke={secondary} /></G>}
+        {detail && <Sign x={x} y={y} w={w} d={d} z={Math.min(rise * 0.4, 18)} text={k === 'headquarters' ? 'CLUB HEADQUARTERS' : s.sign} color={s.band === GOLD ? NAVY : s.band} />}
+      </G>
+    );
+  }
   const roof = k === 'commercial' ? primary : s.roof;
   if (k === 'headquarters') return <Headquarters x={x} y={y} w={w} d={d} primary={primary} secondary={secondary} detail={detail} clk={clk} />;
   const h = s.h, floors = Math.max(1, Math.round(h / 8));
@@ -80,11 +102,14 @@ export function OfficeBuilding({ k, x, y, w, d, primary, secondary, detail, clk,
   return (
     <G>
       <Polygon points={quad(x - 0.3, y - 0.2, w + 0.9, d + 0.7)} fill={NAVY} opacity={0.13} />
-      <Polygon points={quad(x - 0.2, y + d, w + 0.4, 0.5)} fill="#E8DDBF" />
+      <PlantedPath x={x} y={y + d} w={w} detail={detail} />
       <Box x={x} y={y} w={w} d={d} h={h} wall={s.wall} roof={roof} />
       <Polygon points={front(y + d, x, x + w, 0, 1.6)} fill={NAVY} opacity={0.18} />
       <WindowGrid x={x} y={y} w={w} d={d} h={h} floors={floors} glass={k === 'finance' ? GLASS : '#FFF0B8'} detail={detail} />
+      <Polygon points={front(y + d, x + 0.15, x + w - 0.15, 0.4, 6.2)} fill="#FFD98A" opacity={0.55} />
       <Polygon points={front(y + d, x + w * 0.42, x + w * 0.58, 0, 6.5)} fill={NAVY} />
+      <Polygon points={[P(x - 0.05, y + d, 7), P(x + w + 0.05, y + d, 7), P(x + w + 0.05, y + d + 0.5, 6.4), P(x - 0.05, y + d + 0.5, 6.4)].join(' ')} fill="#3F4A5E" />
+      {detail && <Box x={x + w * 0.62} y={y + 0.4} w={0.7} d={0.6} h={1.8} z={h} wall="#C9CFD9" roof="#AEB5C2" line={false} />}
       <Polygon points={front(y + d, x, x + w, h - 2.2, h)} fill={s.band} />
       {/* Per-office character */}
       {k === 'finance' && <Polygon points={side(x + w, y + 0.2, y + d - 0.2, 3, h - 3)} fill={GLASS} opacity={0.55} />}

@@ -1,5 +1,4 @@
 // @ts-nocheck
-// Extracted from native source; static browser-only environment adapter.
 /** Read-only presentation model. Nothing here mutates a save, RNG or economy. */
 import type { OfficeKey } from './_game_offices';
 import { leagueEligibility, matchdayForecast, matchSeconds, type Game, type StadiumKey } from './_game_engine';
@@ -256,7 +255,7 @@ export function coreBounds(_pitches: number, padding = 0): Bounds {
 export function mapSize(width: number, height: number) {
   const landscape = width > height;
   const W = Math.round(Math.min(width - 28, landscape ? 900 : 760));
-  const target = landscape ? height * 0.78 : height * 0.56;
+  const target = landscape ? height * 0.78 : height * 0.64;
   const H = Math.round(Math.max(landscape ? 280 : 340, Math.min(landscape ? 560 : 720, target, W * 1.5)));
   return { W, H };
 }

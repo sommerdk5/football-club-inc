@@ -153,8 +153,18 @@ the synthetic golden saves.
 - More detailed changing rooms, academy rooftop equipment, a recognizable SoMe
   media studio, service buildings, pitch benches/equipment, stand stairways,
   real-level stands and purchased floodlights.
-- Procedural original SVG; no screenshot used as the ground and no third-party
-  art assets or new rendering engine/dependencies. See `ART_LICENSE.md`.
+- After receiving the approved concept image, created an original architecture
+  atlas, then separated and optimized each building into its own transparent PNG.
+  Twelve architectural sprites plus green/blossom vegetation are local assets,
+  not crops of the concept. The complete PNG set is 414,962 bytes; fourteen roles
+  are registered for the map. No new rendering engine/dependencies.
+- Buildings retain SVG fallbacks until their local image reports successful
+  loading. The actual crest shape, colors and short name remain code-rendered.
+  Early clubhouse stages remain modest; premium glass architecture is earned.
+- Pitches, individually purchased stand sides, crowds, service progression and
+  floodlights stay procedural SVG, preserving their actual game-driven stages.
+  The result is a hybrid, not an exact reproduction of the concept rendering.
+  See `ART_LICENSE.md` for provenance.
 - All existing navigation, upgrade dialogs, real bought field counts, pan/zoom
   controls and office details remain.
 - Focused Home view shows the clubhouse/first-field area at readable detail
@@ -165,11 +175,11 @@ the synthetic golden saves.
 
 | Window | Map | Focused scale |
 |---|---|---:|
-| 320×568 | 292×340 | 0.523 |
-| 375×667 | 347×374 | 0.622 |
-| 390×844 | 362×540 | 0.741 |
-| 430×932 | 402×596 | 0.822 |
-| 768×1024 | 740×573 | 1.326 |
+| 320×568 | 292×364 | 0.523 |
+| 375×667 | 347×427 | 0.622 |
+| 390×844 | 362×540 | 0.649 |
+| 430×932 | 402×596 | 0.720 |
+| 768×1024 | 740×655 | 1.326 |
 | 1024×1366 | 760×720 | 1.362 |
 | 844×390 | 816×304 | 0.871 |
 
@@ -177,6 +187,9 @@ The 390×844 map grows from 369px to 540px high. Extra content remains reachable
 through the existing scrolling screen. The hint sits above, not under, the
 44px zoom controls. Office/service React keys are namespaced to prevent the
 two “marketing” buildings colliding in reconciliation.
+Detailed team captions appear when zooming closer rather than covering the
+phone overview; compact department badges remain. Field ownership, player
+activity and hit targets are unchanged.
 
 ## 4. Verification and limits
 
@@ -197,6 +210,8 @@ Passed:
   contact or production data was used.
 - Seven viewport geometry checks, collision-free office footprints, office
   framing and bounded field rendering through 1,000,000 fields.
+- Local PNG reference/dimension/transparency/size-budget checks for the new
+  modular assets; this does not prove native image loading or frame rate.
 - Browser screenshots of **extracted real native graphics** at 390×844 (purchased
   club/all office modules) and 320×568 (new club: one field, no completed offices
   or stadium). The updated captures had no React/browser errors.
@@ -207,8 +222,12 @@ without changing runtime name migration or any user data.
 
 Not verified:
 
-- The approved concept image was not attached during implementation, so exact
-  image matching cannot be claimed.
+- The approved concept image was received and used as a style reference, not as
+  game scenery. Exact image matching is not claimed: the camera remains
+  pannable/zoomable, the club remains state-driven, and the renderer is a mix of
+  optimized building sprites and procedural SVG.
+- Raster building sprites can soften at extreme zoom. Crisp club branding and
+  signs remain vector graphics; physical-device performance still needs checking.
 - Browser graphic extraction uses a frozen synthetic club and native-environment
   adapters. It does **not** prove the complete native screen, physical gestures,
   VoiceOver, iOS system text scaling, native frame rate, thermal/battery behavior,

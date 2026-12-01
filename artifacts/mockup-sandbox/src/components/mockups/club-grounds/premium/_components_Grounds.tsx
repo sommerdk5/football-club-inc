@@ -1,5 +1,4 @@
 // @ts-nocheck
-// Extracted from native source; static browser-only environment adapter.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from '../_native';
 import Svg, { Defs, Ellipse, G, Line, Polygon, RadialGradient, Rect, Stop, Text as SvgText } from '../_svg';
@@ -14,9 +13,10 @@ import {
 } from './_game_grounds';
 import { money } from '../_native';
 import { Arriver, Beacon, Ball, BuildPulse, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from './_components_GroundsMotion';
-import { AcademyArt, ServiceBlock, SocialArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from './_components_GroundsArt';
+import { clubhouseRise, AcademyArt, ServiceBlock, SocialArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from './_components_GroundsArt';
 import { OFFICES, ownsOffice, officeReason, type OfficeKey } from './_game_offices';
 import { OfficeBuilding, OfficeLot, officeHeight } from './_components_OfficeArt';
+import { GARDEN_ACCENTS, IsometricSprite } from './_components_IsometricSprite';
 import { useGroundsCamera } from './_components_GroundsCamera';
 import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows } from './_components_StadiumArt';
 
@@ -149,6 +149,9 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const s0 = cam.scale;
   const fs = Math.min(40, 9.5 / s0);
   const detail = s0 >= DETAIL;
+  // Keep the phone overview clear; full team names return when zooming closer.
+  // This only changes captions, never field ownership, actors or tap targets.
+  const detailedTeamLabels = s0 >= 0.95;
   const activeTraining = s0 >= 0.22;
   const vp = cameraViewport(cam, W * 2, H * 2);
   const plots = visiblePitchPlots(count, vp, 48).sort((a, b) => {
@@ -212,9 +215,9 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             <Flag clk={clk} a={pole.x} top={pole.y - 26} fill={col} stroke={gr.department === 4 ? GOLD : NAVY} />
           </G>;
         })}
-        {detail ? <TeamTag x={lab.x} y={lab.y - 4} fs={fs} groups={occ.groups} nameOf={nameOf} />
+        {detailedTeamLabels ? <TeamTag x={lab.x} y={lab.y - 4} fs={fs} groups={occ.groups} nameOf={nameOf} />
           : <DotBadge x={c.x} y={c.y} fs={fs} groups={occ.groups} />}
-        {detail && <SvgText x={c.x} y={c.y + 30} fontSize={fs * 0.85} fontWeight="700" fill={CHALK} textAnchor="middle">
+        {detailedTeamLabels && <SvgText x={c.x} y={c.y + 30} fontSize={fs * 0.85} fontWeight="700" fill={CHALK} textAnchor="middle">
           {occ.players ? `${occ.players} training${occ.coaches ? ` · ${Math.min(2, occ.coaches)} coach${Math.min(2, occ.coaches) > 1 ? 'es' : ''}` : ''}` : `Field ${pl.first + 1} · open for new players`}
         </SvgText>}
       </G>
@@ -228,14 +231,14 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     const isRec = f.key === 'recruitment';
     const lv = isRec ? (ownsOffice(game, 'recruitment') ? Math.max(1, game.facilities.recruitment) : 0) : game.facilities[f.key] ?? 0;
     const geometry = facilityGeometry(f.key, lv, f.d);
-    const h = isRec ? officeHeight('recruitment') : f.key === 'clubhouse' ? [0, 18, 23, 18, 33][geometry.tier] : geometry.height;
+    const h = isRec ? officeHeight('recruitment', f.w, f.d) : f.key === 'clubhouse' ? (geometry.tier >= 3 ? Math.max([0, 18, 23, 18, 33][geometry.tier], clubhouseRise(f.w, f.d)) : [0, 18, 23, 18, 33][geometry.tier]) : geometry.height;
     f.d = geometry.depth;
     if (geometry.width) f.w = geometry.width;
     hit(f.x, f.y, f.w, f.d, h + 14, () => isRec && cb.current.onOffice ? cb.current.onOffice('recruitment') : cb.current.onBuilding(f.key));
     const top = project(f.x + f.w / 2, f.y + f.d / 2);
     anchors[f.key] = { x: top.x, y: top.y, h };
     if (isRec) return { depth: f.x + f.y, node: lv
-      ? <G key={f.key}><OfficeBuilding k="recruitment" x={f.x} y={f.y} w={f.w} d={f.d} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} active={!game.recruitmentPaused} /></G>
+      ? <G key={f.key}><OfficeBuilding k="recruitment" crest={game.club.crest} x={f.x} y={f.y} w={f.w} d={f.d} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} active={!game.recruitmentPaused} /></G>
       : <OfficeLot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} name="Recruitment Office" ready={!officeReason(game, 'recruitment')} detail={detail} /> };
     if (!lv) return { depth: f.x + f.y, node: <Plot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} fs={fs * 0.9} label={detail ? f.label : undefined} /> };
     let art: React.ReactNode;
@@ -274,13 +277,13 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   // ---------- office district (real ownership only; one building per office) ----------
   const officeNodes = OFFICE_PLOTS.map((o) => {
     const owned = ownsOffice(game, o.key);
-    const h = owned ? officeHeight(o.key) : 2;
+    const h = owned ? officeHeight(o.key, o.w, o.d) : 2;
     hit(o.x, o.y, o.w, o.d, h + 12, () => cb.current.onOffice?.(o.key));
     const top = project(o.x + o.w / 2, o.y + o.d / 2);
     anchors[`office-${o.key}`] = { x: top.x, y: top.y, h };
     const name = OFFICES.find(x => x.key === o.key)!.name;
     return { depth: o.x + o.y, node: owned
-      ? <G key={`office-${o.key}`}><OfficeBuilding k={o.key} x={o.x} y={o.y} w={o.w} d={o.d} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} /></G>
+      ? <G key={`office-${o.key}`}><OfficeBuilding k={o.key} x={o.x} y={o.y} w={o.w} d={o.d} crest={game.club.crest} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} /></G>
       : <OfficeLot key={`office-${o.key}`} x={o.x} y={o.y} w={o.w} d={o.d} name={name.replace(' Office', '').replace('Club ', '')} ready={!officeReason(game, o.key)} detail={detail} /> };
   });
   anchors['office-recruitment'] = anchors.recruitment;
@@ -521,7 +524,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     const a = anchors[p.k];
     return a ? <BuildPulse key={`${p.k}-${p.lv}`} x={a.x} y={a.y} h={a.h} big={p.big} /> : null;
   });
-  const solids = [...facNodes, ...officeNodes, ...(academyNode ? [academyNode] : []), ...stadiumNodes, ...serviceNodes].sort((p, q) => p.depth - q.depth);
+  const garden = detail ? GARDEN_ACCENTS.map((t, i) => ({ depth: t.x + t.y, node: <IsometricSprite key={`garden${i}`} k={t.k} x={t.x} y={t.y} w={1} d={1} /> })) : [];
+  const solids = [...garden, ...facNodes, ...officeNodes, ...(academyNode ? [academyNode] : []), ...stadiumNodes, ...serviceNodes].sort((p, q) => p.depth - q.depth);
 
   // ---------- ground plane ----------
   const officesOwned = OFFICE_PLOTS.filter(o => ownsOffice(game, o.key)).length;

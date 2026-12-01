@@ -6,6 +6,7 @@ import React from 'react';
 import { Ellipse, G, Line, Polygon, Rect } from 'react-native-svg';
 import { project, type Tier } from '@/game/grounds';
 import { CrestMark, NameSign } from '@/components/ClubBrand';
+import { IsometricSprite, hasSprite, spriteRise } from '@/components/IsometricSprite';
 
 export const NAVY = '#14213D', CHALK = '#FFFBF0', GOLD = '#F4C430', CORAL = '#E4482F';
 const GLASS = '#8FD3F0', GLASS_DARK = '#4C8FB8', WOOD = '#B9875A', WOOD_DARK = '#7A4E2D', BRICK = '#C8644A', BRICK_ROOF = '#8E3B2C';
@@ -14,6 +15,7 @@ const CONCRETE = '#E7E1D2', STEEL = '#5B6478', HEDGE = '#3E8E4E';
 export const P = (x: number, y: number, z = 0) => { const p = project(x, y); return `${p.x},${p.y - z}`; };
 export const quad = (x: number, y: number, w: number, d: number, z = 0) => [P(x, y, z), P(x + w, y, z), P(x + w, y + d, z), P(x, y + d, z)].join(' ');
 /** Rectangle on the front (y + d) face, spanning x. */
+export const clubhouseRise = (w: number, d: number) => spriteRise('clubhouse', w, d);
 const front = (y: number, u0: number, u1: number, z0: number, z1: number) => [P(u0, y, z0), P(u1, y, z0), P(u1, y, z1), P(u0, y, z1)].join(' ');
 /** Rectangle on the side (x + w) face, spanning y. */
 const side = (x: number, v0: number, v1: number, z0: number, z1: number) => [P(x, v0, z0), P(x, v1, z0), P(x, v1, z1), P(x, v0, z1)].join(' ');
@@ -28,6 +30,12 @@ export function Box({ x, y, w, d, h, wall, roof, z = 0, line = true }: { x: numb
       <Polygon points={right} fill={wall} />
       <Polygon points={right} fill={NAVY} opacity={0.26} />
       <Polygon points={quad(x, y, w, d, z + h)} fill={roof} stroke={line ? NAVY : 'none'} strokeOpacity={0.3} strokeWidth={0.8} />
+      {line && h > 6 && <>
+        {/* roof ledge: lit parapet lip and sun-facing edge highlight */}
+        <Polygon points={front(y + d, x, x + w, z + h - 0.9, z + h)} fill={CHALK} opacity={0.38} />
+        <Polygon points={side(x + w, y, y + d, z + h - 0.9, z + h)} fill={CHALK} opacity={0.18} />
+        <Polygon points={quad(x + 0.12, y + 0.12, w - 0.24, d - 0.24, z + h)} fill="none" stroke={NAVY} strokeOpacity={0.14} strokeWidth={0.6} />
+      </>}
     </>
   );
 }
@@ -75,9 +83,31 @@ function Door({ x, y, u, h = 7, color = NAVY }: { x: number; y: number; u: numbe
   return <Polygon points={front(y, x + u, x + u + 0.5, 0, h)} fill={color} />;
 }
 
-function Bush({ x, y, r = 5 }: { x: number; y: number; r?: number }) {
+/** Layered planting: ground shadow, two-tone crown, sunlit highlight; deterministic pink blossom variant. */
+export function Bush({ x, y, r = 5, blossom }: { x: number; y: number; r?: number; blossom?: boolean }) {
   const p = project(x, y);
-  return <G><Ellipse cx={p.x} cy={p.y - r * 0.4} rx={r} ry={r * 0.7} fill={HEDGE} /><Ellipse cx={p.x - r * 0.3} cy={p.y - r * 0.7} rx={r * 0.5} ry={r * 0.35} fill="#5FB06A" /></G>;
+  const pink = blossom ?? (Math.abs(Math.round(x * 7 + y * 13)) % 4 === 0);
+  const [base, mid, lit] = pink ? ['#C9578A', '#E98BB4', '#FFD1E4'] : [HEDGE, '#4FA35C', '#8BCB72'];
+  return <G>
+    <Ellipse cx={p.x + r * 0.35} cy={p.y + r * 0.12} rx={r * 1.05} ry={r * 0.42} fill={NAVY} opacity={0.16} />
+    <Ellipse cx={p.x} cy={p.y - r * 0.4} rx={r} ry={r * 0.72} fill={base} />
+    <Ellipse cx={p.x - r * 0.18} cy={p.y - r * 0.62} rx={r * 0.72} ry={r * 0.5} fill={mid} />
+    <Ellipse cx={p.x - r * 0.38} cy={p.y - r * 0.82} rx={r * 0.34} ry={r * 0.22} fill={lit} opacity={0.85} />
+  </G>;
+}
+
+/** Paved approach path with kerb and flower borders, in front (y + d) of a building. */
+export function PlantedPath({ x, y, w, detail = true }: { x: number; y: number; w: number; detail?: boolean }) {
+  return <G>
+    <Polygon points={quad(x - 0.3, y, w + 0.6, 0.9)} fill="#E9DFC6" />
+    <Polygon points={quad(x - 0.3, y + 0.82, w + 0.6, 0.08)} fill="#C9BB98" />
+    <Polygon points={quad(x - 0.45, y + 0.12, 0.15, 0.7)} fill={HEDGE} />
+    <Polygon points={quad(x + w + 0.3, y + 0.12, 0.15, 0.7)} fill={HEDGE} />
+    {detail && Array.from({ length: Math.max(2, Math.round(w * 1.5)) }).map((_, i, a) => {
+      const q = project(x + (i + 0.5) * w / a.length, y + 0.95);
+      return <Ellipse key={i} cx={q.x} cy={q.y} rx={1.1} ry={0.6} fill={i % 3 ? '#F08CB6' : GOLD} opacity={0.9} />;
+    })}
+  </G>;
 }
 
 function Lamp({ x, y, h = 16, glow }: { x: number; y: number; h?: number; glow?: boolean }) {
@@ -108,7 +138,7 @@ export function Floodlight({ x, y, h = 46, facing = 1 }: { x: number; y: number;
 
 // ---------------------------------------------------------------- clubhouse
 
-export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail, crest = 'shield', name = '' }: { x: number; y: number; w: number; d: number; tier: Tier; primary: string; secondary: string; detail: boolean; crest?: string; name?: string }) {
+export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail, crest = 'shield', name = '', vectorOnly = false }: { x: number; y: number; w: number; d: number; tier: Tier; primary: string; secondary: string; detail: boolean; crest?: string; name?: string; vectorOnly?: boolean }) {
   const brand = (z: number) => {
     const c = project(x + w / 2, y + d);
     return detail && name ? <NameSign x={c.x} y={c.y - z} text={name} fs={3.4} crest={crest} primary={primary} secondary={secondary} /> : null;
@@ -147,6 +177,20 @@ export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail, cre
       </>}
     </G>
   );
+  if (!vectorOnly && hasSprite('clubhouse')) {
+    // Later-stage glass clubhouse (tier 3+). Crest and short name stay code-drawn and crisp.
+    const rise = spriteRise('clubhouse', w, d), c = project(x + w / 2, y + d);
+    return (
+      <G>
+        <PlantedPath x={x} y={y + d} w={w} detail={detail} />
+        <IsometricSprite k="clubhouse" x={x} y={y} w={w} d={d}>
+          <ClubhouseArt x={x} y={y} w={w} d={d} tier={tier} primary={primary} secondary={secondary} detail={false} crest={crest} name={name} vectorOnly />
+        </IsometricSprite>
+        {brand(Math.min(rise * 0.45, 20))}
+        {tier === 4 && <CrestMark cx={c.x} cy={c.y - rise * 0.8} r={6} crest={crest} primary={primary} secondary={secondary} />}
+      </G>
+    );
+  }
   const h = tier === 3 ? 18 : 22;
   return (
     <G>

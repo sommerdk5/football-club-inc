@@ -42,3 +42,14 @@ eksisterende UI, navigation, økonomi, køb, saves og alle spilregler.
 
 **How to apply:** Prioritér mobil performance og læsbarhed, sammenhængende lys og
 skygger samt pan/zoom og bygningstryk. Brug egne eller lovligt licenserede assets.
+
+Den detaljerede arkitektur må bruge originale, separate lokale billedassets
+kombineret med SVG. En flot render må ikke erstatte den tilstandsbaserede klub.
+
+**Why:** Det vedhæftede premium-koncept kræver mere arkitekturdetalje end flade
+geometriske bygninger, mens ejeren fortsat kræver korrekt ejerskab, offlinefunktion
+og mobil performance.
+
+**How to apply:** Bevar beskedne startbygninger og købsbundet vækst, dynamisk
+klubidentitet, SVG-fallbacks og uafhængige stadiontribuner. Indlæs ikke nødvendig
+klubgrafik fra en fjernserver, og påstå ikke native validering ud fra browserbilleder.

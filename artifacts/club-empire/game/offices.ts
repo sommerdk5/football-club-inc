@@ -8,7 +8,7 @@ export const OFFICES = [
   { key: 'scouting', name: 'Scouting Office', department: 2, effect: '20% more automatic recruits per unit of time, when there is capacity.' },
   { key: 'maintenance', name: 'Maintenance Office', department: 2, effect: '10% lower player maintenance.' },
   { key: 'marketing', name: 'Marketing Office', department: 3, effect: '10% higher positive fan gains. Losses and the fan ceiling stay unchanged.' },
-  { key: 'sponsorship', name: 'Sponsorship Office', department: 3, effect: '10% higher passive sponsorship and top-three season sponsorship. No bonus on ads, IAP or free sponsor claims.' },
+  { key: 'sponsorship', name: 'Sponsorship Office', department: 3, effect: '10% higher passive sponsorship and top-three season sponsorship. No extra multiplier on ads, IAP or free sponsor claims.' },
   { key: 'ticket', name: 'Ticket Office', department: 4, effect: '5% higher regular and VIP ticket revenue.' },
   { key: 'commercial', name: 'Commercial Office', department: 4, effect: '10% higher merchandise sale prices. Food and drink stay unchanged.' },
   { key: 'logistics', name: 'Logistics Office', department: 4, effect: '10% cheaper stock purchases, including restocking.' },
