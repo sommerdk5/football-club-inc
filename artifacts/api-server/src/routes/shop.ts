@@ -6,7 +6,7 @@ import {
   verify as verifySignature,
 } from 'node:crypto';
 import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
-import { Router, type IRouter, type Request } from 'express';
+import { Router, type IRouter, type Request, type Response } from 'express';
 import {
   TEST_AD_CREDIT_ID,
   TEST_AD_REWARD_CASH,
@@ -599,16 +599,19 @@ router.get('/shop/webhook/admob', async (req, res) => {
   return res.json({ received: true });
 });
 
-router.post('/shop/webhook/revenuecat', async (req, res) => {
+async function handleRevenueCatWebhook(
+  req: Request,
+  res: Response,
+  productionOnly = false,
+) {
   const authorization = req.get('authorization') ?? '';
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
   const event = req.body?.event;
   if (!event || typeof event !== 'object') {
-    const [sandboxValid, productionValid] = await Promise.all([
-      sandboxWebhookAuthorized(token),
-      Promise.resolve(productionWebhookAuthorized(token)),
-    ]);
-    if (!sandboxValid && !productionValid) {
+    const authorized = productionOnly
+      ? productionWebhookAuthorized(token)
+      : (await sandboxWebhookAuthorized(token)) || productionWebhookAuthorized(token);
+    if (!authorized) {
       return res.status(401).json({ error: 'Invalid webhook authorization.' });
     }
     return res.status(400).json({ error: 'Missing RevenueCat event.' });
@@ -619,7 +622,12 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
     ? event.environment.toUpperCase()
     : '';
   let validHeader = false;
-  if (type === 'TEST') {
+  if (productionOnly) {
+    validHeader = productionWebhookAuthorized(token);
+    if (validHeader && type !== 'TEST' && environment !== 'PRODUCTION') {
+      return res.status(400).json({ error: 'Production webhook only accepts Production events.' });
+    }
+  } else if (type === 'TEST') {
     const [sandboxValid, productionValid] = await Promise.all([
       sandboxWebhookAuthorized(token),
       Promise.resolve(productionWebhookAuthorized(token)),
@@ -852,6 +860,10 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
     received: true,
     ignored: credited === 'duplicate' || credited === 'mismatch' || credited === 'reversed',
   });
-});
+}
+
+router.post('/shop/webhook/revenuecat', (req, res) => handleRevenueCatWebhook(req, res));
+router.post('/shop/webhook/revenuecat/production', (req, res) =>
+  handleRevenueCatWebhook(req, res, true));
 
 export default router;

@@ -129,7 +129,28 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET = productionTestAuthorization;
     assert.equal((await request('/status')).body.appleProductionPurchasesEnabled, false);
     assert.equal(
-      (await request('/webhook/revenuecat', productionTestAuthorization, { event: productionProbe })).status,
+      (await request('/webhook/revenuecat/production', testAuthorization, {
+        event: { type: 'TEST' },
+      })).status,
+      401,
+      'production endpoint rejects the sandbox authorization',
+    );
+    assert.equal(
+      (await request('/webhook/revenuecat/production', productionTestAuthorization, {
+        event: { type: 'TEST' },
+      })).body.test,
+      true,
+      'RevenueCat connection test succeeds with the production authorization',
+    );
+    assert.equal(
+      (await request('/webhook/revenuecat/production', productionTestAuthorization, {
+        event: { ...productionProbe, environment: 'SANDBOX' },
+      })).status,
+      400,
+      'production endpoint rejects sandbox-environment events',
+    );
+    assert.equal(
+      (await request('/webhook/revenuecat/production', productionTestAuthorization, { event: productionProbe })).status,
       503,
       'production event is retained for retry while the separate server switch is off',
     );
@@ -163,7 +184,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
       };
       productionTransactions.push(event);
       const post = (payload = event, token = productionTestAuthorization) =>
-        request('/webhook/revenuecat', token, { event: payload });
+        request('/webhook/revenuecat/production', token, { event: payload });
       assert.equal((await post({ ...event, store: 'TEST_STORE', app_id: 'appd12e54454b' })).body.ignored, true);
       assert.equal((await post({ ...event, app_id: 'unapproved-app' })).body.ignored, true);
       assert.equal((await post({ ...event, app_user_id: other.appUserId })).status, 503);
@@ -211,7 +232,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
       cancel_reason: 'CUSTOMER_SUPPORT',
       event_timestamp_ms: Date.now() + 1_000,
     };
-    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+    assert.equal((await request('/webhook/revenuecat/production', productionTestAuthorization, {
       event: refundWhileDisabled,
     })).status, 200, 'refunds must still reconcile after new production purchases are paused');
     assert.equal((await request('/status')).body.appleProductionPurchasesEnabled, false);
@@ -224,13 +245,13 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
       purchased_at_ms: Date.now(),
       event_timestamp_ms: Date.now(),
     };
-    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+    assert.equal((await request('/webhook/revenuecat/production', productionTestAuthorization, {
       event: { ...removeAdsTransaction, product_id: 'club_empire_remove_ads_v1' },
     })).body.ignored, true, 'Test Store product IDs cannot be used with the Apple app');
-    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+    assert.equal((await request('/webhook/revenuecat/production', productionTestAuthorization, {
       event: removeAdsTransaction,
     })).body.ignored, true, 'Remove Ads never grants club cash');
-    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+    assert.equal((await request('/webhook/revenuecat/production', productionTestAuthorization, {
       event: {
         ...removeAdsTransaction,
         id: randomUUID(),
