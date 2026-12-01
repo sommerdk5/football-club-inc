@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import type { PurchasesPackage } from 'react-native-purchases';
-import { isAppleSandboxRuntime } from '@workspace/apple-store-environment';
+import { getAppleStoreEnvironment } from '@workspace/apple-store-environment';
 import {
   CASH_SHOP_PACKS,
   findCashShopPack,
@@ -18,6 +18,7 @@ import {
   findAdFreePackage,
   localizedStorePrice,
   REVENUECAT_OFFERING_ID,
+  selectApplePurchaseMode,
   type RevenueCatStoreMode,
 } from '@/components/revenueCatProducts';
 import {
@@ -25,6 +26,7 @@ import {
   createCashShopQuote,
   cancelCashShopQuote,
   getPendingCashShopAttempts,
+  getShopPurchaseStatus,
   resetCashShopQuoteAttempt,
   verifyCashShopQuote,
   syncVerifiedCredits,
@@ -50,7 +52,6 @@ const testApiKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const iosApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const isExpoGo = Constants.appOwnership === 'expo';
 const appleSandboxEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_SANDBOX === 'true';
-const appleLivePurchasesEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_LIVE_PURCHASES === 'true';
 
 export function CashShop() {
   const c = useColors();
@@ -71,13 +72,18 @@ export function CashShop() {
   const [cashQuoteApiReady, setCashQuoteApiReady] = useState(false);
   const [quotingPackId, setQuotingPackId] = useState<string | null>(null);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
-  const useAppleStore = storeMode === 'apple_sandbox' || storeMode === 'apple_live';
+  const useAppleStore =
+    storeMode === 'apple_sandbox' ||
+    storeMode === 'apple_read_only' ||
+    storeMode === 'apple_live';
   const useAppleSandbox = storeMode === 'apple_sandbox';
   const storeName =
     storeMode === 'apple_sandbox'
       ? 'Apple Sandbox'
       : storeMode === 'apple_live'
         ? 'App Store'
+        : storeMode === 'apple_read_only'
+          ? 'App Store'
         : 'Test Store';
 
   const syncCredits = useCallback(async (identity: ShopSession) => {
@@ -125,16 +131,33 @@ export function CashShop() {
       }
 
       let selectedMode: RevenueCatStoreMode = 'disabled';
-      if (appleSandboxEnabled && !isExpoGo && iosApiKey) {
+      let appleEnvironment: 'sandbox' | 'production' | 'unknown' = 'unknown';
+      let productionEnabled = false;
+      if (!isExpoGo && iosApiKey) {
         try {
-          if (await isAppleSandboxRuntime()) selectedMode = 'apple_sandbox';
+          appleEnvironment = await getAppleStoreEnvironment();
         } catch {
-          // Unknown native receipt environments fail closed.
+          appleEnvironment = 'unknown';
         }
       }
-      if (selectedMode === 'disabled' && appleLivePurchasesEnabled && iosApiKey) {
-        selectedMode = 'apple_live';
-      } else if (selectedMode === 'disabled' && __DEV__ && testApiKey) {
+
+      if (appleEnvironment === 'production' && iosApiKey) {
+        try {
+          const purchaseStatus = await getShopPurchaseStatus();
+          productionEnabled =
+            purchaseStatus.schemaReady &&
+            purchaseStatus.webhookConfigured &&
+            purchaseStatus.appleProductionPurchasesEnabled;
+        } catch {
+          // A server outage or missing production gate must never enable live purchases.
+        }
+      }
+      selectedMode = selectApplePurchaseMode(
+        appleEnvironment,
+        appleSandboxEnabled && !!iosApiKey && !isExpoGo,
+        productionEnabled && !!iosApiKey && !isExpoGo,
+      );
+      if (selectedMode === 'disabled' && __DEV__ && testApiKey) {
         selectedMode = 'test_store';
       }
 
@@ -145,7 +168,9 @@ export function CashShop() {
         setStoreModeReason(
           isExpoGo
             ? 'Apple sandbox purchases require a native iOS test build.'
-            : appleSandboxEnabled && !appleLivePurchasesEnabled
+          : appleEnvironment === 'production'
+            ? 'Apple production purchases remain paused until separately approved.'
+            : appleSandboxEnabled
               ? 'This build did not verify an Apple sandbox receipt. Purchases stay off to prevent live charges.'
               : 'Apple App Store purchases remain disabled until live purchases are explicitly approved.',
         );
@@ -411,6 +436,9 @@ export function CashShop() {
           A small head start, never a shortcut to success. Every facility, league goal and milestone remains available through free play.
         </Muted>
         <Muted>Each pack is a one-time purchase. No subscription is required, and you can play without buying anything.</Muted>
+          {storeMode === 'apple_read_only' && (
+            <Muted>Live purchases are paused. Existing App Store purchases can still be restored.</Muted>
+          )}
         <View style={{ gap: 9 }}>
           {CASH_SHOP_PACKS.map((pack) => {
             const available = findCashShopPackage(packages, pack.key, useAppleStore);
@@ -467,15 +495,19 @@ export function CashShop() {
         </View>
         {!canBuyCashPacks && (
           <Muted>
-            {cashQuoteApiReady
-              ? 'Cash packs are available only in Test Store or verified Apple sandbox. Live cash purchases remain disabled.'
+            {storeMode === 'apple_read_only'
+              ? 'Live Apple purchases are paused; no purchase can be started from this build.'
+              : cashQuoteApiReady
+                ? 'Cash packs are available only in Test Store, Apple sandbox, or separately approved App Store mode.'
               : 'The locked quote service is unavailable; cash purchases stay paused.'}
           </Muted>
         )}
         <Muted>
           {useAppleSandbox
             ? 'Apple sandbox prices come directly from the localized iOS store listing.'
-            : 'Test Store prices come directly from RevenueCat. Final iOS prices will use Apple’s localized store listing.'}
+            : useAppleStore
+              ? 'App Store prices come directly from the localized iOS store listing.'
+              : 'Test Store prices come directly from RevenueCat. Final iOS prices will use Apple’s localized store listing.'}
         </Muted>
         {!useAppleStore && (
           <Muted>
@@ -487,7 +519,11 @@ export function CashShop() {
         <Muted>
           {useAppleSandbox
             ? 'Apple sandbox transactions do not charge real money.'
-            : 'Test Store purchases are simulated and never charge real money.'}
+            : storeMode === 'apple_live'
+              ? 'App Store transactions use live billing.'
+              : storeMode === 'apple_read_only'
+                ? 'Live billing is paused. Only Restore Purchases is available.'
+                : 'Test Store purchases are simulated and never charge real money.'}
         </Muted>
         {status === 'loading' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -526,8 +562,8 @@ export function CashShop() {
                 small
                 testID="review-ad-removal"
                 kind="ghost"
-                label="Review"
-                disabled={status !== 'ready' || !adRemovalPackage || !adRemovalPrice || isPurchasing}
+                label={storeMode === 'apple_read_only' ? 'Paused' : 'Review'}
+                disabled={status !== 'ready' || storeMode === 'apple_read_only' || !adRemovalPackage || !adRemovalPrice || isPurchasing}
                 reason="Ad removal is not available in this store yet"
                 onPress={() => {
                   if (adRemovalPrice) {

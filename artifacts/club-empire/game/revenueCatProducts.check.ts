@@ -8,6 +8,7 @@ import {
   findAdFreePackage,
   localizedStorePrice,
   REVENUECAT_OFFERING_ID,
+  selectApplePurchaseMode,
 } from '../components/revenueCatProducts';
 
 const packages = [
@@ -36,7 +37,13 @@ assert.equal(findAdFreePackage(packages, false), packages[1], 'Test Store mode p
 assert.equal(cashPurchasesEnabled('test_store'), true, 'Test Store cash packs remain enabled');
 assert.equal(cashPurchasesEnabled('apple_sandbox'), true, 'approved dynamic rewards are testable in Apple sandbox');
 assert.equal(cashPurchasesEnabled('disabled'), false, 'unknown store environments do not expose purchases');
-assert.equal(cashPurchasesEnabled('apple_live'), false, 'cash packs never use live billing in this build');
+assert.equal(cashPurchasesEnabled('apple_live'), true, 'live cash is available only after the server-selected live mode passes its gate');
+assert.equal(cashPurchasesEnabled('apple_read_only'), false, 'production restore mode never offers a new purchase');
+assert.equal(selectApplePurchaseMode('sandbox', true, false), 'apple_sandbox');
+assert.equal(selectApplePurchaseMode('sandbox', true, true), 'apple_sandbox', 'TestFlight cannot fall through to live billing');
+assert.equal(selectApplePurchaseMode('production', false, false), 'apple_read_only', 'production starts in restore-only mode');
+assert.equal(selectApplePurchaseMode('production', false, true), 'apple_live', 'production requires the server approval response');
+assert.equal(selectApplePurchaseMode('unknown', true, true), 'disabled', 'unknown StoreKit environment fails closed');
 assert.equal(
   findAdFreePackage([packages[1]], true),
   undefined,

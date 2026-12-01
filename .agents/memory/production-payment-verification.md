@@ -14,3 +14,9 @@ Kontrollér hele slutdiffen mod den seneste hovedkode efter afstemning af en gam
 **Why:** Gamle betalingscommits kunne genindføre en forældet, ikke-konfliktramt nøgleprioritering, mens nyere hovedprojektarbejde fortsatte parallelt. Opgaveafslutning genafspiller commits; rettelser gemt alene i lokale mergecommits kan falde ud.
 
 **How to apply:** Bevar en entydig afsluttende ændring oven på den aktuelle hovedkode. Kontrollér især også automatisk sammenflettede filer, eksisterende produkt-ID'er, gemmeformater og nye samtidige funktioner.
+
+I en iOS-produktionsapp skal RevenueCat kunne læse `CustomerInfo` og gendanne det permanente `ad_free`-køb, selv når nye køb er slået fra. Hold derfor App Store-køb i en læse-/gendannelsestilstand, indtil både det verificerede StoreKit-miljø og den særskilte servergodkendelse tillader nye køb.
+
+**Why:** Brugeren skal kunne beholde eller gendanne et tidligere køb uden samtidig at åbne for nye livebetalinger.
+
+**How to apply:** Adskil “kan gendanne eksisterende køb” fra “må starte et nyt køb”. Sandbox skal fortsat vælges ud fra verificeret StoreKit-miljø, aldrig ud fra en klientflag alene.

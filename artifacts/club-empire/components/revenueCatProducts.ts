@@ -34,9 +34,22 @@ export const CASH_SHOP_PRODUCT_MAPPINGS = {
 
 export type RevenueCatStoreMode =
   | 'apple_sandbox'
+  | 'apple_read_only'
   | 'apple_live'
   | 'test_store'
   | 'disabled';
+
+export type AppleStoreEnvironment = 'sandbox' | 'production' | 'unknown';
+
+export function selectApplePurchaseMode(
+  environment: AppleStoreEnvironment,
+  sandboxEnabled: boolean,
+  productionEnabled: boolean,
+): RevenueCatStoreMode {
+  if (environment === 'sandbox' && sandboxEnabled) return 'apple_sandbox';
+  if (environment === 'production') return productionEnabled ? 'apple_live' : 'apple_read_only';
+  return 'disabled';
+}
 
 type PackageLike = {
   identifier: string;
@@ -85,8 +98,7 @@ export function findCashShopPackage<T extends PackageLike>(
   );
 }
 
-/** Live purchases remain unavailable unless a separate explicit approval flag is enabled. */
+/** apple_live is selected only after the server's production gate approves it. */
 export function cashPurchasesEnabled(mode: RevenueCatStoreMode): boolean {
-  // Dynamic consumables are enabled only in non-live purchase environments.
-  return mode === 'test_store' || mode === 'apple_sandbox';
+  return mode === 'test_store' || mode === 'apple_sandbox' || mode === 'apple_live';
 }

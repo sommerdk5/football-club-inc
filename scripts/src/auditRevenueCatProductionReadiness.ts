@@ -44,8 +44,9 @@ function idOf(value: unknown): string | undefined {
 
 function labelOf(value: unknown): string | undefined {
   if (!value || typeof value !== 'object') return undefined;
+  const record = value as Record<string, unknown>;
   for (const key of ['lookup_key', 'identifier', 'name', 'display_name']) {
-    if (key in value && typeof value[key] === 'string') return value[key];
+    if (key in record && typeof record[key] === 'string') return record[key] as string;
   }
   return undefined;
 }
@@ -94,30 +95,38 @@ async function main() {
           'offering packages',
         )
       : { items: [] as Record<string, unknown>[] };
-    const packages = await Promise.all(packageList.items.map(async (packageValue) => {
-      if (!packageValue || typeof packageValue !== 'object') return null;
+    const packages: Array<Record<string, unknown>> = [];
+    for (const packageValue of packageList.items) {
+      if (!packageValue || typeof packageValue !== 'object') continue;
       const pack = packageValue as Record<string, unknown>;
       const packageId = idOf(pack);
-      const detail = packageId
-        ? await readObject<Record<string, unknown>>(
+      let detail: Record<string, unknown> = {};
+      let detailStatus: number | 'not_requested' = 'not_requested';
+      if (packageId) {
+        try {
+          detail = await readObject<Record<string, unknown>>(
             `${root}/packages/${encodeURIComponent(packageId)}?expand=product`,
             'package details',
-          )
-        : {};
-      const product = detail.product && typeof detail.product === 'object'
-        ? detail.product as Record<string, unknown>
-        : {};
-      return {
+          );
+          detailStatus = 200;
+        } catch (error) {
+          const status = error instanceof Error
+            ? Number(/\((\d+)\)/.exec(error.message)?.[1])
+            : Number.NaN;
+          detailStatus = Number.isInteger(status) ? status : 0;
+        }
+      }
+      packages.push({
         id: packageId,
         identifier: pack.lookup_key ?? pack.identifier,
-        productStoreIdentifier: product.store_identifier,
-        productAppId: product.app_id,
-        productType: product.type,
-      };
-    }));
+        detailStatus,
+        productLinks: detail.products,
+      });
+    }
     return {
       id: offeringId,
       identifier: offering.lookup_key ?? offering.identifier,
+      isCurrent: offering.is_current,
       keys: Object.keys(offering),
       packages,
     };

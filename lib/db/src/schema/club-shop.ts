@@ -46,6 +46,8 @@ export const clubEmpireShopTransactions = pgTable(
     productId: varchar('product_id', { length: 200 }).notNull(),
     cashAmount: integer('cash_amount').notNull(),
     quoteId: varchar('quote_id', { length: 36 }).references(() => clubEmpireShopQuotes.id),
+    lastEventAt: timestamp('last_event_at', { withTimezone: true }),
+    reversedAt: timestamp('reversed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }),
   },
@@ -56,6 +58,22 @@ export const clubEmpireShopTransactions = pgTable(
       .where(sql`${table.quoteId} is not null`),
   ],
 );
+
+export const clubEmpireShopWebhookEvents = pgTable('club_empire_shop_webhook_events', {
+  eventId: varchar('event_id', { length: 180 }).primaryKey(),
+  transactionId: varchar('transaction_id', { length: 255 }).notNull(),
+  appUserId: varchar('app_user_id', { length: 180 }).notNull(),
+  productId: varchar('product_id', { length: 200 }).notNull(),
+  eventType: varchar('event_type', { length: 40 }).notNull(),
+  environment: varchar('environment', { length: 20 }).notNull(),
+  store: varchar('store', { length: 30 }).notNull(),
+  appId: varchar('app_id', { length: 180 }).notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+  receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('club_empire_shop_webhook_events_transaction_idx')
+    .on(table.transactionId, table.occurredAt, table.receivedAt),
+]);
 
 export const clubEmpireShopAdClaims = pgTable(
   'club_empire_shop_ad_claims',

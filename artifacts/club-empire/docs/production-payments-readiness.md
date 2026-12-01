@@ -1,0 +1,77 @@
+# Production payments readiness
+
+**Review date:** 2026-12-01  
+**Scope:** Source-code readiness only. No production settings were changed, no live purchase was made, and no build or release was started.
+
+## Verified RevenueCat configuration
+
+Read-only RevenueCat inspection confirmed:
+
+- Apple app: `Football Club Inc. – iOS`, bundle ID `dk.asstudio.footballclubinc`, RevenueCat app ID `app70ace5ecfe`.
+- Test Store app: `appd12e54454b`.
+- Current offering: `club_empire_cash`.
+- Existing packages: `small_investment`, `club_investment`, `major_investment`, `elite_investment`, `empire_investment`, and `ad_free`.
+- The five Apple consumables are linked to the matching five cash packages. Each package also retains its corresponding Test Store mapping:
+  - `small_investment` → `club_empire_cash_small_v1`
+  - `club_investment` → `club_empire_cash_club_v1`
+  - `major_investment` → `club_empire_cash_major_v1`
+  - `elite_investment` → `club_empire_cash_elite_v1`
+  - `empire_investment` → `club_empire_cash_empire_v1`
+- `ad_free` retains Apple non-consumable `dk.asstudio.footballclubinc.remove_ads` and Test Store non-consumable `club_empire_remove_ads_v1`.
+- Entitlement: `ad_free`.
+- No RevenueCat product IDs, packages, offering, entitlement, or Test Store mappings were changed.
+
+The numeric App Store Connect app ID `6840331126` was not returned by the RevenueCat API and could not be independently confirmed in App Store Connect. The owner must confirm that ID and the bundle ID point to the same Apple app record.
+
+## Existing webhook and deployed service
+
+RevenueCat currently has one webhook integration:
+
+- URL: `https://club-empire.replit.app/api/shop/webhook/revenuecat`
+- Environment: Sandbox
+- App filter: Apple App Store app `app70ace5ecfe`
+- Events: `initial_purchase`, `non_renewing_purchase`
+
+The public deployment is live at that URL. A read-only GET of `/api/shop/status` returned HTTP 200 with `sandboxOnly: true`, `schemaReady: true`, `webhookConfigured: true`, and `ready: true`. This verifies the currently deployed service's sandbox readiness; it does **not** prove that RevenueCat has successfully delivered a webhook, and no webhook event was sent during this review.
+
+There is no Production webhook in the RevenueCat configuration. The existing Sandbox webhook and its authorization were left unchanged. Its delivery history and failure count were not read.
+
+The existing webhook filters to the Apple app, not the Test Store app. Test Store products remain linked to the packages and the server accepts only their Sandbox/Test Store mapping, but a separate Test Store webhook delivery path was not present in RevenueCat.
+
+The development API preview returns `schemaReady: true` but `webhookConfigured: false` (HTTP 503), because no development webhook secret was configured here. I did not copy the Production secret into development. This is separate from the Production status response above.
+
+## Code changes prepared
+
+- Apple production purchase mode now requires both a verified StoreKit `production` environment and explicit server approval. Unknown environments fail closed.
+- When the production gate is off, the production app enters a read-only RevenueCat mode: it can fetch `CustomerInfo` and restore the permanent `ad_free` entitlement, but purchase buttons stay disabled. TestFlight sandbox selection remains based on the verified StoreKit sandbox environment; Test Store remains separate.
+- The server accepts Apple Production cash deliveries only when `ENABLE_APPLE_PRODUCTION_PURCHASES=true` and `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` is configured. Production webhooks use that separate secret; Sandbox webhooks continue using the existing sandbox authorization. Environment, store, RevenueCat app ID, product/store mapping, transaction, and app user are checked before a cash credit is recorded.
+- Cash delivery remains tied to the locked quote. Database uniqueness and a transaction-scoped advisory lock prevent duplicate or concurrent delivery. The append-only webhook event ledger makes cancellation/refund delivery idempotent; unreversed credits are withheld from the pending-credit endpoint.
+- `CANCELLATION` marks an unacknowledged cash transaction reversed; `REFUND_REVERSED` can restore it once. Remove Ads never credits club cash; the active RevenueCat `ad_free` entitlement remains the source of truth.
+- App Store display amounts continue to come from RevenueCat/StoreKit localized `priceString`; no DKK price was hardcoded.
+- The database change is additive: two nullable payment-status columns and a webhook-event table. It was applied only to the verified development database `heliumdb`. No game save or existing club data was rewritten. Production schema changes are not applied until the normal server publish process.
+
+**Refund limitation:** if a player has already acknowledged a cash credit and spent it in the local save before a later refund, the server cannot safely remove that cash from the local save. The server records the reversal and prevents any further server delivery, but an already-applied local balance cannot be clawed back without changing game-save authority.
+
+## Verification completed
+
+- API integration test passed against the development database. Synthetic cases covered all five consumables, both purchase environments, wrong authorization, wrong app/store/user, duplicate and concurrent deliveries, API process restart, locked quote retry, cancellation, refund reversal, and Remove Ads never creating cash.
+- App, API, and scripts TypeScript checks passed.
+- RevenueCat product/package mapping check passed.
+- Existing game engine checks passed.
+- No Apple or RevenueCat test transaction was initiated. No physical-device, TestFlight, native Swift compilation, App Store Connect, or production webhook delivery test was performed.
+
+The updated native StoreKit environment module has not been compiled into a new iOS build. The currently deployed public API is still the previous sandbox-only version; these source changes are not live until the API is republished. A new native build is also required before the iOS app can use the new StoreKit environment method.
+
+## Required manual steps before any live approval
+
+1. **RevenueCat:** keep the existing Sandbox webhook, URL, app filter, and authorization unchanged. Add `cancellation` and `refund_reversed` to its event list so Sandbox refunds are reconciled.
+2. **RevenueCat:** create a separate **Production** webhook at the URL above. Select Apple App Store app `app70ace5ecfe`; select `initial_purchase`, `non_renewing_purchase`, `cancellation`, and `refund_reversed`. Do not select Test Store for this Production integration.
+3. **Replit Production secrets:** configure a newly generated, separate webhook authorization in `REVENUECAT_PRODUCTION_WEBHOOK_SECRET`, matching the Production webhook's Bearer authorization. Keep the existing `REVENUECAT_WEBHOOK_SECRET` for Sandbox. Never reuse, paste into chat, or print either value.
+4. Keep `ENABLE_APPLE_PRODUCTION_PURCHASES` unset or `false`. Do not turn it on until the owner separately approves live purchases. The source-code gate alone does not change the currently deployed service.
+5. **App Store Connect:** confirm App Store Connect app ID `6840331126` and bundle `dk.asstudio.footballclubinc` match; confirm the Paid Apps agreement, tax and banking details, product approvals, territories, and available storefront price points.
+6. Confirm the six Apple product records are approved and available. Owner-reported price targets are Remove Ads 39 DKK from 4 December and cash packs 9/19/39/79/179 DKK (Empire 179 DKK); these prices and their availability were not independently checked in App Store Connect. The app will show actual localized StoreKit prices rather than these reported targets.
+7. After approval, publish the API changes and create a new native iOS test build before any device validation. Verify Sandbox/TestFlight on a physical iPhone first. Production webhook test events may be tested without making a purchase; live Apple transactions and live purchases must wait for separate approval.
+
+## Readiness decision
+
+The payment-server **source changes are tested and ready for review before Republish**. The existing deployed server remains sandbox-only and unchanged. Live payments are **not ready and remain disabled** until the Production webhook, secret, App Store Connect checks, server publish, and a separately approved activation are completed. No public App Store release or monetization activation was performed.

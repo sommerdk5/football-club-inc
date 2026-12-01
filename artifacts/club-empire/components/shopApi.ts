@@ -31,6 +31,12 @@ export type PendingCashShopState = {
   cashPurchasesReady: boolean;
 };
 
+export type ShopPurchaseStatus = {
+  schemaReady: boolean;
+  webhookConfigured: boolean;
+  appleProductionPurchasesEnabled: boolean;
+};
+
 function shopBaseUrl() {
   const domain = process.env.EXPO_PUBLIC_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/+$/, '');
   if (!domain) throw new Error('The shop service is not available in this build.');
@@ -90,6 +96,19 @@ export async function getShopSession(): Promise<ShopSession> {
   }
   await AsyncStorage.setItem(SHOP_SESSION_KEY, JSON.stringify(created));
   return created;
+}
+
+export async function getShopPurchaseStatus(): Promise<ShopPurchaseStatus> {
+  const status = await shopRequest<ShopPurchaseStatus>('/status');
+  if (
+    !status ||
+    typeof status.schemaReady !== 'boolean' ||
+    typeof status.webhookConfigured !== 'boolean' ||
+    typeof status.appleProductionPurchasesEnabled !== 'boolean'
+  ) {
+    throw new Error('The shop service returned invalid purchase settings.');
+  }
+  return status;
 }
 
 export async function createCashShopQuote(

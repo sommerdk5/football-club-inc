@@ -5,7 +5,7 @@ import {
   timingSafeEqual,
   verify as verifySignature,
 } from 'node:crypto';
-import { and, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { Router, type IRouter, type Request } from 'express';
 import {
   TEST_AD_CREDIT_ID,
@@ -19,6 +19,7 @@ import {
   clubEmpireShopQuotes,
   clubEmpireShopTransactions,
   clubEmpireShopWallets,
+  clubEmpireShopWebhookEvents,
   clubEmpireShopWebhookSecrets,
   db,
 } from '@workspace/db';
@@ -27,6 +28,17 @@ const router: IRouter = Router();
 const AD_REWARD_NONCE_TTL_MS = 30 * 60 * 1000;
 const REVENUECAT_APPLE_APP_ID = 'app70ace5ecfe';
 const REVENUECAT_TEST_STORE_APP_ID = 'appd12e54454b';
+const APPLE_AD_FREE_PRODUCT_ID = 'dk.asstudio.footballclubinc.remove_ads';
+const TEST_AD_FREE_PRODUCT_ID = 'club_empire_remove_ads_v1';
+const AD_FREE_PRODUCT_IDS = new Set([APPLE_AD_FREE_PRODUCT_ID, TEST_AD_FREE_PRODUCT_ID]);
+const REVENUECAT_PURCHASE_EVENT_TYPES = new Set([
+  'INITIAL_PURCHASE',
+  'NON_RENEWING_PURCHASE',
+]);
+const REVENUECAT_REVERSAL_EVENT_TYPES = new Set([
+  'CANCELLATION',
+  'REFUND_REVERSED',
+]);
 // Rewarded ad units whose signed SSV callbacks may grant the sponsor-message reward:
 // Google's iOS demo unit and the production "sponsor message" unit. The reward is
 // in-game cash only and keeps the same 24-hour cooldown and one-time nonce.
@@ -50,6 +62,48 @@ function constantTimeTextEquals(left: string, right: string) {
   return leftBytes.length > 0 &&
     leftBytes.length === rightBytes.length &&
     timingSafeEqual(leftBytes, rightBytes);
+}
+
+function appleProductionPurchaseGateConfigured() {
+  return process.env.ENABLE_APPLE_PRODUCTION_PURCHASES === 'true' &&
+    Boolean(process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET);
+}
+
+async function sandboxWebhookAuthorized(token: string) {
+  const configuredSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
+  if (configuredSecret) return constantTimeTextEquals(token, configuredSecret);
+  if (!token) return false;
+  const [secret] = await db
+    .select()
+    .from(clubEmpireShopWebhookSecrets)
+    .where(eq(clubEmpireShopWebhookSecrets.provider, 'revenuecat'))
+    .limit(1);
+  const actualHash = Buffer.from(hashToken(token), 'hex');
+  const expectedHash = Buffer.from(secret?.tokenHash ?? '0'.repeat(64), 'hex');
+  return actualHash.length === expectedHash.length &&
+    timingSafeEqual(actualHash, expectedHash);
+}
+
+function productionWebhookAuthorized(token: string) {
+  const secret = process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET ?? '';
+  return constantTimeTextEquals(token, secret);
+}
+
+function revenueCatProductMatchesStore(productId: string, store: string) {
+  if (productId === APPLE_AD_FREE_PRODUCT_ID) return store === 'APP_STORE';
+  if (productId === TEST_AD_FREE_PRODUCT_ID) return store === 'TEST_STORE';
+  return !!findCashShopPack(productId);
+}
+
+function revenueCatStoreMatchesEnvironment(environment: string, store: string, appId: string) {
+  if (environment === 'SANDBOX') {
+    return (store === 'TEST_STORE' && appId === REVENUECAT_TEST_STORE_APP_ID) ||
+      (store === 'APP_STORE' && appId === REVENUECAT_APPLE_APP_ID);
+  }
+  if (environment === 'PRODUCTION') {
+    return store === 'APP_STORE' && appId === REVENUECAT_APPLE_APP_ID;
+  }
+  return false;
 }
 
 async function getWalletFromRequest(req: Request) {
@@ -126,18 +180,27 @@ router.get('/shop/status', async (_req, res) => {
       cancelledAt: clubEmpireShopQuotes.cancelledAt,
       cashAmount: clubEmpireShopQuotes.cashAmount,
     }).from(clubEmpireShopQuotes).limit(0);
-    await db.select({ quoteId: clubEmpireShopTransactions.quoteId })
+    await db.select({
+      quoteId: clubEmpireShopTransactions.quoteId,
+      lastEventAt: clubEmpireShopTransactions.lastEventAt,
+      reversedAt: clubEmpireShopTransactions.reversedAt,
+    })
       .from(clubEmpireShopTransactions).limit(0);
+    await db.select({ eventId: clubEmpireShopWebhookEvents.eventId })
+      .from(clubEmpireShopWebhookEvents).limit(0);
     schemaReady = true;
   } catch {
     // Publishing, not startup DDL, owns schema changes.
   }
   const webhookConfigured = Boolean(process.env.REVENUECAT_WEBHOOK_SECRET);
+  const appleProductionPurchasesEnabled =
+    schemaReady && appleProductionPurchaseGateConfigured();
   return res.status(schemaReady && webhookConfigured ? 200 : 503).json({
     protocol: 'locked-cash-v1',
-    sandboxOnly: true,
+    sandboxOnly: !appleProductionPurchasesEnabled,
     schemaReady,
     webhookConfigured,
+    appleProductionPurchasesEnabled,
     ready: schemaReady && webhookConfigured,
   });
 });
@@ -347,6 +410,7 @@ router.get('/shop/credits', async (req, res) => {
       and(
         eq(clubEmpireShopTransactions.appUserId, wallet.appUserId),
         isNull(clubEmpireShopTransactions.acknowledgedAt),
+        isNull(clubEmpireShopTransactions.reversedAt),
       ),
     );
 
@@ -410,6 +474,7 @@ router.post('/shop/credits/ack', async (req, res) => {
             eq(clubEmpireShopTransactions.appUserId, wallet.appUserId),
             inArray(clubEmpireShopTransactions.transactionId, transactionIds),
             isNull(clubEmpireShopTransactions.acknowledgedAt),
+            isNull(clubEmpireShopTransactions.reversedAt),
           ),
         );
       if (quoteIds.length) {
@@ -537,57 +602,72 @@ router.get('/shop/webhook/admob', async (req, res) => {
 router.post('/shop/webhook/revenuecat', async (req, res) => {
   const authorization = req.get('authorization') ?? '';
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
-  let validHeader = false;
-  const configuredSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
-  if (configuredSecret) {
-    validHeader = constantTimeTextEquals(token, configuredSecret);
-  } else if (token) {
-    const [secret] = await db
-      .select()
-      .from(clubEmpireShopWebhookSecrets)
-      .where(eq(clubEmpireShopWebhookSecrets.provider, 'revenuecat'))
-      .limit(1);
-    const actualHash = Buffer.from(hashToken(token), 'hex');
-    const expectedHash = Buffer.from(secret?.tokenHash ?? '0'.repeat(64), 'hex');
-    validHeader =
-      actualHash.length === expectedHash.length &&
-      timingSafeEqual(actualHash, expectedHash);
-  }
-  if (!validHeader) return res.status(401).json({ error: 'Invalid webhook authorization.' });
-
   const event = req.body?.event;
   if (!event || typeof event !== 'object') {
+    const [sandboxValid, productionValid] = await Promise.all([
+      sandboxWebhookAuthorized(token),
+      Promise.resolve(productionWebhookAuthorized(token)),
+    ]);
+    if (!sandboxValid && !productionValid) {
+      return res.status(401).json({ error: 'Invalid webhook authorization.' });
+    }
     return res.status(400).json({ error: 'Missing RevenueCat event.' });
   }
 
-  const type = event.type;
+  const type = typeof event.type === 'string' ? event.type.toUpperCase() : '';
+  const environment = typeof event.environment === 'string'
+    ? event.environment.toUpperCase()
+    : '';
+  let validHeader = false;
+  if (type === 'TEST') {
+    const [sandboxValid, productionValid] = await Promise.all([
+      sandboxWebhookAuthorized(token),
+      Promise.resolve(productionWebhookAuthorized(token)),
+    ]);
+    validHeader = sandboxValid || productionValid;
+  } else if (environment === 'SANDBOX') {
+    validHeader = await sandboxWebhookAuthorized(token);
+  } else if (environment === 'PRODUCTION') {
+    validHeader = productionWebhookAuthorized(token);
+  }
+  if (!validHeader) return res.status(401).json({ error: 'Invalid webhook authorization.' });
+
   // RevenueCat's dashboard connection test is not a purchase.
   if (type === 'TEST') return res.json({ received: true, test: true });
-  const environment = event.environment;
-  const store = event.store;
+  const store = typeof event.store === 'string' ? event.store.toUpperCase() : '';
   const appId = typeof event.app_id === 'string' ? event.app_id : '';
-  const allowedSandboxStore =
-    environment === 'SANDBOX' &&
-    ((store === 'TEST_STORE' && appId === REVENUECAT_TEST_STORE_APP_ID) ||
-      (store === 'APP_STORE' && appId === REVENUECAT_APPLE_APP_ID));
-  if (!allowedSandboxStore || !['NON_RENEWING_PURCHASE', 'INITIAL_PURCHASE'].includes(type)) {
+  const productId = typeof event.product_id === 'string' ? event.product_id : '';
+  if (
+    !revenueCatStoreMatchesEnvironment(environment, store, appId) ||
+    !revenueCatProductMatchesStore(productId, store)
+  ) {
     return res.json({ received: true, ignored: true });
+  }
+  if (!REVENUECAT_PURCHASE_EVENT_TYPES.has(type) && !REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
+    return res.json({ received: true, ignored: true });
+  }
+  if (
+    environment === 'PRODUCTION' &&
+    REVENUECAT_PURCHASE_EVENT_TYPES.has(type) &&
+    productId !== APPLE_AD_FREE_PRODUCT_ID &&
+    !appleProductionPurchaseGateConfigured()
+  ) {
+    return res.status(503).json({ error: 'Apple production purchases are disabled.' });
   }
 
   const eventId = typeof event.id === 'string' ? event.id : '';
   const transactionId = typeof event.transaction_id === 'string' ? event.transaction_id : '';
   const appUserId = typeof event.app_user_id === 'string' ? event.app_user_id : '';
-  const productId = typeof event.product_id === 'string' ? event.product_id : '';
-  // Ad-free is managed by CustomerInfo, never by the cash-credit endpoint.
-  if (productId === 'dk.asstudio.footballclubinc.remove_ads' || productId === 'club_empire_remove_ads_v1') {
-    return res.json({ received: true, ignored: true });
-  }
   const pack = findCashShopPack(productId);
   const purchasedAtMs = event.purchased_at_ms;
+  const eventTimestampMs = event.event_timestamp_ms ?? purchasedAtMs;
   if (!eventId || eventId.length > 180 || !transactionId || transactionId.length > 255 ||
-      !appUserId || appUserId.length > 180 || !pack ||
-      !Number.isSafeInteger(purchasedAtMs) || purchasedAtMs <= 0 ||
-      purchasedAtMs > Date.now() + 60_000) {
+      !appUserId || appUserId.length > 180 ||
+      !Number.isSafeInteger(eventTimestampMs) || eventTimestampMs <= 0 ||
+      eventTimestampMs > Date.now() + 60_000 ||
+      (REVENUECAT_PURCHASE_EVENT_TYPES.has(type) &&
+        (!Number.isSafeInteger(purchasedAtMs) || purchasedAtMs <= 0 ||
+          purchasedAtMs > Date.now() + 60_000))) {
     return res.status(400).json({ error: 'RevenueCat purchase event is incomplete or unknown.' });
   }
 
@@ -598,13 +678,117 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
     .limit(1);
   if (!wallet) return res.status(503).json({ error: 'Purchase identity is not available yet; retry delivery.' });
 
+  const occurredAt = new Date(eventTimestampMs);
+  if (AD_FREE_PRODUCT_IDS.has(productId)) {
+    await db.insert(clubEmpireShopWebhookEvents).values({
+      eventId,
+      transactionId,
+      appUserId,
+      productId,
+      eventType: type,
+      environment,
+      store,
+      appId,
+      occurredAt,
+    }).onConflictDoNothing();
+    // Remove Ads is granted only by RevenueCat CustomerInfo's active entitlement.
+    return res.json({ received: true, ignored: true });
+  }
+
+  if (REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
+    const reversal = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
+      const [transaction] = await tx
+        .select({
+          appUserId: clubEmpireShopTransactions.appUserId,
+          productId: clubEmpireShopTransactions.productId,
+          lastEventAt: clubEmpireShopTransactions.lastEventAt,
+        })
+        .from(clubEmpireShopTransactions)
+        .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
+        .limit(1)
+        .for('update');
+      if (!transaction) return 'pending';
+      if (transaction.appUserId !== appUserId || transaction.productId !== productId) {
+        return 'mismatch';
+      }
+
+      const [savedEvent] = await tx
+        .insert(clubEmpireShopWebhookEvents)
+        .values({
+          eventId,
+          transactionId,
+          appUserId,
+          productId,
+          eventType: type,
+          environment,
+          store,
+          appId,
+          occurredAt,
+        })
+        .onConflictDoNothing()
+        .returning({ eventId: clubEmpireShopWebhookEvents.eventId });
+      if (!savedEvent) return 'duplicate';
+
+      if (!transaction.lastEventAt || occurredAt.getTime() >= transaction.lastEventAt.getTime()) {
+        await tx.update(clubEmpireShopTransactions)
+          .set({
+            lastEventAt: occurredAt,
+            reversedAt: type === 'CANCELLATION' ? occurredAt : null,
+          })
+          .where(eq(clubEmpireShopTransactions.transactionId, transactionId));
+      }
+      return 'recorded';
+    });
+    if (reversal === 'pending') {
+      return res.status(503).json({ error: 'Refund status is awaiting its verified purchase; retry delivery.' });
+    }
+    if (reversal === 'mismatch') return res.json({ received: true, ignored: true });
+    return res.json({ received: true, ignored: reversal === 'duplicate' });
+  }
+
+  if (!pack) return res.json({ received: true, ignored: true });
   const credited = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
     const [previous] = await tx
-      .select({ transactionId: clubEmpireShopTransactions.transactionId })
+      .select({
+        transactionId: clubEmpireShopTransactions.transactionId,
+        appUserId: clubEmpireShopTransactions.appUserId,
+        productId: clubEmpireShopTransactions.productId,
+      })
       .from(clubEmpireShopTransactions)
       .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
+      .limit(1)
+      .for('update');
+    if (previous) {
+      if (previous.appUserId !== appUserId || previous.productId !== productId) return 'mismatch';
+      await tx.insert(clubEmpireShopWebhookEvents).values({
+        eventId,
+        transactionId,
+        appUserId,
+        productId,
+        eventType: type,
+        environment,
+        store,
+        appId,
+        occurredAt,
+      }).onConflictDoNothing();
+      return 'duplicate';
+    }
+
+    const [latestReversal] = await tx
+      .select({
+        eventType: clubEmpireShopWebhookEvents.eventType,
+        occurredAt: clubEmpireShopWebhookEvents.occurredAt,
+      })
+      .from(clubEmpireShopWebhookEvents)
+      .where(and(
+        eq(clubEmpireShopWebhookEvents.transactionId, transactionId),
+        inArray(clubEmpireShopWebhookEvents.eventType, [...REVENUECAT_REVERSAL_EVENT_TYPES]),
+      ))
+      .orderBy(desc(clubEmpireShopWebhookEvents.occurredAt), desc(clubEmpireShopWebhookEvents.receivedAt))
       .limit(1);
-    if (previous) return 'duplicate';
+    if (latestReversal?.eventType === 'CANCELLATION') return 'reversed';
 
     const [quote] = await tx
       .select({
@@ -627,6 +811,17 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
     // Never acknowledge a paid event we have not retained. RevenueCat must retry.
     if (!quote || purchasedAtMs < quote.createdAt.getTime()) return 'pending';
 
+    await tx.insert(clubEmpireShopWebhookEvents).values({
+      eventId,
+      transactionId,
+      appUserId,
+      productId,
+      eventType: type,
+      environment,
+      store,
+      appId,
+      occurredAt,
+    }).onConflictDoNothing();
     const [saved] = await tx
       .insert(clubEmpireShopTransactions)
       .values({
@@ -636,6 +831,7 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
         productId,
         cashAmount: quote.cashAmount,
         quoteId: quote.id,
+        lastEventAt: occurredAt,
       })
       .onConflictDoNothing()
       .returning({ transactionId: clubEmpireShopTransactions.transactionId });
@@ -652,7 +848,10 @@ router.post('/shop/webhook/revenuecat', async (req, res) => {
   if (credited === 'pending') {
     return res.status(503).json({ error: 'Purchase is awaiting its locked quote; retry delivery.' });
   }
-  return res.json({ received: true, ignored: credited === 'duplicate' });
+  return res.json({
+    received: true,
+    ignored: credited === 'duplicate' || credited === 'mismatch' || credited === 'reversed',
+  });
 });
 
 export default router;

@@ -15,14 +15,29 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     throw new Error('Refusing fixtures outside the verified local development database.');
   }
   const originalSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
+  const originalProductionSecret = process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET;
+  const originalProductionGate = process.env.ENABLE_APPLE_PRODUCTION_PURCHASES;
   const testAuthorization = 'synthetic-local-test-only-not-a-real-credential';
+  const productionTestAuthorization = 'synthetic-local-production-test-only-not-a-credential';
   process.env.REVENUECAT_WEBHOOK_SECRET = testAuthorization;
-  const app = express().use(express.json()).use('/api', shopRouter);
-  const server = app.listen(0, '127.0.0.1');
-  await new Promise<void>((resolve) => server.once('listening', resolve));
-  const address = server.address();
-  assert.ok(address && typeof address !== 'string');
-  const base = `http://127.0.0.1:${address.port}/api/shop`;
+  delete process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET;
+  process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'false';
+  const createServer = () => express().use(express.json()).use('/api', shopRouter).listen(0, '127.0.0.1');
+  let server = createServer();
+  const listen = async (current: typeof server) => {
+    await new Promise<void>((resolve) => current.once('listening', resolve));
+    const address = current.address();
+    assert.ok(address && typeof address !== 'string');
+    return `http://127.0.0.1:${address.port}/api/shop`;
+  };
+  let base = await listen(server);
+  const restartServer = async () => {
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => error ? reject(error) : resolve()));
+    server = createServer();
+    base = await listen(server);
+  };
   const users: string[] = [];
   const request = async (path: string, token?: string, body?: unknown) => {
     const response = await fetch(base + path, {
@@ -43,6 +58,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
   };
   try {
     assert.equal((await request('/status')).body.ready, true);
+    assert.equal((await request('/status')).body.appleProductionPurchasesEnabled, false);
     const session = await makeSession();
     const other = await makeSession();
     assert.equal((await request('/quotes', undefined, {})).status, 401);
@@ -70,7 +86,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
         app_user_id: session.appUserId, product_id: productId, purchased_at_ms: Date.now(),
       };
       const webhook = (overrides = {}) => request('/webhook/revenuecat', testAuthorization, { event: { ...event, ...overrides } });
-      assert.equal((await webhook({ environment: 'PRODUCTION' })).body.ignored, true);
+      assert.equal((await webhook({ environment: 'PRODUCTION' })).status, 401, 'sandbox secret cannot authenticate a production event');
       assert.equal((await webhook({ app_id: 'unapproved-app' })).body.ignored, true);
       assert.equal((await webhook({ purchased_at_ms: 1 })).status, 503, 'old receipt cannot take a newer quote');
       const deliveries = await Promise.all(Array.from({ length: 6 }, () => webhook()));
@@ -92,13 +108,159 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
       assert.equal((await webhook({ id: randomUUID() })).body.ignored, true, 'a new event ID cannot replay an acknowledged transaction');
       assert.equal((await create()).status, 201, 'next genuine purchase receives a fresh quote');
     }
+
+    const productionProbe = {
+      id: randomUUID(),
+      transaction_id: randomUUID(),
+      type: 'NON_RENEWING_PURCHASE',
+      environment: 'PRODUCTION',
+      store: 'APP_STORE',
+      app_id: 'app70ace5ecfe',
+      app_user_id: session.appUserId,
+      product_id: 'club_empire_cash_small_v1',
+      purchased_at_ms: Date.now(),
+      event_timestamp_ms: Date.now(),
+    };
+    assert.equal(
+      (await request('/webhook/revenuecat', testAuthorization, { event: productionProbe })).status,
+      401,
+      'sandbox authorization cannot authenticate a production transaction',
+    );
+    process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET = productionTestAuthorization;
+    assert.equal((await request('/status')).body.appleProductionPurchasesEnabled, false);
+    assert.equal(
+      (await request('/webhook/revenuecat', productionTestAuthorization, { event: productionProbe })).status,
+      503,
+      'production event is retained for retry while the separate server switch is off',
+    );
+    assert.equal((await request('/credits', session.token)).body.credits.length, 0);
+    process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
+    const productionStatus = await request('/status');
+    assert.equal(productionStatus.body.appleProductionPurchasesEnabled, true, JSON.stringify(productionStatus));
+    assert.equal(
+      (await request('/webhook/revenuecat', 'wrong-production-secret', { event: productionProbe })).status,
+      401,
+    );
+
+    const productionTransactions: Array<Record<string, unknown>> = [];
+    for (const [index, id] of ids.entries()) {
+      const productId = `club_empire_cash_${id}_v1`;
+      const quote = await request('/quotes', session.token, { productId, referenceRate: 4.45 });
+      assert.ok(quote.status === 200 || quote.status === 201);
+      assert.equal(quote.body.attemptedAt, null);
+      assert.equal(quote.body.cashAmount, rewards[index]);
+      assert.equal(
+        (await request('/quotes/verify', session.token, { quoteId: quote.body.quoteId, productId })).status,
+        200,
+      );
+      const event = {
+        ...productionProbe,
+        id: randomUUID(),
+        transaction_id: randomUUID(),
+        product_id: productId,
+        purchased_at_ms: Date.now(),
+        event_timestamp_ms: Date.now(),
+      };
+      productionTransactions.push(event);
+      const post = (payload = event, token = productionTestAuthorization) =>
+        request('/webhook/revenuecat', token, { event: payload });
+      assert.equal((await post({ ...event, store: 'TEST_STORE', app_id: 'appd12e54454b' })).body.ignored, true);
+      assert.equal((await post({ ...event, app_id: 'unapproved-app' })).body.ignored, true);
+      assert.equal((await post({ ...event, app_user_id: other.appUserId })).status, 503);
+      const deliveries = await Promise.all(Array.from({ length: index === 0 ? 6 : 1 }, () => post()));
+      assert.ok(deliveries.every((response) => response.status === 200));
+      assert.equal(deliveries.filter((response) => !response.body.ignored).length, 1);
+      if (index === 0) {
+        await restartServer();
+        assert.equal((await post()).body.ignored, true, 'database idempotency survives an API process restart');
+        const cancellation = {
+          ...event,
+          id: randomUUID(),
+          type: 'CANCELLATION',
+          cancel_reason: 'CUSTOMER_SUPPORT',
+          event_timestamp_ms: Date.now() + 1_000,
+        };
+        assert.equal((await post(cancellation)).status, 200);
+        assert.equal((await request('/credits', session.token)).body.credits.length, 0, 'refunded cash is withheld before local delivery');
+        assert.equal((await post(cancellation)).body.ignored, true, 'repeated refund webhook is idempotent');
+        const refundReversed = {
+          ...event,
+          id: randomUUID(),
+          type: 'REFUND_REVERSED',
+          event_timestamp_ms: Date.now() + 2_000,
+        };
+        assert.equal((await post(refundReversed)).status, 200);
+        const restoredCredit = (await request('/credits', session.token)).body.credits;
+        assert.equal(restoredCredit.length, 1);
+        assert.equal(restoredCredit[0].cashAmount, rewards[index]);
+        await request('/credits/ack', session.token, { transactionIds: [event.transaction_id] });
+      } else {
+        const credits = (await request('/credits', session.token)).body.credits;
+        assert.equal(credits.length, 1);
+        assert.equal(credits[0].cashAmount, rewards[index]);
+        await request('/credits/ack', session.token, { transactionIds: [event.transaction_id] });
+      }
+      assert.equal((await request('/credits', session.token)).body.credits.length, 0);
+    }
+
+    process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'false';
+    const refundWhileDisabled = {
+      ...productionTransactions[1],
+      id: randomUUID(),
+      type: 'CANCELLATION',
+      cancel_reason: 'CUSTOMER_SUPPORT',
+      event_timestamp_ms: Date.now() + 1_000,
+    };
+    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+      event: refundWhileDisabled,
+    })).status, 200, 'refunds must still reconcile after new production purchases are paused');
+    assert.equal((await request('/status')).body.appleProductionPurchasesEnabled, false);
+
+    const removeAdsTransaction = {
+      ...productionProbe,
+      id: randomUUID(),
+      transaction_id: randomUUID(),
+      product_id: 'dk.asstudio.footballclubinc.remove_ads',
+      purchased_at_ms: Date.now(),
+      event_timestamp_ms: Date.now(),
+    };
+    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+      event: { ...removeAdsTransaction, product_id: 'club_empire_remove_ads_v1' },
+    })).body.ignored, true, 'Test Store product IDs cannot be used with the Apple app');
+    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+      event: removeAdsTransaction,
+    })).body.ignored, true, 'Remove Ads never grants club cash');
+    assert.equal((await request('/webhook/revenuecat', productionTestAuthorization, {
+      event: {
+        ...removeAdsTransaction,
+        id: randomUUID(),
+        type: 'CANCELLATION',
+        cancel_reason: 'CUSTOMER_SUPPORT',
+        event_timestamp_ms: Date.now() + 1_000,
+      },
+    })).body.ignored, true, 'RevenueCat remains authoritative for ad-free revocation');
+    assert.equal((await request('/webhook/revenuecat', testAuthorization, {
+      event: {
+        ...removeAdsTransaction,
+        id: randomUUID(),
+        transaction_id: randomUUID(),
+        type: 'INITIAL_PURCHASE',
+        environment: 'SANDBOX',
+        store: 'TEST_STORE',
+        app_id: 'appd12e54454b',
+        product_id: 'club_empire_remove_ads_v1',
+      },
+    })).body.ignored, true, 'Test Store Remove Ads mapping remains separate and grants no cash');
+    assert.equal((await request('/credits', session.token)).body.credits.length, 0);
+
     const productId = 'club_empire_cash_small_v1';
     const quote = (await request('/quotes', session.token, { productId, referenceRate: 200 })).body;
+    const lockedCashAmount = quote.cashAmount;
     await request('/quotes/verify', session.token, { quoteId: quote.quoteId, productId });
     assert.equal((await request('/quotes/reset-attempt', session.token, { quoteId: quote.quoteId })).body.reset, true);
     const retry = await request('/quotes', session.token, { productId, referenceRate: 999 });
     assert.equal(retry.body.quoteId, quote.quoteId);
-    assert.equal(retry.body.cashAmount, 53, 'cancel/retry retains original quote, not new income');
+    assert.equal(retry.body.cashAmount, lockedCashAmount, 'cancel/retry retains original quote, not new income');
     assert.equal((await request('/quotes/cancel', session.token, { quoteId: quote.quoteId })).body.cancelled, true);
     assert.equal((await request('/credits', session.token)).body.credits.length, 0, 'no credit on cancel');
     const raceQuoteResponse = await request('/quotes', session.token, { productId, referenceRate: 4.45 });
@@ -139,12 +301,21 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
   } finally {
     // Only delete this run's anonymous fixtures; existing game/wallet data is untouched.
     try {
-      for (const table of ['club_empire_shop_transactions', 'club_empire_shop_quotes', 'club_empire_shop_wallets']) {
+      for (const table of [
+        'club_empire_shop_webhook_events',
+        'club_empire_shop_transactions',
+        'club_empire_shop_quotes',
+        'club_empire_shop_wallets',
+      ]) {
         await pool.query(`DELETE FROM ${table} WHERE app_user_id = ANY($1::text[])`, [users]);
       }
     } finally {
       if (originalSecret === undefined) delete process.env.REVENUECAT_WEBHOOK_SECRET;
       else process.env.REVENUECAT_WEBHOOK_SECRET = originalSecret;
+      if (originalProductionSecret === undefined) delete process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET;
+      else process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET = originalProductionSecret;
+      if (originalProductionGate === undefined) delete process.env.ENABLE_APPLE_PRODUCTION_PURCHASES;
+      else process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = originalProductionGate;
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
       await pool.end();
