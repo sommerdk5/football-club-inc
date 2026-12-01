@@ -14,3 +14,17 @@ mtime_ms = 1795995250419
 storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:5a80655f-48ee-40be-b008-789d7e2f1074/04372d67-2d79-4a82-9516-ebe6709469d0/92936cee-3f2d-4666-a3cb-33f0d604a503"
 storage_version_token = "1795995277368513"
 content_type = "image/png"
+
+[[outputs]]
+id = "aGAoqx_mxOmH7rgl5QRcb"
+uri = "file://artifacts/club-empire/VERSION_1_1_REPORT.md"
+type = "text"
+title = "Version 1.1 – ændringer og kontrolrapport"
+description = "Kontorpriser, økonomisimulationer, save-migration, visuelle forbedringer og tydelige grænser for, hvad der er testet."
+logical_id = "8fa813fd-20cd-4fed-a37a-d6c09dea88a9"
+content_hash = "sha256:9a82c1e15f75b9fd2acf85e6d4a611884586f166e9dc7c358ecca1c0ee8633eb"
+size = 12360
+mtime_ms = 1796117134017
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/repl:5a80655f-48ee-40be-b008-789d7e2f1074/8fa813fd-20cd-4fed-a37a-d6c09dea88a9/03ab2ae1-4b03-4714-845f-510b7834b2cf"
+storage_version_token = "1796117245794994"
+content_type = "text/markdown"

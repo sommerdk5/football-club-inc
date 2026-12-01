@@ -29,3 +29,16 @@ Kit, bolde og trænere må ikke vises som separate kasser/bygninger på klubkort
 
 Stadionet har sit eget samlede udviklingstrin (gennemsnit af tribuneniveauer): reklamebander/markeringer → sæderækker/flag → lukkede hjørner/storskærm → ikonisk bue. Kampspillere, lysstråler og storskærmsresultat vises kun omkring rigtige kampe.
 **Why:** Ejeren ønskede et "vildere" stadion, men al visuel vækst skal stadig komme fra faktisk ejerskab.
+
+Det godkendte premium-tycoon-design er målet for klubkortet: moderne klubhus med
+glasfacader, skilte og klublogo, individuelle administrationskontorer, realistiske
+tribuner og projektører, baner med mål/hegn/små spillere/udstyr samt parkering,
+sammenhængende stier, træer og beplantning. Udnyt tom plads nederst til et større,
+responsivt mobilkort. Grafikken skal være modulære selvstændige assets, ikke et
+statisk screenshot.
+
+**Why:** Ejeren specificerede denne visuelle retning og krævede bevarelse af
+eksisterende UI, navigation, økonomi, køb, saves og alle spilregler.
+
+**How to apply:** Prioritér mobil performance og læsbarhed, sammenhængende lys og
+skygger samt pan/zoom og bygningstryk. Brug egne eller lovligt licenserede assets.

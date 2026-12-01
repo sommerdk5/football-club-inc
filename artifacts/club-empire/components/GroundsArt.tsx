@@ -5,6 +5,7 @@
 import React from 'react';
 import { Ellipse, G, Line, Polygon, Rect } from 'react-native-svg';
 import { project, type Tier } from '@/game/grounds';
+import { CrestMark, NameSign } from '@/components/ClubBrand';
 
 export const NAVY = '#14213D', CHALK = '#FFFBF0', GOLD = '#F4C430', CORAL = '#E4482F';
 const GLASS = '#8FD3F0', GLASS_DARK = '#4C8FB8', WOOD = '#B9875A', WOOD_DARK = '#7A4E2D', BRICK = '#C8644A', BRICK_ROOF = '#8E3B2C';
@@ -107,16 +108,25 @@ export function Floodlight({ x, y, h = 46, facing = 1 }: { x: number; y: number;
 
 // ---------------------------------------------------------------- clubhouse
 
-export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail }: { x: number; y: number; w: number; d: number; tier: Tier; primary: string; secondary: string; detail: boolean }) {
+export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail, crest = 'shield', name = '' }: { x: number; y: number; w: number; d: number; tier: Tier; primary: string; secondary: string; detail: boolean; crest?: string; name?: string }) {
+  const brand = (z: number) => {
+    const c = project(x + w / 2, y + d);
+    return detail && name ? <NameSign x={c.x} y={c.y - z} text={name} fs={3.4} crest={crest} primary={primary} secondary={secondary} /> : null;
+  };
+  // Starter: compact modern pavilion (timber cladding, glass front, flat canopy). Small, not a flagship.
   if (tier <= 1) return (
     <G>
-      <Box x={x} y={y} w={w} d={d} h={11} wall={WOOD} roof={WOOD_DARK} />
-      {detail && Array.from({ length: 5 }).map((_, i) => <Line key={i} x1={project(x, y + d).x} y1={project(x, y + d).y - 2 - i * 2} x2={project(x + w, y + d).x} y2={project(x + w, y + d).y - 2 - i * 2} stroke={WOOD_DARK} strokeOpacity={0.35} strokeWidth={0.5} />)}
-      <Gable x={x - 0.15} y={y - 0.15} w={w + 0.3} d={d + 0.3} h={11} r={7} color={WOOD_DARK} />
-      <Door x={x} y={y + d} u={w * 0.45} />
-      <Windows x={x} y={y} w={w} d={d} z0={4} z1={8} n={2} glass="#F7E3A8" onSide={false} />
-      <Box x={x + w * 0.1} y={y + d + 0.2} w={1.2} d={0.3} h={1.8} wall={WOOD} roof={WOOD_DARK} line={false} />
-      {detail && <><Bush x={x + w + 0.3} y={y + d + 0.2} r={3} /><Box x={x + w + 0.2} y={y + 0.4} w={0.6} d={0.6} h={3} wall="#6B4F2E" roof={WOOD} line={false} /></>}
+      <Polygon points={quad(x - 0.3, y + d, w + 0.6, 0.8)} fill="#E8DDBF" />
+      <Box x={x} y={y} w={w} d={d} h={10} wall={WOOD} roof="#5E6A7E" />
+      {detail && Array.from({ length: 6 }).map((_, i) => { const u = x + (i + 0.5) * w / 6, a = project(u, y + d); return <Line key={i} x1={a.x} y1={a.y} x2={a.x} y2={a.y - 10} stroke={WOOD_DARK} strokeOpacity={0.3} strokeWidth={0.5} />; })}
+      <Polygon points={front(y + d, x + w * 0.3, x + w - 0.25, 0.4, 7.2)} fill={GLASS} opacity={0.92} />
+      <Polygon points={front(y + d, x + w * 0.3, x + w - 0.25, 3.6, 3.9)} fill={CHALK} opacity={0.7} />
+      <Polygon points={side(x + w, y + 0.3, y + d - 0.3, 3, 7.5)} fill={GLASS_DARK} opacity={0.85} />
+      <Polygon points={[P(x - 0.1, y + d, 10.4), P(x + w + 0.1, y + d, 10.4), P(x + w + 0.1, y + d + 0.8, 9.6), P(x - 0.1, y + d + 0.8, 9.6)].join(' ')} fill="#3F4A5E" />
+      <Polygon points={front(y + d, x, x + w, 8.6, 10)} fill={primary} />
+      <Door x={x} y={y + d} u={w * 0.12} h={7} color={secondary} />
+      {brand(11.5)}
+      {detail && <><Bush x={x + w + 0.3} y={y + d + 0.3} r={3} /><Bush x={x - 0.2} y={y + d + 0.6} r={2.4} /><Lamp x={x + w * 0.2} y={y + d + 0.7} h={10} /></>}
     </G>
   );
   if (tier === 2) return (
@@ -128,6 +138,7 @@ export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail }: {
       <Door x={x} y={y + d} u={w * 0.42} h={9} color={primary} />
       <Polygon points={[P(x + w * 0.3, y + d, 10), P(x + w * 0.7, y + d, 10), P(x + w * 0.7, y + d + 0.7, 9), P(x + w * 0.3, y + d + 0.7, 9)].join(' ')} fill={primary} />
       <Bush x={x + w + 0.4} y={y + d + 0.3} />
+      {brand(12.5)}
       {detail && <>
         {/* chimney and roof tile courses */}
         <Box x={x + w * 0.7} y={y + 0.4} w={0.45} d={0.45} h={8} z={15} wall={BRICK} roof="#6E2E22" line={false} />
@@ -145,13 +156,14 @@ export function ClubhouseArt({ x, y, w, d, tier, primary, secondary, detail }: {
       <Polygon points={side(x + w, y + 0.3, y + d - 0.3, 3, h - 4)} fill={GLASS_DARK} opacity={0.85} />
       <Polygon points={front(y + d, x, x + w, h - 3, h)} fill={primary} />
       <Polygon points={[P(x + w * 0.2, y + d, 8), P(x + w * 0.8, y + d, 8), P(x + w * 0.8, y + d + 1, 8), P(x + w * 0.2, y + d + 1, 8)].join(' ')} fill={secondary} />
+      {brand(h - 3.4)}
       {tier === 3 && <RoofKit x={x} y={y} w={w} d={d} h={h} />}
       {tier === 4 && <>
         <Box x={x + 0.5} y={y + 0.3} w={w - 1.6} d={d - 0.8} h={11} z={h} wall={GLASS_DARK} roof="#E9E4D6" />
         <Polygon points={front(y + d - 0.5, x + 0.6, x + w - 1.2, h + 2, h + 9)} fill={GLASS} opacity={0.8} />
         <Polygon points={quad(x + w - 1.1, y + 0.2, 1, d - 0.4, h + 0.2)} fill="#7DBA6A" />
         {[0, 1, 2].map(i => <Ellipse key={i} cx={project(x + w - 0.6, y + 0.8 + i * 0.9).x} cy={project(x + w - 0.6, y + 0.8 + i * 0.9).y - h - 3} rx={1.8} ry={1.8} fill={i % 2 ? GOLD : CORAL} />)}
-        {(() => { const c = project(x + w * 0.45, y + d); return <><Ellipse cx={c.x} cy={c.y - h - 14} rx={5} ry={5} fill={primary} stroke={GOLD} strokeWidth={1.2} /><Ellipse cx={c.x} cy={c.y - h - 14} rx={2} ry={2} fill={secondary} /></>; })()}
+        {(() => { const c = project(x + w * 0.45, y + d); return <CrestMark cx={c.x} cy={c.y - h - 14} r={5.5} crest={crest} primary={primary} secondary={secondary} />; })()}
       </>}
       {detail && <><Bush x={x + w + 0.4} y={y + d + 0.4} /><Bush x={x - 0.2} y={y + d + 0.5} r={2.6} /></>}
     </G>

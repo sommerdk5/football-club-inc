@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { Ionicons } from '@expo/vector-icons';
 import { matchdayForecast, matchSeconds, nextOpponent, STANDS, type Game, type StadiumKey } from '@/game/engine';
 import {
-  ACADEMY_PLOT, cameraViewport, fitCamera, GROUND_FACILITIES, groundsState, pitchOccupancy, plotBounds, project,
+  ACADEMY_PLOT, cameraViewport, coreBounds, mapSize, fitCamera, GROUND_FACILITIES, groundsState, pitchOccupancy, plotBounds, project,
   SENIOR_ORIGIN, SERVICE_PLOTS, visiblePitchPlots, worldBounds, FIELD_COLUMNS, FIELD_STEP_X, FIELD_STEP_Y, FIELD_WIDTH,
   facilityGeometry, standGeometry, prismOutline, pointInPolygon, visualStages, academyLevel, pitchPlot,
   OFFICE_PLOTS, DISTRICT_TOP, type Bounds, type PitchPlot, type Point, type PitchGroup, trainingOrder, groupLabel, DEPT_SHORT,
@@ -115,14 +115,13 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   game: Game; onPitch: () => void; onBuilding: (k: FacKey) => void; onStadium?: (key?: StadiumKey) => void;
   onAcademy?: () => void; onBuildStadium?: () => void; onGestureActive?: (active: boolean) => void; onOffice?: (key: OfficeKey) => void;
 }) {
-  const { width } = useWindowDimensions();
-  const W = Math.round(Math.min(width - 28, 560));
-  const H = Math.round(Math.max(330, Math.min(460, W * 1.02)));
+  const { width, height } = useWindowDimensions();
+  const { W, H } = mapSize(width, height);
   const state = groundsState(game);
   const count = state.pitchCount;
   const extent = Math.max(0, Math.log2(1 + Math.max(...Object.values(game.stadium), ...Object.values(game.facilities))) - 8) * 2;
   const bounds = useMemo(() => worldBounds(count, false, extent), [count, extent]);
-  const homeCam = useMemo(() => fitCamera(worldBounds(count, true, extent), W, H), [count, W, H, extent]);
+  const homeCam = useMemo(() => fitCamera(coreBounds(count, extent), W, H), [count, W, H, extent]);
   const minScale = Math.min(homeCam.scale, fitCamera(bounds, W, H).scale);
   const clk = useGroundClock();
   const hits = useRef<Hit[]>([]);
@@ -238,7 +237,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
       : <OfficeLot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} name="Recruitment Office" ready={!officeReason(game, 'recruitment')} detail={detail} /> };
     if (!lv) return { depth: f.x + f.y, node: <Plot key={f.key} x={f.x} y={f.y} w={f.w} d={f.d} fs={fs * 0.9} label={detail ? f.label : undefined} /> };
     let art: React.ReactNode;
-    if (f.key === 'clubhouse') art = <ClubhouseArt x={f.x} y={f.y} w={f.w} d={f.d} tier={geometry.tier} primary={game.club.primary} secondary={game.club.secondary} detail={detail} />;
+    if (f.key === 'clubhouse') art = <ClubhouseArt x={f.x} y={f.y} w={f.w} d={f.d} tier={geometry.tier} primary={game.club.primary} secondary={game.club.secondary} detail={detail} crest={game.club.crest} name={game.club.shortName || game.club.name} />;
     else if (f.key === 'lockers') art = <LockersArt x={f.x} y={f.y} w={f.w} d={f.d} h={h} tier={geometry.tier} primary={game.club.primary} />;
     else if (f.key === 'social') art = <>
       <SocialArt x={f.x} y={f.y} w={f.w} d={f.d} h={h} primary={game.club.primary} secondary={game.club.secondary} detail={detail} />
@@ -279,8 +278,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     anchors[`office-${o.key}`] = { x: top.x, y: top.y, h };
     const name = OFFICES.find(x => x.key === o.key)!.name;
     return { depth: o.x + o.y, node: owned
-      ? <G key={o.key}><OfficeBuilding k={o.key} x={o.x} y={o.y} w={o.w} d={o.d} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} /></G>
-      : <OfficeLot key={o.key} x={o.x} y={o.y} w={o.w} d={o.d} name={name.replace(' Office', '').replace('Club ', '')} ready={!officeReason(game, o.key)} detail={detail} /> };
+      ? <G key={`office-${o.key}`}><OfficeBuilding k={o.key} x={o.x} y={o.y} w={o.w} d={o.d} primary={game.club.primary} secondary={game.club.secondary} detail={detail} clk={clk} /></G>
+      : <OfficeLot key={`office-${o.key}`} x={o.x} y={o.y} w={o.w} d={o.d} name={name.replace(' Office', '').replace('Club ', '')} ready={!officeReason(game, o.key)} detail={detail} /> };
   });
   anchors['office-recruitment'] = anchors.recruitment;
 
@@ -523,6 +522,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const solids = [...facNodes, ...officeNodes, ...(academyNode ? [academyNode] : []), ...stadiumNodes, ...serviceNodes].sort((p, q) => p.depth - q.depth);
 
   // ---------- ground plane ----------
+  const officesOwned = OFFICE_PLOTS.filter(o => ownsOffice(game, o.key)).length;
   const cols = Math.min(FIELD_COLUMNS, Math.max(1, count)), rows = Math.max(1, Math.ceil(count / FIELD_COLUMNS));
   const landW = 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3, landD = -DISTRICT_TOP + Math.max(20, (rows - 1) * FIELD_STEP_Y + 11);
   const trees: [number, number][] = [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [11, -8], [-19.4, 13], [-19.6, 19], [-1.8, 20], [-3, 6]];
@@ -554,8 +554,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             <Polygon points={[P(-20, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20, DISTRICT_TOP + landD, -12)].join(' ')} fill="#8FB070" />
             <Polygon points={[P(-20 + landW, DISTRICT_TOP), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20 + landW, DISTRICT_TOP, -12)].join(' ')} fill="#6E9156" />
             {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
-            <Polygon points={quad(-19, -17.4, 30, 7.6)} fill="#DCD3BC" opacity={0.55} />
-            <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#C7BDA3" />
+            {officesOwned > 0 && <Polygon points={quad(-19, -17.4, 30, 7.6)} fill="#DCD3BC" opacity={0.55} />}
+            {officesOwned > 0 ? <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#C7BDA3" /> : <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#B9D59F" />}
             <Polygon points={quad(2.9, -17.2, 0.9, 8.2)} fill="#C7BDA3" />
             <Polygon points={quad(-2.6, -9.6, 1.4, 7.4)} fill="#E8DDBF" />
             <Polygon points={quad(-20, -2.2, landW, 1.2)} fill="#E8DDBF" />
@@ -579,8 +579,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         </Text>
         <Text numberOfLines={1} style={{ color: '#FFF8EC', fontFamily: 'Inter_700Bold', fontSize: 13 }}>{status}</Text>
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 10, bottom: 60, maxWidth: W - 210 }}>
-        <Text style={{ color: NAVY, fontFamily: 'Inter_600SemiBold', fontSize: 10, opacity: 0.75 }}>Drag to explore · pinch to zoom · tap to upgrade</Text>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 10, right: 10, bottom: W < 420 ? 98 : 100, alignItems: 'flex-end' }}>
+        <Text style={{ color: NAVY, fontFamily: 'Inter_600SemiBold', fontSize: 11, backgroundColor: '#FFFBF0D9', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden', textAlign: 'right' }}>Drag to explore · pinch to zoom · tap to upgrade</Text>
       </View>
       <View style={{ position: 'absolute', right: 8, bottom: 48, flexDirection: 'row', backgroundColor: '#14213DE8', borderRadius: 16 }}>
         <CtlButton icon="remove" label="Zoom out" onPress={() => camera.zoomBy(1 / 1.5)} />

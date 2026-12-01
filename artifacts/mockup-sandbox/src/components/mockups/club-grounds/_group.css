@@ -1,0 +1,4 @@
+.grounds-inspection { min-height: 100vh; background: #F4EEDC; color: #14213D; font-family: Inter, sans-serif; padding: 10px 0 20px; }
+.grounds-inspection h1 { font-size: 18px; font-weight: 750; margin: 6px 14px 4px; }
+.grounds-inspection p { font-size: 12px; line-height: 1.4; margin: 4px 14px 10px; }
+.grounds-inspection * { box-sizing: border-box; }

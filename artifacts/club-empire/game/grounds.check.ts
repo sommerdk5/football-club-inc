@@ -74,7 +74,7 @@ function seniorClub(): Game {
   const g = createGame(0);
   g.unlocked = [true, true, true, true, true];
   g.teams = [1, 1, 1, 1, 1];
-  g.players = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: `Senior ${i + 1}`, department: 4, team: 0, level: 15 }));
+  g.players = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: `Senior ${i + 1}`, nationality: 'ZZ', department: 4, team: 0, level: 15 }));
   g.nextId = 12;
   g.facilities = { ...g.facilities, coaches: 4, balls: 20, equipment: 20, lockers: 5, pitch: 5, clubhouse: 5 };
   g.cash = 10_000;

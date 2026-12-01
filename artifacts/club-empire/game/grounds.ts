@@ -39,7 +39,7 @@ export function visualTier(level: number): Tier {
   return t as Tier;
 }
 export const PITCH_STAGE = ['', 'Worn grass', 'Maintained', 'Professional', 'Elite floodlit'] as const;
-export const CLUBHOUSE_STAGE = ['', 'Wooden hut', 'Brick clubhouse', 'Modern clubhouse', 'Flagship club centre'] as const;
+export const CLUBHOUSE_STAGE = ['', 'Club pavilion', 'Brick clubhouse', 'Modern clubhouse', 'Flagship club centre'] as const;
 export const ACADEMY_STAGE = ['', 'Academy house', 'Academy building', 'Talent centre', 'Elite talent campus'] as const;
 export const PARKING_STAGE = ['', 'Gravel lot', 'Asphalt car park', 'Lit car park', 'Multi-storey'] as const;
 export const SHOP_STAGE = ['', 'Merch stall', 'Kiosk', 'Club store', 'Megastore'] as const;
@@ -241,4 +241,20 @@ export function pitchOccupancy(g: Game, plot: PitchPlot, order: Game['players'] 
     samples: users.slice(0, 10),
     groups: groupsOf(users),
   };
+}
+
+/** Main-club focus area (clubhouse, academy, stadium, first row of fields) without the office quarter.
+ *  Pure layout helper for the Home camera; Whole club still uses worldBounds. */
+export function coreBounds(_pitches: number, padding = 0): Bounds {
+  // Home focuses the clubhouse and first real field, not every future grid
+  // column. The whole-club control still uses worldBounds, including offices.
+  return plotBounds(-9 - padding, -7 - padding, 16 + padding * 2, 14 + padding * 2, 46);
+}
+/** Responsive map size from the window: taller on tall phones, bounded on small/landscape/tablet. */
+export function mapSize(width: number, height: number) {
+  const landscape = width > height;
+  const W = Math.round(Math.min(width - 28, landscape ? 900 : 760));
+  const target = landscape ? height * 0.78 : height * 0.64;
+  const H = Math.round(Math.max(landscape ? 280 : 340, Math.min(landscape ? 560 : 720, target, W * 1.5)));
+  return { W, H };
 }
