@@ -8,7 +8,15 @@ import {
   loadRememberedAdFree,
   saveMatchesSinceInterstitial,
 } from '@/components/adState';
-import { AD_REQUEST_OPTIONS, AD_UNITS, ADS_SUPPORTED, loadAdsModule, prepareAds } from '@/components/ads';
+import {
+  AD_REQUEST_OPTIONS,
+  ADS_SUPPORTED,
+  getAdUnits,
+  getAdsConsentState,
+  loadAdsModule,
+  prepareAds,
+  subscribeAdsConsent,
+} from '@/components/ads';
 
 type InterstitialInstance = import('react-native-google-mobile-ads').InterstitialAd;
 
@@ -31,6 +39,13 @@ export function InterstitialPacer() {
   // Restore pacing, ad-free status and consent once.
   useEffect(() => {
     if (!ADS_SUPPORTED) return;
+    const unsubscribeConsent = subscribeAdsConsent(() => {
+      canRequest.current = getAdsConsentState().canRequestAds;
+      if (!canRequest.current && ad.current && !ad.current.showing) {
+        ad.current.cleanup();
+        ad.current = null;
+      }
+    });
     void (async () => {
       await loadRememberedAdFree();
       matches.current = await loadMatchesSinceInterstitial();
@@ -41,7 +56,11 @@ export function InterstitialPacer() {
         canRequest.current = false;
       }
     })();
-    return () => { ad.current?.cleanup(); ad.current = null; };
+    return () => {
+      unsubscribeConsent();
+      ad.current?.cleanup();
+      ad.current = null;
+    };
   }, []);
 
   // Count new senior match reports. Matches settled while the app was closed do not count.
@@ -104,7 +123,9 @@ export function InterstitialPacer() {
     try {
       const ads = await loadAdsModule();
       if (ad.current) return;
-      const instance = ads.InterstitialAd.createForAdRequest(AD_UNITS.interstitial, AD_REQUEST_OPTIONS);
+      const units = await getAdUnits();
+      if (!canRequest.current) return;
+      const instance = ads.InterstitialAd.createForAdRequest(units.interstitial, AD_REQUEST_OPTIONS);
       const removers: (() => void)[] = [];
       const entry = {
         instance,

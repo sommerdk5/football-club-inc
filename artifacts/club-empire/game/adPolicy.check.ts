@@ -12,14 +12,18 @@ import {
   type InterstitialState,
 } from '../components/adPolicy';
 
-// Live ads only in a release build with the explicit approval flag.
-assert.equal(liveAdsApproved(true, 'true'), false, 'development never uses live ads');
-assert.equal(liveAdsApproved(false, undefined), false, 'TestFlight without approval uses test ads');
-assert.equal(liveAdsApproved(false, 'false'), false);
-assert.equal(liveAdsApproved(false, '1'), false);
-assert.equal(liveAdsApproved(false, 'true'), true);
+// Live ads require explicit approval and a verified App Store production receipt.
+assert.equal(liveAdsApproved(true, 'true', 'production'), false, 'development never uses live ads');
+assert.equal(liveAdsApproved(false, undefined, 'production'), false, 'approval is required');
+assert.equal(liveAdsApproved(false, 'false', 'production'), false);
+assert.equal(liveAdsApproved(false, '1', 'production'), false);
+assert.equal(liveAdsApproved(false, 'true', 'sandbox'), false, 'TestFlight remains on demo ads');
+assert.equal(liveAdsApproved(false, 'true', 'unknown'), false, 'unknown StoreKit state fails closed');
+assert.equal(liveAdsApproved(false, 'true', 'production'), true, 'only an approved App Store install may use live units');
 assert.deepEqual(adUnitsFor(false), TEST_AD_UNITS);
 assert.deepEqual(adUnitsFor(true), PRODUCTION_AD_UNITS);
+assert.deepEqual(adUnitsFor(liveAdsApproved(false, 'true', 'sandbox')), TEST_AD_UNITS);
+assert.deepEqual(adUnitsFor(liveAdsApproved(false, 'true', 'production')), PRODUCTION_AD_UNITS);
 assert.ok(TEST_AD_UNITS.rewarded.startsWith('ca-app-pub-3940256099942544/'));
 assert.ok(TEST_AD_UNITS.interstitial.startsWith('ca-app-pub-3940256099942544/'));
 

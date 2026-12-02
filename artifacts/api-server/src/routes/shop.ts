@@ -5,7 +5,7 @@ import {
   timingSafeEqual,
   verify as verifySignature,
 } from 'node:crypto';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { Router, type IRouter, type Request, type Response } from 'express';
 import {
   TEST_AD_CREDIT_ID,
@@ -110,6 +110,27 @@ function revenueCatStoreMatchesEnvironment(environment: string, store: string, a
 type ShopQueryExecutor = Pick<typeof db, 'select'>;
 
 async function latestAdFreeEntitlementEvent(appUserId: string, tx: ShopQueryExecutor = db) {
+  const environmentFilter = appleProductionPurchaseGateConfigured()
+    ? and(
+      eq(clubEmpireShopWebhookEvents.environment, 'PRODUCTION'),
+      eq(clubEmpireShopWebhookEvents.store, 'APP_STORE'),
+      eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_APPLE_APP_ID),
+      eq(clubEmpireShopWebhookEvents.productId, APPLE_AD_FREE_PRODUCT_ID),
+    )
+    : or(
+      and(
+        eq(clubEmpireShopWebhookEvents.environment, 'SANDBOX'),
+        eq(clubEmpireShopWebhookEvents.store, 'APP_STORE'),
+        eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_APPLE_APP_ID),
+        eq(clubEmpireShopWebhookEvents.productId, APPLE_AD_FREE_PRODUCT_ID),
+      ),
+      and(
+        eq(clubEmpireShopWebhookEvents.environment, 'SANDBOX'),
+        eq(clubEmpireShopWebhookEvents.store, 'TEST_STORE'),
+        eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_TEST_STORE_APP_ID),
+        eq(clubEmpireShopWebhookEvents.productId, TEST_AD_FREE_PRODUCT_ID),
+      ),
+    );
   const [event] = await tx
     .select({
       eventType: clubEmpireShopWebhookEvents.eventType,
@@ -118,7 +139,7 @@ async function latestAdFreeEntitlementEvent(appUserId: string, tx: ShopQueryExec
     .from(clubEmpireShopWebhookEvents)
     .where(and(
       eq(clubEmpireShopWebhookEvents.appUserId, appUserId),
-      inArray(clubEmpireShopWebhookEvents.productId, [...AD_FREE_PRODUCT_IDS]),
+      environmentFilter,
       inArray(clubEmpireShopWebhookEvents.eventType, [
         'INITIAL_PURCHASE',
         ...REVENUECAT_REVERSAL_EVENT_TYPES,

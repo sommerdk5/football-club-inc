@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Text, View } from 'react-native';
+import {
+  useClaimAdFreeSponsorReward,
+  useGetSponsorRewardStatus,
+} from '@workspace/api-client-react';
 import { TEST_AD_CREDIT_ID, TEST_AD_REWARD_CASH } from '@workspace/api-zod';
 import { fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
@@ -9,12 +13,14 @@ import { SPONSOR_MESSAGE_COOLDOWN_MS, sponsorMessageMode } from '@/components/ad
 import { getAdState, setAdState, subscribeAdState } from '@/components/adState';
 import {
   AD_REQUEST_OPTIONS,
-  AD_UNITS,
   ADS_SUPPORTED,
-  LIVE_ADS,
+  getAdUnits,
+  getAdsConsentState,
+  getLiveAdsEnabled,
   loadAdsModule,
   prepareAds,
   privacyOptionsRequired,
+  subscribeAdsConsent,
   showPrivacyOptions,
 } from '@/components/ads';
 
@@ -28,13 +34,23 @@ type RewardedAdInstance = import('react-native-google-mobile-ads').RewardedAd;
 export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
   const c = useColors();
   const { claimSponsorMessage, applyVerifiedShopCredit, sponsorMessageClaimedAt } = useGame();
+  const sponsorStatusQuery = useGetSponsorRewardStatus({ query: { retry: false } });
+  const adFreeClaimMutation = useClaimAdFreeSponsorReward({ mutation: { retry: false } });
   const rememberedAdFree = useSyncExternalStore(subscribeAdState, () => getAdState().adFree);
   const adFree = adFreeProp ?? rememberedAdFree;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [privacyRequired, setPrivacyRequired] = useState(false);
+  const [privacyError, setPrivacyError] = useState<string | null>(null);
+  const [consentState, setConsentState] = useState(getAdsConsentState);
+  const [liveAds, setLiveAds] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const cleanupRef = useRef<(() => void) | null>(null);
+  const serverStatus = sponsorStatusQuery.data;
+  const serverStatusError = sponsorStatusQuery.isError
+    ? 'Sponsor bonus status is temporarily unavailable. Try again.'
+    : null;
+  const serverStatusLoading = sponsorStatusQuery.isLoading || sponsorStatusQuery.isFetching;
 
   useEffect(() => {
     if (adFreeProp !== undefined) setAdState({ adFree: adFreeProp });
@@ -46,23 +62,83 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!ADS_SUPPORTED) return;
-    prepareAds()
-      .then(() => privacyOptionsRequired())
-      .then(setPrivacyRequired)
-      .catch(() => {});
-    return () => { cleanupRef.current?.(); cleanupRef.current = null; };
+    const unsubscribe = subscribeAdsConsent(() => setConsentState(getAdsConsentState()));
+    if (!ADS_SUPPORTED) return unsubscribe;
+    void getLiveAdsEnabled().then(setLiveAds);
+    void refreshPrivacy();
+    return () => {
+      unsubscribe();
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
   }, []);
 
-  const mode = sponsorMessageMode(adFree, sponsorMessageClaimedAt, now);
-  const remaining = SPONSOR_MESSAGE_COOLDOWN_MS - (now - sponsorMessageClaimedAt);
+  const serverLastClaimedAt = serverStatus?.lastClaimedAt
+    ? Date.parse(serverStatus.lastClaimedAt)
+    : 0;
+  const lastClaimedAt = Math.max(
+    sponsorMessageClaimedAt,
+    Number.isFinite(serverLastClaimedAt) ? serverLastClaimedAt : 0,
+  );
+  const mode = sponsorMessageMode(adFree, lastClaimedAt, now);
+  const remaining = SPONSOR_MESSAGE_COOLDOWN_MS - (now - lastClaimedAt);
+
+  async function refreshPrivacy() {
+    try {
+      await prepareAds();
+      setPrivacyRequired(await privacyOptionsRequired());
+      setPrivacyError(null);
+    } catch {
+      setPrivacyError('Ad privacy settings could not be checked. Ads are paused. Try again.');
+      try {
+        setPrivacyRequired(await privacyOptionsRequired());
+      } catch {
+        setPrivacyRequired(false);
+      }
+    }
+  }
+
+  const retryPrivacy = async () => {
+    setPrivacyError(null);
+    await refreshPrivacy();
+  };
+
+  const openPrivacyOptions = async () => {
+    setPrivacyError(null);
+    try {
+      await showPrivacyOptions();
+      setPrivacyRequired(await privacyOptionsRequired());
+    } catch {
+      setPrivacyError('Ad privacy choices could not be opened. Ads are paused. Try again.');
+    }
+  };
+
+  const refreshServerStatus = async () => {
+    await sponsorStatusQuery.refetch();
+  };
 
   const collectAdFree = async () => {
     if (busy) return;
     setBusy(true);
-    const saved = await claimSponsorMessage('ad_free');
-    setNote(saved ? `Sponsor bonus added: ${money(TEST_AD_REWARD_CASH)}.` : 'The sponsor bonus could not be saved.');
-    setBusy(false);
+    try {
+      const session = await getShopSession();
+      await adFreeClaimMutation.mutateAsync();
+      const applied = await syncVerifiedCredits(
+        session,
+        applyVerifiedShopCredit,
+        (productId) => productId === TEST_AD_CREDIT_ID,
+      );
+      setNote(applied.includes(TEST_AD_CREDIT_ID)
+        ? `Sponsor bonus added: ${money(TEST_AD_REWARD_CASH)}.`
+        : 'The verified bonus will be added when the shop next syncs.');
+      await refreshServerStatus();
+    } catch (cause) {
+      setNote(cause instanceof Error
+        ? cause.message
+        : 'The ad-free sponsor bonus could not be verified. No reward was added.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   /** Live ads: cash is only granted after AdMob's signed server-side callback arrives. */
@@ -96,11 +172,13 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
         setBusy(false);
         return;
       }
+      const live = await getLiveAdsEnabled();
+      const adUnits = await getAdUnits();
       const session = await getShopSession();
       // The server issues a one-time nonce and enforces the same 24-hour cooldown.
       const nonce = await shopRequest<{ appUserId: string; nonce: string }>('/ads/nonce', session, { method: 'POST' });
       const ads = await loadAdsModule();
-      const ad: RewardedAdInstance = ads.RewardedAd.createForAdRequest(AD_UNITS.rewarded, {
+      const ad: RewardedAdInstance = ads.RewardedAd.createForAdRequest(adUnits.rewarded, {
         ...AD_REQUEST_OPTIONS,
         serverSideVerificationOptions: { userId: nonce.appUserId, customData: nonce.nonce },
       });
@@ -125,12 +203,15 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
             finish();
             return;
           }
-          if (LIVE_ADS) {
+          if (live) {
             setNote('Verifying the reward with the server…');
             awaitVerifiedReward()
-              .then((ok) => setNote(ok
-                ? `Verified sponsor reward added: ${money(TEST_AD_REWARD_CASH)}.`
-                : 'The reward is still being verified. It will be added when the shop syncs.'))
+              .then(async (ok) => {
+                setNote(ok
+                  ? `Verified sponsor reward added: ${money(TEST_AD_REWARD_CASH)}.`
+                  : 'The reward is still being verified. It will be added when the shop syncs.');
+                await refreshServerStatus();
+              })
               .catch(() => setNote('The reward is still being verified. It will be added when the shop syncs.'))
               .finally(finish);
           } else {
@@ -144,6 +225,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
       ad.load();
     } catch (cause) {
       setNote(cause instanceof Error ? cause.message : 'The sponsor message is unavailable. No reward was added.');
+      void refreshServerStatus();
       finish();
     }
   };
@@ -158,13 +240,26 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
       {mode === 'cooling_down' && (
         <Muted>Next sponsor bonus in {fmtDuration(Math.max(0, remaining / 1000))}.</Muted>
       )}
+      {serverStatusLoading && <Muted>Checking sponsor bonus availability…</Muted>}
+      {serverStatusError && (
+        <>
+          <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{serverStatusError}</Text>
+          <Btn small kind="ghost" label="Retry bonus status" onPress={() => { void refreshServerStatus(); }} />
+        </>
+      )}
+      {adFree && serverStatus && !serverStatus.adFreeEntitled && (
+        <Muted>Ad removal is active, but this shop identity has not received a matching verified purchase event yet. Restore the purchase and retry the check.</Muted>
+      )}
       {mode === 'collect_ad_free' && (
         <Btn
           testID="collect-sponsor-message"
-          label={busy ? 'Collecting…' : 'Collect sponsor bonus'}
+          label={busy ? 'Collecting…' : serverStatusLoading ? 'Checking purchase…' : serverStatus?.adFreeEntitled ? 'Collect sponsor bonus' : 'Check ad-free purchase'}
           sub={`+${money(TEST_AD_REWARD_CASH)}`}
-          disabled={busy}
-          onPress={() => { void collectAdFree(); }}
+          disabled={busy || serverStatusLoading}
+          onPress={() => {
+            if (serverStatus?.adFreeEntitled) void collectAdFree();
+            else void refreshServerStatus();
+          }}
         />
       )}
       {mode === 'watch_ad' && (ADS_SUPPORTED ? (
@@ -179,16 +274,27 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
       ) : (
         <Muted>Sponsor messages need the native iOS app; they are not available in Expo Go.</Muted>
       ))}
-      {!LIVE_ADS && ADS_SUPPORTED && !adFree && <Muted>Test ads only. No live ads are enabled in this build.</Muted>}
+      {!liveAds && ADS_SUPPORTED && !adFree && <Muted>Test ads only. No live ads are enabled in this build.</Muted>}
       {privacyRequired && (
         <Btn
           small
           kind="ghost"
           testID="ad-privacy-choices"
           label="Ad privacy choices"
-          onPress={() => { void showPrivacyOptions().catch(() => {}); }}
+          onPress={() => { void openPrivacyOptions(); }}
         />
       )}
+      {ADS_SUPPORTED && consentState.status !== 'ready' && !privacyRequired && (
+        <Btn
+          small
+          kind="ghost"
+          testID="retry-ad-consent"
+          label={consentState.status === 'checking' ? 'Checking ad privacy…' : 'Retry ad privacy setup'}
+          disabled={consentState.status === 'checking'}
+          onPress={() => { void retryPrivacy(); }}
+        />
+      )}
+      {privacyError && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{privacyError}</Text>}
       {note && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{note}</Text>}
     </View>
   );

@@ -7,18 +7,22 @@
 - Android keeps Google's test App ID; Android ads are not enabled.
 
 ## Test vs live
-- Ad units come from `components/adPolicy.ts`. Live units are used only when the build is a release build **and** `EXPO_PUBLIC_ADMOB_LIVE_ADS=true`. That flag is not set anywhere, so development and TestFlight builds request Google's iOS demo units (always test ads).
+- Live units require both `EXPO_PUBLIC_ADMOB_LIVE_ADS=true` and a verified StoreKit `AppTransaction` environment of `production`. Development, TestFlight (`sandbox`), an invalid/unavailable receipt, or an unsupported iOS runtime (`unknown`) use Google's iOS demo units. This prevents the same TestFlight binary from requesting live units if it is later promoted to the App Store.
+- `EXPO_PUBLIC_ADMOB_LIVE_ADS` remains unset. No live units have been activated.
 - Using the real App ID with demo ad units is Google's recommended test setup.
-- Do not set the flag until the owner approves live ads.
+- Do not set the flag until the owner approves live ads and the full production checklist below is complete.
 
 ## Behaviour
 - **Interstitial:** counts senior league match reports (only seniors play matches). After every second match it waits for a natural pause: the match result banner has closed, the app is active, no purchase/restore/confirmation is open, no rewarded ad is showing, and no gameplay action in the last 4 seconds. Matches settled while the app was closed do not count. Ad-free owners never load or see interstitials.
 - **Rewarded sponsor message:** optional, +$20 club cash, once per 24 hours. The existing in-game sponsor bonus is unchanged.
   - Live ads: cash is granted only after AdMob's signed server-side verification (SSV) callback reaches `/api/shop/webhook/admob` with a one-time nonce; the app then pulls the verified credit.
   - Test ads: Google's demo units cannot call our server, so the SDK's earned-reward event is used, and only in non-live builds.
-  - Ad-free owners collect the same reward directly on the same 24-hour cooldown.
+  - The backend serializes nonce creation, signed SSV delivery, and ad-free direct claims on the wallet row. It checks the rolling 24 hours at credit time, consumes the nonce in the same transaction, and stores a unique transaction ID. A repeated callback, concurrent nonce, restart, or UTC date change cannot grant a second server credit.
+  - Ad-free direct claims require a matching active RevenueCat Remove Ads event for the same anonymous shop identity. While the controlled Apple purchase gate is off, only Sandbox events qualify; when it is on, only the Apple Production event qualifies. Refund/cancellation events revoke eligibility; a refund reversal restores it. They use the same server claim ledger and cooldown as SSV.
+  - Google demo-ad rewards are local to the current save because Google's demo units do not provide a trusted SSV callback. They retain the existing local cooldown. A fresh anonymous identity on another device cannot be linked to that local demo reward.
+  - The shop identity is anonymous and stored in app storage. Server cooldown and ad-free verification work across a restore only when the same shop/RevenueCat app-user identity is preserved. This implementation does not link newly generated anonymous IDs across devices or process RevenueCat transfer events; no account is required, but a new identity cannot be treated as the old one.
 - **No banners.**
-- **Consent:** Google UMP (`gatherConsent`) runs before any ad request; ads are requested only if `canRequestAds`. An "Ad privacy choices" button appears when UMP requires it.
+- **Consent:** Google UMP (`gatherConsent`) runs before any ad request; requests are blocked when `canRequestAds` is false, consent setup fails, or a privacy form is open. When UMP requires it, "Ad privacy choices" is available in the Shop's sponsor section. UMP/setup errors are shown in English, and consent can be retried. A refusal does not request ads.
 - **ATT:** not requested. All requests are non-personalised and the app does not track, so no ATT prompt or `NSUserTrackingUsageDescription` is added. If personalised ads are wanted later, add ATT first.
 - **Age-appropriate:** max ad content rating PG; not child-directed. Confirm this matches the App Store age rating.
 - **Privacy manifest:** app-level `NSPrivacyTracking=false` with required-reason APIs for React Native. The Google Mobile Ads SDK ships its own privacy manifest.
@@ -27,7 +31,7 @@
 ## Manual owner steps (not done by the agent)
 1. **app-ads.txt:** the file is already reachable at `https://as-studio.dk/app-ads.txt`. In App Store Connect, confirm the app's developer website is `https://as-studio.dk`; then open the app-ads.txt status in AdMob and verify that Google has crawled it. No domain was changed.
 2. In App Store Connect, set the app's Marketing/Support URL to that same domain. In AdMob, open Apps → Football Club Inc → app-ads.txt and click "Check for updates".
-3. In AdMob, open the rewarded unit 1942362858 → Server-side verification and set the callback URL to the production API `https://<published-domain>/api/shop/webhook/admob`. Use "Verify URL" there. This requires a published API and has not been done.
+3. In AdMob, open rewarded unit 1942362858 → Server-side verification. The expected callback URL is `https://club-empire.replit.app/api/shop/webhook/admob`; confirm it in the AdMob console and use "Verify URL". AdMob console configuration has not been inspected. The server code changes in this revision are not live until the API is republished.
 4. In AdMob, open Privacy & messaging → create and publish a GDPR consent message (plus a US state regulations message if wanted) for this app. Without a published message, UMP shows nothing.
 5. Under App Store privacy "nutrition labels", declare the data collected by the Google Mobile Ads SDK per Google's guidance. This includes device ID, product interaction, advertising data, crash and performance data, and coarse location. Mark it "not used for tracking".
 6. Before going live, add Google's full current SKAdNetwork buyer list to `skAdNetworkItems` in `app.json`.
@@ -39,12 +43,19 @@
 - The policy says privacy choices are available through the app's privacy settings. In this app the UMP choices control is shown in the Shop's sponsor-message section when Google says it is required; verify that placement is acceptable before release.
 
 ## Verified so far
-- Policy checks (`game/adPolicy.check.ts`): live/test switch, pacing, ad-free skip, the purchase/action/banner wait, the shared cooldown and the reward-source rules.
-- Mobile and API typecheck, engine checks and the iOS JS/Hermes export.
-- Resolved Expo config shows the production `GADApplicationIdentifier`, SKAdNetwork and the privacy manifest.
-- The API rejects unsigned SSV callbacks (401).
+- Policy checks cover production-only StoreKit selection, sandbox/unknown fail-closed behavior, pacing, ad-free skip, purchase/action/banner waits, local cooldown and reward-source rules.
+- UMP gate checks cover consent refusal, a retry after refusal, a retry after an error, and avoiding SDK initialization until consent allows requests.
+- Synthetic API/database tests cover concurrent nonce issuance, forged signature rejection, simultaneous valid SSV callbacks with multiple nonces, duplicate callback after a server-instance restart, a UTC-midnight boundary, availability after 24 hours, concurrent ad-free claims, shared SSV/ad-free cooldown, Sandbox-vs-Production eligibility, and cancellation/refund reversal.
+- API, mobile and shared-library typechecks pass. Shop integration fixtures verified the database is the local `heliumdb` test database and are cleaned up.
+- No schema migration, game-save change, payment setting, AdMob setting, native build, upload or publication was made.
 
 ## Not verified
-- The owner reports that the first TestFlight build is installed, but no device run was performed by the agent. UMP form display, ad loading/showing, interstitial timing, rewarded completion and the SSV round-trip remain untested on device.
+- Physical iPhone verification is still required for UMP form display and changes, real demo ad loading, interstitial timing, rewarded completion, and the full SSV round-trip.
+- No real AdMob signed test callback was sent. The signature and race tests used a temporary generated key pair and local database; this does not prove AdMob's console URL or Google verifier-key delivery works end to end.
+- AdMob's SSV callback URL and publisher/account configuration cannot be confirmed from source code. Confirm the exact callback above on the rewarded unit in the AdMob console.
+- Backend changes have not been republished, so the new `/api/shop/ads/status` and `/api/shop/ads/ad-free-claim` behavior is not active on the public server yet.
+- Cross-device limits do not span newly generated anonymous IDs. Supporting those safely requires a stable verifiable identity or an explicitly configured and implemented RevenueCat transfer/link flow; this task did not add accounts or that flow.
 - The RevenueCat App Store bundle association is now confirmed as `dk.asstudio.footballclubinc`; Apple App ID `6840331126` was supplied by the owner but not independently read from App Store Connect.
-- The Apple sandbox build flag is set at shared scope, and the native StoreKit guard still rejects production Apple transactions. The App Store live-purchase flag and live-ad flag are unset. No live purchases or ads were enabled by this work.
+- UMP message publication, AdMob app/store association and app-ads.txt verification still require the owner to check AdMob/Store settings.
+- Tracking/ATT conclusion is based on the configured non-personalised requests and `NSPrivacyTracking=false`; review Google's current SDK disclosure and the App Store privacy answers before release. No ATT prompt is configured or needed while tracking remains off.
+- The live-ad approval flag remains unset. No live ads or payments were enabled.

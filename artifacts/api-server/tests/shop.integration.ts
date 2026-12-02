@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto';
 import express from 'express';
 import { test } from 'node:test';
 import { pool } from '@workspace/db';
-import shopRouter from '../src/routes/shop';
+import shopRouter, { createAdMobSsvHandler } from '../src/routes/shop';
 
 // Synthetic HTTP/DB tests only. Never contacts RevenueCat, Apple, or production.
 test('sandbox locked quotes: all products, replay, concurrency, retry and ownership', async () => {
@@ -19,10 +19,34 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
   const originalProductionGate = process.env.ENABLE_APPLE_PRODUCTION_PURCHASES;
   const testAuthorization = 'synthetic-local-test-only-not-a-real-credential';
   const productionTestAuthorization = 'synthetic-local-production-test-only-not-a-credential';
+  const verificationPair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const verificationPublicKey = verificationPair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const testAdMobKeys = async () => new Map([[54321, verificationPublicKey]]);
+  let ssvNow = new Date();
+  const signSsvPath = (
+    values: Record<string, string>,
+    privateKey = verificationPair.privateKey,
+  ) => {
+    const content = Object.entries(values)
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+      .join('&');
+    const signature = sign('sha256', Buffer.from(content), {
+      key: privateKey,
+      dsaEncoding: 'der',
+    }).toString('base64url');
+    return `/webhook/admob?${content}&signature=${signature}&key_id=54321`;
+  };
   process.env.REVENUECAT_WEBHOOK_SECRET = testAuthorization;
   delete process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET;
   process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'false';
-  const createServer = () => express().use(express.json()).use('/api', shopRouter).listen(0, '127.0.0.1');
+  const createServer = () => express()
+    .use(express.json())
+    .get(
+      '/api/shop/webhook/admob',
+      createAdMobSsvHandler(testAdMobKeys, () => new Date(ssvNow)),
+    )
+    .use('/api', shopRouter)
+    .listen(0, '127.0.0.1');
   let server = createServer();
   const listen = async (current: typeof server) => {
     await new Promise<void>((resolve) => current.once('listening', resolve));
@@ -319,10 +343,148 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     assert.equal((await request('/status')).status, 503);
     assert.equal((await request('/quotes', session.token, { productId, referenceRate: 4.45 })).status, 503);
     assert.equal((await request('/quotes/pending', session.token)).body.cashPurchasesReady, false);
+
+    // Sponsor rewards: signed SSV, duplicate nonces, race-safe cooldown across UTC midnight,
+    // exact 24-hour expiry, server-verified ad-free claims and refunds.
+    const adSession = await makeSession();
+    const [issuedA, issuedB] = await Promise.all([
+      request('/ads/nonce', adSession.token, {}),
+      request('/ads/nonce', adSession.token, {}),
+    ]);
+    assert.ok([200, 201].includes(issuedA.status));
+    assert.equal(issuedA.body.nonce, issuedB.body.nonce, 'simultaneous nonce requests reuse one active nonce');
+
+    const boundary = new Date('2026-12-02T23:59:30.000Z');
+    ssvNow = boundary;
+    const makeNonce = async (expiresAt: Date) => {
+      const nonce = randomBytes(32).toString('base64url');
+      await pool.query(
+        `INSERT INTO club_empire_shop_ad_nonces (nonce, app_user_id, expires_at, created_at)
+         VALUES ($1, $2, $3, $4)`,
+        [nonce, adSession.appUserId, expiresAt, ssvNow],
+      );
+      return nonce;
+    };
+    const nonceA = await makeNonce(new Date(boundary.getTime() + 30 * 60_000));
+    const nonceB = await makeNonce(new Date(boundary.getTime() + 30 * 60_000));
+    const makeSsv = (nonce: string, transactionId: string) => signSsvPath({
+      ad_unit: 'ca-app-pub-9821583598062006/1942362858',
+      ad_network: 'synthetic-test',
+      custom_data: nonce,
+      reward_amount: '20',
+      reward_item: 'club_cash',
+      timestamp: String(boundary.getTime()),
+      transaction_id: transactionId,
+      user_id: adSession.appUserId,
+    });
+    const forgedPath = signSsvPath({
+      ad_unit: 'ca-app-pub-9821583598062006/1942362858',
+      ad_network: 'synthetic-test',
+      custom_data: nonceA,
+      reward_amount: '20',
+      reward_item: 'club_cash',
+      timestamp: String(boundary.getTime()),
+      transaction_id: randomUUID(),
+      user_id: adSession.appUserId,
+    }, generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey);
+    assert.equal((await request(forgedPath)).status, 401, 'invalid SSV signature is rejected before credit');
+
+    const transactionA = randomUUID();
+    const transactionB = randomUUID();
+    const [ssvA, ssvB] = await Promise.all([
+      request(makeSsv(nonceA, transactionA)),
+      request(makeSsv(nonceB, transactionB)),
+    ]);
+    assert.ok([ssvA, ssvB].every((result) => result.status === 200));
+    assert.equal([ssvA, ssvB].filter((result) => !result.body.ignored).length, 1,
+      'concurrent legacy nonces can credit only once');
+    await restartServer();
+    assert.equal((await request(makeSsv(nonceA, transactionA))).body.ignored, true,
+      'replay remains harmless after an API process restart');
+    const firstAdCredits = (await request('/credits', adSession.token)).body.credits;
+    assert.equal(firstAdCredits.length, 1);
+    assert.equal(firstAdCredits[0].cashAmount, 20);
+
+    const justAfterMidnight = new Date('2026-12-03T00:00:30.000Z');
+    ssvNow = justAfterMidnight;
+    const midnightNonce = await makeNonce(new Date(justAfterMidnight.getTime() + 30 * 60_000));
+    assert.equal((await request(makeSsv(midnightNonce, randomUUID()))).body.ignored, true,
+      'a new UTC date does not reset the rolling 24-hour limit');
+
+    const afterCooldown = new Date(boundary.getTime() + 24 * 60 * 60_000 + 1_000);
+    ssvNow = afterCooldown;
+    const expiredCooldownNonce = await makeNonce(new Date(afterCooldown.getTime() + 30 * 60_000));
+    assert.equal((await request(makeSsv(expiredCooldownNonce, randomUUID()))).body.ignored, false,
+      'a new reward is available after 24 hours');
+    assert.equal((await request('/credits', adSession.token)).body.credits.length, 2);
+
+    const adFreeSession = await makeSession();
+    process.env.REVENUECAT_WEBHOOK_SECRET = testAuthorization;
+    const adFreePurchaseAt = Date.now();
+    const adFreePurchase = {
+      id: randomUUID(),
+      transaction_id: randomUUID(),
+      type: 'INITIAL_PURCHASE',
+      environment: 'SANDBOX',
+      store: 'APP_STORE',
+      app_id: 'app70ace5ecfe',
+      app_user_id: adFreeSession.appUserId,
+      product_id: 'dk.asstudio.footballclubinc.remove_ads',
+      purchased_at_ms: adFreePurchaseAt,
+      event_timestamp_ms: adFreePurchaseAt,
+    };
+    const adFreeEventResponse = await request('/webhook/revenuecat', testAuthorization, {
+      event: adFreePurchase,
+    });
+    assert.equal(adFreeEventResponse.body.ignored, true, JSON.stringify(adFreeEventResponse));
+    const adFreeStatus = await request('/ads/status', adFreeSession.token);
+    assert.equal(adFreeStatus.body.adFreeEntitled, true, JSON.stringify(adFreeStatus));
+    process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
+    assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, false,
+      'sandbox Remove Ads cannot authorize a direct reward when production purchases are enabled');
+    assert.equal((await request('/ads/ad-free-claim', adFreeSession.token, {})).status, 403);
+    process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'false';
+    const directClaims = await Promise.all(Array.from({ length: 6 }, () =>
+      request('/ads/ad-free-claim', adFreeSession.token, {})));
+    assert.equal(directClaims.filter((result) => result.status === 201).length, 1,
+      'concurrent direct claims credit once');
+    assert.equal(directClaims.filter((result) => result.status === 429).length, 5);
+    const adFreeCredits = (await request('/credits', adFreeSession.token)).body.credits;
+    assert.equal(adFreeCredits.length, 1);
+    assert.equal(adFreeCredits[0].cashAmount, 20);
+    assert.equal((await request('/ads/nonce', adFreeSession.token, {})).status, 429,
+      'SSV and ad-free bonuses share the same server cooldown');
+
+    const adFreeCancellation = {
+      ...adFreePurchase,
+      id: randomUUID(),
+      type: 'CANCELLATION',
+      event_timestamp_ms: adFreePurchaseAt + 1_000,
+    };
+    assert.equal((await request('/webhook/revenuecat', testAuthorization, {
+      event: adFreeCancellation,
+    })).body.ignored, true);
+    assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, false,
+      'a verified cancellation revokes direct bonus eligibility');
+    assert.equal((await request('/ads/ad-free-claim', adFreeSession.token, {})).status, 403);
+
+    const adFreeRestored = {
+      ...adFreePurchase,
+      id: randomUUID(),
+      type: 'REFUND_REVERSED',
+      event_timestamp_ms: adFreePurchaseAt + 2_000,
+    };
+    assert.equal((await request('/webhook/revenuecat', testAuthorization, {
+      event: adFreeRestored,
+    })).body.ignored, true);
+    assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, true,
+      'a refund reversal restores verified eligibility');
   } finally {
     // Only delete this run's anonymous fixtures; existing game/wallet data is untouched.
     try {
       for (const table of [
+        'club_empire_shop_ad_claims',
+        'club_empire_shop_ad_nonces',
         'club_empire_shop_webhook_events',
         'club_empire_shop_transactions',
         'club_empire_shop_quotes',

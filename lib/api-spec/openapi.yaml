@@ -24,7 +24,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /shop/ads/status:
+    get:
+      operationId: getSponsorRewardStatus
+      tags: [shop]
+      summary: Get sponsor reward eligibility
+      description: Returns the server-verified ad-free status and the shared 24-hour sponsor reward cooldown for the authenticated anonymous shop identity.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current sponsor reward status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SponsorRewardStatus"
+        "401":
+          description: Invalid shop session
+        "503":
+          description: Shop service unavailable
+  /shop/ads/ad-free-claim:
+    post:
+      operationId: claimAdFreeSponsorReward
+      tags: [shop]
+      summary: Claim the ad-free sponsor reward
+      description: Creates one pending $20 game credit only when a matching active Remove Ads purchase event has been verified by RevenueCat and the shared 24-hour cooldown has elapsed.
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Verified reward queued for the game save
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdFreeSponsorClaimResponse"
+        "401":
+          description: Invalid shop session
+        "403":
+          description: No active verified ad-free entitlement for this shop identity
+        "429":
+          description: Sponsor reward cooldown is active
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +77,34 @@ components:
           type: string
       required:
         - status
+    SponsorRewardStatus:
+      type: object
+      properties:
+        serverTime:
+          type: string
+          format: date-time
+        adFreeEntitled:
+          type: boolean
+        lastClaimedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        cooldownUntil:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - serverTime
+        - adFreeEntitled
+        - lastClaimedAt
+        - cooldownUntil
+    AdFreeSponsorClaimResponse:
+      type: object
+      properties:
+        transactionId:
+          type: string
+      required:
+        - transactionId
 
