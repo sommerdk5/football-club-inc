@@ -11,7 +11,7 @@ import { gameNow, refreshGameClock } from '@/components/gameClock';
 import { applyShopCredit } from '@/game/shopCredit';
 import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
 import { getAdState, markGameplayInteraction } from '@/components/adState';
-import { LIVE_ADS } from '@/components/ads';
+import { getLiveAdsEnabled } from '@/components/ads';
 
 const SAVE_KEY = 'club-empire/save/v1';
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
@@ -36,7 +36,7 @@ interface GameCtx {
   notify: (m: string) => void;
   applyVerifiedShopCredit: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>;
   /** Grants the sponsor-message cash for a test-ad SDK reward or an ad-free direct claim. */
-  claimSponsorMessage: (source: 'test_sdk_earned' | 'ad_free') => Promise<boolean>;
+  claimSponsorMessage: (source: 'test_sdk_earned') => Promise<boolean>;
   sponsorMessageClaimedAt: number;
   banner: Banner | null;
   dismissBanner: () => void;
@@ -297,9 +297,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return saveImmediately();
   }, [commit, saveImmediately]);
 
-  const claimSponsorMessage = useCallback(async (source: 'test_sdk_earned' | 'ad_free') => {
+  const claimSponsorMessage = useCallback(async (source: 'test_sdk_earned') => {
     if (settling.current) return false;
-    if (!rewardSourceAllowed(source, LIVE_ADS, getAdState().adFree)) return false;
+    const liveAds = await getLiveAdsEnabled();
+    if (!rewardSourceAllowed(source, liveAds, getAdState().adFree)) return false;
     const current = gameRef.current;
     const now = Date.now();
     if (!current || now - current.testAdClaimedAt < SPONSOR_MESSAGE_COOLDOWN_MS) return false;

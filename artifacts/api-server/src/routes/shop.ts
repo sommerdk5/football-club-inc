@@ -39,6 +39,7 @@ const REVENUECAT_REVERSAL_EVENT_TYPES = new Set([
   'CANCELLATION',
   'REFUND_REVERSED',
 ]);
+const SPONSOR_REWARD_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 // Rewarded ad units whose signed SSV callbacks may grant the sponsor-message reward:
 // Google's iOS demo unit and the production "sponsor message" unit. The reward is
 // in-game cash only and keeps the same 24-hour cooldown and one-time nonce.
@@ -106,6 +107,41 @@ function revenueCatStoreMatchesEnvironment(environment: string, store: string, a
   return false;
 }
 
+type ShopQueryExecutor = Pick<typeof db, 'select'>;
+
+async function latestAdFreeEntitlementEvent(appUserId: string, tx: ShopQueryExecutor = db) {
+  const [event] = await tx
+    .select({
+      eventType: clubEmpireShopWebhookEvents.eventType,
+      occurredAt: clubEmpireShopWebhookEvents.occurredAt,
+    })
+    .from(clubEmpireShopWebhookEvents)
+    .where(and(
+      eq(clubEmpireShopWebhookEvents.appUserId, appUserId),
+      inArray(clubEmpireShopWebhookEvents.productId, [...AD_FREE_PRODUCT_IDS]),
+      inArray(clubEmpireShopWebhookEvents.eventType, [
+        'INITIAL_PURCHASE',
+        ...REVENUECAT_REVERSAL_EVENT_TYPES,
+      ]),
+    ))
+    .orderBy(desc(clubEmpireShopWebhookEvents.occurredAt), desc(clubEmpireShopWebhookEvents.receivedAt))
+    .limit(1);
+  return event;
+}
+
+async function latestAdClaim(appUserId: string, tx: ShopQueryExecutor = db) {
+  const [claim] = await tx
+    .select({
+      transactionId: clubEmpireShopAdClaims.transactionId,
+      createdAt: clubEmpireShopAdClaims.createdAt,
+    })
+    .from(clubEmpireShopAdClaims)
+    .where(eq(clubEmpireShopAdClaims.appUserId, appUserId))
+    .orderBy(desc(clubEmpireShopAdClaims.createdAt))
+    .limit(1);
+  return claim;
+}
+
 async function getWalletFromRequest(req: Request) {
   const match = /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.get('authorization') ?? '');
   if (!match) return null;
@@ -138,7 +174,10 @@ async function getAdMobKeys() {
   return keys;
 }
 
-async function verifyAdMobCallback(req: Request) {
+async function verifyAdMobCallback(
+  req: Request,
+  getKeys: () => Promise<Map<number, string>> = getAdMobKeys,
+) {
   const rawQuery = req.originalUrl.split('?', 2)[1] ?? '';
   const signatureIndex = rawQuery.lastIndexOf('&signature=');
   if (signatureIndex <= 0) return false;
@@ -150,7 +189,7 @@ async function verifyAdMobCallback(req: Request) {
   const keyIdValue = params.get('key_id');
   const keyId = keyIdValue ? Number(keyIdValue) : NaN;
   if (!signature || !Number.isSafeInteger(keyId)) return false;
-  const publicKey = (await getAdMobKeys()).get(keyId);
+  const publicKey = (await getKeys()).get(keyId);
   if (!publicKey) return false;
   return verifySignature(
     'sha256',
@@ -509,45 +548,142 @@ router.post('/shop/ads/nonce', async (req, res) => {
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
   const now = new Date();
-  const [recentClaim] = await db
-    .select({ transactionId: clubEmpireShopAdClaims.transactionId })
-    .from(clubEmpireShopAdClaims)
-    .where(
-      and(
-        eq(clubEmpireShopAdClaims.appUserId, wallet.appUserId),
-        gt(clubEmpireShopAdClaims.createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000)),
-      ),
-    )
-    .limit(1);
-  if (recentClaim) {
-    return res.status(429).json({ error: 'The optional ad reward is on its 24-hour cooldown.' });
-  }
+  const result = await db.transaction(async (tx) => {
+    const [lockedWallet] = await tx
+      .select({ appUserId: clubEmpireShopWallets.appUserId })
+      .from(clubEmpireShopWallets)
+      .where(eq(clubEmpireShopWallets.appUserId, wallet.appUserId))
+      .for('update')
+      .limit(1);
+    if (!lockedWallet) return { kind: 'missing' as const };
 
-  const [existing] = await db
-    .select({ nonce: clubEmpireShopAdNonces.nonce })
-    .from(clubEmpireShopAdNonces)
-    .where(
-      and(
-        eq(clubEmpireShopAdNonces.appUserId, wallet.appUserId),
-        isNull(clubEmpireShopAdNonces.consumedAt),
-        gt(clubEmpireShopAdNonces.expiresAt, now),
-      ),
-    )
-    .limit(1);
-  if (existing) return res.json({ appUserId: wallet.appUserId, nonce: existing.nonce });
+    const recent = await latestAdClaim(wallet.appUserId, tx);
+    if (recent && now.getTime() - recent.createdAt.getTime() < SPONSOR_REWARD_COOLDOWN_MS) {
+      return { kind: 'cooldown' as const, createdAt: recent.createdAt };
+    }
 
-  const nonce = randomBytes(32).toString('base64url');
-  await db.insert(clubEmpireShopAdNonces).values({
-    nonce,
-    appUserId: wallet.appUserId,
-    expiresAt: new Date(now.getTime() + AD_REWARD_NONCE_TTL_MS),
+    const [existing] = await tx
+      .select({ nonce: clubEmpireShopAdNonces.nonce })
+      .from(clubEmpireShopAdNonces)
+      .where(
+        and(
+          eq(clubEmpireShopAdNonces.appUserId, wallet.appUserId),
+          isNull(clubEmpireShopAdNonces.consumedAt),
+          gt(clubEmpireShopAdNonces.expiresAt, now),
+        ),
+      )
+      .orderBy(desc(clubEmpireShopAdNonces.createdAt))
+      .limit(1);
+    if (existing) return { kind: 'existing' as const, nonce: existing.nonce };
+
+    const nonce = randomBytes(32).toString('base64url');
+    await tx.insert(clubEmpireShopAdNonces).values({
+      nonce,
+      appUserId: wallet.appUserId,
+      expiresAt: new Date(now.getTime() + AD_REWARD_NONCE_TTL_MS),
+      createdAt: now,
+    });
+    return { kind: 'created' as const, nonce };
   });
-  return res.status(201).json({ appUserId: wallet.appUserId, nonce });
+  if (result.kind === 'missing') return res.status(401).json({ error: 'Shop session is invalid.' });
+  if (result.kind === 'cooldown') {
+    return res.status(429).json({
+      error: 'The optional ad reward is on its 24-hour cooldown.',
+      availableAt: new Date(result.createdAt.getTime() + SPONSOR_REWARD_COOLDOWN_MS).toISOString(),
+    });
+  }
+  return res.status(result.kind === 'created' ? 201 : 200).json({
+    appUserId: wallet.appUserId,
+    nonce: result.nonce,
+  });
 });
 
-router.get('/shop/webhook/admob', async (req, res) => {
+router.get('/shop/ads/status', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const now = new Date();
+  const [claim, entitlementEvent] = await Promise.all([
+    latestAdClaim(wallet.appUserId),
+    latestAdFreeEntitlementEvent(wallet.appUserId),
+  ]);
+  const adFreeEntitled =
+    entitlementEvent?.eventType === 'INITIAL_PURCHASE' ||
+    entitlementEvent?.eventType === 'REFUND_REVERSED';
+  const cooldownUntil = claim
+    ? new Date(claim.createdAt.getTime() + SPONSOR_REWARD_COOLDOWN_MS)
+    : null;
+  return res.json({
+    serverTime: now.toISOString(),
+    adFreeEntitled,
+    lastClaimedAt: claim?.createdAt.toISOString() ?? null,
+    cooldownUntil: cooldownUntil?.toISOString() ?? null,
+  });
+});
+
+router.post('/shop/ads/ad-free-claim', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const now = new Date();
+  const result = await db.transaction(async (tx) => {
+    const [lockedWallet] = await tx
+      .select({ appUserId: clubEmpireShopWallets.appUserId })
+      .from(clubEmpireShopWallets)
+      .where(eq(clubEmpireShopWallets.appUserId, wallet.appUserId))
+      .for('update')
+      .limit(1);
+    if (!lockedWallet) return { kind: 'missing' as const };
+
+    const entitlementEvent = await latestAdFreeEntitlementEvent(wallet.appUserId, tx);
+    if (
+      entitlementEvent?.eventType !== 'INITIAL_PURCHASE' &&
+      entitlementEvent?.eventType !== 'REFUND_REVERSED'
+    ) {
+      return { kind: 'not_entitled' as const };
+    }
+
+    const recent = await latestAdClaim(wallet.appUserId, tx);
+    if (recent && now.getTime() - recent.createdAt.getTime() < SPONSOR_REWARD_COOLDOWN_MS) {
+      return { kind: 'cooldown' as const, createdAt: recent.createdAt };
+    }
+
+    const transactionId = `adfree_${randomUUID()}`;
+    const [claim] = await tx
+      .insert(clubEmpireShopAdClaims)
+      .values({
+        transactionId,
+        appUserId: wallet.appUserId,
+        cashAmount: TEST_AD_REWARD_CASH,
+        rewardDay: now.toISOString().slice(0, 10),
+        createdAt: now,
+      })
+      .onConflictDoNothing()
+      .returning({ transactionId: clubEmpireShopAdClaims.transactionId });
+    return claim
+      ? { kind: 'claimed' as const, transactionId: claim.transactionId }
+      : { kind: 'cooldown' as const, createdAt: now };
+  });
+  if (result.kind === 'missing') return res.status(401).json({ error: 'Shop session is invalid.' });
+  if (result.kind === 'not_entitled') {
+    return res.status(403).json({ error: 'The ad-free purchase could not be verified for this shop identity.' });
+  }
+  if (result.kind === 'cooldown') {
+    return res.status(429).json({
+      error: 'The sponsor bonus is on its 24-hour cooldown.',
+      availableAt: new Date(result.createdAt.getTime() + SPONSOR_REWARD_COOLDOWN_MS).toISOString(),
+    });
+  }
+  return res.status(201).json({ transactionId: result.transactionId });
+});
+
+export function createAdMobSsvHandler(
+  getKeys: () => Promise<Map<number, string>> = getAdMobKeys,
+  nowProvider: () => Date = () => new Date(),
+) {
+  return async (req: Request, res: Response) => {
   try {
-    const valid = await verifyAdMobCallback(req);
+    const valid = await verifyAdMobCallback(req, getKeys);
     if (!valid) return res.status(401).json({ error: 'Invalid AdMob signature.' });
   } catch {
     return res.status(503).json({ error: 'AdMob signature verification is temporarily unavailable.' });
@@ -572,32 +708,61 @@ router.get('/shop/webhook/admob', async (req, res) => {
     .limit(1);
   if (!wallet) return res.json({ received: true, ignored: true });
 
-  const now = new Date();
-  const [claimedNonce] = await db
-    .update(clubEmpireShopAdNonces)
-    .set({ consumedAt: now })
-    .where(
-      and(
-        eq(clubEmpireShopAdNonces.nonce, nonce),
-        eq(clubEmpireShopAdNonces.appUserId, appUserId),
-        isNull(clubEmpireShopAdNonces.consumedAt),
-        gt(clubEmpireShopAdNonces.expiresAt, now),
-      ),
-    )
-    .returning({ nonce: clubEmpireShopAdNonces.nonce });
-  if (!claimedNonce) return res.json({ received: true, ignored: true });
+  const now = nowProvider();
+  const result = await db.transaction(async (tx) => {
+    const [lockedWallet] = await tx
+      .select({ appUserId: clubEmpireShopWallets.appUserId })
+      .from(clubEmpireShopWallets)
+      .where(eq(clubEmpireShopWallets.appUserId, appUserId))
+      .for('update')
+      .limit(1);
+    if (!lockedWallet) return 'missing' as const;
 
-  await db
-    .insert(clubEmpireShopAdClaims)
-    .values({
-      transactionId,
-      appUserId,
-      cashAmount: TEST_AD_REWARD_CASH,
-      rewardDay: now.toISOString().slice(0, 10),
-    })
-    .onConflictDoNothing();
-  return res.json({ received: true });
-});
+    const [claimedNonce] = await tx
+      .update(clubEmpireShopAdNonces)
+      .set({ consumedAt: now })
+      .where(
+        and(
+          eq(clubEmpireShopAdNonces.nonce, nonce),
+          eq(clubEmpireShopAdNonces.appUserId, appUserId),
+          isNull(clubEmpireShopAdNonces.consumedAt),
+          gt(clubEmpireShopAdNonces.expiresAt, now),
+        ),
+      )
+      .returning({ nonce: clubEmpireShopAdNonces.nonce });
+    if (!claimedNonce) return 'duplicate' as const;
+
+    const [existingTransaction] = await tx
+      .select({ transactionId: clubEmpireShopAdClaims.transactionId })
+      .from(clubEmpireShopAdClaims)
+      .where(eq(clubEmpireShopAdClaims.transactionId, transactionId))
+      .limit(1);
+    if (existingTransaction) return 'duplicate' as const;
+
+    const recent = await latestAdClaim(appUserId, tx);
+    if (recent && now.getTime() - recent.createdAt.getTime() < SPONSOR_REWARD_COOLDOWN_MS) {
+      return 'cooldown' as const;
+    }
+
+    const [claim] = await tx
+      .insert(clubEmpireShopAdClaims)
+      .values({
+        transactionId,
+        appUserId,
+        cashAmount: TEST_AD_REWARD_CASH,
+        rewardDay: now.toISOString().slice(0, 10),
+        createdAt: now,
+      })
+      .onConflictDoNothing()
+      .returning({ transactionId: clubEmpireShopAdClaims.transactionId });
+    return claim ? 'credited' as const : 'duplicate' as const;
+  });
+  if (result === 'missing') return res.json({ received: true, ignored: true });
+  return res.json({ received: true, ignored: result !== 'credited' });
+  };
+}
+
+router.get('/shop/webhook/admob', createAdMobSsvHandler());
 
 async function handleRevenueCatWebhook(
   req: Request,

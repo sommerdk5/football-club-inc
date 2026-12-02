@@ -18,9 +18,15 @@ export const TEST_AD_UNITS = {
 
 export type AdUnits = { interstitial: string; rewarded: string };
 
-/** Live ads require a release build AND the explicit approval flag. */
-export function liveAdsApproved(isDev: boolean, approvalFlag: string | undefined): boolean {
-  return !isDev && approvalFlag === 'true';
+export type StoreKitEnvironment = 'sandbox' | 'production' | 'unknown';
+
+/** Live ads require explicit approval and a verified App Store production receipt. */
+export function liveAdsApproved(
+  isDev: boolean,
+  approvalFlag: string | undefined,
+  storeEnvironment: StoreKitEnvironment,
+): boolean {
+  return !isDev && approvalFlag === 'true' && storeEnvironment === 'production';
 }
 
 export function adUnitsFor(live: boolean): AdUnits {
