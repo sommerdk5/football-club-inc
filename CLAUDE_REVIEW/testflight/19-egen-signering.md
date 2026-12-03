@@ -2,6 +2,8 @@
 
 **Til:** ejeren. **Dato:** 2026-12-03. **Branch:** `claude/release-candidate-1.2.0`.
 **Status:** kun research. Vi har **ikke** oprettet eller tilbagekaldt certifikater, **ikke** kørt `eas build/submit/credentials/login` og **ikke** været logget ind på nogen Apple-, Expo- eller Replit-konto. Kommandoerne til nøgle/CSR/.p12 er afprøvet her med et **falsk test-certifikat** (OpenSSL 3.0.13 på Linux), ikke på Windows og ikke mod Apple.
+> **Opdateret 2026-12-03 (aften): Du har lavet dit eget certifikat og uploadet det.** Status, "Team: None"-analysen og de næste trin står i **§9**. Kort: "Team: None" er **ikke** en blokering (verificeret i `eas-cli` 27.11.0). Anbefalet build: uden Apple-login (§9.4).
+
 **Baggrund:** [16 §10](16-expo-eas-forbindelse.md) (genbrug af et eksisterende certifikat) og [18](18-windows-build-guide.md) (Windows-build). Dette dokument er planen for det tilfælde, som vi nu ved er dit: **den private nøgle til de tre certifikater ligger hos Replit og kan ikke hentes.**
 
 Hvert svar er delt i **Verificeret (kilde)** og **Antagelse**. "Verificeret" betyder: vi har selv læst det i kilden i dag (Apple, Expo, Replit eller `eas-cli` 27.11.0's kildekode, hentet med `npm pack`, ikke kørt).
@@ -292,7 +294,8 @@ npx eas-cli@latest credentials -p ios
 4. De to SHA-linjer i trin E er forskellige, eller `P12 OK` kommer ikke.
 5. EAS nævner en anden Expo-konto end `kimsommers-team`, et andet projekt end `football-club-inc` eller et andet bundle-id end `dk.asstudio.footballclubinc`.
 6. EAS spørger "Would you like to reuse the original profile?" **før** du har sat dit eget certifikat op (dvs. der ligger allerede en profil i projektet, som vi ikke kender).
-7. Under `eas build` står der "Synced capabilities: Enabled …" eller "Disabled …" (ikke "No updates"): byg færdig, men skriv til os bagefter (kan påvirke Launch for **denne** app).
+7. Under `eas build` står der "Synced capabilities: Enabled …" eller "Disabled …" (ikke "No updates"): byg færdig, men skriv til os bagefter (kan påvirke Launch for **denne** app). *(Med den anbefalede build uden Apple-login, §9.4, kører EAS slet ikke denne synkronisering, så linjen kommer ikke.)*
+10. Efter at du har svaret **No** til Apple-login (eller kører `--non-interactive`), beder EAS alligevel om **"Apple ID:"**, eller den skriver "Generate a new Apple Provisioning Profile?" / "Would you like to reuse the original profile?". Det betyder, at de uploadede filer ikke passede sammen (§9.3). Ctrl+C.
 8. Du bliver bedt om at ændre noget under **Identifiers** (capabilities) eller **Profiles** for andre apps.
 9. Nogen (også Replit-chat/AI) beder dig sende `.p12`, `.key` eller kodeord i en besked.
 
@@ -378,3 +381,112 @@ Send via [replit.com/support](https://replit.com/support). Udfyld `<…>`. **Sen
 - docs.expo.dev/app-signing/app-credentials, /local-credentials, /existing-credentials, /managed-credentials, /syncing-credentials
 - docs.replit.com/build/mobile-upload-ios, /features/artifact-types/building-mobile-apps, /help/troubleshooting/overview, /legal-and-security-info/support-policy
 - `eas-cli` 27.11.0 og `@expo/apple-utils` 2.3.0 (npm pack, kun læst): `credentials/ios/appstore/distributionCertificate.js`, `provisioningProfile.js`, `bundleIdCapabilities.js`, `ensureAppExists.js`, `actions/DistributionCertificateUtils.js`, `SetUpProvisioningProfile.js`, `CreateDistributionCertificate.js`, `ProvisioningProfileUtils.js`, `manager/ManageIos.js`, `utils/p12Certificate.js`
+
+---
+
+## 9. Status 2026-12-03 (aften): dit eget certifikat er lavet og uploadet
+
+**Dine fakta (ejeren, 2026-12-03):**
+- Du har lavet dit eget **"Apple Distribution"**-certifikat med din egen private nøgle på Windows-PC'en (§4 trin C–F).
+- Certifikatet (`.p12`) og en **ny** App Store-provisioning profile er uploadet til Expo: konto `kimsommers-team`, projekt `football-club-inc`, bundle-id `dk.asstudio.footballclubinc`. Begge står som **"Valid"**.
+- De tre gamle "iOS Distribution"-certifikater er urørte. Intet er tilbagekaldt.
+- Push Key og App Store Connect API Key er sprunget over.
+- Expo viser **"Team: None"** ved certifikatet, men det rigtige Apple Team ID ved profilen.
+
+**Vi har ikke** set din Expo-konto eller Apple-konto. Alt nedenfor bygger på dine oplysninger plus `eas-cli` 27.11.0's kildekode (hentet med `npm pack`, kun læst, ikke kørt) og docs.expo.dev / developer.apple.com / help.apple.com (læst 2026-12-03).
+
+### 9.1 Hvorfor står der "Team: None"? Er det et problem?
+
+**Svar: Det er ikke en blokering. Builden bruger ikke certifikatets team-felt.**
+
+**Verificeret (kilde: `eas-cli` 27.11.0):**
+- "Team" ved certifikatet er et felt i **Expos database**, ikke noget, der står i `.p12`-filen. Når certifikatet lægges ind via **kommandolinjen** (`eas credentials`), spørger EAS altid "Apple Team ID:" og gemmer svaret som team (`credentials/ios/credentials.js`: spørgsmålene er "Path to P12 file:", "P12 password:", "Apple Team ID:"; `credentials/ios/api/GraphqlClient.js` → `createDistributionCertificateAsync` sætter altid `appleTeamId`). EAS læser kun **serienummer og fingeraftryk** ud af `.p12` (`utils/p12Certificate.js`).
+- For en **profil** læser EAS selv teamet ud af filen (`provisioningProfileSchema` → `readAppleTeam(...)`). Det forklarer, at profilen har dit Team ID, og certifikatet ikke har.
+- Under `eas build` henter EAS certifikat og profil fra **appens** build-credentials (projekt → bundle-id → App Store), ikke via teamet (`getDistributionCertificateForAppAsync`, `getBuildCredentialsAsync`).
+- Det eneste sted, certifikatets team bruges i build-flowet, er et filter, når EAS (med Apple-login) leder efter gyldige certifikater: `!distCert.appleTeam || distCert.appleTeam.appleTeamIdentifier === <dit Apple-team>` (`SetUpDistributionCertificate.js`). Et certifikat **uden** team slipper altså igennem filteret.
+- Det, der sendes til Expos byggeserver, er kun `.p12` + kodeord + profilfilen, ingen Team ID (`build/ios/prepareJob.js`). Teamet til signeringen står i profilen.
+
+**Antagelse:**
+- At du uploadede via **expo.dev-hjemmesiden**, og at dens formular ikke kræver/gemmer et Team ID for certifikater. (Fra kommandolinjen ville teamet være sat.) Vi har ikke kunnet se hjemmesiden.
+- At Expos byggeserver tager teamet fra profilen (normalt for iOS-signering; selve byggeserverens kode er ikke i `eas-cli`).
+
+**Råd:** Lad det være. **Slet ikke** certifikatet for at uploade det igen; det giver kun nye spørgsmål i EAS.
+
+### 9.2 Kan "Team: None" få EAS til at lave et nyt certifikat eller vise "Select certificates to revoke"?
+
+**Svar: Ikke på grund af "Team: None". Og med den anbefalede build (§9.4) kan det slet ikke ske.**
+
+**Verificeret (kilde: `eas-cli` 27.11.0, `SetUpDistributionCertificate.js`, `SetUpProvisioningProfile.js`, `validateProvisioningProfile.js`, `CreateDistributionCertificate.js`, `DistributionCertificateUtils.js`, `credentials/context.js`):**
+
+| Situation | Hvad EAS gør med certifikatet | Hvad EAS gør med profilen |
+|---|---|---|
+| **`--non-interactive`** (ingen spørgsmål, intet Apple-login muligt uden API-nøgle) | Skriver "Distribution Certificate is not validated for non-interactive builds." og bruger det uploadede certifikat. Findes der intet: fejl (`MissingCredentialsNonInteractiveError`), ingen oprettelse | Tjekker **lokalt**: profilens certifikat = dit certifikat (SHA-1-fingeraftryk), bundle-id, udløb. Skriver "Skipping Provisioning Profile validation on Apple Servers because we aren't authenticated." OK → bygger. Ikke OK + `--freeze-credentials` → stopper med "Provisioning profile is not configured correctly. Remove the --freeze-credentials flag to configure it." Ikke OK uden freeze → stopper med krav om ASC API-nøgle. **Laver/tilbagekalder aldrig noget** |
+| **Interaktiv, svar No til Apple-login** | Tjekker kun datoerne. Skriver "Skipping Distribution Certificate validation on Apple Servers because we aren't authenticated." og bruger certifikatet | Samme lokale tjek. OK → bygger. **Ikke OK** → EAS vil reparere: den beder om Apple-login ("Apple ID:") og kan derefter spørge "Would you like to reuse the original profile?" og lave en ny profil hos Apple (ikke certifikat). Derfor STOP-regel 10 (§5). Med `--freeze-credentials` stopper den i stedet med fejlen ovenfor |
+| **Interaktiv, svar Yes til Apple-login** | Slår certifikatets **serienummer** op hos Apple. Findes det og er gyldigt (dit nye er): bruger det, intet spørgsmål. "Team: None" er ok (filteret ovenfor). Kun hvis certifikatet **ikke** findes hos Apple (fx forkert Apple-team valgt ved login): "Reuse this distribution certificate?" / "Generate a new Apple Distribution Certificate?" → derfra kan vejen føre til "Maximum number…" / "Select certificates to revoke." | Lokalt tjek + tjek hos Apple, at profilen findes og er "ACTIVE". Matcher den ikke (fx fordi Expo ikke kender profilens Apple-ID og filindholdet ikke er byte-ens med Apples): "Provisioning profile (id: …) does not exist in Apple Developer Portal" → EAS laver en **ny profil** hos Apple og sletter den gamle **i Expo**. Desuden kører EAS **capability-synkronisering** hos Apple ("Synced capabilities: …") |
+
+- "Select certificates to revoke." kan **kun** komme, når EAS selv skal **generere** et certifikat (`generateDistributionCertificateAsync`). Det kræver Apple-login, og at du svarer **Yes** til "Generate a new Apple Distribution Certificate?" (eller vælger "[Add a new certificate]"). Uden Apple-login spørger EAS først om login, før den kan lave noget.
+- Svarer du **No** til Apple-login, kører EAS **ingen** capability-synkronisering (`SetUpTargetBuildCredentials.js`: `ensureBundleIdExistsAsync` kaldes kun, når der er et Apple-login). Appens capabilities hos Apple bliver altså ikke rørt. STOP-reglen om "Synced capabilities: Enabled/Disabled" (§5 regel 7) bliver dermed overflødig: linjen kommer ikke.
+- Expo skriver selv: "The login is optional when the credentials are already stored in your Expo account. Press N to skip … Then it continues creating the Expo Build with existing credentials" ([docs.expo.dev/app-signing/apple-developer-program-roles-and-permissions](https://docs.expo.dev/app-signing/apple-developer-program-roles-and-permissions/)).
+
+**Hvad betyder "No" så?** EAS bygger med det, der ligger i Expo, uden at spørge Apple. Den tjekker kun lokalt, at profil og certifikat hører sammen, at bundle-id passer, og at profilen ikke er udløbet. Den tjekker **ikke**, om certifikatet er tilbagekaldt eller profilen er gjort ugyldig hos Apple. Det tjekker du selv i portalen (§9.3), før du bygger.
+
+**Antagelse:** At en build med en profil, der er blevet ugyldig hos Apple (fx fordi nogen har ændret appens capabilities), stadig bygges, men afvises ved upload. Derfor tjekket i §9.3 punkt 1 lige før builden.
+
+### 9.3 Skal profilen indeholde det nye certifikat? Hvordan tjekker du det?
+
+**Svar: Ja. En App Store-profil indeholder præcis ét certifikat, og det skal være dit nye.** Apple: "An App Store provisioning profile contains a single distribution certificate" ([create-an-app-store-provisioning-profile](https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile)).
+
+**Verificeret (kilde: `eas-cli` 27.11.0, `validators/validateProvisioningProfile.js`):** EAS tager det første certifikat i profilen (`DeveloperCertificates[0]`), beregner dets **SHA-1-fingeraftryk** og sammenligner med fingeraftrykket af certifikatet i din `.p12`. Er de forskellige: "Provisioning profile is not associated with uploaded Distribution Certificate." Desuden: "Wrong bundleIdentifier found in provisioning profile…" og "Provisioning Profile has expired."
+
+**Tre måder at tjekke (alle kun kigge):**
+
+1. **Apple-portalen:** developer.apple.com → Certificates, Identifiers & Profiles → **Profiles** → klik på den nye profil. Tjek: type **App Store** (Distribution), App ID **`dk.asstudio.footballclubinc`**, status **Active**, og under **Certificates**: dit **Apple Distribution**-certifikat med **din** udløbsdato (ca. 3. dec. 2027), **ikke** et af de tre "iOS Distribution" (udløb 17., 18. eller 28. nov. 2027). Klik **ikke** Edit, Generate eller Delete. *(At siden viser certifikatets type og udløb under "Certificates", er en antagelse om portalens layout.)*
+2. **Med filerne på din PC (sikrest, samme tjek som EAS laver).** I Git Bash, i mappen med den `.mobileprovision`, du uploadede, og `distribution.cer` fra §4 trin D (ret filnavnet `profil.mobileprovision`):
+   ```
+   cd ~/fci-signing
+   openssl cms -verify -noverify -inform DER -in profil.mobileprovision -out profil.plist
+   tr -d ' \t\r\n' < profil.plist | sed -n 's/.*<key>DeveloperCertificates<\/key><array><data>\([^<]*\)<\/data>.*/\1/p' | base64 -d > profil_cert.cer
+   openssl x509 -inform DER -in profil_cert.cer -noout -subject -serial -enddate -fingerprint -sha1
+   openssl x509 -inform DER -in distribution.cer -noout -serial -fingerprint -sha1
+   ```
+   **Du skal se:** `Verification successful` (eller `CMS Verification successful`), og derefter to gange **samme** `serial=…` og **samme** `SHA1 Fingerprint=…`. Første blok viser også `subject=… Apple Distribution: …` og `notAfter=… 2027`.
+   **Hvis serial/fingeraftryk er forskellige:** STOP. Profilen er lavet med et andet certifikat. Byg ikke; skriv til os. (Løsning bliver en ny profil i portalen med dit certifikat og upload af den, efter aftale.)
+   *(Kommandoerne er afprøvet her med OpenSSL 3.0.13 på en selvlavet test-profil, ikke på Windows og ikke på en rigtig Apple-profil. At Git Bash har `base64`, `tr` og `sed`, er en antagelse.)*
+3. **expo.dev:** projekt `football-club-inc` → **Credentials** → iOS → `dk.asstudio.footballclubinc` → **App Store**-afsnittet. Både certifikatet (serienummer = det fra punkt 2) og profilen skal stå **dér**, dvs. være knyttet til appen, ikke kun ligge under kontoens Settings → Credentials. *(Menunavne på expo.dev er antagelser.)* **Hvorfor det er vigtigt (verificeret):** ligger certifikat/profil ikke på appens App Store-credentials, finder `eas build` intet: i `--non-interactive` fejler den (godt), interaktivt vil den bede om Apple-login og tilbyde at vælge/lave credentials.
+
+Builden selv viser også resultatet: før upload skriver EAS en tabel "Project Credentials Configuration" med certifikatets **Serial Number** og **Expiration Date** (og ved profilen Apple Team) og derefter "All credentials are ready to build @kimsommers-team/football-club-inc (dk.asstudio.footballclubinc)" (`printCredentials.js`, `SetUpBuildCredentials.js`). Serienummeret skal være dit.
+
+### 9.4 Anbefalet vej til build 7 (sikrest)
+
+1. Tjek §9.3 punkt 1–3 (kun kigge).
+2. Når Gate 1 er godkendt og staging-domænet er sat i `eas.json` (af os), byg **uden Apple-login og med frosne credentials**:
+   ```
+   npx eas-cli@latest build --platform ios --profile staging-a --non-interactive --freeze-credentials
+   ```
+   - `--non-interactive`: EAS spørger ikke om noget og kan ikke logge ind hos Apple (ingen ASC API-nøgle findes). Den kan derfor hverken lave, ændre eller tilbagekalde noget hos Apple, og den synkroniserer ikke capabilities. "Build credentials validation is always skipped with the --non-interactive flag" (EAS' egen tekst i `commands/build/index.js`).
+   - `--freeze-credentials`: Er noget galt med profilen, **stopper** EAS i stedet for at prøve at reparere.
+   - Trinvis guide med forventede tekster: [18](18-windows-build-guide.md) trin 9.
+3. Alternativ, hvis du hellere vil se spørgsmålene: samme kommando **uden** `--non-interactive` (behold `--freeze-credentials`) og svar **No** til "Do you want to log in to your Apple account?". Kommer "Apple ID:" bagefter: Ctrl+C (STOP-regel 10).
+4. **Ikke anbefalet:** Yes til Apple-login. Det giver ekstra tjek hos Apple, men også capability-synkronisering og (ved en mismatch) en ny profil hos Apple. Ikke nødvendigt nu.
+
+### 9.5 Upload til TestFlight uden App Store Connect API-nøgle
+
+Se [18](18-windows-build-guide.md) trin 10. Kort: **anbefalet** er en **app-specifik adgangskode** til dit Apple-ID (ingen ændring i dit Apple Developer-team), ellers en API-nøgle (en ny adgang i App Store Connect = en ændring hos Apple, kræver dit ja).
+
+### 9.6 Samlet for §9: verificeret eller antaget?
+
+| Påstand | Status |
+|---|---|
+| CLI-upload gemmer altid et Team ID ved certifikatet; profilens team læses fra filen | **Verificeret**: `eas-cli` 27.11.0 (`credentials.js`, `GraphqlClient.js`) |
+| "Team: None" skyldes upload via expo.dev uden Team ID | **Antagelse** |
+| Builden henter cert/profil via appens build-credentials, ikke via certifikatets team; byggeserveren får kun .p12 + kodeord + profil | **Verificeret**: `getBuildCredentialsAsync`, `prepareJob.js` |
+| Filteret for gyldige certifikater godtager certifikater uden team | **Verificeret**: `SetUpDistributionCertificate.js` |
+| Byggeserveren tager teamet fra profilen | **Antagelse** (serverkoden er ikke i `eas-cli`) |
+| Uden Apple-login: ingen Apple-kald, ingen capability-sync, kun lokal validering (fingeraftryk, bundle-id, udløb) | **Verificeret**: `SetUpTargetBuildCredentials.js`, `validateProvisioningProfile.js`, `SetUpDistributionCertificate.js` |
+| "Select certificates to revoke" kræver, at EAS genererer et certifikat (Apple-login + Yes) | **Verificeret**: `DistributionCertificateUtils.js` |
+| `--non-interactive --freeze-credentials` laver/ændrer intet; fejler ved mismatch | **Verificeret**: `SetUpProvisioningProfile.js`, `CreateProvisioningProfile.js`, `SetUpDistributionCertificate.js` |
+| Expo: Apple-login er valgfrit, når credentials allerede ligger i Expo | **Verificeret**: docs.expo.dev (apple-developer-program-roles-and-permissions) |
+| Profil-tjekket med OpenSSL (§9.3 punkt 2) | **Verificeret her** med test-profil; på Windows og ægte Apple-profil **ikke afprøvet** |
+| Portalens og expo.dev's menunavne/layout | **Antagelse** |
+
+Kilder til §9 (hentet 2026-12-03): `eas-cli` 27.11.0 `build/credentials/ios/actions/{SetUpBuildCredentials,SetUpTargetBuildCredentials,SetUpDistributionCertificate,SetUpProvisioningProfile,CreateProvisioningProfile,CreateDistributionCertificate,DistributionCertificateUtils,AppleTeamUtils,BuildCredentialsUtils,SetUpAscApiKey,AscApiKeyUtils}.js`, `validators/validateProvisioningProfile.js`, `api/GraphqlClient.js`, `credentials.js`, `utils/p12Certificate.js`, `utils/printCredentials.js`, `IosCredentialsProvider.js`, `appstore/AppStoreApi.js`, `credentials/context.js`, `build/ios/{credentials,prepareJob}.js`, `commands/build/index.js`, `commands/submit.js`, `submit/ios/{IosSubmitCommand,AppSpecificPasswordSource,AscApiKeySource,ensureTestFlightSetup}.js`; docs.expo.dev/app-signing/apple-developer-program-roles-and-permissions, /app-signing/managed-credentials, /submit/ios, /submit/ios-manual; developer.apple.com/help/app-store-connect/manage-builds/upload-builds; help.apple.com/itc/transporteruserguide (version 1.22).

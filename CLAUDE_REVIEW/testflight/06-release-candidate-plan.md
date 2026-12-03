@@ -241,6 +241,31 @@ Fulde 40-tegns SHA'er, tjekket med `git ls-remote origin` umiddelbart før hvert
 | Staging-vært (`EXPO_PUBLIC_DOMAIN` i A) | `____` (aldrig `club-empire.replit.app`) | staging-Repl'ets Deployments (13 §2) |
 | Staging-DB-vært ≠ produktionens | ☐ | 10 §2.1, 11 §8 |
 | "Load test save"-flagets navn / variant | `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` / koden er i RC; flaget kun i build A | 13 §6, 09-load-test-save.md |
-| Byggevej | Build A **med** Load test save: `eas build --profile staging-a` (15 §3, kør ikke før godkendelse). Launch med flaget fejler med vilje (guard). Build B: som før (Launch fra produktions-Repl'et, uden flag) | `eas.json` findes nu på RC (kun `staging-a`); 13 §4 |
+| Byggevej | Build A **med** Load test save: `eas build --platform ios --profile staging-a --non-interactive --freeze-credentials` fra ejerens Windows-PC (18 trin 9; kør ikke før godkendelse). Launch med flaget fejler med vilje (guard). Build B: **åben** – Launch fra produktions-Repl'et (som før) eller EAS med en ny `production`-profil (se "Build B-option" nedenfor) | `eas.json` findes nu på RC (kun `staging-a`); 13 §4 |
+| **iOS-signering (EAS)** | **Ejerens eget "Apple Distribution"-certifikat** (egen nøgle, lavet på Windows 2026-12-03) + **ny** App Store-profil for `dk.asstudio.footballclubinc`, uploadet til `kimsommers-team` / `football-club-inc`, begge "Valid". De 3 gamle "iOS Distribution" (Replit) urørte, intet tilbagekaldt. Push Key og ASC API Key sprunget over. "Team: None" ved certifikatet = **ikke blokerende** (verificeret i `eas-cli` 27.11.0, 19 §9.1) | Ejerens oplysning 2026-12-03. **Mangler:** ejerens tjek, at profilen indeholder det nye certifikat og begge er knyttet til appen (18 trin 8, 19 §9.3) |
+| Upload til TestFlight (build A) | Anbefalet: `eas submit … --id <build-ID>` med app-specifik adgangskode (`EXPO_APPLE_APP_SPECIFIC_PASSWORD`); alternativ: ASC API-nøgle (ændring hos Apple, ejerens ja) | 18 trin 10. VENTER (ejerens valg) |
 | RevenueCat-dashboard | Verificeret af ejeren 2026-12-03 (§9 "RC"): 14 §2 GO; Production-webhook findes allerede; **Transfer slås til på begge webhooks ved 1.2.0-serverens deployment** (14 §3.2a, ejergodkendelse) | 14 §2, §3, §7.1 |
 | Produktions-DB: backup verificeret / migreret / verificeret | ☐ DB-1 / ☐ DB-2 / ☐ DB-3 | 11 §4–§6 (Gate 3) |
+
+### Build B-option: en `production`-profil i `eas.json` (beskrevet, **ikke** tilføjet)
+
+**Hvorfor overveje det nu:** Build A bygges med EAS og ejerens eget certifikat. Planen siger stadig, at build B laves med Replit Launch (Replits certifikat). Det kan fint lade sig gøre, men det betyder, at samme app skifter mellem to byggeveje og to certifikater (19 §3: "byg enten med EAS eller med Launch, ikke skiftevis", **antagelse** / god praksis). Bygges B også med EAS, er signering, Expo-projekt og upload-vej de samme som for A.
+
+**Skal den laves i stedet for A eller som tillæg?** **Som tillæg, senere.** Build A er den isolerede test mod staging (Gate 2). En B uden A springer Gate 2 over og sender test-uprøvede betalinger/økonomi mod produktionen. Vælger ejeren staging-mulighed C (ingen staging, 17 §5), laves A ikke, og så er spørgsmålet, om B overhovedet må laves uden Gate 2. Det er ejerens beslutning; vi anbefaler det ikke. Profilen bør først committes efter Gate 2 (sammen med `buildNumber` 8 ved Gate 3), så den ikke kan bygges ved et uheld.
+
+**Hvad den ville indeholde (forslag):**
+
+| Felt | Værdi | Note |
+|---|---|---|
+| `build.production.distribution` | `"store"` | som `staging-a` |
+| `build.production.autoIncrement` | `false` | build-nummeret står i `app.json` (`appVersionSource: local`) |
+| `build.production.pnpm` | `"10.26.1"` | som `staging-a` |
+| `EXPO_PUBLIC_DOMAIN` | `"club-empire.replit.app"` | produktion |
+| `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` | **ikke med** (unset) | test-save-vagten (`testSaveBuildPolicy.js`) fejler builden, hvis flaget står i en anden profil end `staging-a` eller peger på produktionen. Profilnavnet `production` er **ikke** i `TEST_SAVE_PROFILES` (verificeret) |
+| `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX` | efter F-01-strategien (§9 D6, Gate 3) | ejerens beslutning |
+| `EXPO_PUBLIC_ADMOB_LIVE_ADS` | `"true"` | kun med ejergodkendelse (Gate 3) |
+| `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` | samme app-nøgle som A | |
+| `submit.production.ios.ascAppId` | `"6840331126"` | samme app |
+| `app.json` `ios.buildNumber` | `"8"` (separat commit ved Gate 3) | build A = 7. Build-numre skal være højere end alle uploadede; springes A over, kan B stadig hedde 8 (et oversprunget nummer gør ikke noget, **antagelse** ud fra Apples "højere end"-regel) |
+
+Bygges B med EAS, gælder samme sikre kommando som for A (`--non-interactive --freeze-credentials`), samme certifikat og profil (en App Store-profil er pr. app, ikke pr. EAS-profil; **verificeret**: EAS slår credentials op pr. bundle-id og distributionstype). Bygges B med Launch, bruger Launch sit eget certifikat og rører ikke ejerens EAS-credentials (**antagelse**), men Launch skal så bruge build-nummer 8 og må ikke bygge, før 7 er uploadet.

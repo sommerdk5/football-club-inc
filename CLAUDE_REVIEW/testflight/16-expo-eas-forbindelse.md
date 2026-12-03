@@ -219,6 +219,8 @@ Build A (7) + build B (8) + et par fejlede forsøg ligger langt under 15.
 
 ## 10. Certifikatet: genbrug et af de tre, du allerede har (ingen tilbagekaldelse)
 
+> **Status 2026-12-03 (aften):** Genbrug af et af de tre er **opgivet** (nøglerne ligger hos Replit). Du har i stedet lavet dit **eget Apple Distribution-certifikat** og uploadet det + en ny App Store-profil til `kimsommers-team` / `football-club-inc`. Se **§10.8** og [19 §9](19-egen-signering.md). §10.1–10.7 er baggrund.
+
 ### 10.1 Situationen, helt enkelt
 
 - Et **distributionscertifikat** er Apples "underskrift" på din app. Det består af to dele: et **offentligt certifikat** (det, du ser på developer.apple.com) og en **privat nøgle** (en hemmelig fil). Uden den private nøgle kan certifikatet **ikke** bruges til at bygge.
@@ -303,7 +305,7 @@ Er et af de 3 certifikater gemt i Expo-kontoen kimsommers-team (Settings → Cre
 
 | EAS spørger | Svar |
 |---|---|
-| "Do you want to log in to your Apple account?" | **Yes** (Apple-ID, kodeord, tofaktorkode) |
+| "Do you want to log in to your Apple account?" | ~~Yes~~ **Nu: No** (eller `--non-interactive`), se §10.8 |
 | "Reuse this distribution certificate?" (viser Serial number/Cert ID/udløb) | **Yes**, hvis udløbsdatoen matcher et af dine 3 |
 | "Generate a new Apple Distribution Certificate?" | **No** → angiv .p12-fil (fx din egen fra [19](19-egen-signering.md) §4), kodeord, Team ID. Har du ingen .p12: **Ctrl+C (STOP)**. (Yes ville lave typen "iOS Distribution" og ramme grænsen) |
 | "Select the iOS distribution certificate to use…" → "[Add a new certificate]" | **Aldrig.** Vælg "[Choose another existing certificate]" eller Ctrl+C |
@@ -313,3 +315,17 @@ Er et af de 3 certifikater gemt i Expo-kontoen kimsommers-team (Settings → Cre
 | "Would you like to set up Push Notifications for your project?" | **No** |
 
 Alle spørgsmålstekster er taget fra `eas-cli` 27.11.0's kildekode (hentet med `npm pack`, ikke kørt). En nyere version kan formulere dem lidt anderledes.
+
+### 10.8 Status: dit eget certifikat er uploadet (2026-12-03, aften)
+
+**Dine fakta:** eget "Apple Distribution"-certifikat (egen nøgle, lavet på Windows efter [19](19-egen-signering.md) §4) og en **ny** App Store-profil er uploadet til Expo (`kimsommers-team`, `football-club-inc`, `dk.asstudio.footballclubinc`), begge "Valid". De tre gamle certifikater er urørte. Push Key og ASC API Key er sprunget over. Expo viser "Team: None" ved certifikatet og det rigtige Team ID ved profilen.
+
+| Spørgsmål | Svar | Status |
+|---|---|---|
+| Er "Team: None" en blokering? | **Nej.** `eas build` henter certifikat og profil via appens App Store-credentials, ikke via certifikatets team. Filteret for gyldige certifikater godtager et certifikat uden team. Byggeserveren får kun `.p12` + kodeord + profil | **Verificeret** (`eas-cli` 27.11.0, 19 §9.1). Årsagen (upload via expo.dev uden Team ID) er en **antagelse** |
+| Kan builden lave et nyt certifikat eller vise "Select certificates to revoke"? | Ikke uden Apple-login **og** et Yes til at generere. Med `--non-interactive --freeze-credentials` er det umuligt: EAS laver/ændrer intet og stopper ved fejl | **Verificeret** (19 §9.2) |
+| Skal profilen indeholde det nye certifikat? | **Ja.** EAS sammenligner SHA-1-fingeraftrykket af profilens certifikat med `.p12`'ens | **Verificeret** (`validateProvisioningProfile.js`). Tjek: 18 trin 8 / 19 §9.3 |
+| Apple-login under build? | **No** (eller `--non-interactive`). Så rører EAS hverken certifikater, profiler eller capabilities hos Apple | **Verificeret** (19 §9.2); Expo: "The login is optional when the credentials are already stored in your Expo account" |
+| Upload til TestFlight uden API-nøgle? | `eas submit` med **app-specifik adgangskode** (`EXPO_APPLE_APP_SPECIFIC_PASSWORD`), ingen ændring i Apple-teamet. Alternativ: API-nøgle (ny adgang i ASC, dit ja) | **Verificeret** i `eas-cli` + docs.expo.dev/submit/ios; dialogteksten med adgangskode **ikke verificeret** (18 trin 10) |
+
+**Tilbage før build A:** tjekket i 18 trin 8; staging-beslutning A/B/C (17 §5, 04 punkt 1.16) og staging-domænet i `eas.json` (stadig `SET-STAGING-DOMAIN.invalid`); valg af upload-måde (18 trin 10); Gate 1 i 04.
