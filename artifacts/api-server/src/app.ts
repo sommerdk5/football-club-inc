@@ -3,8 +3,15 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import {
+  createJsonErrorHandler,
+  jsonNotFound,
+  securityHeaders,
+} from "./middlewares/security";
 
 const app: Express = express();
+
+app.disable("x-powered-by");
 
 app.use(
   pinoHttp({
@@ -25,10 +32,15 @@ app.use(
     },
   }),
 );
+app.use(securityHeaders);
+// CORS is intentionally left open: restricting origins is an owner decision.
 app.use(cors());
+// All clients (app + RevenueCat) send JSON; AdMob SSV is a GET. No form bodies.
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+app.use(jsonNotFound);
+app.use(createJsonErrorHandler(logger));
 
 export default app;

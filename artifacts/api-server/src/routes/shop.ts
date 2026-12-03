@@ -5,7 +5,7 @@ import {
   timingSafeEqual,
   verify as verifySignature,
 } from 'node:crypto';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { Router, type IRouter, type Request, type Response } from 'express';
 import {
   TEST_AD_CREDIT_ID,
@@ -23,8 +23,17 @@ import {
   clubEmpireShopWebhookSecrets,
   db,
 } from '@workspace/db';
+import { logger } from '../lib/logger';
+import { createRateLimiter, shopRateLimitConfig } from '../middlewares/rate-limit';
 
 const router: IRouter = Router();
+// Generous per-client abuse brakes on the endpoints that create rows. The
+// RevenueCat and AdMob SSV webhooks are deliberately NOT rate limited.
+const rateLimitConfig = shopRateLimitConfig();
+export const shopRateLimiters = {
+  session: createRateLimiter({ name: 'shop-session', ...rateLimitConfig.session }),
+  quote: createRateLimiter({ name: 'shop-quote', ...rateLimitConfig.quote }),
+};
 const AD_REWARD_NONCE_TTL_MS = 30 * 60 * 1000;
 const REVENUECAT_APPLE_APP_ID = 'app70ace5ecfe';
 const REVENUECAT_TEST_STORE_APP_ID = 'appd12e54454b';
@@ -51,18 +60,80 @@ const REWARDED_AD_UNIT_IDS = new Set([
   `${ADMOB_PUBLISHER}/1942362858`,
 ]);
 const ADMOB_PUBLIC_KEYS_URL = 'https://www.gstatic.com/admob/reward/verifier-keys.json';
-let cachedAdMobKeys: { expiresAt: number; keys: Map<number, string> } | null = null;
+// Accepted age of a signed SSV callback's `timestamp` (ms since epoch, set by
+// Google when the reward was earned). One hour is far longer than the 30-minute
+// reward nonce TTL, so it never rejects a callback that could still credit; it
+// only closes the window for replaying old signed URLs. Ten minutes of future
+// skew tolerates server clock drift.
+export const ADMOB_SSV_MAX_AGE_MS = 60 * 60 * 1000;
+export const ADMOB_SSV_MAX_FUTURE_SKEW_MS = 10 * 60 * 1000;
+
+export type AdMobKeyLoader = (options?: { forceRefresh?: boolean }) => Promise<Map<number, string>>;
+
+/**
+ * Caches Google's AdMob SSV verifier keys (1 hour). When a callback names an
+ * unknown key_id (Google rotated keys), the verifier asks for a forced
+ * refresh; forced refreshes are limited to one fetch attempt per cooldown
+ * (successful or not), so forged key_ids cannot hammer Google. A failed
+ * scheduled refresh keeps using the previous keys if there are any.
+ */
+export function createAdMobKeyProvider(
+  fetchKeys: () => Promise<Map<number, string>>,
+  {
+    ttlMs = 60 * 60 * 1000,
+    refreshCooldownMs = 60 * 1000,
+    now = Date.now,
+  }: { ttlMs?: number; refreshCooldownMs?: number; now?: () => number } = {},
+): AdMobKeyLoader {
+  let cache: { expiresAt: number; keys: Map<number, string> } | null = null;
+  let lastForcedAt = -Infinity;
+  let inFlight: Promise<Map<number, string>> | null = null;
+
+  const load = () => {
+    if (!inFlight) {
+      inFlight = fetchKeys()
+        .then((keys) => {
+          cache = { expiresAt: now() + ttlMs, keys };
+          return keys;
+        })
+        .finally(() => { inFlight = null; });
+    }
+    return inFlight;
+  };
+
+  return async ({ forceRefresh = false } = {}) => {
+    if (forceRefresh) {
+      if (inFlight) return inFlight;
+      if (cache && now() - lastForcedAt < refreshCooldownMs) return cache.keys;
+      lastForcedAt = now();
+      try {
+        return await load();
+      } catch (error) {
+        if (cache) return cache.keys;
+        throw error;
+      }
+    }
+    if (cache && cache.expiresAt > now()) return cache.keys;
+    try {
+      return await load();
+    } catch (error) {
+      if (cache) return cache.keys;
+      throw error;
+    }
+  };
+}
 
 function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function constantTimeTextEquals(left: string, right: string) {
-  const leftBytes = Buffer.from(left, 'utf8');
-  const rightBytes = Buffer.from(right, 'utf8');
-  return leftBytes.length > 0 &&
-    leftBytes.length === rightBytes.length &&
-    timingSafeEqual(leftBytes, rightBytes);
+// Compares fixed-length SHA-256 digests so neither the content nor the length
+// of a configured secret leaks through timing. Empty values never match.
+export function constantTimeTextEquals(left: string, right: string) {
+  if (!left || !right) return false;
+  const leftDigest = createHash('sha256').update(left, 'utf8').digest();
+  const rightDigest = createHash('sha256').update(right, 'utf8').digest();
+  return timingSafeEqual(leftDigest, rightDigest);
 }
 
 function appleProductionPurchaseGateConfigured() {
@@ -175,10 +246,7 @@ async function getWalletFromRequest(req: Request) {
   return wallet ?? null;
 }
 
-async function getAdMobKeys() {
-  if (cachedAdMobKeys && cachedAdMobKeys.expiresAt > Date.now()) {
-    return cachedAdMobKeys.keys;
-  }
+async function fetchGoogleAdMobKeys() {
   const response = await fetch(ADMOB_PUBLIC_KEYS_URL, { signal: AbortSignal.timeout(5_000) });
   if (!response.ok) throw new Error(`AdMob key service returned ${response.status}.`);
   const data = (await response.json()) as {
@@ -191,13 +259,14 @@ async function getAdMobKeys() {
     }
   }
   if (!keys.size) throw new Error('AdMob returned no verification keys.');
-  cachedAdMobKeys = { expiresAt: Date.now() + 60 * 60 * 1000, keys };
   return keys;
 }
 
+const getAdMobKeys = createAdMobKeyProvider(fetchGoogleAdMobKeys);
+
 async function verifyAdMobCallback(
   req: Request,
-  getKeys: () => Promise<Map<number, string>> = getAdMobKeys,
+  getKeys: AdMobKeyLoader = getAdMobKeys,
 ) {
   const rawQuery = req.originalUrl.split('?', 2)[1] ?? '';
   const signatureIndex = rawQuery.lastIndexOf('&signature=');
@@ -210,7 +279,10 @@ async function verifyAdMobCallback(
   const keyIdValue = params.get('key_id');
   const keyId = keyIdValue ? Number(keyIdValue) : NaN;
   if (!signature || !Number.isSafeInteger(keyId)) return false;
-  const publicKey = (await getKeys()).get(keyId);
+  // Unknown key_id: Google may have rotated its keys, so refresh once
+  // (rate limited inside the provider) before rejecting.
+  const publicKey = (await getKeys()).get(keyId) ??
+    (await getKeys({ forceRefresh: true })).get(keyId);
   if (!publicKey) return false;
   return verifySignature(
     'sha256',
@@ -220,7 +292,7 @@ async function verifyAdMobCallback(
   );
 }
 
-router.post('/shop/session', async (_req, res) => {
+router.post('/shop/session', shopRateLimiters.session, async (_req, res) => {
   const appUserId = `ce_${randomUUID()}`;
   const token = randomBytes(32).toString('base64url');
   await db.insert(clubEmpireShopWallets).values({
@@ -265,7 +337,7 @@ router.get('/shop/status', async (_req, res) => {
   });
 });
 
-router.post('/shop/quotes', async (req, res) => {
+router.post('/shop/quotes', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
@@ -338,7 +410,7 @@ router.post('/shop/quotes', async (req, res) => {
   return res.json(racedQuote);
 });
 
-router.post('/shop/quotes/verify', async (req, res) => {
+router.post('/shop/quotes/verify', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
@@ -399,7 +471,7 @@ router.get('/shop/quotes/pending', async (req, res) => {
   });
 });
 
-router.post('/shop/quotes/cancel', async (req, res) => {
+router.post('/shop/quotes/cancel', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
@@ -421,7 +493,7 @@ router.post('/shop/quotes/cancel', async (req, res) => {
   return res.json({ cancelled: Boolean(cancelled) });
 });
 
-router.post('/shop/quotes/reset-attempt', async (req, res) => {
+router.post('/shop/quotes/reset-attempt', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
@@ -564,7 +636,7 @@ router.post('/shop/credits/ack', async (req, res) => {
   return res.json({ acknowledged: transactionIds.length });
 });
 
-router.post('/shop/ads/nonce', async (req, res) => {
+router.post('/shop/ads/nonce', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
@@ -699,7 +771,7 @@ router.post('/shop/ads/ad-free-claim', async (req, res) => {
 });
 
 export function createAdMobSsvHandler(
-  getKeys: () => Promise<Map<number, string>> = getAdMobKeys,
+  getKeys: AdMobKeyLoader = getAdMobKeys,
   nowProvider: () => Date = () => new Date(),
 ) {
   return async (req: Request, res: Response) => {
@@ -721,6 +793,18 @@ export function createAdMobSsvHandler(
   if (!appUserId || !nonce || !transactionId || transactionId.length > 255) {
     return res.status(400).json({ error: 'AdMob reward callback is incomplete.' });
   }
+  const rewardedAtMs = Number(params.get('timestamp'));
+  if (!/^\d{1,16}$/.test(params.get('timestamp') ?? '') || !Number.isSafeInteger(rewardedAtMs)) {
+    return res.status(400).json({ error: 'AdMob reward callback is incomplete.' });
+  }
+
+  const now = nowProvider();
+  const callbackAgeMs = now.getTime() - rewardedAtMs;
+  if (callbackAgeMs > ADMOB_SSV_MAX_AGE_MS || callbackAgeMs < -ADMOB_SSV_MAX_FUTURE_SKEW_MS) {
+    // Validly signed but outside the accepted window (e.g. a replayed old URL):
+    // acknowledge without credit so the provider does not keep retrying.
+    return res.json({ received: true, ignored: true });
+  }
 
   const [wallet] = await db
     .select({ appUserId: clubEmpireShopWallets.appUserId })
@@ -729,7 +813,6 @@ export function createAdMobSsvHandler(
     .limit(1);
   if (!wallet) return res.json({ received: true, ignored: true });
 
-  const now = nowProvider();
   const result = await db.transaction(async (tx) => {
     const [lockedWallet] = await tx
       .select({ appUserId: clubEmpireShopWallets.appUserId })
@@ -840,13 +923,22 @@ async function handleRevenueCatWebhook(
   if (!REVENUECAT_PURCHASE_EVENT_TYPES.has(type) && !REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
     return res.json({ received: true, ignored: true });
   }
+  // A verified paid event answered with 503 is only safe while RevenueCat keeps
+  // retrying, so make every such case visible in the logs (no secrets/tokens).
+  const retainForRetry = (reason: string, error: string) => {
+    (req.log ?? logger).warn(
+      { reason, eventType: type, environment, store, productId },
+      'RevenueCat event retained for retry (503)',
+    );
+    return res.status(503).json({ error });
+  };
   if (
     environment === 'PRODUCTION' &&
     REVENUECAT_PURCHASE_EVENT_TYPES.has(type) &&
     productId !== APPLE_AD_FREE_PRODUCT_ID &&
     !appleProductionPurchaseGateConfigured()
   ) {
-    return res.status(503).json({ error: 'Apple production purchases are disabled.' });
+    return retainForRetry('production_purchases_disabled', 'Apple production purchases are disabled.');
   }
 
   const eventId = typeof event.id === 'string' ? event.id : '';
@@ -870,7 +962,9 @@ async function handleRevenueCatWebhook(
     .from(clubEmpireShopWallets)
     .where(eq(clubEmpireShopWallets.appUserId, appUserId))
     .limit(1);
-  if (!wallet) return res.status(503).json({ error: 'Purchase identity is not available yet; retry delivery.' });
+  if (!wallet) {
+    return retainForRetry('wallet_missing', 'Purchase identity is not available yet; retry delivery.');
+  }
 
   const occurredAt = new Date(eventTimestampMs);
   if (AD_FREE_PRODUCT_IDS.has(productId)) {
@@ -935,7 +1029,7 @@ async function handleRevenueCatWebhook(
       return 'recorded';
     });
     if (reversal === 'pending') {
-      return res.status(503).json({ error: 'Refund status is awaiting its verified purchase; retry delivery.' });
+      return retainForRetry('reversal_awaiting_purchase', 'Refund status is awaiting its verified purchase; retry delivery.');
     }
     if (reversal === 'mismatch') return res.json({ received: true, ignored: true });
     return res.json({ received: true, ignored: reversal === 'duplicate' });
@@ -1040,7 +1134,7 @@ async function handleRevenueCatWebhook(
   });
 
   if (credited === 'pending') {
-    return res.status(503).json({ error: 'Purchase is awaiting its locked quote; retry delivery.' });
+    return retainForRetry('quote_missing', 'Purchase is awaiting its locked quote; retry delivery.');
   }
   return res.json({
     received: true,
@@ -1051,5 +1145,30 @@ async function handleRevenueCatWebhook(
 router.post('/shop/webhook/revenuecat', (req, res) => handleRevenueCatWebhook(req, res));
 router.post('/shop/webhook/revenuecat/production', (req, res) =>
   handleRevenueCatWebhook(req, res, true));
+
+/**
+ * Housekeeping: deletes reward nonces that expired more than `graceMs` ago.
+ * Expired nonces can never be claimed (the SSV handler requires
+ * expires_at > now) and nothing references them; cooldowns and duplicate
+ * protection live in club_empire_shop_ad_claims. Returns the deleted count.
+ */
+export async function purgeExpiredAdNonces(now = new Date(), graceMs = 24 * 60 * 60 * 1000) {
+  const deleted = await db
+    .delete(clubEmpireShopAdNonces)
+    .where(lt(clubEmpireShopAdNonces.expiresAt, new Date(now.getTime() - graceMs)))
+    .returning({ nonce: clubEmpireShopAdNonces.nonce });
+  return deleted.length;
+}
+
+/**
+ * True when the sandbox and production RevenueCat webhook secrets are the same
+ * value, which would let sandbox deliveries authenticate as production. Only
+ * reported (logged at startup); enforcing it is an owner decision.
+ */
+export function revenueCatSecretsShareValue(env: NodeJS.ProcessEnv = process.env) {
+  const sandbox = env.REVENUECAT_WEBHOOK_SECRET ?? '';
+  const production = env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET ?? '';
+  return constantTimeTextEquals(sandbox, production);
+}
 
 export default router;
