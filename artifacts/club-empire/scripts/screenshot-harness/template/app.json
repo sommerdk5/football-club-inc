@@ -1,0 +1,1 @@
+{ "expo": { "name": "FCI screenshot harness", "slug": "fci-screenshot-harness", "platforms": ["web"], "web": { "output": "single" }, "plugins": ["expo-router"], "experiments": { "tsconfigPaths": true } } }

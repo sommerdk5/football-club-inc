@@ -17,7 +17,7 @@ import { DEPT_COLORS } from '@/components/Grounds';
 import { setAdState } from '@/components/adState';
 import { leagueHold } from '@/game/leagueStatus';
 import {
-  DEV_LABEL, departmentLeague, devKey, growTheMatchday, hubForGame, hudMatchday, tableWindow, teamIdOf, trophyCabinet, usableLeague, walkoverRisks,
+  DEV_LABEL, departmentLeague, devKey, growTheMatchday, matchdayMoments, hubForGame, hudMatchday, tableWindow, teamIdOf, trophyCabinet, usableLeague, walkoverRisks,
 } from '@/game/league/views';
 import { LEAGUE_CONFIG, rounds } from '@/game/league/config';
 
@@ -83,6 +83,7 @@ function MatchdayHub() {
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const ls = usableLeague(game);
   const { view, results } = hubForGame(game, filter, expanded);
+  const moments = matchdayMoments(game);
   const risks = walkoverRisks(game);
   const el = leagueEligibility(game);
   const seniorId = teamIdOf(game, 4, 0);
@@ -96,6 +97,9 @@ function MatchdayHub() {
   // "What matters" in at most two lines (04 §6): leaders and walkover risk, never a list.
   const lines: string[] = [];
   const leader = results.find((r) => !r.friendly && r.pos === 1 && r.news !== 'final');
+  // C5/C3: a CLUB FIRST or a broken record of the latest matchday leads the hero.
+  if (moments.firsts[0]) lines.push(`CLUB FIRST: ${moments.firsts[0]}`);
+  else if (moments.records[0]) lines.push(moments.records[0]);
   if (leader) lines.push(`${leader.name} ${leader.senior ? 'lead' : 'top of'} Division ${leader.div}`);
   if (risks[0]) {
     const n = risks[0].need - risks[0].have;
@@ -241,6 +245,38 @@ function Trophies() {
           {s.items.length > 6 && <Muted>+{s.items.length - 6} more on the team pages.</Muted>}
         </Card>
       ))}
+      {t.goals.length > 0 && (
+        <Card kicker="Club goals" title="Junior Double · Treble · Crown">
+          {t.goals.map((g) => (
+            <View key={g.key} accessible accessibilityLabel={`${g.title}${g.done ? ', achieved' : ', locked'}. ${g.detail}. ${g.progress}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
+              <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: g.done ? c.accent : c.unavailable }}>
+                <Text style={{ fontFamily: F.b, fontSize: 13, color: g.done ? c.foreground : c.unavailableForeground }}>{g.done ? '★' : '🔒'}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 14, color: g.done ? c.foreground : c.unavailableForeground }}>{g.title}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{g.detail}</Text>
+              </View>
+              <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground, maxWidth: 110, textAlign: 'right' }}>{g.progress}</Text>
+            </View>
+          ))}
+        </Card>
+      )}
+      {t.badges.length > 0 && (
+        <Card kicker="Badges" title="Club milestones">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {t.badges.map((b) => (
+              <View key={b.key} accessible accessibilityLabel={`${b.title}: level ${b.tier} of ${b.tiers}${b.next ? `, next at ${b.next}` : ', complete'}`}
+                style={{ width: '48%', flexGrow: 1, backgroundColor: b.tier > 0 ? c.goldSoft : c.muted, borderRadius: 12, padding: 10, gap: 4 }}>
+                <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{b.title}</Text>
+                <Text style={{ fontFamily: F.b, fontSize: 12, color: c.foreground }}>{'★'.repeat(b.tier)}<Text style={{ color: c.unavailableEdge }}>{'☆'.repeat(b.tiers - b.tier)}</Text></Text>
+                <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{b.next ? `Next: ${b.next}` : 'All levels reached'}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>Badges are for pride only: no cash, no ads.</Text>
+        </Card>
+      )}
       <Card kicker="Record book" title="Club records">
         {t.records.length === 0 ? <Muted>Records are set as your teams play. Walkovers and friendlies never count.</Muted> : t.records.map((r) => (
           <View key={r.key} accessible accessibilityLabel={`${r.label}: ${r.value}. ${r.sub}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>

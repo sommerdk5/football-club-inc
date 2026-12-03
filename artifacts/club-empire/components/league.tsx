@@ -55,7 +55,7 @@ function Tag({ text }: { text: string }) {
   const up = text === 'UP' || text === 'PROMOTED';
   const gold = text === 'CHAMPIONS' || text === 'TOP';
   const bg = down ? c.coralSoft : up ? c.turfSoft : gold ? c.goldSoft : c.muted;
-  const fg = down ? c.destructive : up ? c.turfDark : c.foreground;
+  const fg = down ? c.destructive : up ? c.primaryEdge : c.foreground; // primaryEdge on turfSoft 6.94:1
   return (
     <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 }}>
       <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 0.6, color: fg }}>{down ? '▼ ' : up ? '▲ ' : ''}{text}</Text>
@@ -177,7 +177,7 @@ export function LeagueTable({ rows, legend, compact }: { rows: TableRow[]; legen
             style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8, borderRadius: 10, backgroundColor: r.own ? c.goldSoft : 'transparent', borderLeftWidth: 3, borderLeftColor: r.zone === 'up' ? c.turfDark : r.zone === 'down' ? c.destructive : 'transparent' }}>
             <View style={{ width: 34, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
               <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{r.pos}</Text>
-              {r.zone && <Text style={{ fontFamily: F.b, fontSize: 10, color: r.zone === 'up' ? c.turfDark : c.destructive }}>{r.zone === 'up' ? '▲' : '▼'}</Text>}
+              {r.zone && <Text style={{ fontFamily: F.b, fontSize: 10, color: r.zone === 'up' ? c.primaryEdge : c.destructive }}>{r.zone === 'up' ? '▲' : '▼'}</Text>}
             </View>
             <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: r.color }} />

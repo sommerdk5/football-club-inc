@@ -15,7 +15,7 @@ import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/a
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
 import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
-import { matchdayResults, matchdaySummary, usableLeague, type MatchdaySummary } from '@/game/league/views';
+import { matchdayMoments, matchdayResults, matchdaySummary, usableLeague, type MatchdaySummary } from '@/game/league/views';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
@@ -327,7 +327,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const warns = fresh.filter((e) => e.kind === 'warning');
     // A finished Senior season keeps its own banner variants; otherwise a matchday with more
     // than the Senior match alone becomes the combined matchday banner.
-    const summary = newMatchday && !season ? matchdaySummary(matchdayResults(game), md) : null;
+    const summary = newMatchday && !season ? matchdaySummary(matchdayResults(game), md, matchdayMoments(game)) : null;
     const combined = summary && (summary.results > 1 || !match) ? summary : null;
     const main = season ?? match;
     if (combined || main) {

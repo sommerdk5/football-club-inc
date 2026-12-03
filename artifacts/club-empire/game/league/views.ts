@@ -20,9 +20,10 @@ import { LS_REV, RESULT_FLAGS, SEASON_FLAGS, TROPHY_KIND, type ClubTeam, type Di
 
 const CFG = LEAGUE_CONFIG;
 
-/** Optional club-feel extras (R2 C1–C6): proposed to the owner, NOT approved yet. Off by
- *  default; flipping a flag only shows/hides UI, it never touches the save, economy or ads. */
-export const UI_EXTRAS = { nextAmbition: false };
+/** Club-feel features (R2 C1–C6), approved by the owner as part of L1. Display-only switches:
+ *  they never touch the save, economy, RNG or ads. C1 (Homegrown + career trail) and C4 (Top
+ *  Scorer of the Season) need per-player data the core does not record yet. */
+export const UI_EXTRAS = { nextAmbition: true, clubFirsts: true, records: true, goals: true, badges: true };
 
 /** Development League (R3/A1–A3): division-0 groups or teams marked t = 1. No ladder, no
  *  promotion; the UI shows them as one compact, expandable section per department. */
@@ -471,11 +472,62 @@ export type MatchdaySummary = {
   a11y: string;
 };
 
+// ---------------------------------------------------------------------------
+// Club moments of the latest matchday (C3 record breaks, C5 CLUB FIRST)
+// ---------------------------------------------------------------------------
+const FIRST_TEXT: Record<string, string> = {
+  'first-match': 'first match', 'first-league-match': 'first league match', 'first-goal': 'first league goal', 'first-win': 'first league win',
+  'first-clean-sheet': 'first clean sheet', 'two-leagues': 'teams in two leagues', 'four-leagues': 'teams in all four youth leagues',
+  'first-title': 'first league title', 'first-promotion': 'first promotion',
+};
+export function milestoneText(id: string): string {
+  if (FIRST_TEXT[id]) return FIRST_TEXT[id];
+  const m = /^(title|champion|div1)-d(\d)$/.exec(id);
+  if (!m) return id;
+  const lg = leagueName(Number(m[2]));
+  return m[1] === 'title' ? `first ${lg} title` : m[1] === 'champion' ? `${lg} champions` : `first team in ${lg} Division 1`;
+}
+/** Most important first (a title beats a goal). */
+const FIRST_RANK = (id: string) => (/^champion-/.test(id) ? 9 : id === 'first-title' ? 8 : /^title-/.test(id) ? 7 : /^div1-/.test(id) ? 6 : id === 'four-leagues' ? 5
+  : id === 'first-promotion' ? 4 : id === 'two-leagues' ? 3 : id === 'first-win' ? 2 : 1);
+
+export type ClubMoments = { firsts: string[]; records: string[] };
+const RECORD_LABEL = { bigWin: 'biggest win', winStreak: 'longest winning run', unbeaten: 'longest unbeaten run', seasonPts: 'most points in a season', seasonGoals: 'most goals in a season' } as const;
+
+/** CLUB FIRSTs (milestones reached on the latest matchday) and club records broken on it. */
+export function matchdayMoments(g: Game): ClubMoments {
+  const ls = usableLeague(g);
+  if (!ls || ls.cal.md <= 0) return { firsts: [], records: [] };
+  const lastMd = ls.cal.md - 1;
+  // A league created on an old save gets every milestone as a badge at once: no "firsts" then.
+  const firsts = Object.entries(ls.ms).filter(([, md]) => md === lastMd).map(([id]) => id)
+    .filter(id => id !== 'first-match' || ls.cal.md === 1).sort((a, b) => FIRST_RANK(b) - FIRST_RANK(a)).map(milestoneText);
+  const ended = ls.cal.round === 0;
+  const season = ended ? ls.cal.season - 1 : ls.cal.season, round = ended ? rounds(CFG) : ls.cal.round;
+  const records: string[] = [];
+  ls.rec.forEach((R, d) => {
+    for (const k of Object.keys(RECORD_LABEL) as (keyof typeof RECORD_LABEL)[]) {
+      const e = R[k];
+      if (!e.length || e[2] !== season) continue;
+      const atSeasonEnd = k === 'seasonPts' || k === 'seasonGoals';
+      if (atSeasonEnd ? !ended : e[3] !== round) continue;
+      // A record that is just the first value ever is not news.
+      if (k === 'bigWin' && e[0] < 3) continue;
+      if ((k === 'winStreak' || k === 'unbeaten') && e[0] < 4) continue;
+      const t = findTeam(ls, e[1]);
+      const who = t ? teamName(t) : DEPARTMENTS[d];
+      const what = k === 'bigWin' ? `${Math.floor(e[4] / 100)}–${e[4] % 100}` : k === 'seasonPts' ? `${e[0]} pts` : k === 'seasonGoals' ? `${e[0]} goals` : `${e[0]} matches`;
+      records.push(`${leagueName(d)} record: ${RECORD_LABEL[k]} · ${who} ${what}`);
+    }
+  });
+  return { firsts: UI_EXTRAS.clubFirsts ? firsts : [], records: UI_EXTRAS.records ? records : [] };
+}
+
 const scoreText = (r: ResultRow) => `${r.gf}–${r.ga}`;
 const lineFor = (r: ResultRow) => r.walkover === 'conceded' ? `${r.name} lost by walkover`
   : `${r.name} ${r.res === 'W' ? 'won' : r.res === 'D' ? 'drew' : 'lost'} ${scoreText(r)}`;
 
-export function matchdaySummary(results: readonly ResultRow[], md: number): MatchdaySummary | null {
+export function matchdaySummary(results: readonly ResultRow[], md: number, moments: ClubMoments = { firsts: [], records: [] }): MatchdaySummary | null {
   if (!results.length) return null;
   // A7: the banner counts ladder teams and Senior only (no friendlies, no Development League),
   // unless nothing else played (early game: Children A's friendlies).
@@ -486,23 +538,30 @@ export function matchdaySummary(results: readonly ResultRow[], md: number): Matc
   const promo = counted.find(r => r.tag === 'PROMOTED');
   const senior = counted.find(r => r.senior);
   const bigWin = [...counted].filter(r => r.res === 'W' && !r.walkover).sort((a, b) => (b.gf - b.ga) - (a.gf - a.ga))[0];
+  // Headline rules (C3): title > CLUB FIRST > promotion > record > Senior > biggest win.
   const head = champ ?? promo ?? senior ?? bigWin ?? counted[0];
+  const first = moments.firsts[0], record = moments.records[0];
   const headline = head === champ ? `${head.name} are champions!`
+    : first ? `CLUB FIRST: ${first}`
     : head === promo ? `${head.name} promoted to Division ${(head.div ?? 2) - 1}`
+    : record ? record
     : counted.length === 1 ? `${lineFor(head)} ${head.home ? 'vs' : 'at'} ${head.opponent}${head.friendly ? ' · friendly' : ''}`
     : lineFor(head);
   const notes: string[] = [];
+  if (champ && first) notes.push(`CLUB FIRST: ${first}`);
+  if (record && headline !== record) notes.push(record);
+  const used = headline.startsWith('CLUB FIRST') || headline === record ? null : head;
   for (const r of counted) {
-    if (r === head || notes.length >= 2) continue;
+    if (r === used || notes.length >= 2) continue;
     if (r.walkover === 'conceded') notes.push(`${r.name} walkover`);
   }
   for (const r of counted) {
-    if (r === head || notes.length >= 2) continue;
+    if (r === used || notes.length >= 2) continue;
     if (r.tag === 'RELEGATED') notes.push(`${r.name} relegated`);
     else if (r.tag === 'DROP') notes.push(`${r.name} in the drop zone`);
   }
   for (const r of counted) {
-    if (r === head || notes.length >= 2) continue;
+    if (r === used || notes.length >= 2) continue;
     if (r.tag === 'CHAMPIONS' || r.tag === 'PROMOTED') notes.push(`${r.name} ${r.tag.toLowerCase()}`);
     else if (r.tag === 'TOP' && r.move !== null && r.move > 0) notes.push(`${r.name} top`);
     else if (r.tag === 'UP') notes.push(`${r.name} in a promotion place`);
@@ -723,6 +782,8 @@ export type TeamDetail = {
   strength: number | null; divAvg: number | null; roster: number; need: number;
   table: TableRow[]; legend: { up: string; down: string } | null; next: NextMatch | null;
   recent: RecentRow[]; history: HistoryRow[];
+  /** C2 "Next ambition" (null when the feature is off). */
+  ambition: string | null;
   totals: { played: number; w: number; d: number; l: number; titles: number; promotions: number; bestDiv: number };
   senior: boolean;
 };
@@ -770,6 +831,8 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
     strength, divAvg: pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : null, roster: roster.length, need: CFG.format[t.d],
     table: D ? youthTable(g, ls, D) : [], legend: D ? zoneLegend(t.d, D.div) : null, next: D ? nextMatchOf(g, ls, D, id, strength) : null,
     recent, history,
+    ambition: !UI_EXTRAS.nextAmbition || t.x !== undefined ? null : D && isDevelopment(D.div, t) ? `Win the group: it goes into ${teamName(t)}'s history`
+      : ambitionFor(t, !!D, D ? D.div : t.div, pos, n, ls.cal.season),
     totals: { played: t.tot[0] + t.tot[1] + t.tot[2], w: t.tot[0], d: t.tot[1], l: t.tot[2], titles: t.ttl[0], promotions: t.ttl[1], bestDiv: t.best },
     senior: false,
   };
@@ -800,6 +863,8 @@ function seniorDetail(g: Game, ls: LeagueState, t: ClubTeam): TeamDetail {
     table, legend: { up: L.division > 1 ? 'Champion goes up' : 'Winner is champion', down: L.division < g.config.divisions ? 'Last place goes down' : 'Lowest division: nobody goes down' },
     next: el.eligible ? { round: L.round + 1, opponent: opp.name, home: true, winPct: winChance(g), walkover: false } : null,
     recent, history,
+    ambition: !UI_EXTRAS.nextAmbition ? null : !el.eligible ? 'Field 11 Seniors to resume league football'
+      : L.division === 1 ? 'Win the Professional League' : `Finish 1st to reach Division ${L.division - 1}`,
     totals: { played: L.history.length * g.config.matchesPerSeason + L.round, w: 0, d: 0, l: 0, titles: t.ttl[0], promotions: t.ttl[1], bestDiv: L.best },
     senior: true,
   };
@@ -836,8 +901,14 @@ export function growTheMatchday(g: Game): GrowStep[] {
 // ---------------------------------------------------------------------------
 export type TrophyItem = { key: string; kind: 'title' | 'promotion'; title: string; sub: string; count: number; reserve: boolean; team: string };
 export type RecordItem = { key: string; label: string; value: string; sub: string };
+export type GoalItem = { key: string; title: string; detail: string; done: boolean; progress: string };
+export type BadgeItem = { key: string; title: string; tier: number; tiers: number; next: string | null; value: number };
 export type TrophyView = {
   titles: number; promotions: number; matches: number; seasons: number;
+  /** C5: locked club goals (Junior Double / Treble / Crown) with best progress so far. */
+  goals: GoalItem[];
+  /** C6: money-free badge ladders. */
+  badges: BadgeItem[];
   latest: string | null;
   shelves: { d: number; label: string; items: TrophyItem[] }[];
   records: RecordItem[];
@@ -883,7 +954,35 @@ export function trophyCabinet(g: Game): TrophyView | null {
   if (sp) records.push({ key: 'seasonPts', label: 'Most points in a season', value: `${sp.v[0]} pts`, sub: `${nameOf(sp.v[1])} · S${sp.v[2]}` });
   const senior = ls.arc.best[4];
   if (senior.length) records.push({ key: 'senior', label: 'Highest Senior finish', value: `${ordinal(senior[1])} · Div ${senior[0]}`, sub: `Season ${senior[2]}` });
+  // C5 goals: per finished season, youth leagues won (any division) and Division 1 titles.
+  const perSeason = new Map<number, { won: Set<number>; top: Set<number> }>();
+  for (const tm of ls.teams) for (const h of tm.hist) {
+    if (tm.d >= YOUTH_DEPTS || !(h[8] & SEASON_FLAGS.champion)) continue;
+    const e = perSeason.get(h[0]) ?? { won: new Set<number>(), top: new Set<number>() };
+    e.won.add(tm.d); if (h[1] === 1) e.top.add(tm.d);
+    perSeason.set(h[0], e);
+  }
+  const bestWon = Math.max(0, ...[...perSeason.values()].map(e => e.won.size));
+  const bestTop = Math.max(0, ...[...perSeason.values()].map(e => e.top.size));
+  const whenWon = (n: number) => [...perSeason.entries()].filter(([, e]) => e.won.size >= n).map(([s]) => s).sort((a, b) => a - b)[0];
+  const whenTop = [...perSeason.entries()].filter(([, e]) => e.top.size >= YOUTH_DEPTS).map(([s]) => s).sort((a, b) => a - b)[0];
+  const goals: GoalItem[] = UI_EXTRAS.goals ? [
+    { key: 'double', title: 'Junior Double', detail: 'Win two youth leagues in the same season', done: bestWon >= 2, progress: bestWon >= 2 ? `Won in Season ${whenWon(2)}` : `Best: ${bestWon} of 2 in one season` },
+    { key: 'treble', title: 'Junior Treble', detail: 'Win three youth leagues in the same season', done: bestWon >= 3, progress: bestWon >= 3 ? `Won in Season ${whenWon(3)}` : `Best: ${bestWon} of 3 in one season` },
+    { key: 'crown', title: 'Junior Crown', detail: 'Win Division 1 of all four youth leagues in the same season', done: bestTop >= YOUTH_DEPTS, progress: whenTop ? `Won in Season ${whenTop}` : `Best: ${bestTop} of 4 in one season` },
+  ] : [];
+  const ladderOf = (key: string, title: string, value: number, tiers: number[], unit: string): BadgeItem => {
+    const tier = tiers.filter(x => value >= x).length;
+    return { key, title, tier, tiers: tiers.length, value, next: tier < tiers.length ? `${value}/${tiers[tier]} ${unit}` : null };
+  };
+  const badges: BadgeItem[] = UI_EXTRAS.badges ? [
+    ladderOf('titles', 'Title collector', titles, [1, 5, 25, 100], 'titles'),
+    ladderOf('promotions', 'Climber', promotions, [1, 10, 50, 200], 'promotions'),
+    ladderOf('matches', 'Matchday regular', youthMatches + seniorMatches, [100, 1000, 10000, 50000], 'matches'),
+    ladderOf('seasons', 'Club history', ls.arc.seasons, [5, 25, 100, 500], 'seasons'),
+  ] : [];
   return {
+    goals, badges,
     titles, promotions, matches: youthMatches + seniorMatches, seasons: ls.arc.seasons,
     latest: latestItem ? `${latestItem.title} · ${latestItem.team} · S${latestItem.last}` : null,
     shelves, records, empty: items.length === 0,

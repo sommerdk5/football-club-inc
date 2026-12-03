@@ -10,7 +10,7 @@ import { activeTeams, registeredIds, standings } from './league/core';
 import { clubWith, playActive, PERIOD } from './league/testSupport';
 import {
   departmentLeague, growTheMatchday, headerKicker, headerKickerCached, hubForGame, hubView, hudMatchday, matchdayResults, matchdaySummary,
-  MAX_COLLAPSED_ROWS, devKey, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
+  MAX_COLLAPSED_ROWS, devKey, matchdayMoments, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
 } from './league/views';
 
 let checks = 0;
@@ -213,6 +213,39 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   const before = JSON.stringify(g.ls);
   matchdayResults(g); departmentLeague(g, 1); teamDetail(g, g.ls!.teams[0].id); trophyCabinet(g); promotionWarning(g, g.players.map(p => p.id));
   eq(JSON.stringify(g.ls), before, 'views never write ls');
+}
+
+// --- 8. Club feel: CLUB FIRST, record breaks, headline rules, goals, badges, ambition -----
+{
+  // A new club: the first league win on some matchday is a CLUB FIRST on exactly that matchday.
+  let g = clubWith(61, [12, 0, 0, 0, 0]);
+  let seen = 0, firstWinMd = -1;
+  for (let i = 0; i < 40; i++) {
+    g = playActive(g, 1);
+    const m = matchdayMoments(g);
+    if (m.firsts.includes('first league win')) { seen++; firstWinMd = g.ls!.cal.md; }
+  }
+  eq(seen, 1, 'CLUB FIRST: first league win is reported exactly once');
+  eq(g.ls!.ms['first-win'] + 1, firstWinMd, 'on the matchday it happened');
+  // Headline rules: title > CLUB FIRST > promotion > record > Senior > biggest win.
+  const base = [fake(4, 0, null, 'L'), fake(1, 0, null, 'W')];
+  eq(matchdaySummary(base, 5)!.headline, 'T40 lost 0–1', 'Senior result leads without news');
+  eq(matchdaySummary(base, 5, { firsts: ['first league title'], records: [] })!.headline, 'CLUB FIRST: first league title', 'CLUB FIRST beats Senior');
+  eq(matchdaySummary(base, 5, { firsts: [], records: ['Youth League record: biggest win · Youth A 7–0'] })!.headline, 'Youth League record: biggest win · Youth A 7–0', 'record beats Senior');
+  const champ = [{ ...fake(1, 0), tag: 'CHAMPIONS', news: 'final' as const }, fake(4, 0)];
+  const cs = matchdaySummary(champ, 10, { firsts: ['first league title'], records: [] })!;
+  eq(cs.headline, 'T10 are champions!', 'a title beats a CLUB FIRST');
+  ok(cs.consequence?.includes('CLUB FIRST: first league title'), 'the CLUB FIRST moves to the consequence line');
+  // Goals and badges from the archive; ambition on the team page.
+  const old = playActive(clubWith(41, [25, 30, 30, 45, 0]), 46);
+  const tro = trophyCabinet(old)!;
+  eq(tro.goals.map(x => x.key), ['double', 'treble', 'crown'], 'locked Junior Double/Treble/Crown goals');
+  ok(tro.goals.every(x => x.progress.length > 0), 'goal progress text');
+  ok(tro.badges.length === 4 && tro.badges.every(b => b.tier >= 0 && b.tier <= b.tiers), 'badge ladders');
+  ok(tro.badges.find(b => b.key === 'seasons')!.tier >= 0, 'season badge');
+  const ya = old.ls!.teams.find(t => t.d === 1 && t.s === 0)!;
+  ok((teamDetail(old, ya.id)!.ambition ?? '').length > 10, 'Next ambition on the team page');
+  ok(departmentLeague(old, 1)!.teams.every(t => t.ambition.length > 10), 'Next ambition per team on the department card');
 }
 
 console.log(`league-ui-data checks passed (${checks} assertions)`);

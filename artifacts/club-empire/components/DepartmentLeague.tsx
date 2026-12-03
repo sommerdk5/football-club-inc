@@ -59,7 +59,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
               ) : (
                 <Text style={{ fontFamily: F.m, fontSize: 12, color: c.secondaryForeground }} numberOfLines={2}>{t.status}</Text>
               )}
-              {UI_EXTRAS.nextAmbition && <Text style={{ fontFamily: F.r, fontSize: 11, color: c.secondaryForeground, opacity: 0.8 }} numberOfLines={2}>Next: {t.ambition}</Text>}
+              {UI_EXTRAS.nextAmbition && <Text style={{ fontFamily: F.r, fontSize: 11, color: c.secondaryForeground, opacity: 0.85 }} numberOfLines={2}><Text style={{ color: c.accent, fontFamily: F.b }}>NEXT </Text>{t.ambition}</Text>}
             </Pressable>
           ))}
         </View>

@@ -70,6 +70,11 @@ function TeamScreen() {
             {stat('PLAYERS', `${t.roster}/${t.need}`, `${t.roster} of ${t.need} players needed`)}
             {t.totals.titles > 0 && stat('TITLES', String(t.totals.titles))}
           </View>
+          {t.ambition && (
+            <Text accessibilityLabel={`Next ambition: ${t.ambition}`} style={{ fontFamily: F.s, fontSize: 13, color: c.secondaryForeground }}>
+              <Text style={{ color: c.accent }}>NEXT AMBITION </Text>{t.ambition}
+            </Text>
+          )}
           {t.roster < t.need && (
             <Text accessibilityRole="alert" style={{ fontFamily: F.s, fontSize: 13, color: c.rose }}>⚠ Only {t.roster} of {t.need} players{t.registered ? ' – next match is a walkover' : ''}</Text>
           )}
@@ -118,7 +123,7 @@ function TeamScreen() {
                 <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>{h.text}</Text>
                 {h.tag && (
                   <View style={{ backgroundColor: h.tone === 'up' ? c.turfSoft : h.tone === 'down' ? c.coralSoft : c.goldSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                    <Text style={{ fontFamily: F.b, fontSize: 11, color: h.tone === 'up' ? c.turfDark : h.tone === 'down' ? c.destructive : c.foreground }}>{h.tag}</Text>
+                    <Text style={{ fontFamily: F.b, fontSize: 11, color: h.tone === 'up' ? c.primaryEdge : h.tone === 'down' ? c.destructive : c.foreground }}>{h.tag}</Text>
                   </View>
                 )}
               </View>
