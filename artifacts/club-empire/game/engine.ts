@@ -61,6 +61,9 @@ export type Game = {
   stock: Stock;
   offices: OfficeOwnership;
   recruitmentPaused: boolean;
+  /** activeSeconds of the last free rescue recruit (see rescueRecruitAvailable). Optional:
+   *  saves written before 1.2 have no value, which means no rescue has been used yet. */
+  rescueRecruitAt?: number;
 };
 export type Action =
   | { type: 'office'; key: OfficeKey }
@@ -432,6 +435,30 @@ function addRecruit(g: Game) {
   g.players.push({ id, ...identity, department: 0, team: teamWithSpace(g, 0), level: 1 });
   g.nextId++;
 }
+/** Active minutes between two free rescue recruits. Active time only, so offline time cannot farm them. */
+export const RESCUE_RECRUIT_COOLDOWN_SECONDS = 5 * 60;
+/** Children (and other juniors) pay membership fees; Seniors do not. */
+export const feePayingJuniors = (g: Game) => g.players.filter(p => p.department < 4 && g.config.fees[p.department] > 0).length;
+/**
+ * Free "grassroots" rescue recruit for a club that cannot climb out of debt on its own:
+ * - there is room in the squad, and
+ * - the club has no players at all (unchanged legacy rule, no cooldown), or
+ * - it cannot afford a normal signing (cash < recruitCost) AND is stuck: in debt (purchases
+ *   are blocked), or without fee-paying juniors, or losing money every minute (passive
+ *   net <= 0); AND at least RESCUE_RECRUIT_COOLDOWN_SECONDS of active play have passed since
+ *   the last rescue.
+ * A solvent club whose fees cover its costs never qualifies, and the gift is capped at one
+ * $recruitCost Child per 5 active minutes (one per match slot).
+ */
+export function rescueRecruitAvailable(g: Game) {
+  if (recruitReason(g)) return false;
+  if (g.players.length === 0) return true;
+  if (g.cash >= g.config.recruitCost) return false;
+  if (g.cash >= 0 && feePayingJuniors(g) > 0 && economy(g).net > 0) return false;
+  return g.rescueRecruitAt === undefined || g.activeSeconds >= g.rescueRecruitAt + RESCUE_RECRUIT_COOLDOWN_SECONDS;
+}
+/** Price of the next manual signing: free while a rescue recruit is available. */
+export const recruitPrice = (g: Game) => rescueRecruitAvailable(g) ? 0 : g.config.recruitCost;
 export const recruitInterval = (g: Game) => Math.max(1, g.config.recruitSeconds / Math.max(1, g.facilities.recruitment)) / officeBoost(g, 'scouting', 'recruitSpeed');
 export const positiveFanGain = (g: Game, gain: number) => gain > 0 ? gain * officeBoost(g, 'marketing', 'fans') : gain;
 export const seasonSponsorship = (g: Game) => g.config.seasonSponsor * moneyMult(g) * officeBoost(g, 'sponsorship', 'sponsors');
@@ -575,13 +602,18 @@ export const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 's
 // Time
 // ---------------------------------------------------------------------------
 export const MAX_OFFLINE_SECONDS = 7200;
-export type OfflineAccounting = { income: number; expenses: number; recruitmentCost: number; recruited: number };
+/** waived: operating costs not charged offline because they would have pulled cash below
+ *  min(0, cash when the absence started). Optional so older callers can omit it. */
+export type OfflineAccounting = { income: number; expenses: number; recruitmentCost: number; recruited: number; waived?: number };
 export function advance(input: Game, seconds: number, offline = false, accounting?: OfflineAccounting): Game {
   const g = clone(input);
   organizeTeams(g);
   let remaining = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
   if (offline) remaining = Math.min(remaining, MAX_OFFLINE_SECONDS);
   if (!offline) g.activeSeconds += remaining;
+  // Debt safety net: offline settlement never pulls cash below zero, and never deepens a
+  // debt the club already had. Active play may still go negative (and recovers via matches).
+  const offlineFloor = Math.min(0, g.cash);
   // Event-based accounting: money accrues for the current roster until each
   // recruit or match event, which then changes the state. Matches never run offline.
   let iterations = 0;
@@ -595,10 +627,13 @@ export function advance(input: Game, seconds: number, offline = false, accountin
     const toMatch = leagueActive ? Math.max(0, matchSeconds(g) - g.league.matchTimer) : Infinity;
     const step = Math.min(remaining, toRecruit, toMatch);
     const rate = economy(g);
-    g.cash += rate.net * step / 60;
+    const delta = rate.net * step / 60;
+    const charged = offline && delta < 0 ? Math.max(delta, Math.min(0, offlineFloor - g.cash)) : delta;
+    g.cash += charged;
     if (accounting) {
       accounting.income += rate.income * step / 60;
       accounting.expenses += rate.expenses * step / 60;
+      if (charged !== delta) accounting.waived = (accounting.waived ?? 0) + (charged - delta);
     }
     if (auto) g.recruitProgress += step; else g.recruitProgress = 0;
     if (leagueActive) g.league.matchTimer += step;
@@ -642,7 +677,7 @@ export function reconcile(g: Game, now: number) {
   const elapsedSeconds = Math.max(0, (safeNow - g.lastSeen) / 1000);
   // Time owed after an earlier rollback is consumed first and never paid.
   const seconds = Math.min(Math.max(0, elapsedSeconds - debt), MAX_OFFLINE_SECONDS);
-  const accounting: OfflineAccounting = { income: 0, expenses: 0, recruitmentCost: 0, recruited: 0 };
+  const accounting: OfflineAccounting = { income: 0, expenses: 0, recruitmentCost: 0, recruited: 0, waived: 0 };
   const game = advance(g, seconds, true, accounting);
   if (clockChanged && finite) {
     // Rebase to the current clock without paying anything, and remember (bounded)
@@ -656,7 +691,7 @@ export function reconcile(g: Game, now: number) {
     game.clockDebtSeconds = Math.max(0, debt - elapsedSeconds);
   }
   return {
-    game, seconds, amount: game.cash - g.cash, clockChanged, ...accounting,
+    game, seconds, amount: game.cash - g.cash, clockChanged, ...accounting, waived: accounting.waived ?? 0,
     elapsedSeconds, discardedSeconds: elapsedSeconds - seconds,
   };
 }
@@ -697,7 +732,7 @@ export function suggestions(g: Game): Suggestion[] {
     const order = ['coaches', 'balls', 'equipment', 'lockers', 'clubhouse', 'pitch'] as const;
     const limit = order.reduce((a, k) => cap[k] < cap[a] ? k : a, order[0]);
     out.push({ id: 'cap', label: `+ ${limit === 'equipment' ? 'Kit' : limit[0].toUpperCase() + limit.slice(1)}`, sub: 'capacity', cost: facilityPrice(g, limit), action: { type: 'buy', key: limit } });
-  } else out.push({ id: 'recruit', label: 'Sign player', sub: 'Children', cost: g.config.recruitCost, action: { type: 'recruit' } });
+  } else out.push({ id: 'recruit', label: 'Sign player', sub: rescueRecruitAvailable(g) ? 'free rescue' : 'Children', cost: recruitPrice(g), action: { type: 'recruit' } });
   const trainable = g.players.filter(p => !atCap(g, p)).sort((a, b) => upgradeCost(g, a) - upgradeCost(g, b))[0];
   if (trainable) out.push({ id: 'train', label: `Train ${trainable.name}`, sub: `Lv ${trainable.level + 1}`, cost: upgradeCost(g, trainable), action: { type: 'upgrade', ids: [trainable.id], amount: 1 } });
   return out.slice(0, 4);
@@ -759,12 +794,13 @@ export function act(input: Game, action: Action): { game: Game; message: string 
     }
     case 'recruit': {
       const reason = recruitReason(g); if (reason) return fail(reason);
-      const rescue = g.players.length === 0;
+      const rescue = rescueRecruitAvailable(g);
       if (!rescue && !pay(g.config.recruitCost)) return fail(broke);
       try { addRecruit(g); } catch (error) {
         if (!(error instanceof NameSpaceExhaustedError)) throw error;
         return fail(error.message);
       }
+      if (rescue) g.rescueRecruitAt = g.activeSeconds;
       message = rescue ? 'Free grassroots recruit joined. Membership fees help repay debt.' : 'A level 1 player joined Children.'; break;
     }
     case 'buy': {
@@ -969,6 +1005,7 @@ function migrate(raw: AnySave): Game {
   if (g && g.offices === undefined) g.offices = {};
   if (g && g.recruitmentPaused === undefined) g.recruitmentPaused = false;
   if (g && g.clockDebtSeconds === undefined) g.clockDebtSeconds = 0;
+  // rescueRecruitAt stays optional (absent = never used); nothing to add for older saves.
   // A v1 league is rebuilt from scratch once the club and squad are migrated.
   if (v1 && Array.isArray(g.players)) newSeason(g);
   return g;
@@ -984,7 +1021,8 @@ export function parseSave(raw: string): Game {
     || Object.entries(g.offices).some(([k, v]) => OFFICE_KEYS.includes(k as OfficeKey) && typeof v !== 'boolean')
     || typeof g.recruitmentPaused !== 'boolean') bad('Office ownership is invalid.');
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0
-    || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS) bad('Save numbers are invalid.');
+    || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS
+    || (g.rescueRecruitAt !== undefined && (!Number.isFinite(g.rescueRecruitAt) || g.rescueRecruitAt < 0))) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');
   if (!Array.isArray(g.cashShopRateHistory) || g.cashShopRateHistory.length > 60 || !g.cashShopRateHistory.every((sample) => sample && Number.isFinite(sample.activeSeconds) && sample.activeSeconds >= 0 && sample.activeSeconds <= g.activeSeconds && Number.isFinite(sample.netCashPerMinute))) bad('Shop rate history is invalid.');
   if (!g.config || !validConfig(g.config)) bad('Saved settings are invalid.');
