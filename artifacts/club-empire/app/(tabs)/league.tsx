@@ -6,6 +6,7 @@ import { capacities, clubStrength, count, leagueEligibility, matchSeconds, nextO
 import { clock, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, tap } from '@/components/ui';
+import { leagueHold } from '@/game/leagueStatus';
 import { router } from 'expo-router';
 
 function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }) {
@@ -180,8 +181,8 @@ function FrozenLeague() {
   if (!game) return null;
   const L = game.league;
   const el = leagueEligibility(game);
+  const hold = leagueHold(game);
   const frac = el.seniorCount / Math.max(1, el.minimum);
-  const hasHistory = L.reports.length > 0 || L.history.length > 0;
   const table = sortTable(L.table);
   const played = table.some((r) => r.p > 0);
   return (
@@ -190,16 +191,17 @@ function FrozenLeague() {
         <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>NOT YET REGISTERED · DIV {L.division}</Text>
-              <Text style={{ fontFamily: F.b, fontSize: 22, color: c.secondaryForeground }}>Build your Senior team</Text>
-              <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.8 }}>{el.reason}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>{hold.kicker}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 22, color: c.secondaryForeground }}>{hold.title}</Text>
+              <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.8 }}>{hold.detail}</Text>
             </View>
             <Ring frac={Math.min(1, frac)} label={`${el.seniorCount}/${el.minimum}`} sub="SENIOR" />
           </View>
-          <Btn kind="gold" testID="frozen-squad" label="Develop players in Squad" onPress={() => router.push('/squad')} />
+          {hold.paused && <Text style={{ fontFamily: F.s, fontSize: 13, color: c.secondaryForeground }}>To resume: {hold.fix}</Text>}
+          <Btn kind="gold" testID="frozen-squad" label={hold.action} onPress={() => router.push('/squad')} />
         </Card>
       </Animated.View>
-      <Card kicker="Progression" title="How to enter the league">
+      <Card kicker="Progression" title={hold.paused ? 'What the league needs' : 'How to enter the league'}>
         {[
           [`Register ${el.minimum} Senior players`, `${el.seniorCount} so far${el.shortfall > 0 ? `, ${el.shortfall} to go` : ''}`, el.seniorCount >= el.minimum],
           ['Promote players up through the departments', 'Children, Youth, Talent, Academy, then Senior', game.players.some((p) => p.department >= 1)],
@@ -217,11 +219,13 @@ function FrozenLeague() {
         <Btn small kind="ghost" testID="frozen-grounds" label="Expand training ground" onPress={() => router.push({ pathname: '/business', params: { tab: 'club' } })} />
         {!game.stadiumOwned && <Btn small kind="primary" testID="frozen-build-stadium" label="Build Senior stadium" sub={`${money(game.config.prices.stadium)} game cash`}
           onPress={() => router.push({ pathname: '/business', params: { tab: 'stadium' } })} />}
-        <Muted>Only the Senior team plays league matches. Other departments recruit, pay fees and develop talent. No fixtures run until registration.</Muted>
+        <Muted>{hold.paused
+          ? 'Only the Senior team plays league matches. While matches are paused nothing is played or lost; the clubs keep their points.'
+          : 'Only the Senior team plays league matches. Other departments recruit, pay fees and develop talent. No fixtures run until registration.'}</Muted>
       </Card>
-      {hasHistory && (
-        <Card kicker="Historical" title="Earlier campaigns" style={{ opacity: 0.92 }}>
-          <Muted>From before the current league rules. Kept for your records, not active standings.</Muted>
+      {hold.paused && (
+        <Card kicker="Current season · paused" title={`Season ${L.season} · Division ${L.division}`} style={{ opacity: 0.92 }}>
+          <Muted>{played ? `Standings after round ${L.round}. The season continues from round ${L.round + 1} when matches resume.` : 'No matches played this season yet. It starts as soon as matches resume.'}</Muted>
           {played && table.slice(0, 6).map((r, i) => (
             <View key={r.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}>
               <Text style={{ width: 20, fontFamily: F.b, fontSize: 12, color: c.mutedForeground }}>{i + 1}</Text>
@@ -230,6 +234,10 @@ function FrozenLeague() {
             </View>
           ))}
           {[...L.reports].reverse().slice(0, 10).map((r) => <ReportRow key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />)}
+        </Card>
+      )}
+      {hold.paused && L.history.length > 0 && (
+        <Card kicker="The long climb" title="Season history" style={{ opacity: 0.92 }}>
           {[...L.history].reverse().slice(0, 10).map((h) => (
             <Text key={h.season} style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>Season {h.season} · Div {h.division} · {ordinal(h.position)}{h.promoted ? ' · Up' : h.relegated ? ' · Down' : ''}</Text>
           ))}
