@@ -3,6 +3,12 @@
 let epoch = Date.now();
 let monotonic = performance.now();
 
+/** HTTP Date headers are truncated to whole seconds, so a fresh server reading
+ *  can lag the running clock by up to ~1 s plus latency. Within this tolerance
+ *  the running clock is kept, so time never appears to move backwards after a
+ *  short interruption (Face ID, purchase sheet, consent prompt). */
+export const SERVER_TIME_TOLERANCE_MS = 2_000;
+
 export function gameNow() {
   return epoch + Math.max(0, performance.now() - monotonic);
 }
@@ -27,7 +33,8 @@ export async function refreshGameClock(): Promise<'server' | 'device'> {
   } finally {
     clearTimeout(timer);
   }
-  epoch = now;
+  const running = gameNow();
+  epoch = now < running && running - now <= SERVER_TIME_TOLERANCE_MS ? running : now;
   monotonic = performance.now();
   return source;
 }

@@ -1,0 +1,102 @@
+import { createGame, parseSave, type Game } from './engine';
+
+// Save slot handling, kept free of React Native so it can be checked with a fake
+// storage. Rules:
+//  - the primary save is only ever replaced after it was read successfully, or
+//    after an unreadable copy of it has been durably preserved under its own key;
+//  - nothing here deletes a save;
+//  - the last save that loaded and validated is kept as a backup and used when
+//    the primary cannot be read.
+
+export const SAVE_KEY = 'club-empire/save/v1';
+/** Last save that loaded and validated (written on every successful load). */
+export const BACKUP_KEY = 'club-empire/save/v1:backup';
+/** Unreadable saves are preserved as `${UNREADABLE_PREFIX}${timestamp}` for recovery. */
+export const UNREADABLE_PREFIX = 'club-empire/save/v1:unreadable:';
+/** Name of the most recently preserved unreadable save, to avoid duplicate copies on retries. */
+export const UNREADABLE_LATEST_KEY = 'club-empire/save/v1:unreadable-latest';
+
+export interface SaveStorage {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+}
+
+export type LoadResult =
+  | { kind: 'new' }
+  | { kind: 'loaded'; game: Game; source: 'primary' }
+  /** The primary was missing or unreadable; the backup loaded. `preservedKey` holds the unreadable primary, if any. */
+  | { kind: 'loaded'; game: Game; source: 'backup'; preservedKey: string | null; primaryError: string | null };
+
+export class UnreadableSaveError extends Error {
+  constructor(message: string, readonly preservedKey: string | null) {
+    super(message);
+    this.name = 'UnreadableSaveError';
+  }
+}
+
+/** Only a missing key or a zero-length value counts as "no save". */
+const isEmpty = (raw: string | null): raw is null | '' => raw === null || raw === '';
+const message = (error: unknown) => error instanceof Error ? error.message : 'Save could not be read.';
+
+/** Copies an unreadable save to its own key and returns that key. Throws if it could not be stored. */
+export async function preserveUnreadable(storage: SaveStorage, raw: string, now: number): Promise<string> {
+  const latest = await storage.getItem(UNREADABLE_LATEST_KEY);
+  if (latest && (await storage.getItem(latest)) === raw) return latest;
+  const key = `${UNREADABLE_PREFIX}${Math.floor(now)}`;
+  await storage.setItem(key, raw);
+  if ((await storage.getItem(key)) !== raw) throw new Error('The unreadable save could not be preserved.');
+  await storage.setItem(UNREADABLE_LATEST_KEY, key);
+  return key;
+}
+
+export async function loadSave(
+  storage: SaveStorage,
+  now: number,
+  warn: (message: string, error: unknown) => void = () => {},
+): Promise<LoadResult> {
+  const raw = await storage.getItem(SAVE_KEY);
+  let primaryError: string | null = null;
+  let preservedKey: string | null = null;
+  if (!isEmpty(raw)) {
+    try {
+      const game = parseSave(raw);
+      try {
+        await storage.setItem(BACKUP_KEY, raw);
+      } catch (error) {
+        warn('Save backup could not be written', error);
+      }
+      return { kind: 'loaded', game, source: 'primary' };
+    } catch (error) {
+      primaryError = message(error);
+    }
+    // Keep the unreadable save before anything can replace it. If this fails,
+    // stop here: the primary stays untouched and the player sees the error.
+    try {
+      preservedKey = await preserveUnreadable(storage, raw, now);
+    } catch (error) {
+      warn('Unreadable save could not be preserved', error);
+      throw new UnreadableSaveError(primaryError, null);
+    }
+  }
+  const backup = await storage.getItem(BACKUP_KEY);
+  if (!isEmpty(backup) && backup !== raw) {
+    try {
+      return { kind: 'loaded', game: parseSave(backup), source: 'backup', preservedKey, primaryError };
+    } catch (error) {
+      warn('Save backup could not be read', error);
+    }
+  }
+  if (isEmpty(raw)) return { kind: 'new' };
+  throw new UnreadableSaveError(primaryError ?? 'Save could not be read.', preservedKey);
+}
+
+/**
+ * Explicit "start a new club" from the error screen: the current primary is
+ * preserved first (when it holds anything), then a fresh club is returned for
+ * the caller to write. Throws, writing nothing, if the old save cannot be kept.
+ */
+export async function startNewClub(storage: SaveStorage, now: number): Promise<{ game: Game; preservedKey: string | null }> {
+  const raw = await storage.getItem(SAVE_KEY);
+  const preservedKey = isEmpty(raw) ? null : await preserveUnreadable(storage, raw, now);
+  return { game: createGame(now), preservedKey };
+}

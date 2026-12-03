@@ -299,8 +299,10 @@ export function Muted({ children }: { children: React.ReactNode }) {
 
 export function Gate({ children }: { children: React.ReactNode }) {
   const c = useColors();
-  const { status, error, retry } = useGame();
-  if (status === 'ready') return <>{children}</>;
+  const { status, error, retry, canStartNewClub, startNewClub, recoveryNotice, dismissRecoveryNotice } = useGame();
+  const [confirmNew, setConfirmNew] = React.useState(false);
+  React.useEffect(() => { if (status !== 'error') setConfirmNew(false); }, [status]);
+  if (status === 'ready' && !recoveryNotice) return <>{children}</>;
   return (
     <View style={{ flex: 1, backgroundColor: c.secondary, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
       {status === 'loading' ? (
@@ -308,11 +310,30 @@ export function Gate({ children }: { children: React.ReactNode }) {
           <ActivityIndicator color={c.accent} />
           <Text style={{ color: c.secondaryForeground, fontFamily: F.s }}>Opening the gates</Text>
         </>
+      ) : status === 'ready' ? (
+        <>
+          <Text style={{ color: c.secondaryForeground, fontFamily: F.b, fontSize: 20, textAlign: 'center' }}>Your club was recovered</Text>
+          <Text style={{ color: c.secondaryForeground, opacity: 0.75, fontFamily: F.r, textAlign: 'center' }}>{recoveryNotice}</Text>
+          <Btn label="Continue" onPress={dismissRecoveryNotice} kind="gold" testID="recovery-continue" />
+        </>
       ) : (
         <>
           <Text style={{ color: c.secondaryForeground, fontFamily: F.b, fontSize: 20, textAlign: 'center' }}>Your save could not be read</Text>
-          <Text style={{ color: c.secondaryForeground, opacity: 0.75, fontFamily: F.r, textAlign: 'center' }}>It has not been changed or overwritten. {error}</Text>
+          <Text style={{ color: c.secondaryForeground, opacity: 0.75, fontFamily: F.r, textAlign: 'center' }}>
+            It has not been deleted or overwritten{canStartNewClub ? ' and a copy is kept on this device' : ''}. {error}
+          </Text>
           <Btn label="Try again" onPress={retry} kind="gold" testID="retry-load" />
+          {canStartNewClub && (confirmNew ? (
+            <>
+              <Text style={{ color: c.secondaryForeground, opacity: 0.75, fontFamily: F.r, textAlign: 'center' }}>
+                You start again from the beginning. The unreadable save stays on this device so it can be recovered later; it is not deleted.
+              </Text>
+              <Btn label="Start a new club" onPress={startNewClub} kind="danger" testID="start-new-club-confirm" />
+              <Btn label="Cancel" onPress={() => setConfirmNew(false)} kind="ghost" small testID="start-new-club-cancel" />
+            </>
+          ) : (
+            <Btn label="Start a new club instead" onPress={() => setConfirmNew(true)} kind="ghost" small testID="start-new-club" />
+          ))}
         </>
       )}
     </View>

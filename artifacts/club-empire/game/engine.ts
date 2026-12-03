@@ -38,6 +38,9 @@ export type SeasonRecord = { season: number; division: number; position: number;
 export type League = {
   division: number; season: number; round: number; matchTimer: number; growth: number;
   opponents: Opponent[]; table: Row[]; reports: MatchReport[]; history: SeasonRecord[]; best: number;
+  /** Season whose opponent field has been set (by newSeason or the one-time legacy lift).
+   *  Absent in saves written before 1.1.1; loading never lifts the same season twice. */
+  liftedSeason?: number;
 };
 export type GameEvent = { id: number; kind: 'match' | 'season' | 'warning' | 'reward'; title: string; text: string; amount?: number };
 export type CashShopRateSample = { activeSeconds: number; netCashPerMinute: number };
@@ -51,6 +54,9 @@ export type Game = {
   fans: number; campaign: boolean; sponsorReadyAt: number; problemStreak: number;
   league: League; events: GameEvent[]; eventId: number; rng: number; identitySeed: number;
   claimed: string[]; activeSeconds: number; recruitProgress: number; lastSeen: number; nextId: number; config: Config;
+  /** Wall-clock seconds that must pass before offline time is paid again after the clock
+   *  was found moved backwards (see reconcile). Bounded by MAX_CLOCK_DEBT_SECONDS. */
+  clockDebtSeconds: number;
   shopReceiptIds: string[]; testAdClaimedAt: number; cashShopRateHistory: CashShopRateSample[];
   stock: Stock;
   offices: OfficeOwnership;
@@ -110,11 +116,16 @@ export const divisionStrength = (g: Game, division = g.league.division) =>
   g.config.divisionBase * Math.pow(g.config.divisionSteepness, Math.max(0, g.config.divisions - division)) * g.league.growth;
 /** Base strength for a season's opponents: the division ladder, lifted toward a club that has outgrown it. */
 export const seasonStrength = (g: Game) => Math.max(divisionStrength(g), clubStrength(g) * g.config.opponentMatch);
-/** Older saves can hold opponents generated before the lift; raise a grossly outmatched field once, keeping names and table. */
+/** Older saves can hold opponents generated before the lift; raise a grossly outmatched field once, keeping names and table.
+ *  Runs at most once per season: newSeason marks its own field as set, so a reload (or an
+ *  app restart after training mid-season) can never lift the same season again. */
 function liftOpponents(g: Game) {
-  const o = g.league.opponents;
+  const L = g.league;
+  if (L.liftedSeason === L.season) return;
+  const o = L.opponents;
   const avg = o.reduce((n, x) => n + x.strength, 0) / o.length, target = seasonStrength(g);
   if (avg > 0 && avg < target * 0.5) for (const x of o) x.strength *= target / avg;
+  L.liftedSeason = L.season;
 }
 export function clubStrength(g: Game) {
   const levels = g.players.filter(p => p.department === 4).map(p => p.level).sort((a, b) => b - a).slice(0, 11);
@@ -160,6 +171,7 @@ function newSeason(g: Game) {
   g.league.opponents = makeOpponents(g);
   g.league.table = [emptyRow(g.club.name, g.club.primary, true), ...g.league.opponents.map(o => emptyRow(o.name, o.color, false))];
   g.league.round = 0;
+  g.league.liftedSeason = g.league.season;
 }
 function record(row: Row, gf: number, ga: number) {
   row.p++; row.gf += gf; row.ga += ga;
@@ -221,7 +233,7 @@ export function createGame(now = Date.now()): Game {
     fans: DEFAULT_CONFIG.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0,
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
     events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0, identitySeed,
-    claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, nextId: 6,
+    claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, clockDebtSeconds: 0, nextId: 6,
     shopReceiptIds: [], testAdClaimedAt: 0, cashShopRateHistory: [], stock: emptyStock(),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
   };
@@ -612,16 +624,37 @@ export function advance(input: Game, seconds: number, offline = false, accountin
   if (!offline && seconds > 0) recordCashShopRateSample(g);
   return g;
 }
+/** Server Date headers have one-second resolution and short interruptions
+ *  (Face ID, purchase sheets) re-read the clock within a second: a lastSeen up
+ *  to this far ahead of "now" is rounding, not a clock change. */
+export const CLOCK_TOLERANCE_MS = 2_000;
+/** After the clock is found moved backwards, at most this much wall-clock time
+ *  must be re-lived before offline time pays again. Any back-and-forth within a
+ *  day of the furthest time seen still cannot replay an interval, but a single
+ *  far-forward jump (a wrong device clock) no longer disables offline progress
+ *  until real time catches up with it. */
+export const MAX_CLOCK_DEBT_SECONDS = 24 * 3600;
 export function reconcile(g: Game, now: number) {
-  const clockChanged = !Number.isFinite(now) || now < g.lastSeen;
-  const safeNow = Number.isFinite(now) ? now : g.lastSeen;
+  const finite = Number.isFinite(now);
+  const clockChanged = !finite || now < g.lastSeen - CLOCK_TOLERANCE_MS;
+  const safeNow = finite ? now : g.lastSeen;
+  const debt = Math.max(0, g.clockDebtSeconds ?? 0);
   const elapsedSeconds = Math.max(0, (safeNow - g.lastSeen) / 1000);
-  const seconds = Math.min(elapsedSeconds, MAX_OFFLINE_SECONDS);
+  // Time owed after an earlier rollback is consumed first and never paid.
+  const seconds = Math.min(Math.max(0, elapsedSeconds - debt), MAX_OFFLINE_SECONDS);
   const accounting: OfflineAccounting = { income: 0, expenses: 0, recruitmentCost: 0, recruited: 0 };
   const game = advance(g, seconds, true, accounting);
-  // Never move the high-water mark backwards: winding the clock back and
-  // forward again cannot replay an already paid offline interval.
-  game.lastSeen = Math.max(g.lastSeen, safeNow);
+  if (clockChanged && finite) {
+    // Rebase to the current clock without paying anything, and remember (bounded)
+    // how far the clock went back so the same interval cannot be replayed by
+    // winding it forward again. The per-settlement offline cap is unchanged.
+    game.lastSeen = now;
+    game.clockDebtSeconds = Math.min(MAX_CLOCK_DEBT_SECONDS, debt + (g.lastSeen - now) / 1000);
+  } else {
+    // Never move lastSeen backwards for sub-tolerance rounding.
+    game.lastSeen = Math.max(g.lastSeen, safeNow);
+    game.clockDebtSeconds = Math.max(0, debt - elapsedSeconds);
+  }
   return {
     game, seconds, amount: game.cash - g.cash, clockChanged, ...accounting,
     elapsedSeconds, discardedSeconds: elapsedSeconds - seconds,
@@ -891,19 +924,23 @@ function officeConfig(c: Partial<Config>) {
   };
 }
 function migrate(raw: AnySave): Game {
-  if (raw.version === 1) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Save data is not a club save. Your stored save has not been overwritten.');
+  }
+  // version 1 is rebuilt into the version 2 shape here and then goes through
+  // every later migration below, exactly like an old version 2 save.
+  const v1 = raw.version === 1;
+  let g = raw as unknown as Game;
+  if (v1) {
     const old = raw as unknown as Omit<Game, 'version'> & { version: 1 };
     const oldConfig = (old.config ?? {}) as Partial<Config>;
     const config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...oldConfig, prices: { ...DEFAULT_CONFIG.prices, ...(oldConfig.prices ?? {}) },
       ...officeConfig(oldConfig) } as Config;
     const fresh = createGame(typeof old.lastSeen === 'number' ? old.lastSeen : 0);
-    const g = { ...fresh, ...old, version: 2, config, stadiumOwned: old.stadiumOwned ?? legacyStadiumOwned(old as unknown as Game), stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
+    g = { ...fresh, ...old, version: 2, config, stadiumOwned: old.stadiumOwned ?? legacyStadiumOwned(old as unknown as Game), stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
     g.league = { ...fresh.league, division: config.divisions, best: config.divisions };
-    newSeason(g);
-    return g;
   }
   // Same version, newer build: fill in any settings added since the save was written.
-  const g = raw as unknown as Game;
   if (g && typeof g.config === 'object' && g.config) {
     const c = g.config as Partial<Config>;
     g.config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...c, prices: { ...DEFAULT_CONFIG.prices, ...(c.prices ?? {}) },
@@ -931,6 +968,9 @@ function migrate(raw: AnySave): Game {
   if (g && g.stadiumOwned === undefined) g.stadiumOwned = legacyStadiumOwned(g);
   if (g && g.offices === undefined) g.offices = {};
   if (g && g.recruitmentPaused === undefined) g.recruitmentPaused = false;
+  if (g && g.clockDebtSeconds === undefined) g.clockDebtSeconds = 0;
+  // A v1 league is rebuilt from scratch once the club and squad are migrated.
+  if (v1 && Array.isArray(g.players)) newSeason(g);
   return g;
 }
 export function parseSave(raw: string): Game {
@@ -938,10 +978,13 @@ export function parseSave(raw: string): Game {
   const natural = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
   const bad = (m: string) => { throw new Error(`${m} Your stored save has not been overwritten.`); };
   if (!g || g.version !== 2) bad('Save data is from an unsupported version.');
+  // Offices added by a newer build are kept untouched (so that build can read them
+  // back) and ignored here; known offices must still be plain booleans.
   if (!g.offices || typeof g.offices !== 'object' || Array.isArray(g.offices)
-    || Object.entries(g.offices).some(([k, v]) => !OFFICE_KEYS.includes(k as OfficeKey) || typeof v !== 'boolean')
+    || Object.entries(g.offices).some(([k, v]) => OFFICE_KEYS.includes(k as OfficeKey) && typeof v !== 'boolean')
     || typeof g.recruitmentPaused !== 'boolean') bad('Office ownership is invalid.');
-  if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0) bad('Save numbers are invalid.');
+  if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0
+    || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');
   if (!Array.isArray(g.cashShopRateHistory) || g.cashShopRateHistory.length > 60 || !g.cashShopRateHistory.every((sample) => sample && Number.isFinite(sample.activeSeconds) && sample.activeSeconds >= 0 && sample.activeSeconds <= g.activeSeconds && Number.isFinite(sample.netCashPerMinute))) bad('Shop rate history is invalid.');
   if (!g.config || !validConfig(g.config)) bad('Saved settings are invalid.');
@@ -952,7 +995,7 @@ export function parseSave(raw: string): Game {
     || (g.offices.headquarters && OFFICES.some(o => o.key !== 'headquarters' && !ownsOffice(g, o.key)))) bad('Office ownership is inconsistent.');
   if (typeof g.stadiumOwned !== 'boolean' || !g.stadium || !STADIUM_KEYS.every(k => natural(g.stadium[k])) || !natural(g.fans) || typeof g.campaign !== 'boolean' || !Number.isFinite(g.sponsorReadyAt) || !natural(g.problemStreak) || !natural(g.eventId) || !natural(g.rng) || !Array.isArray(g.events)) bad('Stadium data is invalid.');
   const L = g.league;
-  if (!L || !natural(L.division) || L.division < 1 || !natural(L.season) || L.season < 1 || !natural(L.round) || !Number.isFinite(L.matchTimer) || L.matchTimer < 0 || !Number.isFinite(L.growth) || L.growth < 1 || !Array.isArray(L.opponents) || L.opponents.length < 2 || !L.opponents.every(o => typeof o.name === 'string' && Number.isFinite(o.strength) && o.strength > 0) || !Array.isArray(L.table) || L.table.length !== L.opponents.length + 1 || L.table.filter(r => r.club).length !== 1 || !Array.isArray(L.reports) || !Array.isArray(L.history) || !natural(L.best)) bad('League data is invalid.');
+  if (!L || !natural(L.division) || L.division < 1 || !natural(L.season) || L.season < 1 || !natural(L.round) || !Number.isFinite(L.matchTimer) || L.matchTimer < 0 || !Number.isFinite(L.growth) || L.growth < 1 || !Array.isArray(L.opponents) || L.opponents.length < 2 || !L.opponents.every(o => typeof o.name === 'string' && Number.isFinite(o.strength) && o.strength > 0) || !Array.isArray(L.table) || L.table.length !== L.opponents.length + 1 || L.table.filter(r => r.club).length !== 1 || !Array.isArray(L.reports) || !Array.isArray(L.history) || !natural(L.best) || (L.liftedSeason !== undefined && !natural(L.liftedSeason))) bad('League data is invalid.');
   if (!Array.isArray(g.players) || !g.players.every(p => natural(p.id) && typeof p.name === 'string' && natural(p.department) && p.department < 5 && g.unlocked[p.department] && natural(p.team) && p.team < g.teams[p.department] && natural(p.level) && p.level >= 1) || new Set(g.players.map(p => p.id)).size !== g.players.length || g.players.some(p => p.id >= g.nextId)) bad('Player data is invalid.');
   if ((g.identitySeed !== undefined && !natural(g.identitySeed)) || g.players.some(p => p.nationality !== undefined && !validNationality(p.nationality))) bad('Player identity is invalid.');
   if (count(g, 4) > 25) bad('Senior roster exceeds 25 players.');
