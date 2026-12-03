@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { capacities, facilityPrice, moneyMult, stadiumPrice, standLevels, STANDS, type Action } from '@/game/engine';
 import { type GroundTarget, type FacilityKey } from '@/game/grounds';
-import { money, useGame } from '@/context/GameContext';
+import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, F, Muted } from '@/components/ui';
 import { OfficeDetail } from '@/components/OfficePanel';
@@ -21,7 +21,10 @@ const STADIUM_NAMES = { north: 'North End', south: 'South End', east: 'East Stan
 /** A map tap selects an upgrade. It never spends game cash until Build/Upgrade is pressed. */
 export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | null; onClose: () => void }) {
   const c = useColors(), insets = useSafeAreaInsets();
-  const { game, dispatch } = useGame();
+  const { dispatch } = useGameActions();
+  // Closed: select a constant so the always-mounted sheet never re-renders on the tick.
+  // Open: follow the live game (it shows available cash).
+  const game = useGameSelector((g) => (target ? g : null));
   if (!game || !target) return null;
   // The Recruitment Office is a one-time office now; its old facility tap routes here.
   const officeKey = target.kind === 'office' ? target.key : target.kind === 'facility' && target.key === 'recruitment' ? 'recruitment' : null;

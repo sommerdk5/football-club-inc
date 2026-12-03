@@ -2,9 +2,10 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CAPACITY_KEYS, capacities, capacityBottlenecks, count, economy, moneyMult, price, type Game, type CapacityKey } from '@/game/engine';
-import { money, useGame } from '@/context/GameContext';
+import { money, PauseWhenBlurred, useGameActions, useGameSelector } from '@/context/GameContext';
+import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
-import { Btn, Card, F, Muted, Screen, Seg, Stat } from '@/components/ui';
+import { Btn, Card, CostBtn, F, Muted, Screen, Seg, Stat } from '@/components/ui';
 import { StadiumPanel } from '@/components/Stadium';
 import { CashShop } from '@/components/CashShop';
 import { OfficeList } from '@/components/OfficePanel';
@@ -23,13 +24,18 @@ const FACS: { key: FacKey; price: PriceKey; name: string; note: string; cap?: Ca
   { key: 'social', price: 'social', name: 'SoMe center', note: 'Social media team. Earns game cash every minute; more per level.' },
 ];
 
-export default function BusinessScreen() {
+export default function BusinessRoute() {
+  return <PauseWhenBlurred><BusinessScreen /></PauseWhenBlurred>;
+}
+
+function BusinessScreen() {
   const c = useColors();
-  const { game, dispatch } = useGame();
+  const { dispatch } = useGameActions();
   const params = useLocalSearchParams<{ tab?: string }>();
   const tab = params.tab === 'club' ? 'club' : params.tab === 'shop' ? 'shop' : 'stadium';
-  if (!game) return null;
-  const g = game;
+  // Cash is only read through CostBtn and the debt flag below, which follow it themselves.
+  const g = useGameSelector((x) => x, sameIgnoringTick);
+  const inDebt = useGameSelector((x) => x.cash < 0);
   const eco = economy(g);
   const cap = capacities(g);
   const total = count(g);
@@ -54,7 +60,7 @@ export default function BusinessScreen() {
             <Text style={{ fontFamily: F.s, color: c.foreground }}>{money(v as number)}</Text>
           </View>
         ))}
-        {(eco.net < 0 || g.cash < 0) && <Muted>To recover from debt: pause automatic recruitment, reduce coaches, or sell players in Squad.</Muted>}
+        {(eco.net < 0 || inDebt) && <Muted>To recover from debt: pause automatic recruitment, reduce coaches, or sell players in Squad.</Muted>}
       </Card>
 
       <Card title="Capacity" right={<Text style={{ fontFamily: F.b, color: total >= cap.total ? c.destructive : c.foreground }}>{total}/{cap.total}</Text>}>
@@ -72,10 +78,10 @@ export default function BusinessScreen() {
         <Muted>Shared across all departments: each player uses one place in each resource. One coach supports five players. Teams form automatically, for free.</Muted>
         <Muted>To raise capacity, upgrade {limits.map(k => labels[k]).join(' + ')}. All tied limits must increase.</Muted>
         {limits.map(key => (
-          <Btn key={key} testID={`capacity-upgrade-${key}`} small label={`Upgrade ${labels[key]}`}
+          <CostBtn key={key} testID={`capacity-upgrade-${key}`} small label={`Upgrade ${labels[key]}`}
             sub={money(price(g, FACS.find(f => f.key === key)!.price))}
-            disabled={g.cash < price(g, FACS.find(f => f.key === key)!.price)}
-            reason="Earn more membership income to afford this upgrade."
+            cost={price(g, FACS.find(f => f.key === key)!.price)}
+            short={() => 'Earn more membership income to afford this upgrade.'}
             onPress={() => dispatch({ type: 'buy', key })} />
         ))}
       </Card>
@@ -88,7 +94,7 @@ export default function BusinessScreen() {
             <Muted>{f.note}{f.cap ? ` Supports ${cap[f.cap]} players.` : ''}{f.key === 'social' ? ` Now ${money(eco.social)}/min, +${money(g.config.socialIncome * moneyMult(g))}/min per level.` : ''}</Muted>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}>
-                <Btn testID={`buy-${f.key}`} label="Buy" sub={money(p)} disabled={g.cash < p} reason={`Need ${money(p - g.cash)} more`}
+                <CostBtn testID={`buy-${f.key}`} label="Buy" sub={money(p)} cost={p}
                   onPress={() => dispatch({ type: 'buy', key: f.key })} />
               </View>
               {f.downsize && (

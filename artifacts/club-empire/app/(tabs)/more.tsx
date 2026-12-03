@@ -4,7 +4,8 @@ import type { Config } from '@/game/config';
 import { MILESTONES } from '@/game/engine';
 import { simulate, simulateSeasonsCarry, type SimRow } from '@/game/sim';
 import type { Game } from '@/game/engine';
-import { money, useGame } from '@/context/GameContext';
+import { money, PauseWhenBlurred, useGameActions, useGameSelector, useGameSnapshot, useGameUi } from '@/context/GameContext';
+import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { ClubForm } from '@/components/ClubForm';
@@ -19,10 +20,10 @@ function confirm(title: string, body: string, onYes: () => void) {
 
 function ConfigEditor() {
   const c = useColors();
-  const { game, dispatch, notify } = useGame();
+  const { dispatch, notify } = useGameActions();
+  const config = useGameSelector((g) => g.config);
   const [draft, setDraft] = useState<Record<string, string>>({});
-  if (!game) return null;
-  const cfg = game.config as unknown as Record<string, unknown>;
+  const cfg = config as unknown as Record<string, unknown>;
   const fields: { path: string; value: string }[] = [];
   for (const [k, v] of Object.entries(cfg)) {
     if (typeof v === 'number') fields.push({ path: k, value: String(v) });
@@ -30,7 +31,7 @@ function ConfigEditor() {
     else if (v && typeof v === 'object') for (const [k2, v2] of Object.entries(v as Record<string, number>)) fields.push({ path: `${k}.${k2}`, value: String(v2) });
   }
   const apply = () => {
-    const next = JSON.parse(JSON.stringify(game.config)) as Record<string, unknown>;
+    const next = JSON.parse(JSON.stringify(config)) as Record<string, unknown>;
     for (const [path, raw] of Object.entries(draft)) {
       const [a, b] = path.split('.');
       const orig = b ? (next[a] as Record<string, unknown>)[b] : next[a];
@@ -65,11 +66,13 @@ function ConfigEditor() {
 
 function EconomySim() {
   const c = useColors();
-  const { game } = useGame();
+  const config = useGameSelector((g) => g.config);
+  const live = useGameSnapshot();
   const [rows, setRows] = useState<{ period: number; cash: number; net: number; players: number }[] | null>(null);
-  if (!game) return null;
-  const season = game.config.matchMinutes * game.config.matchesPerSeason;
+  const season = config.matchMinutes * config.matchesPerSeason;
   const run = () => {
+    // Project from the live game (current cash) at press time.
+    const game = live();
     const out: { period: number; cash: number; net: number; players: number }[] = [];
     for (const n of [1, 5, 10, 25, 50, 100]) out.push({ period: n, ...simulate(game, season * n) });
     setRows(out);
@@ -93,16 +96,15 @@ function EconomySim() {
 const PICK = new Set([1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100]);
 function SeasonSim() {
   const c = useColors();
-  const { game } = useGame();
+  const live = useGameSnapshot();
   const [rows, setRows] = useState<SimRow[]>([]);
   const [done, setDone] = useState(0);
   const [running, setRunning] = useState(false);
   const cancel = useRef(false);
-  if (!game) return null;
   const run = () => {
     cancel.current = false;
     setRunning(true); setRows([]); setDone(0);
-    let g: Game = JSON.parse(JSON.stringify(game));
+    let g: Game = JSON.parse(JSON.stringify(live()));
     let n = 0, mins = 0;
     const acc: SimRow[] = [];
     const step = () => {
@@ -140,12 +142,18 @@ function SeasonSim() {
   );
 }
 
-export default function MoreScreen() {
+export default function MoreRoute() {
+  return <PauseWhenBlurred><MoreScreen /></PauseWhenBlurred>;
+}
+
+function MoreScreen() {
   const c = useColors();
-  const { game, dispatch, speed, setSpeed, devAdvance, reset } = useGame();
+  const { dispatch, setSpeed, devAdvance, reset } = useGameActions();
+  const { speed } = useGameUi();
+  // Milestones and identity do not depend on the per-second fields.
+  const game = useGameSelector((g) => g, sameIgnoringTick);
   const [editing, setEditing] = useState(false);
   const milestones = useMemo(() => MILESTONES, []);
-  if (!game) return null;
   return (
     <Screen title="More">
       <Card title="Club identity" right={!editing ? <Btn small kind="ghost" label="Edit" onPress={() => setEditing(true)} testID="edit-club" /> : undefined}>
