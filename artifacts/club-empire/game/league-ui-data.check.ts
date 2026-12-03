@@ -483,7 +483,9 @@ for (const [total, per] of Object.entries(OVERVIEW_SIZES)) {
   const m2 = advance(m, PERIOD);
   const paid = LEAGUE_CONFIG.milestones.filter(x => x.reward > 0 && m2.claimed.includes(x.key) && !beforeFlags.includes(x.key)).reduce((n, x) => n + x.reward, 0);
   const toast = milestonePayoutToast(beforeFlags, m2.claimed, m2);
-  ok(toast !== null && /^Club milestone: first match/.test(toast) && toast.endsWith(`+$${paid}`), `milestone toast (${toast})`);
+  ok(toast !== null && /^League milestone: first match/.test(toast) && toast.endsWith(`. $${paid} added to your cash`), `milestone toast (${toast})`);
+  // QA L8: never a second "+$" next to the HUD's claimable milestone chip ("First steps +$5").
+  ok(!toast!.includes('+$'), 'milestone toast shows no "+$" amount (already paid, not a chip)');
   ok(m2.cash >= cash0, 'cash paid by core, not by the UI');
   eq(milestonePayoutToast(m2.claimed, m2.claimed, m2), null, 'no toast without a new payout');
   const oldClub = clubWith(1, [20, 30, 30, 40, 0]);

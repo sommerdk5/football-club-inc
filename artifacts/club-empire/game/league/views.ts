@@ -1380,7 +1380,10 @@ export function milestonePayoutToast(before: readonly string[], after: readonly 
   const fresh = CFG.milestones.filter(m => m.reward > 0 && !had.has(m.key) && after.includes(m.key));
   if (!fresh.length) return null;
   const total = fresh.reduce((n, m) => n + m.reward, 0);
-  return `Club milestone: ${fresh.map(m => milestoneText(m.when)).join(' · ')} · +$${total}`;
+  // QA L8: the HUD's claimable milestone chip reads "First steps +$5" (tap to claim). This
+  // payout is already in the cash, so the toast says "added" and never shows a "+$" amount
+  // of its own: one clear message per reward, nothing that looks like a second chip.
+  return `League milestone${fresh.length > 1 ? 's' : ''}: ${fresh.map(m => milestoneText(m.when)).join(' · ')}. $${total} added to your cash`;
 }
 
 // ---------------------------------------------------------------------------
