@@ -50,7 +50,18 @@ The development API preview returns `schemaReady: true` but `webhookConfigured: 
 - App Store display amounts continue to come from RevenueCat/StoreKit localized `priceString`; no DKK price was hardcoded.
 - The database change is additive: two nullable payment-status columns and a webhook-event table. It was applied only to the verified development database `heliumdb`. No game save or existing club data was rewritten. Production schema changes are not applied until the normal server publish process.
 
-**Refund limitation:** if a player has already acknowledged a cash credit and spent it in the local save before a later refund, the server cannot safely remove that cash from the local save. The server records the reversal and prevents any further server delivery, but an already-applied local balance cannot be clawed back without changing game-save authority.
+**Refund limitation:** if a player has already acknowledged a cash credit and spent it in the local save before a later refund, the server cannot safely remove that cash from the local save. The server records the reversal and prevents any further server delivery, but an already-applied local balance cannot be clawed back without changing game-save authority. *(Superseded 2026-12-03 — see "Production-only crediting and refund clawback" below.)*
+
+## Production-only crediting and refund clawback (owner-approved, 2026-12-03)
+
+- **Production-only crediting:** when `ENABLE_APPLE_PRODUCTION_PURCHASES=true`, only App Store `PRODUCTION` events credit cash or count toward ad-free status. Sandbox/TestFlight and RevenueCat Test Store events are answered `200 {"ignored":true}` (so RevenueCat stops retrying) and logged with `reason: sandbox_event_on_production_server`; they are not stored. The flag alone decides this (fail closed even if the production secret is missing). `/shop/status` reports `sandboxCreditsAccepted`. With the flag off, sandbox behaviour is unchanged (TestFlight test server).
+- **Refund before claim** (unacknowledged credit): withheld from `/shop/credits` and its quote cancelled; a later `REFUND_REVERSED` releases it. A refund delivered before its purchase is recorded (200) and applied when the purchase arrives.
+- **Refund after claim:** a per-transaction state machine (`docs/payments-refund-state-machine.md`) keeps an adjustment ledger (`club_empire_shop_adjustments`). A refund yields exactly one clawback via `GET /shop/adjustments`; the app removes at most its positive whole-number balance (never below 0) and acknowledges the amount it actually removed (`POST /shop/adjustments/ack`). If Apple reverses the refund, exactly that amount is restored, once. Repeated, parallel and out-of-order events converge on the latest store state.
+- **Automatic sync:** `components/ShopSync.tsx` applies credits, clawbacks and restorations on app start, resume, shop open and about every 12 minutes (jitter, backoff), only when a shop session exists; offline failures are silent.
+- **Remove Ads:** a refund revokes the server's ad-free status (`adFreeRevoked`), a reinstatement restores it (`adFreeEntitled`); the app only re-enables what this signal revoked. `NON_RENEWING_PURCHASE` of Remove Ads counts as a verified grant.
+- **Database migration (additive, backward compatible):** new table `club_empire_shop_adjustments`, versioned as `lib/db/migrations/0001_shop_refund_adjustments.{up,down}.sql`. Order, compatibility, rollback, verification and TestFlight isolation: `docs/payments-migration-runbook.md` (Danish). `/shop/status` reports `schemaReady: false` until the table exists.
+- **Refund abuse** (spend first, then refund): options and recommendation in `docs/refund-abuse-options.md` (not implemented).
+- **RevenueCat:** the webhooks must include `cancellation` and `refund_reversed` (steps 1–2 below) for clawbacks to happen.
 
 ## Verification completed
 

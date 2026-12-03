@@ -483,6 +483,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     // Only delete this run's anonymous fixtures; existing game/wallet data is untouched.
     try {
       for (const table of [
+        'club_empire_shop_adjustments',
         'club_empire_shop_ad_claims',
         'club_empire_shop_ad_nonces',
         'club_empire_shop_webhook_events',

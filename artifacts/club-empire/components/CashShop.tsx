@@ -29,6 +29,7 @@ import {
   getShopPurchaseStatus,
   resetCashShopQuoteAttempt,
   verifyCashShopQuote,
+  syncShopAdjustments,
   syncVerifiedCredits,
   type ShopSession,
 } from '@/components/shopApi';
@@ -92,6 +93,13 @@ export function CashShop() {
       applyVerifiedShopCredit,
       (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
     );
+    try {
+      // Refund clawbacks/restorations of claimed packs. Ad-free status here
+      // stays with RevenueCat CustomerInfo, which drops refunded entitlements.
+      await syncShopAdjustments(identity, applyVerifiedShopCredit);
+    } catch {
+      // Retried on the next sync; never blocks crediting.
+    }
     try {
       const pending = await getPendingCashShopAttempts(identity);
       setCashQuoteApiReady(pending.cashPurchasesReady);

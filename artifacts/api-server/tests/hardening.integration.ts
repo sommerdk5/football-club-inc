@@ -511,3 +511,328 @@ test('RevenueCat events answered 503 are logged with a reason and no secrets', a
   assert.ok(serialized.includes('wallet_missing') && serialized.includes('club_empire_cash_small_v1'));
   assert.ok(!serialized.includes(secret));
 });
+
+test('payments integrity: production-only crediting, refund state machine (clawback/restore), replay and order safety, ad-free revoke/restore', async () => {
+  const saved = {
+    sandbox: process.env.REVENUECAT_WEBHOOK_SECRET,
+    production: process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET,
+    gate: process.env.ENABLE_APPLE_PRODUCTION_PURCHASES,
+  };
+  const sandboxSecret = 'synthetic-integrity-sandbox-secret-not-a-credential';
+  const productionSecret = 'synthetic-integrity-production-secret-not-a-credential';
+  process.env.REVENUECAT_WEBHOOK_SECRET = sandboxSecret;
+  process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET = productionSecret;
+  process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
+  shopRateLimiters.session.reset();
+  shopRateLimiters.quote.reset();
+  const originalInfo = logger.info;
+  const originalWarn = logger.warn;
+  const infos: unknown[] = [];
+  const warnings: unknown[] = [];
+  (logger as unknown as { info: (...args: unknown[]) => void }).info = (...args: unknown[]) => { infos.push(args); };
+  (logger as unknown as { warn: (...args: unknown[]) => void }).warn = (...args: unknown[]) => { warnings.push(args); };
+  const { base, close } = await listenOn(express().use(express.json()).use('/api', shopRouter));
+  const users: string[] = [];
+  const request = async (path: string, token?: string, body?: unknown) => {
+    const response = await fetch(`${base}/api/shop${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    return { status: response.status, body: await response.json() };
+  };
+  const makeSession = async () => {
+    const response = await request('/session', undefined, {});
+    assert.equal(response.status, 201);
+    users.push(response.body.appUserId);
+    return response.body as { token: string; appUserId: string };
+  };
+  const productId = 'club_empire_cash_major_v1';
+  const lockQuote = async (token: string, product = productId) => {
+    const quote = await request('/quotes', token, { productId: product, referenceRate: 4.45 });
+    assert.ok([200, 201].includes(quote.status), JSON.stringify(quote));
+    assert.equal((await request('/quotes/verify', token, { quoteId: quote.body.quoteId, productId: product })).status, 200);
+    return quote.body as { quoteId: string; cashAmount: number };
+  };
+  let clock = Date.now() - 60_000;
+  const purchaseEvent = (appUserId: string, overrides: Record<string, unknown> = {}) => {
+    clock += 10;
+    return {
+      id: randomUUID(), transaction_id: randomUUID(), type: 'NON_RENEWING_PURCHASE',
+      environment: 'PRODUCTION', store: 'APP_STORE', app_id: 'app70ace5ecfe',
+      app_user_id: appUserId, product_id: productId, purchased_at_ms: Date.now(), event_timestamp_ms: clock,
+      ...overrides,
+    };
+  };
+  const refundOf = (event: Record<string, unknown>, type = 'CANCELLATION') => {
+    clock += 10;
+    return { ...event, id: randomUUID(), type, cancel_reason: 'CUSTOMER_SUPPORT', event_timestamp_ms: clock };
+  };
+  const production = (event: unknown) => request('/webhook/revenuecat/production', productionSecret, { event });
+  const sandbox = (event: unknown) => request('/webhook/revenuecat', sandboxSecret, { event });
+  try {
+    const player = await makeSession();
+    const other = await makeSession();
+    assert.equal((await request('/status')).body.sandboxCreditsAccepted, false);
+
+    // 1. Production enabled: sandbox / TestFlight / Test Store events never credit (200, ignored, logged).
+    await lockQuote(player.token);
+    const sandboxApple = purchaseEvent(player.appUserId, { environment: 'SANDBOX' });
+    const sandboxTestStore = purchaseEvent(player.appUserId, {
+      environment: 'SANDBOX', store: 'TEST_STORE', app_id: 'appd12e54454b',
+    });
+    for (const event of [sandboxApple, sandboxTestStore, sandboxApple]) {
+      const response = await sandbox(event);
+      assert.equal(response.status, 200, 'acknowledged so RevenueCat stops retrying');
+      assert.equal(response.body.ignored, true);
+    }
+    assert.ok(JSON.stringify(infos).includes('sandbox_event_on_production_server'));
+    assert.equal((await request('/credits', player.token)).body.credits.length, 0, 'sandbox purchases never credit in production');
+    const sandboxRemoveAds = purchaseEvent(player.appUserId, {
+      environment: 'SANDBOX', type: 'INITIAL_PURCHASE', product_id: 'dk.asstudio.footballclubinc.remove_ads',
+    });
+    assert.equal((await sandbox(sandboxRemoveAds)).body.ignored, true);
+    // Fail closed: the flag alone keeps sandbox out even if the production secret is missing.
+    delete process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET;
+    assert.equal((await sandbox({ ...sandboxApple, id: randomUUID() })).body.ignored, true);
+    process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET = productionSecret;
+    assert.equal((await request('/credits', player.token)).body.credits.length, 0);
+
+    // 2. A real production purchase for the same locked quote is credited exactly once.
+    const credited = purchaseEvent(player.appUserId);
+    const deliveries = await Promise.all(Array.from({ length: 4 }, () => production(credited)));
+    assert.equal(deliveries.filter((r) => r.status === 200 && r.body.ignored === false).length, 1);
+    let credits = (await request('/credits', player.token)).body.credits;
+    assert.equal(credits.length, 1);
+    assert.equal(credits[0].transactionId, credited.transaction_id);
+
+    // 3. Refund before the client claims it: cancelled server-side, quote released, nothing to claw back.
+    assert.equal((await production(refundOf(credited))).body.ignored, false);
+    assert.equal((await request('/credits', player.token)).body.credits.length, 0);
+    assert.equal((await request('/adjustments', player.token)).body.adjustments.length, 0, 'nothing to claw back');
+    assert.equal((await request('/quotes/pending', player.token)).body.quotes.length, 0, 'refunded quote no longer pending');
+    assert.equal((await request('/quotes', player.token, { productId, referenceRate: 4.45 })).status, 201,
+      'a refund before claim does not block the next purchase of the pack');
+
+    type Adjustment = { adjustmentId: string; kind: string; transactionId: string; productId: string; cashAmount: number };
+    const adjustmentsOf = async (token: string, transactionId?: string) => {
+      const body = (await request('/adjustments', token)).body as {
+        adjustments: Adjustment[]; adFreeRevoked: boolean; adFreeEntitled: boolean;
+      };
+      return transactionId ? body.adjustments.filter((a) => a.transactionId === transactionId) : body.adjustments;
+    };
+    const ackAdjustment = async (token: string, adjustmentId: string, appliedAmount: number) =>
+      (await request('/adjustments/ack', token, { adjustments: [{ adjustmentId, appliedAmount }] })).body.acknowledged;
+    const claimPurchase = async (token: string, appUserId: string, product = productId) => {
+      const quote = await lockQuote(token, product);
+      const event = purchaseEvent(appUserId, { product_id: product });
+      assert.equal((await production(event)).body.ignored, false);
+      await request('/credits/ack', token, { transactionIds: [event.transaction_id] });
+      return { event, cashAmount: quote.cashAmount };
+    };
+    const ledgerRows = async (transactionId: string) => (await pool.query(
+      'SELECT kind, cycle, requested_amount, applied_amount, withdrawn_at, acknowledged_at FROM club_empire_shop_adjustments WHERE transaction_id = $1 ORDER BY cycle, kind',
+      [transactionId],
+    )).rows;
+
+    // 4. Refund after claim (partly spent): one clawback; the client reports what it removed.
+    const claimed = await claimPurchase(player.token, player.appUserId);
+    assert.equal((await adjustmentsOf(player.token)).length, 0, 'legitimate purchases have no adjustments');
+    const refund = refundOf(claimed.event);
+    const refundDeliveries = await Promise.all(Array.from({ length: 5 }, () => production(refund)));
+    assert.ok(refundDeliveries.every((r) => r.status === 200));
+    assert.equal(refundDeliveries.filter((r) => r.body.ignored === false).length, 1, 'replayed refund webhooks record once');
+    assert.equal((await production(refundOf(claimed.event))).status, 200, 'a second refund event id is harmless');
+    let pending = await adjustmentsOf(player.token);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].kind, 'clawback');
+    assert.equal(pending[0].transactionId, claimed.event.transaction_id);
+    assert.equal(pending[0].cashAmount, claimed.cashAmount);
+    assert.equal(pending[0].productId, productId);
+    assert.match(pending[0].adjustmentId, /^refund_[0-9a-f]{40}$/);
+    const clawback1 = pending[0].adjustmentId;
+    assert.equal((await adjustmentsOf(other.token)).length, 0, 'adjustments are per wallet');
+    assert.equal(await ackAdjustment(other.token, clawback1, 0), 0, 'another wallet cannot acknowledge');
+    assert.equal((await request('/adjustments/ack', player.token, { adjustments: [{ adjustmentId: 'nope', appliedAmount: 1 }] })).status, 400);
+    assert.equal((await request('/adjustments/ack', player.token, { adjustments: [{ adjustmentId: clawback1, appliedAmount: -1 }] })).status, 400);
+    assert.equal((await request('/adjustments/ack', player.token, { adjustments: [{ adjustmentId: clawback1, appliedAmount: 1.5 }] })).status, 400);
+    assert.equal((await adjustmentsOf(player.token)).length, 1);
+    // The player had only 100 left: the clamp removed 100.
+    assert.equal(await ackAdjustment(player.token, clawback1, 100), 1);
+    assert.equal(await ackAdjustment(player.token, clawback1, 100), 0, 'acknowledgement is idempotent');
+    assert.equal((await adjustmentsOf(player.token)).length, 0);
+    assert.equal((await production(refund)).body.ignored, true, 'replay after clawback is ignored');
+    assert.equal((await production(refundOf(claimed.event))).status, 200);
+    assert.equal((await adjustmentsOf(player.token)).length, 0, 'a refund is clawed back only once per cycle');
+
+    // 5. Refund reversed: exactly the removed amount (100) is given back, once, even with parallel deliveries.
+    const reinstate = refundOf(claimed.event, 'REFUND_REVERSED');
+    const reinstateDeliveries = await Promise.all(Array.from({ length: 4 }, () => production(reinstate)));
+    assert.ok(reinstateDeliveries.every((r) => r.status === 200));
+    assert.equal((await production(refundOf(claimed.event, 'REFUND_REVERSED'))).status, 200);
+    pending = await adjustmentsOf(player.token);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].kind, 'restore');
+    assert.equal(pending[0].cashAmount, 100, 'restores what was actually removed, not the refund amount');
+    assert.match(pending[0].adjustmentId, /^restore_[0-9a-f]{40}$/);
+    assert.equal(await ackAdjustment(player.token, pending[0].adjustmentId, 999_999), 1);
+    assert.equal((await adjustmentsOf(player.token)).length, 0);
+    assert.equal((await production(reinstate)).body.ignored, true);
+    assert.equal((await adjustmentsOf(player.token)).length, 0, 'replayed reinstatement creates no extra currency');
+    assert.equal((await request('/credits', player.token)).body.credits.length, 0, 'never re-credited as a new purchase');
+
+    // 6. refund -> reinstate -> refund: a new cycle with its own ids; over-reporting is capped.
+    assert.equal((await production(refundOf(claimed.event))).status, 200);
+    pending = await adjustmentsOf(player.token);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].kind, 'clawback');
+    assert.notEqual(pending[0].adjustmentId, clawback1);
+    assert.equal(pending[0].cashAmount, claimed.cashAmount);
+    assert.equal(await ackAdjustment(player.token, pending[0].adjustmentId, 10 ** 9), 1);
+    assert.equal((await production(refundOf(claimed.event, 'REFUND_REVERSED'))).status, 200);
+    pending = await adjustmentsOf(player.token);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].cashAmount, claimed.cashAmount, 'a restore never exceeds the refund amount');
+    assert.equal(await ackAdjustment(player.token, pending[0].adjustmentId, 0), 1);
+    const cycles = await ledgerRows(claimed.event.transaction_id);
+    assert.deepEqual(cycles.map((r) => [r.kind, r.cycle, r.applied_amount]), [
+      ['clawback', 1, 100], ['restore', 1, 100],
+      ['clawback', 2, claimed.cashAmount], ['restore', 2, claimed.cashAmount],
+    ]);
+
+    // 7. Race: credit fetched and saved by the client, refund lands before its ack.
+    const raceQuote = await lockQuote(player.token, 'club_empire_cash_small_v1');
+    const raced = purchaseEvent(player.appUserId, { product_id: 'club_empire_cash_small_v1' });
+    assert.equal((await production(raced)).body.ignored, false);
+    assert.equal((await request('/credits', player.token)).body.credits.length, 1);
+    assert.equal((await production(refundOf(raced))).status, 200);
+    await request('/credits/ack', player.token, { transactionIds: [raced.transaction_id] });
+    pending = await adjustmentsOf(player.token);
+    assert.equal(pending.length, 1, 'a credit acknowledged after its refund is clawed back');
+    assert.equal(pending[0].cashAmount, raceQuote.cashAmount);
+    const racedClawback = pending[0].adjustmentId;
+    // Reinstated before the client applied the clawback: it is withdrawn, not listed.
+    assert.equal((await production(refundOf(raced, 'REFUND_REVERSED'))).status, 200);
+    assert.equal((await adjustmentsOf(player.token)).length, 0);
+    // Refunded again: the same clawback is re-armed (still exactly one).
+    assert.equal((await production(refundOf(raced))).status, 200);
+    pending = await adjustmentsOf(player.token);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].adjustmentId, racedClawback);
+    // Reinstated again, but the client had already applied the withdrawn clawback: it is restored.
+    assert.equal((await production(refundOf(raced, 'REFUND_REVERSED'))).status, 200);
+    assert.equal((await adjustmentsOf(player.token)).length, 0);
+    assert.equal(await ackAdjustment(player.token, racedClawback, 7), 1);
+    pending = await adjustmentsOf(player.token);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].kind, 'restore');
+    assert.equal(pending[0].cashAmount, 7);
+    await ackAdjustment(player.token, pending[0].adjustmentId, 7);
+
+    // 8. Out of order: the reinstatement (later timestamp) arrives before the refund.
+    const ordered = await claimPurchase(player.token, player.appUserId, 'club_empire_cash_club_v1');
+    clock += 1_000;
+    const lateRefund = { ...refundOf(ordered.event), event_timestamp_ms: clock - 500 };
+    const earlyReinstate = { ...refundOf(ordered.event, 'REFUND_REVERSED'), event_timestamp_ms: clock };
+    assert.equal((await production(earlyReinstate)).status, 200);
+    assert.equal((await production(lateRefund)).status, 200);
+    assert.equal((await adjustmentsOf(player.token, ordered.event.transaction_id)).length, 0,
+      'the latest store state (reinstated) wins regardless of arrival order');
+    // Concurrent mixed deliveries converge on the latest timestamp (refunded).
+    clock += 1_000;
+    const mixed = [
+      { ...refundOf(ordered.event), event_timestamp_ms: clock - 300 },
+      { ...refundOf(ordered.event, 'REFUND_REVERSED'), event_timestamp_ms: clock - 200 },
+      { ...refundOf(ordered.event), event_timestamp_ms: clock - 100 },
+    ];
+    await Promise.all([...mixed, ...mixed].map((event) => production(event)));
+    pending = await adjustmentsOf(player.token, ordered.event.transaction_id);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].kind, 'clawback');
+    // Fully spent: nothing removed, so a reinstatement has nothing to give back.
+    assert.equal(await ackAdjustment(player.token, pending[0].adjustmentId, 0), 1);
+    assert.equal((await production(refundOf(ordered.event, 'REFUND_REVERSED'))).status, 200);
+    assert.equal((await adjustmentsOf(player.token, ordered.event.transaction_id)).length, 0);
+    const zeroRestore = (await ledgerRows(ordered.event.transaction_id)).find((r) => r.kind === 'restore');
+    assert.equal(zeroRestore?.applied_amount, 0);
+    assert.ok(zeroRestore?.acknowledged_at, 'a zero restore is settled without the client');
+
+    // 9. Refund delivered before its purchase: recorded (200, no retry); the purchase is then withheld.
+    const early = await lockQuote(other.token, 'club_empire_cash_elite_v1');
+    const earlyPurchase = purchaseEvent(other.appUserId, { product_id: 'club_empire_cash_elite_v1' });
+    const earlyRefund = refundOf(earlyPurchase);
+    assert.equal((await production(earlyRefund)).status, 200);
+    assert.ok(JSON.stringify(infos).includes('refund_event_before_purchase'));
+    assert.equal((await production(earlyPurchase)).status, 200);
+    assert.equal((await request('/credits', other.token)).body.credits.length, 0, 'refunded purchase is never delivered');
+    assert.equal((await request('/quotes/pending', other.token)).body.quotes.length, 0);
+    assert.equal((await adjustmentsOf(other.token)).length, 0);
+    assert.equal((await production(refundOf(earlyPurchase, 'REFUND_REVERSED'))).status, 200);
+    const reinstated = (await request('/credits', other.token)).body.credits;
+    assert.equal(reinstated.length, 1, 'a reinstated purchase is delivered');
+    assert.equal(reinstated[0].cashAmount, early.cashAmount);
+
+    // 10. Other players' legitimate purchases are unaffected.
+    const legit = await claimPurchase(other.token, other.appUserId, 'club_empire_cash_empire_v1');
+    assert.equal((await adjustmentsOf(other.token, legit.event.transaction_id)).length, 0);
+
+    // 11. Remove Ads: refund revokes, reinstatement restores.
+    const adFreePlayer = await makeSession();
+    const removeAds = purchaseEvent(adFreePlayer.appUserId, { product_id: 'dk.asstudio.footballclubinc.remove_ads' });
+    assert.equal((await production(removeAds)).body.ignored, true, 'Remove Ads never grants cash');
+    assert.equal((await request('/ads/status', adFreePlayer.token)).body.adFreeEntitled, true,
+      'a NON_RENEWING_PURCHASE of Remove Ads is a verified entitlement');
+    let adFreeSignal = (await request('/adjustments', adFreePlayer.token)).body;
+    assert.equal(adFreeSignal.adFreeRevoked, false);
+    assert.equal(adFreeSignal.adFreeEntitled, true);
+    const adFreeRefund = refundOf(removeAds);
+    assert.equal((await production(adFreeRefund)).status, 200);
+    assert.equal((await production(adFreeRefund)).status, 200, 'replayed ad-free refund is harmless');
+    assert.equal((await request('/ads/status', adFreePlayer.token)).body.adFreeEntitled, false);
+    assert.equal((await request('/ads/ad-free-claim', adFreePlayer.token, {})).status, 403);
+    adFreeSignal = (await request('/adjustments', adFreePlayer.token)).body;
+    assert.equal(adFreeSignal.adFreeRevoked, true);
+    assert.equal(adFreeSignal.adFreeEntitled, false);
+    assert.equal(adFreeSignal.adjustments.length, 0, 'ad-free revocation removes no cash');
+    assert.equal((await production(refundOf(removeAds, 'REFUND_REVERSED'))).status, 200);
+    adFreeSignal = (await request('/adjustments', adFreePlayer.token)).body;
+    assert.equal(adFreeSignal.adFreeRevoked, false);
+    assert.equal(adFreeSignal.adFreeEntitled, true, 'a reinstated Remove Ads purchase is entitled again');
+    assert.equal((await request('/ads/status', adFreePlayer.token)).body.adFreeEntitled, true);
+    assert.equal((await request('/credits', adFreePlayer.token)).body.credits.length, 0);
+
+    // 12. Production disabled (TestFlight test server): sandbox behaviour unchanged.
+    process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'false';
+    assert.equal((await request('/status')).body.sandboxCreditsAccepted, true);
+    const testFlightPlayer = await makeSession();
+    await lockQuote(testFlightPlayer.token);
+    const testFlight = purchaseEvent(testFlightPlayer.appUserId, { environment: 'SANDBOX' });
+    assert.equal((await sandbox(testFlight)).body.ignored, false);
+    assert.equal((await request('/credits', testFlightPlayer.token)).body.credits.length, 1);
+  } finally {
+    await close();
+    logger.info = originalInfo;
+    logger.warn = originalWarn;
+    shopRateLimiters.session.reset();
+    shopRateLimiters.quote.reset();
+    for (const table of [
+      'club_empire_shop_adjustments',
+      'club_empire_shop_ad_claims',
+      'club_empire_shop_ad_nonces',
+      'club_empire_shop_webhook_events',
+      'club_empire_shop_transactions',
+      'club_empire_shop_quotes',
+      'club_empire_shop_wallets',
+    ]) {
+      await pool.query(`DELETE FROM ${table} WHERE app_user_id = ANY($1::text[])`, [users]);
+    }
+    for (const [key, value] of [
+      ['REVENUECAT_WEBHOOK_SECRET', saved.sandbox],
+      ['REVENUECAT_PRODUCTION_WEBHOOK_SECRET', saved.production],
+      ['ENABLE_APPLE_PRODUCTION_PURCHASES', saved.gate],
+    ] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});

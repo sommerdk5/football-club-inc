@@ -1,4 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SAVE_KEY } from '@/game/savePersistence';
+import {
+  clawbackAmountFromSaveJson,
+  syncAdjustmentsCore,
+  syncCreditsCore,
+  type ShopAdFreeSignal,
+  type ShopLedgerApply,
+  type ShopRequest,
+} from '@/game/shopSyncCore';
 
 const SHOP_SESSION_KEY = 'club-empire/shop/session/v1';
 
@@ -73,18 +82,26 @@ export async function shopRequest<T>(
   return result as T;
 }
 
-export async function getShopSession(): Promise<ShopSession> {
+/** The saved anonymous shop session, without creating one. */
+export async function getExistingShopSession(): Promise<ShopSession | null> {
+  // A storage read error propagates: it must never lead to replacing a saved session.
   const saved = await AsyncStorage.getItem(SHOP_SESSION_KEY);
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved) as Partial<ShopSession>;
-      if (typeof parsed.appUserId === 'string' && typeof parsed.token === 'string') {
-        return { appUserId: parsed.appUserId, token: parsed.token };
-      }
-    } catch {
-      // Discard malformed local session data and create a new anonymous session.
+  if (!saved) return null;
+  try {
+    const parsed = JSON.parse(saved) as Partial<ShopSession>;
+    if (typeof parsed.appUserId === 'string' && typeof parsed.token === 'string') {
+      return { appUserId: parsed.appUserId, token: parsed.token };
     }
+  } catch {
+    // Malformed local session data: treated as no session.
   }
+  return null;
+}
+
+export async function getShopSession(): Promise<ShopSession> {
+  const existing = await getExistingShopSession();
+  if (existing) return existing;
+  // Missing or malformed local session data: create a new anonymous session.
 
   const created = await shopRequest<ShopSession>('/session', undefined, { method: 'POST' });
   if (
@@ -198,6 +215,12 @@ export async function getPendingCashShopAttempts(
   return response;
 }
 
+function sessionRequest(session: ShopSession): ShopRequest {
+  return <T,>(path: string, body?: unknown) => shopRequest<T>(path, session, body === undefined
+    ? {}
+    : { method: 'POST', body: JSON.stringify(body) });
+}
+
 /**
  * Pulls server-verified credits (store receipts and AdMob SSV rewards), applies each
  * one to the save and acknowledges only those that were saved. Returns the
@@ -208,22 +231,27 @@ export async function syncVerifiedCredits(
   apply: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>,
   isKnownProduct: (productId: string) => boolean,
 ): Promise<string[]> {
-  const response = await shopRequest<{ credits: PendingShopCredit[] }>('/credits', session);
-  const acknowledged: string[] = [];
-  const applied: string[] = [];
-  for (const credit of response.credits ?? []) {
-    if (!isKnownProduct(credit.productId)) continue;
-    if (!Number.isSafeInteger(credit.cashAmount) || credit.cashAmount < 1) continue;
-    if (await apply(credit.transactionId, credit.productId, credit.cashAmount)) {
-      acknowledged.push(credit.transactionId);
-      applied.push(credit.productId);
-    }
-  }
-  if (acknowledged.length) {
-    await shopRequest('/credits/ack', session, {
-      method: 'POST',
-      body: JSON.stringify({ transactionIds: acknowledged }),
-    });
-  }
-  return applied;
+  return syncCreditsCore(
+    sessionRequest(session),
+    (id, productId, cashAmount) => apply(id, productId, cashAmount),
+    isKnownProduct,
+  );
+}
+
+/** Reads how much an applied clawback removed, from the persisted save. */
+async function readSavedClawback(clawbackId: string) {
+  return clawbackAmountFromSaveJson(await AsyncStorage.getItem(SAVE_KEY), clawbackId);
+}
+
+/**
+ * Pulls refund clawbacks/restorations of credits this save already claimed,
+ * applies them in order (clawbacks clamped at 0, idempotent via the save's
+ * receipt history), acknowledges what was saved and reports the verified
+ * Remove Ads signal.
+ */
+export async function syncShopAdjustments(
+  session: ShopSession,
+  apply: ShopLedgerApply,
+): Promise<{ applied: number; adFree: ShopAdFreeSignal }> {
+  return syncAdjustmentsCore(sessionRequest(session), apply, readSavedClawback);
 }
