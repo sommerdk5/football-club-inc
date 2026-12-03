@@ -1,0 +1,3 @@
+# regenerate: node bake/run-bake.mjs hy=1 (~45 s) and node shoot.mjs (~75 s)
+prototype/assets/
+renders/*-phonezoom.png

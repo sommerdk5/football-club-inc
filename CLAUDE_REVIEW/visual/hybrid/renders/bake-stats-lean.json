@@ -1,0 +1,63 @@
+{
+ "hy": false,
+ "bakeMs": 41649,
+ "layouts": 9,
+ "sprites": 338,
+ "files": 733,
+ "MB": 12.33,
+ "hyCalls": 0,
+ "validation": {
+  "meanAbsErr": 0.0323045808019408,
+  "maxAbsErr": 10,
+  "worst": "tl-100h #151 shop",
+  "channelsCompared": 286116234,
+  "pixelsOff": 8
+ },
+ "focus": {
+  "tl-100h": {
+   "sprites": 1,
+   "KB": 78,
+   "bakeMs": 4257
+  },
+  "cu-clubhouse-L1": {
+   "sprites": 1,
+   "KB": 81.6,
+   "bakeMs": 4711
+  },
+  "cu-clubhouse-L2": {
+   "sprites": 1,
+   "KB": 159.3,
+   "bakeMs": 5475
+  },
+  "cu-clubhouse-L3": {
+   "sprites": 1,
+   "KB": 182.6,
+   "bakeMs": 5409
+  },
+  "cu-clubhouse-L4": {
+   "sprites": 1,
+   "KB": 184.9,
+   "bakeMs": 5076
+  },
+  "cu-stand-L1": {
+   "sprites": 4,
+   "KB": 581.1,
+   "bakeMs": 3839
+  },
+  "cu-stand-L2": {
+   "sprites": 4,
+   "KB": 730,
+   "bakeMs": 4268
+  },
+  "cu-stand-L3": {
+   "sprites": 4,
+   "KB": 852.4,
+   "bakeMs": 4180
+  },
+  "cu-stand-L4": {
+   "sprites": 4,
+   "KB": 903.2,
+   "bakeMs": 4356
+  }
+ }
+}

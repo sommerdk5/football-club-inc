@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>A+C hybrid bake (build step, research)</title></head>
+<body>
+<!-- Direction A's drawing code, verbatim (same copy A-lean bakes) -->
+<script src="../../lean/src-a/engine.js"></script>
+<script src="../../lean/src-a/art.js"></script>
+<script src="../../lean/src-a/scene.js"></script>
+<script src="../../lean/src-a/worldbase.js"></script>
+<script src="../../lean/src-a/specscene.js"></script>
+<!-- C-style surface detail, wraps A's primitives (?hy=0 disables it = plain A-lean) -->
+<script src="../hybrid.js"></script>
+<!-- A-lean bake pipeline, unchanged -->
+<script src="../../lean/bake/bake.js"></script>
+<script>
+/* Same as bakeAll() but only for the given specs (skips A's 8 default stage layouts). */
+window.bakeSome = function (specs) {
+  const t0 = performance.now(), layouts = [];
+  for (const sp of specs) { const t = performance.now(); layouts.push(bakeLayout(sp)); layouts[layouts.length - 1].bakeMs = Math.round(performance.now() - t); }
+  const actorsOut = bakeActors();
+  return { identity: IDENT, layouts, sprites, actors: actorsOut, validation: { meanAbsErr: err.sum / Math.max(1, err.n), maxAbsErr: err.max, worst: err.worst, channelsCompared: err.n, pixelsOff: err.bad }, ms: Math.round(performance.now() - t0), hyCalls: HY.calls };
+};
+</script>
+</body></html>
