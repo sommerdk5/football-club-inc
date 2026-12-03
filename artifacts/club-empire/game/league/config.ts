@@ -55,14 +55,27 @@ export const LEAGUE_CONFIG = {
   /** [APPROVED A3, R3 recommendation] Development opponents' median strength = devMatch x the
    *  team's strength at season start (group wins ~0.12 per team-season, measured). */
   devMatch: 1.0,
-  /** [PROVISIONAL, owner study] Season-start ladder re-ordering. 'off' = tiers by slot
-   *  (A-C ladder, D+ Development). 'strongest' = tiers persist, and a Development team whose
-   *  strength at season start beats the weakest ladder team's by more than ladderSwapMargin
-   *  takes that team's ladder place and division (one swap per department and season); the
-   *  ladder team moves to the Development League. Switching it on or off needs no save change. */
-  ladderSwap: 'off' as 'off' | 'strongest',
-  /** [PROVISIONAL] Relative strength margin for ladderSwap (0.1 = 10 % stronger). */
-  ladderSwapMargin: 0.1,
+  /** [APPROVED, Ladder Playoff, R3b] How a Development team can take a ladder place.
+   *  'playoff': at season end the best Development group winner of a department (not in its
+   *  first season, not in cooldown) plays the club's lowest-placed ladder team once, on neutral
+   *  ground (a draw goes to penalties, 50 %). The winner holds the ladder place next season;
+   *  a ladder team that loses drops to the Development League. One playoff per department and
+   *  season, only when the department's ladder places are all taken.
+   *  'none': tiers by slot only (A-C ladder, D+ Development). No save change either way. */
+  devSwap: 'playoff' as 'playoff' | 'none',
+  /** [APPROVED] Seasons a team that dropped to the Development League must wait before it
+   *  can challenge again (it plays the Development League, but no playoff). */
+  devSwapCooldown: 2,
+  /** [APPROVED] Division the playoff winner plays in: 'keep' = the division the ladder team
+   *  would have played in next season; 'bottom' = the bottom division. */
+  devSwapPlace: 'keep' as 'keep' | 'bottom',
+  /** [APPROVED, owner: "Sportslige præstationer skal som udgangspunkt afgøre oprykning og
+   *  nedrykning"] Who holds a capped division (Division 1) when two own teams qualify.
+   *  'merit': the team that EARNED the division by promotion goes up; a sibling that only
+   *  stayed (or came down) yields and moves one division down. Ties: league position, then
+   *  points, then letter. 'letter' (old rule): the team already there keeps it and the
+   *  promoted team is blocked. A block remains only when two own teams both earn promotion. */
+  capPriority: 'merit' as 'merit' | 'letter',
   /** [APPROVED A4] Player allocation. 'best-first': each team in league order gets up to
    *  teamSize best players before the next team. 'format-first': every team first gets its
    *  `format` (best first), then benches fill in the same order (R3: removed all Development
@@ -105,9 +118,9 @@ export const LEAGUE_CONFIG = {
     { key: 'ls.first-trophy', when: 'first-title', reward: 25 },
     { key: 'ls.four-leagues', when: 'four-leagues', reward: 0 },
   ] as { key: string; when: string; reward: number }[],
-  /** [PROVISIONAL] Pay/flag milestones in advance(). OFF in L1-a: writing g.claimed or cash
-   *  would move the golden economy numbers; L1-c switches it on together with the UI. */
-  milestonePayouts: false,
+  /** [APPROVED] Pay/flag milestones in advance()/act() (owner decision, L1 finish). Golden
+   *  economy numbers were re-baselined deliberately: 14-milepaele-oekonomi.md. */
+  milestonePayouts: true,
 
   // --- Storage caps (T4) ----------------------------------------------------------------------
   /** [TECH, T4] Detailed seasons kept per team; older seasons live on in totals, top seasons,
@@ -123,6 +136,10 @@ export const LEAGUE_CONFIG = {
   topScorerSeasons: 200,
   /** [TECH] Season events kept (blocked promotions, tier changes, letters). */
   seasonEvents: 120,
+  /** [TECH] Ladder Playoff results kept (at most one per department and season). */
+  playoffs: 40,
+  /** [TECH] Development League results kept with their score (ls.dr, all departments). */
+  devResults: 80,
   /** [TECH] Stints kept per career (departments only go up, so 5 is the natural maximum). */
   maxStints: 8,
   /** [TECH] Best seasons kept per team (permanent). */

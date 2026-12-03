@@ -4,7 +4,10 @@ import { LEAGUE_CONFIG, migrateLeague, playMatchdays, validateLeague } from './l
 import { clone, clubWith, json, PERIOD, stripLeague } from './league/testSupport';
 
 // Save-size and performance budget (T4, 05 §6). Node only: the iPhone is NOT measured here.
-// Targets: whole save at 1000 active hours <= 160 KB (budget 130-150 KB), stress <= 200 KB,
+// Targets: whole save at 1000 active hours <= 160 KB (budget 130-150 KB), stress <= 220 KB
+// (was 200 KB; the Ladder Playoff lets Development teams earn ladder seasons, so in the 60-team
+// churn stress ~3x more teams carry a 40-season ladder history: 169 -> 207 KB. Tuple-encoded
+// careers would save ~28-32 KB there; documented, not implemented: 09 §12),
 // parse + migrate + validate <= 15 ms, one matchday <= 2 ms, an ordinary 1 s tick <= 1 ms of
 // league overhead. Sizes are deterministic and asserted exactly against the targets; timings
 // fail only beyond 3x the target (shared CI machines) and are logged against the target.
@@ -76,7 +79,8 @@ function stress(perDept: number, seed: number): Stress {
   assert.ok(s.ls!.divs.length === youthTeams, `all ${youthTeams} youth teams play (${s.ls!.divs.length} groups)`);
   assert.ok(s.ls!.teams.length <= 1 + youthTeams + LEAGUE_CONFIG.dissolvedKeep + 4, `team list bounded (${s.ls!.teams.length})`);
   assert.ok((s.ls!.alu ?? []).length <= LEAGUE_CONFIG.alumniKeep, 'alumni bounded');
-  assert.ok(KB(json(s.ls)) <= 200, `stress ls ${KB(json(s.ls)).toFixed(1)} KB > 200 KB`);
+  const parts = Object.entries(s.ls!).map(([k, v]) => `${k} ${KB(json(v)).toFixed(1)}`).join(', ');
+  assert.ok(KB(json(s.ls)) <= 220, `stress ls ${KB(json(s.ls)).toFixed(1)} KB > 220 KB (${parts})`);
   return { teams: youthTeams, g: s, raw: json(s), ms };
 }
 const stress40 = stress(10, 92), stress60 = stress(15, 93);

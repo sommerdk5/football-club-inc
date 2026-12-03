@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { Game } from './engine';
 import {
   activeTeams, allocate, blockFingerprint, createLeague, divisionCap, groupPoolStrength, LEAGUE_CONFIG, ladder, leagueOrder, NAME_BLOCKS, pairings, playMatchdays,
-  poolClubName, poolSize, registeredIds, RESULT_FLAGS, rounds, SEASON_EVENT, SEASON_FLAGS, standings, TROPHY_KIND,
+  poolClubName, poolSize, registeredIds, RESULT_FLAGS, rounds, SEASON_EVENT, SEASON_FLAGS, seasonHonours, standings, TROPHY_KIND,
   type DivState, type LeagueConfig, type LeagueState,
 } from './league';
 import type { NameBlock } from './league/clubs';
@@ -178,8 +178,15 @@ console.log(`league-table: default ${JSON.stringify({ blocked: base.blocked, mov
   assert.ok(devGroups.length >= 4 * 5, 'D+ of every department play');
   for (const D of devGroups) assert.ok(D.ref! >= 1, 'reference strength stored');
   const devIds = new Set(ls.teams.filter(t => t.t === 1).map(t => t.id));
-  assert.ok(ls.recent.every(r => !devIds.has(r[1])), 'Development results are not in the ladder ring');
+  const devKeys = new Set((ls.dr ?? []).map(r => `${r[0]}/${r[1]}`));
+  assert.ok(ls.recent.every(r => !devKeys.has(`${r[0]}/${r[1]}`)), 'Development results are not in the ladder ring');
   assert.ok((ls.dsm ?? []).length > 0, 'Development summaries per department');
+  assert.ok((ls.dr ?? []).length > 0 && ls.dr!.every(r => r[4] < 0), 'Development results with their score, vs pool clubs');
+  const lastMd = Math.max(...ls.dr!.map(r => r[0]));
+  for (const sm of ls.dsm!.filter(x => x[0] === lastMd && x.length === 8)) {
+    const rs = ls.dr!.filter(r => r[0] === lastMd && ls.teams.find(t => t.id === r[1])!.d === sm[1]);
+    if (rs.length === sm[2] + sm[3] + sm[4]) assert.deepEqual([sm[6], sm[7]], [rs.reduce((n, r) => n + r[2], 0), rs.reduce((n, r) => n + r[3], 0)], 'summary goals = sum of results');
+  }
   for (const R of ls.rec) for (const k of ['bigWin', 'bigLoss', 'winStreak', 'unbeaten', 'seasonPts', 'seasonGoals'] as const) {
     const x = R[k];
     if (x.length) assert.ok(!devIds.has(x[1]) || ls.teams.find(t => t.id === x[1])!.hist.some(h => h[1] > 0), `record ${k} from a ladder season`);
@@ -192,17 +199,25 @@ console.log(`league-table: default ${JSON.stringify({ blocked: base.blocked, mov
 }
 
 // 5c. A2: sporting outcome beats the letter. A (Division 1) goes down, B wins Division 2:
-// B takes the Division 1 place and becomes "A". If A stays up instead, B is blocked, and
-// the block is recorded with the reason.
-function twoTeams(aLast: boolean) {
-  const g = clubWith(77, [20, 0, 0, 0, 0], { level: () => 3 });
+// B takes the Division 1 place and becomes "A". capPriority 'merit' (default, owner): if A
+// stays up instead, B still goes up (it earned it) and A yields one division. 'letter' (old
+// rule): A keeps the place and B is blocked. Both are recorded with the reason.
+function twoTeams(aLast: boolean, c: LeagueConfig = cfg, bothUp = false) {
+  const g = clubWith(77, [bothUp ? 30 : 20, 0, 0, 0, 0], { level: () => 3 });
   const ls = clone(g.ls!);
-  const [A, B] = activeTeams(ls, 0).sort((x, y) => x.s - y.s);
+  const [A, B, C] = activeTeams(ls, 0).sort((x, y) => x.s - y.s);
   const DA = ls.divs.find(D => D.m.includes(A.id))!, DB = ls.divs.find(D => D.m.includes(B.id))!;
-  A.div = DA.div = 1; B.div = DB.div = 2; DA.grp = DB.grp = 0;
+  A.div = DA.div = bothUp ? 2 : 1; B.div = DB.div = 2; DA.grp = 0; DB.grp = bothUp ? 1 : 0;
   const rows = (D: DivState, own: number[], other: number[]) => { D.r = D.m.flatMap(x => (x > 0 ? own : other)); };
-  rows(DA, aLast ? [0, 0, 9, 0, 40] : [5, 0, 4, 20, 20], aLast ? [5, 0, 4, 20, 10] : [4, 0, 5, 15, 15]);
-  rows(DB, [9, 0, 0, 40, 0], [3, 0, 6, 10, 20]);
+  if (bothUp) {
+    rows(DA, [8, 1, 0, 30, 5], [3, 0, 6, 10, 20]);
+    rows(DB, [9, 0, 0, 40, 0], [3, 0, 6, 10, 20]);
+    const DC = ls.divs.find(D => D.m.includes(C.id))!;
+    C.div = DC.div = c.divisions[0]; rows(DC, [0, 0, 9, 0, 30], [5, 0, 4, 20, 10]);
+  } else {
+    rows(DA, aLast ? [0, 0, 9, 0, 40] : [5, 0, 4, 20, 20], aLast ? [5, 0, 4, 20, 10] : [4, 0, 5, 15, 15]);
+    rows(DB, [9, 0, 0, 40, 0], [3, 0, 6, 10, 20]);
+  }
   ls.cal.round = R - 1;
   return { g: { ...g, ls } as Game, A: A.id, B: B.id };
 }
@@ -215,13 +230,34 @@ function twoTeams(aLast: boolean) {
   assert.ok((after.sev ?? []).some(e => e[1] === SEASON_EVENT.relabel && e[2] === B && e[4] === 1 && e[5] === 0), 'letter change recorded');
   assert.ok(a.hist.at(-1)![8] & SEASON_FLAGS.relegated && b.hist.at(-1)![8] & SEASON_FLAGS.promoted, 'histories stay with the teams');
 }
-{
+{ // merit (default): B earned Division 1, A only stayed -> A yields.
   const { g, A, B } = twoTeams(false);
   const after = playMatchdays(g, 1)!;
   const a = after.teams.find(t => t.id === A)!, b = after.teams.find(t => t.id === B)!;
-  assert.deepEqual([a.div, b.div], [1, 2], 'A stays up: B cannot join it in Division 1');
+  assert.deepEqual([b.div, a.div], [1, 2], 'merit: B goes up, A yields its Division 1 place');
+  assert.ok(b.hist.at(-1)![8] & SEASON_FLAGS.promoted, 'B promoted');
+  assert.ok(a.hist.at(-1)![8] & SEASON_FLAGS.movedDown && !(a.hist.at(-1)![8] & SEASON_FLAGS.relegated), 'A moved down (not relegated)');
+  assert.ok((after.sev ?? []).some(e => e[1] === SEASON_EVENT.movedDown && e[2] === A && e[4] === 2 && e[5] === B), 'moved-down event with reason (B earned the place)');
+}
+{ // letter (old rule): A keeps the place, B is blocked.
+  const letter = { ...cfg, capPriority: 'letter' as const };
+  const { g, A, B } = twoTeams(false, letter);
+  const after = playMatchdays(g, 1, letter)!;
+  const a = after.teams.find(t => t.id === A)!, b = after.teams.find(t => t.id === B)!;
+  assert.deepEqual([a.div, b.div], [1, 2], 'letter: A stays up, B cannot join it in Division 1');
   assert.ok(b.hist.at(-1)![8] & SEASON_FLAGS.blocked, 'B blocked');
   assert.ok((after.sev ?? []).some(e => e[1] === SEASON_EVENT.blocked && e[2] === B && e[4] === 1 && e[5] === A), 'blocked event with reason (A holds the place)');
+}
+{ // Unavoidable block under merit: A and B both win parallel Division 2 groups. The better
+  // record (position, then points) goes up; the other is "Champions - promotion blocked".
+  const { g, A, B } = twoTeams(false, cfg, true);
+  const after = playMatchdays(g, 1)!;
+  const a = after.teams.find(t => t.id === A)!, b = after.teams.find(t => t.id === B)!;
+  assert.deepEqual([b.div, a.div], [1, 2], 'more points goes up');
+  const f = a.hist.at(-1)![8];
+  assert.ok(f & SEASON_FLAGS.champion && f & SEASON_FLAGS.blocked && !(f & SEASON_FLAGS.promoted), 'champion, blocked');
+  assert.ok(seasonHonours(a).some(h => h.key === 'champions-blocked' && h.text === 'Champions \u2013 promotion blocked'), 'honour');
+  assert.ok((after.sev ?? []).some(e => e[1] === SEASON_EVENT.blocked && e[2] === A && e[4] === 1 && e[5] === B), 'blocked event names the team that took the place');
 }
 
 // 6. Registration only at season start; waiting teams play friendlies outside the table.

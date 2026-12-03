@@ -32,6 +32,10 @@ export const SEASON_FLAGS = {
   movedDown: 64,
   /** Development League: won its matched group (no trophy, no promotion). */
   devGroupWin: 128,
+  /** Won the Ladder Playoff: plays in the ladder next season (set on the Development season). */
+  enteredLadder: 256,
+  /** Lost the Ladder Playoff: plays the Development League next season (set on the ladder season). */
+  droppedToDevelopment: 512,
 } as const;
 
 /** A club team with a stable identity. Never deleted, ids never re-used. */
@@ -61,6 +65,9 @@ export type ClubTeam = {
   t?: 1;
   /** Development League group wins (permanent aggregate; absent = 0). */
   dw?: number;
+  /** Ladder Playoff cooldown: the last season in which this team may NOT challenge (it lost
+   *  its ladder place in a playoff). Absent = no cooldown. */
+  cd?: number;
   /** Last CAP results, newest last: W D L, F = lost by walkover, X = won by walkover. */
   form: string;
   /** All-time league totals (walkovers included as 0-3). */
@@ -187,9 +194,21 @@ export type LeagueState = {
   tsc?: TopScorer[];
   /** Season events: blocked promotions, moves, withdrawals, tier changes, letters (ring). */
   sev?: SeasonEvent[];
+  /** Ladder Playoff results (ring, `playoffs`). Optional: absent = []. */
+  po?: PlayoffResult[];
+  /** Development League results with their score (ring, `devResults`; same tuple as
+   *  `recent`, opponent = pool club). Optional: absent = []. */
+  dr?: RecentResult[];
 };
 
-export type DevSummary = [number, number, number, number, number, number];
+/** Ladder Playoff (season end, one neutral match): [season, dept, challenger id (Development
+ *  group winner), holder id (lowest-placed ladder team), challenger goals, holder goals,
+ *  penalties (1 = a draw decided on penalties), winner id]. */
+export type PlayoffResult = [number, number, number, number, number, number, number, number];
+
+/** [md, dept, won, drawn, lost, walkovers conceded, goals for, goals against]. Older entries
+ *  have only the first 6 numbers (no goals). */
+export type DevSummary = [number, number, number, number, number, number] | [number, number, number, number, number, number, number, number];
 
 /** One department spell of a player: [dept, teamId (first league team in the department,
  *  0 = none yet), from youth season, league apps, league goals]. A new stint starts only on a
@@ -233,9 +252,11 @@ export type TopScorer = [number, number, number, number, number, number, string]
  *  movedDown: a = new division, b = own team that kept the division; withdrew: team could
  *  not field its format (a = division it left, 0 = Development); toLadder / toDevelopment:
  *  a = division entered (0 = Development), b = team it swapped with (0 = none);
- *  relabel: letters follow the standing, a = old slot, b = new slot. */
+ *  relabel: letters follow the standing, a = old slot, b = new slot;
+ *  playoff: team id = challenger, a = 1 challenger won / 0 holder won, b = holder id (the
+ *  score is in ls.po). */
 export type SeasonEvent = [number, number, number, number, number, number];
-export const SEASON_EVENT = { blocked: 1, movedDown: 2, withdrew: 3, toLadder: 4, toDevelopment: 5, relabel: 6 } as const;
+export const SEASON_EVENT = { blocked: 1, movedDown: 2, withdrew: 3, toLadder: 4, toDevelopment: 5, relabel: 6, playoff: 7 } as const;
 
 /** Defective `ls` preserved by the loader before re-initialising (T3). */
 export type LeagueQuarantine = {

@@ -9,15 +9,16 @@ import { clone, clubWith, json, PERIOD } from './league/testSupport';
 // `ls`) and is set in the same transition as the cash. Exploit scenarios must pay exactly the
 // configured total ($60) or less, never more, and a league created on an old save pays $0.
 //
-// L1-a ships with milestonePayouts = false. This check switches it on for its own process so
-// the real engine path (settleLeagueMilestones at the end of advance()/act()) is exercised.
+// Payouts are ON (owner decision at the L1 finish, 14-milepaele-oekonomi.md). Scenarios run
+// each case with payouts on and off so the paid amount is the exact cash difference.
 
 const cfg = LEAGUE_CONFIG;
 const KEYS = cfg.milestones.map(m => m.key);
 const TOTAL = cfg.milestones.reduce((s, m) => s + m.reward, 0);
 assert.equal(TOTAL, 60, 'Ø1 total is $60');
 assert.deepEqual(KEYS, ['ls.kickoff', 'ls.youth-win', 'ls.two-leagues', 'ls.first-trophy', 'ls.four-leagues']);
-assert.equal(cfg.milestonePayouts, false, 'payouts are off in L1-a (golden economy unchanged)');
+assert.equal(cfg.milestonePayouts, true, 'payouts are on (owner decision, re-baselined goldens)');
+const DEFAULT = cfg.milestonePayouts;
 
 /** A club whose league started with the club (a "new game"), not on an old save. */
 function newClub(seed: number): Game {
@@ -33,7 +34,7 @@ function scenario(start: Game, n: number, step: Step = g => g): { paid: number; 
     cfg.milestonePayouts = on;
     let g = clone(start);
     for (let md = 0; md < n; md++) g = advance(step(g, md), PERIOD);
-    cfg.milestonePayouts = false;
+    cfg.milestonePayouts = DEFAULT;
     return g;
   };
   const on = run(true), off = run(false);
@@ -140,7 +141,7 @@ assert.deepEqual(reloaded.claimed, A.g.claimed);
   let one = clubWith(8, [30, 0, 0, 0, 0]);
   one.ls = createLeague(one, PERIOD, cfg, false);
   for (let i = 0; i < 60; i++) one = advance(one, PERIOD);
-  cfg.milestonePayouts = false;
+  cfg.milestonePayouts = DEFAULT;
   assert.ok(!one.claimed.includes('ls.two-leagues') && !one.claimed.includes('ls.four-leagues'), 'G: one department is not two leagues');
   assert.ok(one.claimed.includes('ls.kickoff'));
   // Friendlies alone (team never registered) give the kickoff and nothing else.
@@ -154,10 +155,14 @@ assert.deepEqual(reloaded.claimed, A.g.claimed);
 {
   const g = clone(A.g);
   const before = json(g);
+  const pending = clone(A.g);
+  pending.claimed = pending.claimed.filter(k => !k.startsWith('ls.'));
+  assert.equal(settleLeagueMilestones(pending, { ...cfg, milestonePayouts: false }), 0, 'off: nothing paid');
+  assert.ok(!pending.claimed.some(k => k.startsWith('ls.')), 'off: nothing flagged');
   assert.equal(settleLeagueMilestones(g, cfg), 0);
   cfg.milestonePayouts = true;
   assert.equal(settleLeagueMilestones(g, cfg), 0, 'nothing left to pay');
-  cfg.milestonePayouts = false;
+  cfg.milestonePayouts = DEFAULT;
   assert.equal(json(g), before);
 }
 
@@ -168,7 +173,7 @@ assert.deepEqual(reloaded.claimed, A.g.claimed);
   const future = parseSave(json({ ...g, ls: { rev: 99, teams: 'unknown', ms: { 'first-match': 1 } } }));
   cfg.milestonePayouts = true;
   const after = advance(future, 3 * PERIOD);
-  cfg.milestonePayouts = false;
+  cfg.milestonePayouts = DEFAULT;
   assert.deepEqual(after.claimed, g.claimed, 'no flags from a frozen league');
   assert.deepEqual(after.ls, future.ls);
 }
