@@ -53,15 +53,29 @@ async function appSession(base: FakeStorage, env: TestEnvironment, now: number, 
   return { storage, game: g };
 }
 
-/** Bundles the two build-time gates the way a production/test build would see them. */
-async function bundleGates(flag: string | undefined, domain: string | undefined) {
+const policy = createRequire(join(appDir, 'package.json'))('./testSaveBuildPolicy.js') as {
+  applyTestSaveBuildGuard(env: Record<string, string | undefined>, log?: unknown): { enabled: boolean };
+  TEST_SAVE_GUARD_VAR: string; TEST_SAVE_PROFILES: readonly string[]; normalizeDomain(raw: unknown): string | null; isProductionDomain(host: string): boolean;
+};
+
+/**
+ * Bundles the two build-time gates the way a production/test build would see them: the env first
+ * goes through testSaveBuildPolicy (as metro.config.js does), unless `rawGuard` is given, which
+ * simulates a bundle that bypassed metro.config.js with that guard value.
+ */
+async function bundleGates(flag: string | undefined, domain: string | undefined, rawGuard?: string) {
+  const env: Record<string, string | undefined> = { [FLAG]: flag, EXPO_PUBLIC_DOMAIN: domain };
+  if (rawGuard === undefined) policy.applyTestSaveBuildGuard(env, {});
+  else env[policy.TEST_SAVE_GUARD_VAR] = rawGuard === '' ? undefined : rawGuard;
+  const lit = (v: string | undefined) => v === undefined ? 'undefined' : JSON.stringify(v);
   const { build } = createRequire(join(repoRoot, 'artifacts/api-server/package.json'))('esbuild') as typeof import('esbuild');
   const r = await build({
     entryPoints: [join(appDir, 'game/testSaveGate.ts'), join(appDir, 'components/testSaveEntry.ts')],
     bundle: true, write: false, outdir: join(appDir, '.check-build/gates'), format: 'esm', platform: 'neutral', logLevel: 'error', minifySyntax: true,
     define: {
-      [`process.env.${FLAG}`]: flag === undefined ? 'undefined' : JSON.stringify(flag),
-      'process.env.EXPO_PUBLIC_DOMAIN': domain === undefined ? 'undefined' : JSON.stringify(domain),
+      [`process.env.${FLAG}`]: lit(env[FLAG]),
+      'process.env.EXPO_PUBLIC_DOMAIN': lit(env.EXPO_PUBLIC_DOMAIN),
+      [`process.env.${policy.TEST_SAVE_GUARD_VAR}`]: lit(env[policy.TEST_SAVE_GUARD_VAR]),
     },
     // Packages and '@/...' stay external: only the gates' own reachability is measured.
     plugins: [{ name: 'external', setup(b) { b.onResolve({ filter: /^[^./]/ }, a => ({ path: a.path, external: true })); } }],
@@ -80,10 +94,25 @@ function walk(dir: string): string[] {
 
 async function main() {
   // 1. Flag off → the loader is unreachable. -------------------------------------------------
-  for (const [flag, domain] of [[undefined, 'fci-staging.example.app'], ['1', 'fci-staging.example.app'], ['false', 'fci-staging.example.app'], ['true', 'club-empire.replit.app'], [undefined, 'club-empire.replit.app'], [undefined, undefined]] as const) {
+  // Every spelling of the production host (QA L1), no/unparseable host and the placeholder fold out.
+  const refusedDomains = [
+    'club-empire.replit.app', 'https://club-empire.replit.app', 'https://club-empire.replit.app/', 'HTTPS://CLUB-EMPIRE.REPLIT.APP/',
+    'http://club-empire.replit.app:443/api', 'club-empire.replit.app.', 'www.club-empire.replit.app', ' Club-Empire.Replit.App ',
+    'https://user@club-empire.replit.app?x=1', 'api.club-empire.replit.app', 'SET-STAGING-DOMAIN.invalid', '', '   ', 'https://', 'not a host', undefined,
+  ];
+  for (const [flag, domain] of [
+    [undefined, 'fci-staging.example.app'], ['1', 'fci-staging.example.app'], ['false', 'fci-staging.example.app'], ['TRUE', 'fci-staging.example.app'],
+    [undefined, 'club-empire.replit.app'], [undefined, undefined], ...refusedDomains.map(d => ['true', d] as const),
+  ] as const) {
     const text = await bundleGates(flag, domain);
     for (const s of FEATURE_STRINGS) assert.ok(!text.includes(s), `flag=${flag} domain=${domain}: "${s}" must not be bundled`);
     assert.ok(!text.includes('testtools'), `flag=${flag} domain=${domain}: testtools must not be referenced`);
+  }
+  // Fail closed: a bundle that bypassed the guard (metro.config.js) never contains the feature,
+  // even with the flag and a staging host; a forged guard value cannot re-enable a production host.
+  for (const [guard, domain] of [['', 'fci-staging.example.app'], ['yes', 'fci-staging.example.app'], ['passed', 'club-empire.replit.app']] as const) {
+    const text = await bundleGates('true', domain, guard);
+    for (const s of FEATURE_STRINGS) assert.ok(!text.includes(s), `guard=${guard} domain=${domain}: "${s}" must not be bundled`);
   }
   // Positive control: the same bundling does include it for build A.
   const buildA = await bundleGates('true', 'fci-staging.example.app');
@@ -91,10 +120,21 @@ async function main() {
   // Nothing else in the app imports testtools/ (only the two gates, behind the flag).
   const importers = walk(appDir).filter(f => /testtools/.test(readFileSync(f, 'utf8'))).map(f => relative(appDir, f)).sort();
   assert.deepEqual(importers, ['components/testSaveEntry.ts', 'game/testSave.check.ts', 'game/testSaveGate.ts'], `unexpected importers of testtools: ${importers}`);
-  // Release-env guard (13 §6.1): the flag is never set in committed build/app config.
-  for (const f of ['.replit', 'artifacts/club-empire/app.json', 'artifacts/club-empire/eas.json', 'eas.json', 'artifacts/club-empire/.env', '.env']) {
+  // Release-env guard (13 §6.1): the flag is never set in committed build/app config, except in the
+  // env of the dedicated EAS test profiles (eas.json build.staging-a), whose host must not be production.
+  for (const f of ['.replit', 'artifacts/club-empire/app.json', 'eas.json', 'artifacts/club-empire/.env', '.env']) {
     const p = join(repoRoot, f);
     if (existsSync(p)) assert.ok(!readFileSync(p, 'utf8').includes(FLAG), `${f} must not set ${FLAG} (set it only in the staging Repl for build A)`);
+  }
+  const easPath = join(appDir, 'eas.json');
+  if (existsSync(easPath)) {
+    const eas = JSON.parse(readFileSync(easPath, 'utf8')) as { build?: Record<string, { env?: Record<string, string> }> };
+    const outside = { ...eas, build: Object.fromEntries(Object.entries(eas.build ?? {}).map(([k, v]) => [k, policy.TEST_SAVE_PROFILES.includes(k) ? { ...v, env: {} } : v])) };
+    assert.ok(!JSON.stringify(outside).includes(FLAG), `eas.json: ${FLAG} may only appear in the env of ${policy.TEST_SAVE_PROFILES.join(', ')}`);
+    for (const name of policy.TEST_SAVE_PROFILES) {
+      const host = policy.normalizeDomain(eas.build?.[name]?.env?.EXPO_PUBLIC_DOMAIN);
+      assert.ok(host === null || host === '' || !policy.isProductionDomain(host), `eas.json ${name} must not point at production`);
+    }
   }
 
   // 2. Production environment → refuses. -----------------------------------------------------
@@ -106,6 +146,8 @@ async function main() {
     testEnvironment('fci-staging.example.app', 'production', 'ios'),
     testEnvironment('fci-staging.example.app', 'production', 'ios', true),
     testEnvironment('fci-staging.example.app', 'unknown', 'ios'),
+    ...['www.club-empire.replit.app', 'club-empire.replit.app.', 'HTTP://CLUB-EMPIRE.REPLIT.APP:443/x', 'https://u@club-empire.replit.app?q', 'api.club-empire.replit.app']
+      .map(d => testEnvironment(d, 'sandbox', 'ios')),
   ];
   for (const env of refused) assert.equal(env.ok, false);
   assert.deepEqual(testEnvironment('fci-staging.example.app', 'sandbox', 'ios'), { ok: true, host: 'fci-staging.example.app' });
