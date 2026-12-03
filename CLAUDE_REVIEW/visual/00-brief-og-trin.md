@@ -14,6 +14,18 @@ Klubbens fysiske miljø skal løftes til et professionelt niveau, der kan måle 
 
 Denne mappe er det fælles fundament: trin, indholdsliste, teknik, vurderingsmodel, integrationsplan og assets/licenser.
 
+| Fil | Indhold |
+|---|---|
+| `00-brief-og-trin.md` | Brief, de fire trin koblet til `Game`, bygninger pr. trin, fælles indholdsliste |
+| `01-nuvaerende-grounds.md` | Audit af nuværende Grounds (renderet på web) |
+| `02-teknik-og-performance.md` | Stak-sammenligning og anbefaling (Skia + atlas + RNGH), budgetter, iPhone-testliste |
+| `03-vurderingsmodel.md` | Scoremodel til ejerens valg |
+| `04-integrationsplan.md` | Faser 0/1.2/1.3, kontrakt, tests |
+| `05-sammenligning.md` | A/B/C scoret, egne renders, anbefaling |
+| `06-grafiske-assets-og-licenser.md` | CC0-kilder, Blender-pipeline, AI-kunst og juridiske forbehold |
+| `harness/` | Fiktive trin-saves + web-screenshot-script (reference) |
+| `screenshots-current/`, `sammenligning/` | Renders |
+
 **Hårde rammer for alle retninger:** Visningen er *read-only* over `Game`. Den må ikke ændre mekanik, økonomi, køb, reklamefrekvens, saves eller RNG (den eksisterende `game/grounds.ts` følger allerede denne regel: "Read-only presentation model. Nothing here mutates a save, RNG or economy"). Prototyper er til godkendelse, før noget implementeres. Ingen kobling til L1-arbejdet (`claude/league-l1-*`).
 
 ## 2. De fire udviklingstrin
