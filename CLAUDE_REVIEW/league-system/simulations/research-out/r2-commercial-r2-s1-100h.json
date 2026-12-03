@@ -1,0 +1,1208 @@
+{
+ "strategy": "commercial",
+ "variant": "r2",
+ "seed": 1,
+ "hours": 100,
+ "packs": "none",
+ "ms": 20252,
+ "checks": [
+  {
+   "minute": 60,
+   "hours": 1,
+   "cash": 318.785,
+   "grossTotal": 1834.4850000000001,
+   "incomePerHour": 1809.4850000000001,
+   "seniorDivision": null,
+   "reputation": 29.53,
+   "magnet": [
+    28,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 0,
+   "aTitles": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "youthTitlesA": 1,
+   "aDivisions": [
+    4,
+    10,
+    10,
+    null
+   ],
+   "dept": [
+    44,
+    0,
+    1,
+    0,
+    0
+   ],
+   "players": 45,
+   "capacity": 45,
+   "forfeits": 12,
+   "refRate": 28.91,
+   "passiveNet": 42.0525,
+   "offers": 3,
+   "sold": [
+    1,
+    1,
+    1,
+    0
+   ],
+   "saleCash": 59,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 0,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 0,
+   "continentalEligible": 0,
+   "seasons": 1,
+   "repSponsorCash": 0,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 13,
+    "SS": 0,
+    "FA": 24,
+    "FS": 73,
+    "FE": 3,
+    "CH": 4
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    12,
+    45,
+    13
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "released": 0,
+   "devCost": 145,
+   "recruitCost": 82,
+   "capHits": 0,
+   "capBlocked": 0,
+   "seasonSaleCap": 1156.4,
+   "graduatesReleased": 0,
+   "teams": [
+    5,
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "minute": 300,
+   "hours": 5,
+   "cash": 338.315,
+   "grossTotal": 14931.535,
+   "incomePerHour": 3851.7775,
+   "seniorDivision": 19,
+   "reputation": 117.05291598374737,
+   "magnet": [
+    50,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 1,
+   "aTitles": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "youthTitlesA": 2,
+   "aDivisions": [
+    3,
+    10,
+    10,
+    10
+   ],
+   "dept": [
+    48,
+    2,
+    2,
+    2,
+    11
+   ],
+   "players": 65,
+   "capacity": 65,
+   "forfeits": 165,
+   "refRate": 44.05,
+   "passiveNet": 48.6435,
+   "offers": 4,
+   "sold": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "saleCash": 115,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 11,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 0,
+   "continentalEligible": 0,
+   "seasons": 5,
+   "repSponsorCash": 0,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 44,
+    "SS": 16,
+    "FA": 40,
+    "FS": 69,
+    "FE": 12,
+    "CH": 20
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    22,
+    50,
+    26
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    5,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "released": 0,
+   "devCost": 1619,
+   "recruitCost": 122,
+   "capHits": 0,
+   "capBlocked": 0,
+   "seasonSaleCap": 1762,
+   "graduatesReleased": 0,
+   "teams": [
+    5,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "minute": 600,
+   "hours": 10,
+   "cash": 8245.941557569893,
+   "grossTotal": 165392.4683351699,
+   "incomePerHour": 75255.20712039803,
+   "seniorDivision": 14,
+   "reputation": 369.8579543541976,
+   "magnet": [
+    44,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 6,
+   "aTitles": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "youthTitlesA": 2,
+   "aDivisions": [
+    3,
+    10,
+    10,
+    10
+   ],
+   "dept": [
+    72,
+    9,
+    5,
+    1,
+    13
+   ],
+   "players": 100,
+   "capacity": 100,
+   "forfeits": 354,
+   "refRate": 101.49405953426562,
+   "passiveNet": 105.84621957870313,
+   "offers": 4,
+   "sold": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "saleCash": 115,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 13,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    3,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    3,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 3,
+   "continentalEligible": 0,
+   "seasons": 10,
+   "repSponsorCash": 0,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 12,
+    "SS": 59,
+    "FA": 62,
+    "FS": 100,
+    "FE": 50,
+    "CH": 69
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    28,
+    72,
+    56
+   ],
+   "identity": "Sporting Giant",
+   "idSwitches": 0,
+   "idSeasons": [
+    7,
+    0,
+    0,
+    0,
+    3,
+    0
+   ],
+   "released": 0,
+   "devCost": 1911,
+   "recruitCost": 192,
+   "capHits": 0,
+   "capBlocked": 0,
+   "seasonSaleCap": 4059.7623813706246,
+   "graduatesReleased": 0,
+   "teams": [
+    8,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "minute": 1500,
+   "hours": 25,
+   "cash": 2001049.4819712767,
+   "grossTotal": 82626506.81400844,
+   "incomePerHour": 21021780.944918662,
+   "seniorDivision": 3,
+   "reputation": 767.7408110608552,
+   "magnet": [
+    74,
+    62,
+    0,
+    0
+   ],
+   "seniorTitles": 17,
+   "aTitles": [
+    5,
+    6,
+    0,
+    0
+   ],
+   "youthTitlesA": 11,
+   "aDivisions": [
+    2,
+    4,
+    10,
+    10
+   ],
+   "dept": [
+    116,
+    23,
+    11,
+    4,
+    21
+   ],
+   "players": 175,
+   "capacity": 175,
+   "forfeits": 780,
+   "refRate": 2378.547327344373,
+   "passiveNet": 2383.518047635221,
+   "offers": 4,
+   "sold": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "saleCash": 115,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 33,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    12,
+    8,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    12,
+    8,
+    0,
+    0
+   ],
+   "nationalEligible": 18,
+   "continentalEligible": 0,
+   "seasons": 25,
+   "repSponsorCash": 0,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 42,
+    "SS": 94,
+    "FA": 100,
+    "FS": 100,
+    "FE": 48,
+    "CH": 98
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    64,
+    74,
+    74
+   ],
+   "identity": "Commercial Powerhouse",
+   "idSwitches": 1,
+   "idSeasons": [
+    7,
+    0,
+    0,
+    0,
+    10,
+    8
+   ],
+   "released": 0,
+   "devCost": 4469,
+   "recruitCost": 366,
+   "capHits": 0,
+   "capBlocked": 0,
+   "seasonSaleCap": 95141.89309377492,
+   "graduatesReleased": 0,
+   "teams": [
+    12,
+    2,
+    1,
+    1
+   ]
+  },
+  {
+   "minute": 3000,
+   "hours": 50,
+   "cash": 4280714.819750579,
+   "grossTotal": 1180343618.5247595,
+   "incomePerHour": 51510004.76787925,
+   "seniorDivision": 1,
+   "reputation": 835.3097343793335,
+   "magnet": [
+    0,
+    2,
+    42,
+    100
+   ],
+   "seniorTitles": 21,
+   "aTitles": [
+    7,
+    8,
+    8,
+    11
+   ],
+   "youthTitlesA": 34,
+   "aDivisions": [
+    5,
+    10,
+    6,
+    1
+   ],
+   "dept": [
+    0,
+    0,
+    0,
+    160,
+    25
+   ],
+   "players": 185,
+   "capacity": 185,
+   "forfeits": 1584,
+   "refRate": 6640.018522256929,
+   "passiveNet": 6635.4681348379845,
+   "offers": 59,
+   "sold": [
+    1,
+    1,
+    1,
+    56
+   ],
+   "saleCash": 1990123,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 65,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    1,
+    0,
+    1,
+    1
+   ],
+   "cupsPlayed": [
+    13,
+    24,
+    19,
+    20
+   ],
+   "cupEligibleSeasons": [
+    13,
+    24,
+    19,
+    20
+   ],
+   "nationalEligible": 43,
+   "continentalEligible": 15,
+   "seasons": 50,
+   "repSponsorCash": 0,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 52,
+    "SS": 73,
+    "FA": 100,
+    "FS": 100,
+    "FE": 91,
+    "CH": 96
+   },
+   "scores": [
+    0,
+    67,
+    65,
+    19,
+    79,
+    95
+   ],
+   "identity": "Commercial Powerhouse",
+   "idSwitches": 1,
+   "idSeasons": [
+    7,
+    0,
+    0,
+    0,
+    10,
+    33
+   ],
+   "released": 0,
+   "devCost": 32192,
+   "recruitCost": 442,
+   "capHits": 0,
+   "capBlocked": 0,
+   "seasonSaleCap": 265600.74089027714,
+   "graduatesReleased": 0,
+   "teams": [
+    1,
+    1,
+    1,
+    8
+   ]
+  },
+  {
+   "minute": 6000,
+   "hours": 100,
+   "cash": 4300605.190744153,
+   "grossTotal": 3526895373.362151,
+   "incomePerHour": 51799310.935144424,
+   "seniorDivision": 1,
+   "reputation": 789.5910985896065,
+   "magnet": [
+    0,
+    0,
+    0,
+    100
+   ],
+   "seniorTitles": 26,
+   "aTitles": [
+    11,
+    10,
+    8,
+    32
+   ],
+   "youthTitlesA": 61,
+   "aDivisions": [
+    5,
+    10,
+    10,
+    1
+   ],
+   "dept": [
+    5,
+    3,
+    4,
+    148,
+    25
+   ],
+   "players": 185,
+   "capacity": 185,
+   "forfeits": 3466,
+   "refRate": 10614.460593631577,
+   "passiveNet": 10613.438333899876,
+   "offers": 159,
+   "sold": [
+    1,
+    1,
+    1,
+    156
+   ],
+   "saleCash": 8303871,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 135,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    1,
+    0,
+    1,
+    6
+   ],
+   "cupsPlayed": [
+    13,
+    24,
+    19,
+    70
+   ],
+   "cupEligibleSeasons": [
+    13,
+    24,
+    19,
+    70
+   ],
+   "nationalEligible": 93,
+   "continentalEligible": 47,
+   "seasons": 100,
+   "repSponsorCash": 0,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 63,
+    "SS": 73,
+    "FA": 100,
+    "FS": 100,
+    "FE": 91,
+    "CH": 92
+   },
+   "scores": [
+    0,
+    50,
+    40,
+    18,
+    87,
+    96
+   ],
+   "identity": "Commercial Powerhouse",
+   "idSwitches": 1,
+   "idSeasons": [
+    7,
+    0,
+    0,
+    0,
+    10,
+    83
+   ],
+   "released": 0,
+   "devCost": 50865,
+   "recruitCost": 582,
+   "capHits": 0,
+   "capBlocked": 0,
+   "seasonSaleCap": 424578.4237452631,
+   "graduatesReleased": 0,
+   "teams": [
+    1,
+    1,
+    1,
+    8
+   ]
+  }
+ ],
+ "offerSample": [
+  {
+   "minute": 25,
+   "dept": 0,
+   "value": 6,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 3
+  },
+  {
+   "minute": 45,
+   "dept": 1,
+   "value": 22,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 6
+  },
+  {
+   "minute": 55,
+   "dept": 2,
+   "value": 31,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 10
+  },
+  {
+   "minute": 65,
+   "dept": 3,
+   "value": 56,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1530,
+   "dept": 3,
+   "value": 5221,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1545,
+   "dept": 3,
+   "value": 4668,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1565,
+   "dept": 3,
+   "value": 5635,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1570,
+   "dept": 3,
+   "value": 4609,
+   "divFactor": 0.25,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1625,
+   "dept": 3,
+   "value": 7333,
+   "divFactor": 0.3333333333333333,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1630,
+   "dept": 3,
+   "value": 7532,
+   "divFactor": 0.3333333333333333,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1685,
+   "dept": 3,
+   "value": 9423,
+   "divFactor": 0.41666666666666663,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1690,
+   "dept": 3,
+   "value": 7336,
+   "divFactor": 0.41666666666666663,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1745,
+   "dept": 3,
+   "value": 15875,
+   "divFactor": 0.5,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1750,
+   "dept": 3,
+   "value": 14921,
+   "divFactor": 0.5,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1805,
+   "dept": 3,
+   "value": 15962,
+   "divFactor": 0.5833333333333333,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1810,
+   "dept": 3,
+   "value": 19262,
+   "divFactor": 0.5833333333333333,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1865,
+   "dept": 3,
+   "value": 15583,
+   "divFactor": 0.5833333333333333,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1870,
+   "dept": 3,
+   "value": 18434,
+   "divFactor": 0.5833333333333333,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1925,
+   "dept": 3,
+   "value": 21052,
+   "divFactor": 0.6666666666666667,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1930,
+   "dept": 3,
+   "value": 16337,
+   "divFactor": 0.6666666666666667,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1985,
+   "dept": 3,
+   "value": 23113,
+   "divFactor": 0.75,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 1990,
+   "dept": 3,
+   "value": 24048,
+   "divFactor": 0.75,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2045,
+   "dept": 3,
+   "value": 24044,
+   "divFactor": 0.8333333333333334,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2050,
+   "dept": 3,
+   "value": 27713,
+   "divFactor": 0.8333333333333334,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2105,
+   "dept": 3,
+   "value": 36936,
+   "divFactor": 0.9166666666666666,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2110,
+   "dept": 3,
+   "value": 39489,
+   "divFactor": 0.9166666666666666,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2165,
+   "dept": 3,
+   "value": 35373,
+   "divFactor": 0.9166666666666666,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2170,
+   "dept": 3,
+   "value": 42087,
+   "divFactor": 0.9166666666666666,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2225,
+   "dept": 3,
+   "value": 40867,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2230,
+   "dept": 3,
+   "value": 48228,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2285,
+   "dept": 3,
+   "value": 51360,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2290,
+   "dept": 3,
+   "value": 51095,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2345,
+   "dept": 3,
+   "value": 51901,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2350,
+   "dept": 3,
+   "value": 47130,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2405,
+   "dept": 3,
+   "value": 51053,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2410,
+   "dept": 3,
+   "value": 51762,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2465,
+   "dept": 3,
+   "value": 42851,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2470,
+   "dept": 3,
+   "value": 55049,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2525,
+   "dept": 3,
+   "value": 52373,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  },
+  {
+   "minute": 2530,
+   "dept": 3,
+   "value": 48049,
+   "divFactor": 1,
+   "sold": true,
+   "clause": false,
+   "level": 15
+  }
+ ],
+ "idLog": [
+  [
+   1,
+   0
+  ],
+  [
+   6,
+   0
+  ],
+  [
+   11,
+   4
+  ],
+  [
+   16,
+   4
+  ],
+  [
+   21,
+   5
+  ],
+  [
+   26,
+   5
+  ],
+  [
+   31,
+   5
+  ],
+  [
+   36,
+   5
+  ],
+  [
+   41,
+   5
+  ],
+  [
+   46,
+   5
+  ],
+  [
+   51,
+   5
+  ],
+  [
+   56,
+   5
+  ],
+  [
+   61,
+   5
+  ],
+  [
+   66,
+   5
+  ],
+  [
+   71,
+   5
+  ],
+  [
+   76,
+   5
+  ],
+  [
+   81,
+   5
+  ],
+  [
+   86,
+   5
+  ],
+  [
+   91,
+   5
+  ],
+  [
+   96,
+   5
+  ]
+ ],
+ "dec": {
+  "min": {},
+  "gross": {},
+  "matchday": 0,
+  "prize": 0,
+  "passive": 0,
+  "sales": 0,
+  "other": 0,
+  "total": 0
+ }
+}
