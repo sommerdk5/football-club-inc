@@ -1,6 +1,6 @@
 # 12 – L1-b UI-status (ungdomsliga-UI)
 
-Branch: `claude/league-l1-ui` (bygget oven på `claude/league-l1-core`; core var uændret ved sidste fetch).
+Branch: `claude/league-l1-ui`. `origin/claude/league-l1-core` (50755d0, c2c5e8f, 4b5d8cd: Development League, bogstaver efter placering, karrierer) er merget ind; eneste konflikt var `game/adPolicy.check.ts` (begge testsæt beholdt).
 Intet er merget, ingen PR, ingen produktions-/config-ændringer, annoncefrekvensen er uændret.
 
 ## Hvad er bygget
@@ -22,7 +22,15 @@ Klubfølelse (C-features, godkendt af ejer), bag `UI_EXTRAS` i `game/league/view
 - **C3 Matchday-headlines + rekorder**: headline-prioritet titel > CLUB FIRST > oprykning > rekord > Senior > største sejr; Record book på Trophies.
 - **C5 CLUB FIRST + låste mål**: hver milepæl vises præcis én gang (på den matchday den skete); Club goals (Junior Double/Treble/Crown) vises låst/oplåst.
 - **C6 Pengefri badges**: stiger for titler [1,5,25,100], oprykninger [1,10,50,200], kampe [100,1000,10000,50000], sæsoner [5,25,100,500].
-- **C1 HOMEGROWN + karrierespor** og **C4 "Top Scorer of the Season"**: IKKE bygget – se åbne punkter.
+- **C1 HOMEGROWN + karrierespor** (fra core `ls.car`): grøn HOMEGROWN-chip på spillerrækken kun når `isHomegrown` (sporet fra Children af ligaen selv, aldrig `o=1`). Rækken viser sporet, fx "Children → Youth · 8 apps · 7 goals"; spillere fra før karrierer siger ærligt "Tracked from Youth …". Valgt spiller viser ét ophold pr. afdeling (første hold, fra sæson, kampe, mål) og sæsonens tal. Mangler karrieren endnu: "Career tracking starts at the next matchday".
+- **C4 "Top Scorer of the Season"** (core `seasonTopScorer`, `ls.tsc`, `rec[d].scorer`): Trophies-kort med løbende førere pr. afdeling og vindere pr. sæson ("7 goals in 10 matches"), kriteriet står altid under ("Most league goals in the season; ties go to fewer matches. League matches only …"). Squad-afdelingskortet viser "TOP SCORER SO FAR". Scorer-rekorden står i Record book.
+- **A2 bogstaver efter placering** (`ls.sev`): holdsiden viser "↺ Was Youth B last season · letters follow the standing", og History-fanen har kortet "Season changes" (bogstavskift, blokeret oprykning med hvilket hold der har pladsen, rykket ned, trukket, til/fra Development League).
+
+Development League i UI'en (core lægger resultater i `ls.dsm`, ikke i `recent`): én række pr. Development-hold, resultat fra holdets form, **ingen score** (findes ikke i core; opfindes ikke) og W/D/L lig core-opsummeringen. I sammenfoldet hub foldes Development-holdene ind i afdelingens opsummeringslinje ("+12 teams (10 Development) · 7W 3D 2L"), så en afdeling aldrig fylder mere end to rækker; tryk folder afdelingen ud, og et tryk mere åbner Development-listen. Holdsidens History viser Development-sæsoner som "Development League · 2nd" og gruppesejre som "GROUP WIN". Development-gruppesejre er ikke pokaler i skabet.
+
+**Squad › Team view = ligaens fordeling (åbent punkt 5 løst):** holdkortene bygges med samme `allocate(leagueOrder, format-first)` som kampdagen; hver spiller står som "Youth A · starter/bench" eller i "Training squad · no team yet". Motorens `p.team` røres ikke (check: spillere uændrede, hver spiller præcis én gang, rosters = allokering). Senior bruger stadig motorens visning.
+
+**Lange headlines (åbent punkt 6 løst):** hub-heroens headline og andenlinje ombrydes frit (ingen afkortning); bannerets konsekvenslinje må nu bruge 2 linjer.
 
 Alle beregninger ligger i rene funktioner i `game/league/views.ts` (ingen skrivning til `g.ls`); UI-filerne er tynde.
 
@@ -56,8 +64,8 @@ Alle beregninger ligger i rene funktioner i `game/league/views.ts` (ingen skrivn
 
 ## Verifikation
 
-- `DATABASE_URL=postgres://postgres@localhost:5434/heliumdb pnpm test --require-db`: **33 PASS, 0 FAIL, 1 SKIP** (SKIP = `capture-office-baseline`, by design). Ny `check:league-ui-data`: 830 assertions.
-- `npx expo export --platform ios` (CI=1, EXPO_OFFLINE=1): exit 0.
+- `DATABASE_URL=postgres://postgres@localhost:5434/heliumdb pnpm test --require-db`: **34 PASS, 0 FAIL, 1 SKIP** (SKIP = `capture-office-baseline`, by design; core-merget tilføjede `league-careers`). `check:league-ui-data`: 942 assertions, ny sektion 9: 54 hold i spil inkl. Development League (rækker = `ls.dsm`, ingen opfundne scorer, hub ≤12 rækker, <15 ms), Squad-hold = ligaallokering, karrierer (tracked from / homegrown / spor), Top Scorer-tekst + kriterium, bogstavskift A↔B med "Was Youth B last season".
+- `npx expo export --platform ios` (CI=1, EXPO_OFFLINE=1): exit 0 (efter core-merge og C1/C4).
 - `npx expo export --platform web` (CI=1, EXPO_OFFLINE=1): exit 0. Screenshot-harness/saves findes ikke i nogen af bundlerne (grep).
 
 ## Screenshots (web-renders, IKKE iOS-device-screenshots)
@@ -72,15 +80,21 @@ Lavet med et dev-only harness (`artifacts/club-empire/scripts/screenshot-harness
 | 03-early-banner | Matchday-banner med ét resultat |
 | 04-mid-matchday-hub | Midtspil (~10 t): resultater pr. afdeling, chips, W/D/L |
 | 05-mid-matchday-banner | Ét banner pr. matchday: W/D/L, headline, Senior-penge |
-| 06-mid-trophies | Trofæskab, Club goals, badges, Record book |
+| 06-mid-trophies | Trofæskab, Club goals, badges, **Top Scorer of the Season**, Record book (se `-full`) |
 | 07-mid-department-youth | Squad › Youth: League-kort, tabeller, NEXT |
 | 08-mid-team-youth-a | Holdside Youth A |
 | 09-mid-team-senior | Holdside Senior |
 | 10-walkover-department-youth | Walkover-kort (Youth B 6/8) + Promote-handling |
-| 11-large-matchday-hub | Stor klub (63 hold i save): sammenklappet liste ≤12 rækker |
-| 12-large-department-academy | Afdelingskort med mange hold |
+| 11-large-matchday-hub | Stor klub: **54 youth-hold i spil (de fleste i Development League) + Senior**, sammenklappet ≤12 rækker |
+| 12-large-department-academy | Afdelingskort med mange hold + Development League-sektion |
+| 13-swap-team-page | Holdside lige efter at Youth B blev Youth A (samme id, "Was Youth B last season") |
+| 14-swap-team-history | History-fanen: "Season changes" med begrundelse |
+| 15-career-player-rows | Youth-rækker: HOMEGROWN-chip + spor "Children → Youth"; ældre spillere "Tracked from Youth" |
+| 16-mid-squad-team-view | Squad › Team view: hold = ligaens fordeling (starter/bench) + TOP SCORER SO FAR |
+| 17-large-hub-academy-expanded | Academy foldet ud + Development-listen åbnet (resultat uden score, gruppeplacering) |
+| 18-career-player-card | Valgt spiller: karriere pr. afdeling (første hold, kampe, mål) |
 
-Bemærk: i den store save spiller kun 13 hold (core: maks 3 ligahold pr. afdeling); de øvrige kommer først i spil når core lander Development League. Sammenklapning med 60/160 spillende hold er dækket i check, ikke i screenshot.
+Harness: `NODE_PATH=$(npm root -g) FCI_HARNESS_DIR=/tmp/claude-0 node artifacts/club-empire/scripts/screenshot-harness/run.mjs` (kræver Playwright + Chromium globalt). Shots kan nu have taps (`clicks`) og scroll (`focus`/`focusBefore`).
 
 ## Ikke testet
 
@@ -90,8 +104,8 @@ Bemærk: i den store save spiller kun 13 hold (core: maks 3 ligahold pr. afdelin
 
 ## Åbne punkter
 
-1. **C1 HOMEGROWN + karrierespor** og **C4 "Top Scorer of the Season"** ("12 goals in 10 matches") kræver nye core-felter: core gemmer ingen målscorere og ingen spiller-karrierehistorik (hold/titler pr. spiller); alle rekrutter starter i Children, så "homegrown" er i dag trivielt sandt for alle. Skal designes i core (save-felter + migration) før UI.
-2. **Development League + bogstav-omfordeling** er ikke landet i `claude/league-l1-core`; UI håndterer det generisk, men skal re-testes og screenshots (11/12) regenereres når core flytter sig.
-3. Quick-chip "+ Balls" viser absurd pris i den store syntetiske save – eksisterende motoradfærd ved syntetiske facilitetstal, ikke ligarelateret.
-4. Squad-afdelingens holdvisning bruger motorens `p.team`, mens ligaen allokerer "bedste spillere spiller" – kan opleves forskelligt; bør afstemmes.
-5. Lange rekord-headlines afkortes med "…" i hero (2 linjer); fuld tekst står i Record book.
+1. Development-resultater har ingen score i core (kun `ls.dsm` + form). UI'en viser resultat og placering uden score; ønskes scorer, kræver det et core-felt.
+2. Quick-chip "+ Balls" viser absurd pris i den store syntetiske save – eksisterende motoradfærd ved syntetiske facilitetstal, ikke ligarelateret.
+3. "Next ambition" bruger stadig UI'ens egen tekst (placeringsbevidst: "Climb out of the drop zone …"); core har nu `teamAmbition`. Teksterne bør samles ét sted.
+4. Squad › Team view for en klub med 40+ hold viser alle hold som kort (lang liste); kan samles/foldes som i hubben, hvis ejeren ønsker det.
+5. Karrierer starter først ved næste kampdag efter merge/load (core-regel); eksisterende spillere vises altid som "Tracked from …", aldrig homegrown.
