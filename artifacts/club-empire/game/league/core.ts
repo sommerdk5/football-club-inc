@@ -60,6 +60,28 @@ export function syncTeams(g: Game, ls: LeagueState, cfg: LeagueConfig, initial =
       ls.divs = ls.divs.filter(D => !D.m.includes(t.id));
     }
   }
+  pruneDissolved(ls, cfg);
+}
+
+/** Bounds the history book against team churn (T4): only the newest `dissolvedKeep`
+ *  dissolved teams keep their own entry. Older ones are removed; their trophy lines are
+ *  merged into team id 0 ("former teams"), so trophy counts stay permanent and bounded by
+ *  kinds x departments x divisions. Records, best finishes and recent results may keep a
+ *  removed id (shown as a former team). Deterministic and idempotent. */
+export function pruneDissolved(ls: LeagueState, cfg: LeagueConfig) {
+  const gone = ls.teams.filter(t => t.x !== undefined);
+  if (gone.length <= cfg.dissolvedKeep) return;
+  gone.sort((a, b) => b.x! - a.x! || b.id - a.id);
+  const drop = new Set(gone.slice(cfg.dissolvedKeep).map(t => t.id));
+  ls.teams = ls.teams.filter(t => !drop.has(t.id));
+  const tro = ls.arc.tro;
+  ls.arc.tro = [];
+  for (const c of tro) {
+    if (!drop.has(c[0])) { ls.arc.tro.push(c); continue; }
+    const x = ls.arc.tro.find(o => o[0] === 0 && o[1] === c[1] && o[2] === c[2] && o[3] === c[3]);
+    if (x) { x[4] += c[4]; x[5] = Math.min(x[5], c[5]); x[6] = Math.max(x[6], c[6]); }
+    else ls.arc.tro.push([0, c[1], c[2], c[3], c[4], c[5], c[6]]);
+  }
 }
 
 /** Mirrors Senior (canonical in g.league) into the history book once per finished season. */

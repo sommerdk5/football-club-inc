@@ -102,6 +102,9 @@ export const LEAGUE_CONFIG = {
   recentResults: 80,
   /** [TECH] Form string length. */
   form: 5,
+  /** [TECH] Dissolved teams that keep their own history entry; older ones are folded into
+   *  "former teams" (trophy counts kept). Bounds the save against team churn (T4). */
+  dissolvedKeep: 24,
   /** [TECH] Quarantined defective `ls` copies kept inside the save (T3). */
   quarantineKeep: 1,
   /** [TECH] Upper bound on matchdays played in one advance() call (catch-up safety; the rest is skipped, never queued). */

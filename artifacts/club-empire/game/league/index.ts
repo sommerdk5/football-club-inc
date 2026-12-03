@@ -7,7 +7,7 @@ export { CURRENT_POOL_VERSION, NAME_BLOCKS, poolClubColor, poolClubFactor, poolC
 export { boosts, expectedGoals, ladder, playerRating, strengthInputs, teamStrength, type StrengthInputs } from './strength';
 export {
   activeTeam, activeTeams, allocate, cloneLeague, createLeague, endSeason, leagueOrder, leagueSeed, matchdayContext, memberName,
-  pairings, playMatchdayInPlace, points, poolStrength, registeredIds, rowOf, standings, startSeason, syncSenior, syncTeams, teamLetter,
+  pairings, playMatchdayInPlace, points, poolStrength, pruneDissolved, registeredIds, rowOf, standings, startSeason, syncSenior, syncTeams, teamLetter,
 } from './core';
 export {
   discardQuarantinedLeague, LS_MIGRATIONS, migrateLeague, migrateLeagueOnLoad, migrateRevision, repairLeague,
