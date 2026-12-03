@@ -1,0 +1,5987 @@
+{
+ "_meta": {
+  "generator": "tools/grounds-art/run-bake.mjs",
+  "style": "A + C (A geometry/light/palette, C extra geometry, brick/tile/frame surfaces only)",
+  "units": "game px (game/grounds.ts project): ox/oy = image top-left relative to project(plot.x, plot.y); image px = game px * scale",
+  "recolour": "out = K + primary*(P-K) + secondary*(S-K), premultiplied; vec colours are [K,P,S] triples",
+  "tierSteps": [
+   1,
+   3,
+   6,
+   12
+  ],
+  "bakeMs": 6989,
+  "totalBytes": 3411770,
+  "sprites": 134,
+  "validation": {
+   "meanAbsErr": 0.052066468428334504,
+   "maxAbsErr": 10,
+   "worst": "shop@4",
+   "channelsCompared": 28402176,
+   "pixelsOff": [
+    "shop@4: 1 px > 24/765, max 10"
+   ]
+  },
+  "licence": "own art, see LICENSES.md"
+ },
+ "clubhouse.t1": {
+  "kind": "building",
+  "file": "sprites/clubhouse.t1.K.webp",
+  "key": "clubhouse",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 3
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Club pavilion",
+  "width": 425,
+  "height": 289,
+  "scale": 4,
+  "ox": -54.72,
+  "oy": -17.53,
+  "rise": 17.5,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     6.8,
+     22.84375
+    ],
+    "cx": 1.2,
+    "cy": -0.25,
+    "r": 0.16
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -30.6,
+     4.14375
+    ],
+    "u": 0.875,
+    "v": 0.105,
+    "size": 0.093,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 99,
+  "layers": {
+   "K": "sprites/clubhouse.t1.K.webp",
+   "P": "sprites/clubhouse.t1.P.webp"
+  },
+  "bytes": 30926
+ },
+ "lockers.t1": {
+  "kind": "building",
+  "file": "sprites/lockers.t1.K.webp",
+  "key": "lockers",
+  "tier": 1,
+  "plot": {
+   "w": 4,
+   "d": 2.8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Container rooms",
+  "width": 447,
+  "height": 272,
+  "scale": 4,
+  "ox": -39.84,
+  "oy": -14.34,
+  "rise": 14.3,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "HOME",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -33.15,
+     3.825
+    ],
+    "u": 0.8,
+    "v": 0.15,
+    "size": 0.13,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 50,
+  "layers": {
+   "K": "sprites/lockers.t1.K.webp"
+  },
+  "bytes": 9500
+ },
+ "academy.t1": {
+  "kind": "building",
+  "file": "sprites/academy.t1.K.webp",
+  "key": "academy",
+  "tier": 1,
+  "plot": {
+   "w": 3.5,
+   "d": 4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Academy house",
+  "width": 493,
+  "height": 345,
+  "scale": 4,
+  "ox": -69.59,
+  "oy": -19.66,
+  "rise": 19.7,
+  "vec": [],
+  "bakeMs": 58,
+  "layers": {
+   "K": "sprites/academy.t1.K.webp",
+   "P": "sprites/academy.t1.P.webp"
+  },
+  "bytes": 35776
+ },
+ "pitch.t1": {
+  "kind": "building",
+  "file": "sprites/pitch.t1.K.webp",
+  "key": "pitch",
+  "tier": 1,
+  "plot": {
+   "w": 6,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "pitch",
+  "label": "Worn grass",
+  "width": 1059,
+  "height": 540,
+  "scale": 4,
+  "ox": -149.28,
+  "oy": -7.97,
+  "rise": 8,
+  "vec": [],
+  "bakeMs": 88,
+  "layers": {
+   "K": "sprites/pitch.t1.K.webp"
+  },
+  "bytes": 17408
+ },
+ "parking.t1": {
+  "kind": "building",
+  "file": "sprites/parking.t1.K.webp",
+  "key": "parking",
+  "tier": 1,
+  "plot": {
+   "w": 8,
+   "d": 3.8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "service",
+  "label": "Gravel lot",
+  "width": 816,
+  "height": 421,
+  "scale": 4,
+  "ox": -66.41,
+  "oy": -2.66,
+  "rise": 2.7,
+  "vec": [],
+  "bakeMs": 59,
+  "layers": {
+   "K": "sprites/parking.t1.K.webp"
+  },
+  "bytes": 5894
+ },
+ "shop.t1": {
+  "kind": "building",
+  "file": "sprites/shop.t1.K.webp",
+  "key": "shop",
+  "tier": 1,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Merch stall",
+  "width": 268,
+  "height": 179,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -7.97,
+  "rise": 8,
+  "vec": [],
+  "bakeMs": 37,
+  "layers": {
+   "K": "sprites/shop.t1.K.webp",
+   "P": "sprites/shop.t1.P.webp",
+   "S": "sprites/shop.t1.S.webp"
+  },
+  "bytes": 14582
+ },
+ "food.t1": {
+  "kind": "building",
+  "file": "sprites/food.t1.K.webp",
+  "key": "food",
+  "tier": 1,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Food cart",
+  "width": 221,
+  "height": 153,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -1.59,
+  "rise": 1.6,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "HOT FOOD",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -13.6,
+     6.70437
+    ],
+    "u": 0.5,
+    "v": 0.1,
+    "size": 0.09,
+    "col": "#333333",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 28,
+  "layers": {
+   "K": "sprites/food.t1.K.webp",
+   "P": "sprites/food.t1.P.webp"
+  },
+  "bytes": 4864
+ },
+ "toilets.t1": {
+  "kind": "building",
+  "file": "sprites/toilets.t1.K.webp",
+  "key": "toilets",
+  "tier": 1,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Portable WCs",
+  "width": 234,
+  "height": 183,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -10.09,
+  "rise": 10.1,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "WC",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -9.69,
+     -5.8225
+    ],
+    "u": 0.21,
+    "v": 0.1,
+    "size": 0.1116,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 20,
+  "layers": {
+   "K": "sprites/toilets.t1.K.webp"
+  },
+  "bytes": 3830
+ },
+ "staff.t1": {
+  "kind": "building",
+  "file": "sprites/staff.t1.K.webp",
+  "key": "staff",
+  "tier": 1,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Steward gazebo",
+  "width": 226,
+  "height": 170,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -6.91,
+  "rise": 6.9,
+  "vec": [],
+  "bakeMs": 25,
+  "layers": {
+   "K": "sprites/staff.t1.K.webp"
+  },
+  "bytes": 5358
+ },
+ "marketing.t1": {
+  "kind": "building",
+  "file": "sprites/marketing.t1.K.webp",
+  "key": "marketing",
+  "tier": 1,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "A-board & flag",
+  "width": 217,
+  "height": 124,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": 4.78,
+  "rise": 0,
+  "vec": [
+   {
+    "k": "flag",
+    "x": 1.8,
+    "y": 1.4,
+    "h": 28.9,
+    "scale": 0.7,
+    "stripes": "h",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_28.9_0.7_h"
+   }
+  ],
+  "bakeMs": 25,
+  "layers": {
+   "K": "sprites/marketing.t1.K.webp",
+   "P": "sprites/marketing.t1.P.webp",
+   "S": "sprites/marketing.t1.S.webp"
+  },
+  "bytes": 7226
+ },
+ "social.t1": {
+  "kind": "building",
+  "file": "sprites/social.t1.K.webp",
+  "key": "social",
+  "tier": 1,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Creator cabin",
+  "width": 251,
+  "height": 213,
+  "scale": 4,
+  "ox": -32.41,
+  "oy": -18.59,
+  "rise": 18.6,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "SOME",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -17,
+     0.05313
+    ],
+    "u": 0.4,
+    "v": 0.65,
+    "size": 0.0992,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 28,
+  "layers": {
+   "K": "sprites/social.t1.K.webp"
+  },
+  "bytes": 4998
+ },
+ "vip.t1": {
+  "kind": "building",
+  "file": "sprites/vip.t1.K.webp",
+  "key": "vip",
+  "tier": 1,
+  "plot": {
+   "w": 2.4,
+   "d": 0.7
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "VIP box",
+  "width": 302,
+  "height": 298,
+  "scale": 4,
+  "ox": -16.47,
+  "oy": -35.59,
+  "rise": 35.6,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     28.9,
+     -7.06563
+    ],
+    "cx": 0.35,
+    "cy": 0.275,
+    "r": 0.176
+   }
+  ],
+  "bakeMs": 25,
+  "layers": {
+   "K": "sprites/vip.t1.K.webp",
+   "P": "sprites/vip.t1.P.webp"
+  },
+  "bytes": 11926
+ },
+ "stand-north.t1": {
+  "kind": "building",
+  "file": "sprites/stand-north.t1.K.webp",
+  "key": "stand-north",
+  "tier": 1,
+  "plot": {
+   "w": 6,
+   "d": 1.25
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "north L1",
+  "width": 515,
+  "height": 370,
+  "scale": 4,
+  "ox": -23.91,
+  "oy": -28.16,
+  "rise": 28.2,
+  "vec": [],
+  "bakeMs": 53,
+  "layers": {
+   "K": "sprites/stand-north.t1.K.webp",
+   "P": "sprites/stand-north.t1.P.webp"
+  },
+  "bytes": 17388
+ },
+ "stand-north-md.t1": {
+  "kind": "building",
+  "file": "sprites/stand-north-md.t1.K.webp",
+  "key": "stand-north-md",
+  "tier": 1,
+  "plot": {
+   "w": 6,
+   "d": 1.25
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "north L1 matchday",
+  "width": 515,
+  "height": 370,
+  "scale": 4,
+  "ox": -23.91,
+  "oy": -28.16,
+  "rise": 28.2,
+  "vec": [],
+  "bakeMs": 56,
+  "layers": {
+   "K": "sprites/stand-north-md.t1.K.webp",
+   "P": "sprites/stand-north-md.t1.P.webp",
+   "S": "sprites/stand-north-md.t1.S.webp"
+  },
+  "bytes": 46972
+ },
+ "stand-south.t1": {
+  "kind": "building",
+  "file": "sprites/stand-south.t1.K.webp",
+  "key": "stand-south",
+  "tier": 1,
+  "plot": {
+   "w": 6,
+   "d": 1.25
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "south L1",
+  "width": 515,
+  "height": 302,
+  "scale": 4,
+  "ox": -23.91,
+  "oy": -11.16,
+  "rise": 11.2,
+  "vec": [],
+  "bakeMs": 46,
+  "layers": {
+   "K": "sprites/stand-south.t1.K.webp",
+   "P": "sprites/stand-south.t1.P.webp",
+   "S": "sprites/stand-south.t1.S.webp"
+  },
+  "bytes": 19698
+ },
+ "stand-south-md.t1": {
+  "kind": "building",
+  "file": "sprites/stand-south-md.t1.K.webp",
+  "key": "stand-south-md",
+  "tier": 1,
+  "plot": {
+   "w": 6,
+   "d": 1.25
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "south L1 matchday",
+  "width": 515,
+  "height": 302,
+  "scale": 4,
+  "ox": -23.91,
+  "oy": -11.16,
+  "rise": 11.2,
+  "vec": [],
+  "bakeMs": 44,
+  "layers": {
+   "K": "sprites/stand-south-md.t1.K.webp",
+   "P": "sprites/stand-south-md.t1.P.webp",
+   "S": "sprites/stand-south-md.t1.S.webp"
+  },
+  "bytes": 39430
+ },
+ "stand-west.t1": {
+  "kind": "building",
+  "file": "sprites/stand-west.t1.K.webp",
+  "key": "stand-west",
+  "tier": 1,
+  "plot": {
+   "w": 1.25,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "west L1",
+  "width": 651,
+  "height": 438,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -28.16,
+  "rise": 28.2,
+  "vec": [],
+  "bakeMs": 53,
+  "layers": {
+   "K": "sprites/stand-west.t1.K.webp",
+   "P": "sprites/stand-west.t1.P.webp"
+  },
+  "bytes": 24742
+ },
+ "stand-west-md.t1": {
+  "kind": "building",
+  "file": "sprites/stand-west-md.t1.K.webp",
+  "key": "stand-west-md",
+  "tier": 1,
+  "plot": {
+   "w": 1.25,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "west L1 matchday",
+  "width": 651,
+  "height": 438,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -28.16,
+  "rise": 28.2,
+  "vec": [],
+  "bakeMs": 65,
+  "layers": {
+   "K": "sprites/stand-west-md.t1.K.webp",
+   "P": "sprites/stand-west-md.t1.P.webp",
+   "S": "sprites/stand-west-md.t1.S.webp"
+  },
+  "bytes": 64546
+ },
+ "stand-east.t1": {
+  "kind": "building",
+  "file": "sprites/stand-east.t1.K.webp",
+  "key": "stand-east",
+  "tier": 1,
+  "plot": {
+   "w": 1.25,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "east L1",
+  "width": 651,
+  "height": 370,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -11.16,
+  "rise": 11.2,
+  "vec": [],
+  "bakeMs": 54,
+  "layers": {
+   "K": "sprites/stand-east.t1.K.webp",
+   "P": "sprites/stand-east.t1.P.webp",
+   "S": "sprites/stand-east.t1.S.webp"
+  },
+  "bytes": 27556
+ },
+ "stand-east-md.t1": {
+  "kind": "building",
+  "file": "sprites/stand-east-md.t1.K.webp",
+  "key": "stand-east-md",
+  "tier": 1,
+  "plot": {
+   "w": 1.25,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "east L1 matchday",
+  "width": 651,
+  "height": 370,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -11.16,
+  "rise": 11.2,
+  "vec": [],
+  "bakeMs": 54,
+  "layers": {
+   "K": "sprites/stand-east-md.t1.K.webp",
+   "P": "sprites/stand-east-md.t1.P.webp",
+   "S": "sprites/stand-east-md.t1.S.webp"
+  },
+  "bytes": 52620
+ },
+ "clubhouse.t2": {
+  "kind": "building",
+  "file": "sprites/clubhouse.t2.K.webp",
+  "key": "clubhouse",
+  "tier": 2,
+  "plot": {
+   "w": 3.6,
+   "d": 3
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Brick clubhouse",
+  "width": 523,
+  "height": 396,
+  "scale": 4,
+  "ox": -54.72,
+  "oy": -35.59,
+  "rise": 35.6,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     17,
+     22.20625
+    ],
+    "cx": 1.1,
+    "cy": -0.32,
+    "r": 0.2
+   },
+   {
+    "k": "flag",
+    "x": 3.4,
+    "y": 2.7,
+    "h": 39.74,
+    "scale": 0.8,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_39.74_0.8_t"
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -37.4,
+     -4.99375
+    ],
+    "u": 1.225,
+    "v": 0.79,
+    "size": 0.0744,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 85,
+  "layers": {
+   "K": "sprites/clubhouse.t2.K.webp",
+   "P": "sprites/clubhouse.t2.P.webp"
+  },
+  "bytes": 105840
+ },
+ "lockers.t2": {
+  "kind": "building",
+  "file": "sprites/lockers.t2.K.webp",
+  "key": "lockers",
+  "tier": 2,
+  "plot": {
+   "w": 4,
+   "d": 3.05
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Brick changing block",
+  "width": 502,
+  "height": 345,
+  "scale": 4,
+  "ox": -51.53,
+  "oy": -20.72,
+  "rise": 20.7,
+  "vec": [],
+  "bakeMs": 50,
+  "layers": {
+   "K": "sprites/lockers.t2.K.webp",
+   "P": "sprites/lockers.t2.P.webp"
+  },
+  "bytes": 53604
+ },
+ "academy.t2": {
+  "kind": "building",
+  "file": "sprites/academy.t2.K.webp",
+  "key": "academy",
+  "tier": 2,
+  "plot": {
+   "w": 3.5,
+   "d": 4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Academy building",
+  "width": 540,
+  "height": 374,
+  "scale": 4,
+  "ox": -69.59,
+  "oy": -26.03,
+  "rise": 26,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "ACADEMY",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -3.4,
+     32.5125
+    ],
+    "u": 1.6,
+    "v": 0.42,
+    "size": 0.22,
+    "col": "#2b3550",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "flag",
+    "x": 3.3,
+    "y": 3.9,
+    "h": 39.74,
+    "scale": 0.8,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colB": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colC": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "sprite": "flag_39.74_0.8_t"
+   }
+  ],
+  "bakeMs": 53,
+  "layers": {
+   "K": "sprites/academy.t2.K.webp",
+   "P": "sprites/academy.t2.P.webp"
+  },
+  "bytes": 30808
+ },
+ "pitch.t2": {
+  "kind": "building",
+  "file": "sprites/pitch.t2.K.webp",
+  "key": "pitch",
+  "tier": 2,
+  "plot": {
+   "w": 6,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "pitch",
+  "label": "Maintained",
+  "width": 1059,
+  "height": 540,
+  "scale": 4,
+  "ox": -149.28,
+  "oy": -7.97,
+  "rise": 8,
+  "vec": [],
+  "bakeMs": 79,
+  "layers": {
+   "K": "sprites/pitch.t2.K.webp"
+  },
+  "bytes": 12088
+ },
+ "parking.t2": {
+  "kind": "building",
+  "file": "sprites/parking.t2.K.webp",
+  "key": "parking",
+  "tier": 2,
+  "plot": {
+   "w": 8,
+   "d": 4.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "service",
+  "label": "Asphalt car park",
+  "width": 876,
+  "height": 451,
+  "scale": 4,
+  "ox": -81.28,
+  "oy": -2.66,
+  "rise": 2.7,
+  "vec": [],
+  "bakeMs": 52,
+  "layers": {
+   "K": "sprites/parking.t2.K.webp"
+  },
+  "bytes": 5466
+ },
+ "shop.t2": {
+  "kind": "building",
+  "file": "sprites/shop.t2.K.webp",
+  "key": "shop",
+  "tier": 2,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Kiosk",
+  "width": 285,
+  "height": 213,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -14.34,
+  "rise": 14.3,
+  "vec": [],
+  "bakeMs": 23,
+  "layers": {
+   "K": "sprites/shop.t2.K.webp",
+   "P": "sprites/shop.t2.P.webp",
+   "S": "sprites/shop.t2.S.webp"
+  },
+  "bytes": 15328
+ },
+ "food.t2": {
+  "kind": "building",
+  "file": "sprites/food.t2.K.webp",
+  "key": "food",
+  "tier": 2,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Food stalls",
+  "width": 336,
+  "height": 204,
+  "scale": 4,
+  "ox": -38.78,
+  "oy": -14.34,
+  "rise": 14.3,
+  "vec": [],
+  "bakeMs": 54,
+  "layers": {
+   "K": "sprites/food.t2.K.webp",
+   "P": "sprites/food.t2.P.webp",
+   "S": "sprites/food.t2.S.webp"
+  },
+  "bytes": 39714
+ },
+ "toilets.t2": {
+  "kind": "building",
+  "file": "sprites/toilets.t2.K.webp",
+  "key": "toilets",
+  "tier": 2,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "WC hut",
+  "width": 268,
+  "height": 204,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -15.41,
+  "rise": 15.4,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "WC",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -20.4,
+     -0.85
+    ],
+    "u": 0.775,
+    "v": 0.53,
+    "size": 0.0992,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 30,
+  "layers": {
+   "K": "sprites/toilets.t2.K.webp"
+  },
+  "bytes": 12420
+ },
+ "staff.t2": {
+  "kind": "building",
+  "file": "sprites/staff.t2.K.webp",
+  "key": "staff",
+  "tier": 2,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Steward cabin",
+  "width": 264,
+  "height": 192,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -12.22,
+  "rise": 12.2,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "STEWARDS",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -17.85,
+     -5.37625
+    ],
+    "u": 0.8,
+    "v": 0.1,
+    "size": 0.1116,
+    "col": "#e9d22b",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 27,
+  "layers": {
+   "K": "sprites/staff.t2.K.webp"
+  },
+  "bytes": 6756
+ },
+ "marketing.t2": {
+  "kind": "building",
+  "file": "sprites/marketing.t2.K.webp",
+  "key": "marketing",
+  "tier": 2,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Promo gazebo",
+  "width": 234,
+  "height": 175,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -7.97,
+  "rise": 8,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -14.45,
+     6.74687
+    ],
+    "cx": 0.25,
+    "cy": 0.22,
+    "r": 0.14
+   },
+   {
+    "k": "flag",
+    "x": 1.75,
+    "y": 1.75,
+    "h": 28.9,
+    "scale": 0.7,
+    "stripes": "v",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_28.9_0.7_v"
+   }
+  ],
+  "bakeMs": 25,
+  "layers": {
+   "K": "sprites/marketing.t2.K.webp",
+   "P": "sprites/marketing.t2.P.webp",
+   "S": "sprites/marketing.t2.S.webp"
+  },
+  "bytes": 13922
+ },
+ "social.t2": {
+  "kind": "building",
+  "file": "sprites/social.t2.K.webp",
+  "key": "social",
+  "tier": 2,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Container studio",
+  "width": 268,
+  "height": 217,
+  "scale": 4,
+  "ox": -32.41,
+  "oy": -19.66,
+  "rise": 19.7,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     10.2,
+     11.05
+    ],
+    "cx": 0.268,
+    "cy": 0.335,
+    "r": 0.1376
+   },
+   {
+    "k": "text",
+    "txt": "SOCIAL MEDIA",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -17,
+     -6.52375
+    ],
+    "u": 0.8,
+    "v": 0.11,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 27,
+  "layers": {
+   "K": "sprites/social.t2.K.webp",
+   "P": "sprites/social.t2.P.webp"
+  },
+  "bytes": 13078
+ },
+ "vip.t2": {
+  "kind": "building",
+  "file": "sprites/vip.t2.K.webp",
+  "key": "vip",
+  "tier": 2,
+  "plot": {
+   "w": 2.4,
+   "d": 0.7
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "VIP box + balcony",
+  "width": 332,
+  "height": 353,
+  "scale": 4,
+  "ox": -17.53,
+  "oy": -47.28,
+  "rise": 47.3,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     28.9,
+     -18.80625
+    ],
+    "cx": 0.35,
+    "cy": 0.3,
+    "r": 0.192
+   }
+  ],
+  "bakeMs": 25,
+  "layers": {
+   "K": "sprites/vip.t2.K.webp",
+   "P": "sprites/vip.t2.P.webp"
+  },
+  "bytes": 18354
+ },
+ "stand-north.t2": {
+  "kind": "building",
+  "file": "sprites/stand-north.t2.K.webp",
+  "key": "stand-north",
+  "tier": 2,
+  "plot": {
+   "w": 6,
+   "d": 1.7000000000000002
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "north L2",
+  "width": 557,
+  "height": 438,
+  "scale": 4,
+  "ox": -31.34,
+  "oy": -41.97,
+  "rise": 42,
+  "vec": [],
+  "bakeMs": 50,
+  "layers": {
+   "K": "sprites/stand-north.t2.K.webp",
+   "P": "sprites/stand-north.t2.P.webp"
+  },
+  "bytes": 36246
+ },
+ "stand-north-md.t2": {
+  "kind": "building",
+  "file": "sprites/stand-north-md.t2.K.webp",
+  "key": "stand-north-md",
+  "tier": 2,
+  "plot": {
+   "w": 6,
+   "d": 1.7000000000000002
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "north L2 matchday",
+  "width": 557,
+  "height": 438,
+  "scale": 4,
+  "ox": -31.34,
+  "oy": -41.97,
+  "rise": 42,
+  "vec": [],
+  "bakeMs": 70,
+  "layers": {
+   "K": "sprites/stand-north-md.t2.K.webp",
+   "P": "sprites/stand-north-md.t2.P.webp",
+   "S": "sprites/stand-north-md.t2.S.webp"
+  },
+  "bytes": 90654
+ },
+ "stand-south.t2": {
+  "kind": "building",
+  "file": "sprites/stand-south.t2.K.webp",
+  "key": "stand-south",
+  "tier": 2,
+  "plot": {
+   "w": 6,
+   "d": 1.7000000000000002
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "south L2",
+  "width": 544,
+  "height": 374,
+  "scale": 4,
+  "ox": -31.34,
+  "oy": -26.03,
+  "rise": 26,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -28.9,
+     -20.77187
+    ],
+    "cx": 1.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -28.9,
+     -20.77187
+    ],
+    "u": 3.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 56,
+  "layers": {
+   "K": "sprites/stand-south.t2.K.webp",
+   "P": "sprites/stand-south.t2.P.webp",
+   "S": "sprites/stand-south.t2.S.webp"
+  },
+  "bytes": 21868
+ },
+ "stand-south-md.t2": {
+  "kind": "building",
+  "file": "sprites/stand-south-md.t2.K.webp",
+  "key": "stand-south-md",
+  "tier": 2,
+  "plot": {
+   "w": 6,
+   "d": 1.7000000000000002
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "south L2 matchday",
+  "width": 544,
+  "height": 374,
+  "scale": 4,
+  "ox": -31.34,
+  "oy": -26.03,
+  "rise": 26,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -28.9,
+     -20.77187
+    ],
+    "cx": 1.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -28.9,
+     -20.77187
+    ],
+    "u": 3.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 75,
+  "layers": {
+   "K": "sprites/stand-south-md.t2.K.webp",
+   "P": "sprites/stand-south-md.t2.P.webp",
+   "S": "sprites/stand-south-md.t2.S.webp"
+  },
+  "bytes": 26214
+ },
+ "stand-west.t2": {
+  "kind": "building",
+  "file": "sprites/stand-west.t2.K.webp",
+  "key": "stand-west",
+  "tier": 2,
+  "plot": {
+   "w": 1.7000000000000002,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "west L2",
+  "width": 693,
+  "height": 506,
+  "scale": 4,
+  "ox": -141.84,
+  "oy": -41.97,
+  "rise": 42,
+  "vec": [],
+  "bakeMs": 128,
+  "layers": {
+   "K": "sprites/stand-west.t2.K.webp",
+   "P": "sprites/stand-west.t2.P.webp"
+  },
+  "bytes": 45486
+ },
+ "stand-west-md.t2": {
+  "kind": "building",
+  "file": "sprites/stand-west-md.t2.K.webp",
+  "key": "stand-west-md",
+  "tier": 2,
+  "plot": {
+   "w": 1.7000000000000002,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "west L2 matchday",
+  "width": 693,
+  "height": 506,
+  "scale": 4,
+  "ox": -141.84,
+  "oy": -41.97,
+  "rise": 42,
+  "vec": [],
+  "bakeMs": 123,
+  "layers": {
+   "K": "sprites/stand-west-md.t2.K.webp",
+   "P": "sprites/stand-west-md.t2.P.webp",
+   "S": "sprites/stand-west-md.t2.S.webp"
+  },
+  "bytes": 115126
+ },
+ "stand-east.t2": {
+  "kind": "building",
+  "file": "sprites/stand-east.t2.K.webp",
+  "key": "stand-east",
+  "tier": 2,
+  "plot": {
+   "w": 1.7000000000000002,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "east L2",
+  "width": 680,
+  "height": 442,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -26.03,
+  "rise": 26,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -107.1,
+     47.22813
+    ],
+    "cx": 2.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -107.1,
+     47.22813
+    ],
+    "u": 4.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 51,
+  "layers": {
+   "K": "sprites/stand-east.t2.K.webp",
+   "P": "sprites/stand-east.t2.P.webp",
+   "S": "sprites/stand-east.t2.S.webp"
+  },
+  "bytes": 24910
+ },
+ "stand-east-md.t2": {
+  "kind": "building",
+  "file": "sprites/stand-east-md.t2.K.webp",
+  "key": "stand-east-md",
+  "tier": 2,
+  "plot": {
+   "w": 1.7000000000000002,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "east L2 matchday",
+  "width": 680,
+  "height": 442,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -26.03,
+  "rise": 26,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -107.1,
+     47.22813
+    ],
+    "cx": 2.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -107.1,
+     47.22813
+    ],
+    "u": 4.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 73,
+  "layers": {
+   "K": "sprites/stand-east-md.t2.K.webp",
+   "P": "sprites/stand-east-md.t2.P.webp",
+   "S": "sprites/stand-east-md.t2.S.webp"
+  },
+  "bytes": 29466
+ },
+ "clubhouse.t3": {
+  "kind": "building",
+  "file": "sprites/clubhouse.t3.K.webp",
+  "key": "clubhouse",
+  "tier": 3,
+  "plot": {
+   "w": 4.4,
+   "d": 3
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Modern clubhouse",
+  "width": 595,
+  "height": 451,
+  "scale": 4,
+  "ox": -54.72,
+  "oy": -37.72,
+  "rise": 37.7,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     27.2,
+     29.5375
+    ],
+    "cx": 1.4,
+    "cy": 0.5,
+    "r": 0.28
+   },
+   {
+    "k": "flag",
+    "x": 4.3,
+    "y": 2.9,
+    "h": 46.96,
+    "scale": 0.9,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_46.96_0.9_t"
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -49.3,
+     -8.7125
+    ],
+    "u": 1.35,
+    "v": 0.29,
+    "size": 0.0992,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 120,
+  "layers": {
+   "K": "sprites/clubhouse.t3.K.webp",
+   "P": "sprites/clubhouse.t3.P.webp"
+  },
+  "bytes": 28894
+ },
+ "lockers.t3": {
+  "kind": "building",
+  "file": "sprites/lockers.t3.K.webp",
+  "key": "lockers",
+  "tier": 3,
+  "plot": {
+   "w": 4,
+   "d": 3.157142857142857
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Modern dressing rooms",
+  "width": 532,
+  "height": 370,
+  "scale": 4,
+  "ox": -55.78,
+  "oy": -23.91,
+  "rise": 23.9,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "DRESSING ROOMS",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -51.97143,
+     6.11696
+    ],
+    "u": 2.8,
+    "v": 0.14,
+    "size": 0.0868,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 43,
+  "layers": {
+   "K": "sprites/lockers.t3.K.webp",
+   "P": "sprites/lockers.t3.P.webp"
+  },
+  "bytes": 19264
+ },
+ "academy.t3": {
+  "kind": "building",
+  "file": "sprites/academy.t3.K.webp",
+  "key": "academy",
+  "tier": 3,
+  "plot": {
+   "w": 3.5,
+   "d": 4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Talent centre",
+  "width": 472,
+  "height": 417,
+  "scale": 4,
+  "ox": -69.59,
+  "oy": -34.53,
+  "rise": 34.5,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "ACADEMY",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -30.175,
+     17
+    ],
+    "u": 1.8,
+    "v": 0.42,
+    "size": 0.22,
+    "col": "#2b3550",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "flag",
+    "x": 3.3,
+    "y": 3.9,
+    "h": 39.74,
+    "scale": 0.8,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colB": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colC": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "sprite": "flag_39.74_0.8_t"
+   }
+  ],
+  "bakeMs": 55,
+  "layers": {
+   "K": "sprites/academy.t3.K.webp",
+   "P": "sprites/academy.t3.P.webp"
+  },
+  "bytes": 44650
+ },
+ "pitch.t3": {
+  "kind": "building",
+  "file": "sprites/pitch.t3.K.webp",
+  "key": "pitch",
+  "tier": 3,
+  "plot": {
+   "w": 6,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "pitch",
+  "label": "Professional",
+  "width": 1076,
+  "height": 591,
+  "scale": 4,
+  "ox": -151.41,
+  "oy": -20.72,
+  "rise": 20.7,
+  "vec": [],
+  "bakeMs": 128,
+  "layers": {
+   "K": "sprites/pitch.t3.K.webp"
+  },
+  "bytes": 13856
+ },
+ "parking.t3": {
+  "kind": "building",
+  "file": "sprites/parking.t3.K.webp",
+  "key": "parking",
+  "tier": 3,
+  "plot": {
+   "w": 8,
+   "d": 5.2458839376460835
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "service",
+  "label": "Lit car park",
+  "width": 923,
+  "height": 472,
+  "scale": 4,
+  "ox": -92.97,
+  "oy": -2.66,
+  "rise": 2.7,
+  "vec": [],
+  "bakeMs": 99,
+  "layers": {
+   "K": "sprites/parking.t3.K.webp"
+  },
+  "bytes": 8536
+ },
+ "shop.t3": {
+  "kind": "building",
+  "file": "sprites/shop.t3.K.webp",
+  "key": "shop",
+  "tier": 3,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Club store",
+  "width": 306,
+  "height": 251,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -24.97,
+  "rise": 25,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "CLUB STORE",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -25.5,
+     -7.225
+    ],
+    "u": 0.85,
+    "v": 0.17,
+    "size": 0.2,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 28,
+  "layers": {
+   "K": "sprites/shop.t3.K.webp",
+   "P": "sprites/shop.t3.P.webp",
+   "S": "sprites/shop.t3.S.webp"
+  },
+  "bytes": 16794
+ },
+ "food.t3": {
+  "kind": "building",
+  "file": "sprites/food.t3.K.webp",
+  "key": "food",
+  "tier": 3,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Food court",
+  "width": 302,
+  "height": 221,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -18.59,
+  "rise": 18.6,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "FOOD COURT",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -18.7,
+     -5.20625
+    ],
+    "u": 0.9,
+    "v": 0.15,
+    "size": 0.17,
+    "col": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 25,
+  "layers": {
+   "K": "sprites/food.t3.K.webp",
+   "P": "sprites/food.t3.P.webp"
+  },
+  "bytes": 14376
+ },
+ "toilets.t3": {
+  "kind": "building",
+  "file": "sprites/toilets.t3.K.webp",
+  "key": "toilets",
+  "tier": 3,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "WC block",
+  "width": 281,
+  "height": 217,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -17.53,
+  "rise": 17.5,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "WC",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -22.95,
+     -3.98438
+    ],
+    "u": 0.88,
+    "v": 0.48,
+    "size": 0.1116,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 46,
+  "layers": {
+   "K": "sprites/toilets.t3.K.webp"
+  },
+  "bytes": 15052
+ },
+ "staff.t3": {
+  "kind": "building",
+  "file": "sprites/staff.t3.K.webp",
+  "key": "staff",
+  "tier": 3,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Control room",
+  "width": 285,
+  "height": 234,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -22.84,
+  "rise": 22.8,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "STEWARDS",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -21.25,
+     3.24062
+    ],
+    "u": 1.1,
+    "v": 0.43,
+    "size": 0.0868,
+    "col": "#1d2744",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 35,
+  "layers": {
+   "K": "sprites/staff.t3.K.webp"
+  },
+  "bytes": 8422
+ },
+ "marketing.t3": {
+  "kind": "building",
+  "file": "sprites/marketing.t3.K.webp",
+  "key": "marketing",
+  "tier": 3,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Promo booth + screen",
+  "width": 255,
+  "height": 255,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -28.16,
+  "rise": 28.2,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -0.85,
+     -24.225
+    ],
+    "cx": 0.3912,
+    "cy": 0.35,
+    "r": 0.18
+   },
+   {
+    "k": "flag",
+    "x": 1.85,
+    "y": 1.75,
+    "h": 27.09,
+    "scale": 0.65,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_27.09_0.65_t"
+   }
+  ],
+  "bakeMs": 59,
+  "layers": {
+   "K": "sprites/marketing.t3.K.webp",
+   "P": "sprites/marketing.t3.P.webp",
+   "S": "sprites/marketing.t3.S.webp"
+  },
+  "bytes": 15998
+ },
+ "social.t3": {
+  "kind": "building",
+  "file": "sprites/social.t3.K.webp",
+  "key": "social",
+  "tier": 3,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Glass studio",
+  "width": 294,
+  "height": 264,
+  "scale": 4,
+  "ox": -32.41,
+  "oy": -28.16,
+  "rise": 28.2,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     7.65,
+     6.8
+    ],
+    "cx": 0.3416,
+    "cy": 0.462,
+    "r": 0.18
+   },
+   {
+    "k": "text",
+    "txt": "SOCIAL",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -22.95,
+     -8.5
+    ],
+    "u": 0.45,
+    "v": 0.795,
+    "size": 0.1054,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 54,
+  "layers": {
+   "K": "sprites/social.t3.K.webp",
+   "P": "sprites/social.t3.P.webp"
+  },
+  "bytes": 16588
+ },
+ "vip.t3": {
+  "kind": "building",
+  "file": "sprites/vip.t3.K.webp",
+  "key": "vip",
+  "tier": 3,
+  "plot": {
+   "w": 2.4,
+   "d": 0.7
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Hospitality lounge",
+  "width": 370,
+  "height": 459,
+  "scale": 4,
+  "ox": -18.59,
+  "oy": -68.53,
+  "rise": 68.5,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     28.9,
+     -35.96562
+    ],
+    "cx": 0.35,
+    "cy": 0.475,
+    "r": 0.22
+   }
+  ],
+  "bakeMs": 56,
+  "layers": {
+   "K": "sprites/vip.t3.K.webp",
+   "P": "sprites/vip.t3.P.webp"
+  },
+  "bytes": 21590
+ },
+ "stand-north.t3": {
+  "kind": "building",
+  "file": "sprites/stand-north.t3.K.webp",
+  "key": "stand-north",
+  "tier": 3,
+  "plot": {
+   "w": 6,
+   "d": 2.063309714925922
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "north L3",
+  "width": 583,
+  "height": 502,
+  "scale": 4,
+  "ox": -37.72,
+  "oy": -54.72,
+  "rise": 54.7,
+  "vec": [],
+  "bakeMs": 119,
+  "layers": {
+   "K": "sprites/stand-north.t3.K.webp",
+   "P": "sprites/stand-north.t3.P.webp"
+  },
+  "bytes": 43284
+ },
+ "stand-north-md.t3": {
+  "kind": "building",
+  "file": "sprites/stand-north-md.t3.K.webp",
+  "key": "stand-north-md",
+  "tier": 3,
+  "plot": {
+   "w": 6,
+   "d": 2.063309714925922
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "north L3 matchday",
+  "width": 583,
+  "height": 502,
+  "scale": 4,
+  "ox": -37.72,
+  "oy": -54.72,
+  "rise": 54.7,
+  "vec": [],
+  "bakeMs": 126,
+  "layers": {
+   "K": "sprites/stand-north-md.t3.K.webp",
+   "P": "sprites/stand-north-md.t3.P.webp",
+   "S": "sprites/stand-north-md.t3.S.webp"
+  },
+  "bytes": 117010
+ },
+ "stand-south.t3": {
+  "kind": "building",
+  "file": "sprites/stand-south.t3.K.webp",
+  "key": "stand-south",
+  "tier": 3,
+  "plot": {
+   "w": 6,
+   "d": 2.063309714925922
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "south L3",
+  "width": 570,
+  "height": 425,
+  "scale": 4,
+  "ox": -37.72,
+  "oy": -35.59,
+  "rise": 35.6,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -35.07626,
+     -30.32749
+    ],
+    "cx": 1.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -35.07626,
+     -30.32749
+    ],
+    "u": 3.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 83,
+  "layers": {
+   "K": "sprites/stand-south.t3.K.webp",
+   "P": "sprites/stand-south.t3.P.webp",
+   "S": "sprites/stand-south.t3.S.webp"
+  },
+  "bytes": 24284
+ },
+ "stand-south-md.t3": {
+  "kind": "building",
+  "file": "sprites/stand-south-md.t3.K.webp",
+  "key": "stand-south-md",
+  "tier": 3,
+  "plot": {
+   "w": 6,
+   "d": 2.063309714925922
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "south L3 matchday",
+  "width": 570,
+  "height": 425,
+  "scale": 4,
+  "ox": -37.72,
+  "oy": -35.59,
+  "rise": 35.6,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -35.07626,
+     -30.32749
+    ],
+    "cx": 1.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -35.07626,
+     -30.32749
+    ],
+    "u": 3.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 92,
+  "layers": {
+   "K": "sprites/stand-south-md.t3.K.webp",
+   "P": "sprites/stand-south-md.t3.P.webp",
+   "S": "sprites/stand-south-md.t3.S.webp"
+  },
+  "bytes": 30176
+ },
+ "stand-west.t3": {
+  "kind": "building",
+  "file": "sprites/stand-west.t3.K.webp",
+  "key": "stand-west",
+  "tier": 3,
+  "plot": {
+   "w": 2.063309714925922,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "west L3",
+  "width": 719,
+  "height": 570,
+  "scale": 4,
+  "ox": -141.84,
+  "oy": -54.72,
+  "rise": 54.7,
+  "vec": [],
+  "bakeMs": 115,
+  "layers": {
+   "K": "sprites/stand-west.t3.K.webp",
+   "P": "sprites/stand-west.t3.P.webp"
+  },
+  "bytes": 57262
+ },
+ "stand-west-md.t3": {
+  "kind": "building",
+  "file": "sprites/stand-west-md.t3.K.webp",
+  "key": "stand-west-md",
+  "tier": 3,
+  "plot": {
+   "w": 2.063309714925922,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "west L3 matchday",
+  "width": 719,
+  "height": 570,
+  "scale": 4,
+  "ox": -141.84,
+  "oy": -54.72,
+  "rise": 54.7,
+  "vec": [],
+  "bakeMs": 196,
+  "layers": {
+   "K": "sprites/stand-west-md.t3.K.webp",
+   "P": "sprites/stand-west-md.t3.P.webp",
+   "S": "sprites/stand-west-md.t3.S.webp"
+  },
+  "bytes": 153178
+ },
+ "stand-east.t3": {
+  "kind": "building",
+  "file": "sprites/stand-east.t3.K.webp",
+  "key": "stand-east",
+  "tier": 3,
+  "plot": {
+   "w": 2.063309714925922,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "east L3",
+  "width": 706,
+  "height": 493,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -35.59,
+  "rise": 35.6,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -100.92374,
+     37.67251
+    ],
+    "cx": 2.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -100.92374,
+     37.67251
+    ],
+    "u": 4.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 86,
+  "layers": {
+   "K": "sprites/stand-east.t3.K.webp",
+   "P": "sprites/stand-east.t3.P.webp",
+   "S": "sprites/stand-east.t3.S.webp"
+  },
+  "bytes": 26848
+ },
+ "stand-east-md.t3": {
+  "kind": "building",
+  "file": "sprites/stand-east-md.t3.K.webp",
+  "key": "stand-east-md",
+  "tier": 3,
+  "plot": {
+   "w": 2.063309714925922,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "east L3 matchday",
+  "width": 706,
+  "height": 493,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -35.59,
+  "rise": 35.6,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -100.92374,
+     37.67251
+    ],
+    "cx": 2.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -100.92374,
+     37.67251
+    ],
+    "u": 4.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 82,
+  "layers": {
+   "K": "sprites/stand-east-md.t3.K.webp",
+   "P": "sprites/stand-east-md.t3.P.webp",
+   "S": "sprites/stand-east-md.t3.S.webp"
+  },
+  "bytes": 32778
+ },
+ "clubhouse.t4": {
+  "kind": "building",
+  "file": "sprites/clubhouse.t4.K.webp",
+  "key": "clubhouse",
+  "tier": 4,
+  "plot": {
+   "w": 5,
+   "d": 3
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Flagship club centre",
+  "width": 723,
+  "height": 561,
+  "scale": 4,
+  "ox": -64.28,
+  "oy": -53.66,
+  "rise": 53.7,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     37.4,
+     26.35
+    ],
+    "cx": 1.5,
+    "cy": 0.7,
+    "r": 0.5
+   },
+   {
+    "k": "crest",
+    "m": [
+     0.53125,
+     0,
+     0,
+     0.53125,
+     17,
+     -20.37875
+    ],
+    "cx": 0,
+    "cy": 0,
+    "r": 10
+   },
+   {
+    "k": "flag",
+    "x": 5.1,
+    "y": 3,
+    "h": 57.8,
+    "scale": 1,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_57.8_1_t"
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -52.7,
+     -20.4
+    ],
+    "u": 1.45,
+    "v": 0.11,
+    "size": 0.0992,
+    "col": "#2f3a52",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 110,
+  "layers": {
+   "K": "sprites/clubhouse.t4.K.webp",
+   "P": "sprites/clubhouse.t4.P.webp",
+   "S": "sprites/clubhouse.t4.S.webp"
+  },
+  "bytes": 46594
+ },
+ "lockers.t4": {
+  "kind": "building",
+  "file": "sprites/lockers.t4.K.webp",
+  "key": "lockers",
+  "tier": 4,
+  "plot": {
+   "w": 4,
+   "d": 3.223076923076923
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Performance centre",
+  "width": 561,
+  "height": 425,
+  "scale": 4,
+  "ox": -56.84,
+  "oy": -34.53,
+  "rise": 34.5,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "PERFORMANCE",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     14.90769,
+     29.8399
+    ],
+    "u": 1.5115,
+    "v": 0.85,
+    "size": 0.2,
+    "col": "#2f3a52",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "text",
+    "txt": "PERFORMANCE CENTRE",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -53.09231,
+     -4.1601
+    ],
+    "u": 2.8,
+    "v": 0.14,
+    "size": 0.0868,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 96,
+  "layers": {
+   "K": "sprites/lockers.t4.K.webp",
+   "P": "sprites/lockers.t4.P.webp"
+  },
+  "bytes": 26772
+ },
+ "academy.t4": {
+  "kind": "building",
+  "file": "sprites/academy.t4.K.webp",
+  "key": "academy",
+  "tier": 4,
+  "plot": {
+   "w": 3.5,
+   "d": 4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "core",
+  "label": "Elite talent campus",
+  "width": 557,
+  "height": 481,
+  "scale": 4,
+  "ox": -69.59,
+  "oy": -49.41,
+  "rise": 49.4,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "ACADEMY",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -37.825,
+     0.425
+    ],
+    "u": 1.9,
+    "v": 0.42,
+    "size": 0.22,
+    "col": "#2b3550",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "flag",
+    "x": 3.3,
+    "y": 3.9,
+    "h": 39.74,
+    "scale": 0.8,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colB": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colC": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "sprite": "flag_39.74_0.8_t"
+   }
+  ],
+  "bakeMs": 155,
+  "layers": {
+   "K": "sprites/academy.t4.K.webp",
+   "P": "sprites/academy.t4.P.webp"
+  },
+  "bytes": 61290
+ },
+ "pitch.t4": {
+  "kind": "building",
+  "file": "sprites/pitch.t4.K.webp",
+  "key": "pitch",
+  "tier": 4,
+  "plot": {
+   "w": 6,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "pitch",
+  "label": "Elite",
+  "width": 1076,
+  "height": 591,
+  "scale": 4,
+  "ox": -151.41,
+  "oy": -20.72,
+  "rise": 20.7,
+  "vec": [],
+  "bakeMs": 209,
+  "layers": {
+   "K": "sprites/pitch.t4.K.webp"
+  },
+  "bytes": 18712
+ },
+ "parking.t4": {
+  "kind": "building",
+  "file": "sprites/parking.t4.K.webp",
+  "key": "parking",
+  "tier": 4,
+  "plot": {
+   "w": 8,
+   "d": 5.9603517745128745
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Multi-storey",
+  "width": 969,
+  "height": 591,
+  "scale": 4,
+  "ox": -104.66,
+  "oy": -26.03,
+  "rise": 26,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "P",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -26.52598,
+     37.22236
+    ],
+    "u": 0.5,
+    "v": 0.35,
+    "size": 0.45,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 119,
+  "layers": {
+   "K": "sprites/parking.t4.K.webp",
+   "P": "sprites/parking.t4.P.webp"
+  },
+  "bytes": 27414
+ },
+ "shop.t4": {
+  "kind": "building",
+  "file": "sprites/shop.t4.K.webp",
+  "key": "shop",
+  "tier": 4,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Megastore",
+  "width": 362,
+  "height": 353,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -40.91,
+  "rise": 40.9,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "MEGASTORE",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -30.6,
+     -20.93125
+    ],
+    "u": 1,
+    "v": 0.17,
+    "size": 0.2,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     3.4,
+     -3.93125
+    ],
+    "cx": 0.9,
+    "cy": 1.2,
+    "r": 0.55
+   }
+  ],
+  "bakeMs": 52,
+  "layers": {
+   "K": "sprites/shop.t4.K.webp",
+   "P": "sprites/shop.t4.P.webp",
+   "S": "sprites/shop.t4.S.webp"
+  },
+  "bytes": 17178
+ },
+ "food.t4": {
+  "kind": "building",
+  "file": "sprites/food.t4.K.webp",
+  "key": "food",
+  "tier": 4,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "service",
+  "label": "Food hall",
+  "width": 323,
+  "height": 272,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -31.34,
+  "rise": 31.3,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "FOOD HALL",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -18.7,
+     -16.04375
+    ],
+    "u": 0.9,
+    "v": 0.15,
+    "size": 0.17,
+    "col": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 33,
+  "layers": {
+   "K": "sprites/food.t4.K.webp",
+   "P": "sprites/food.t4.P.webp"
+  },
+  "bytes": 20012
+ },
+ "toilets.t4": {
+  "kind": "building",
+  "file": "sprites/toilets.t4.K.webp",
+  "key": "toilets",
+  "tier": 4,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "WC pavilion",
+  "width": 289,
+  "height": 230,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -20.72,
+  "rise": 20.7,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "WC",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -22.95,
+     -6.69375
+    ],
+    "u": 0.88,
+    "v": 0.48,
+    "size": 0.1116,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 48,
+  "layers": {
+   "K": "sprites/toilets.t4.K.webp",
+   "P": "sprites/toilets.t4.P.webp"
+  },
+  "bytes": 13740
+ },
+ "staff.t4": {
+  "kind": "building",
+  "file": "sprites/staff.t4.K.webp",
+  "key": "staff",
+  "tier": 4,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Match control centre",
+  "width": 302,
+  "height": 319,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -41.97,
+  "rise": 42,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "MATCH CONTROL",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -24.65,
+     -13.01563
+    ],
+    "u": 0.95,
+    "v": 0.06,
+    "size": 0.0868,
+    "col": "#1d2744",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 33,
+  "layers": {
+   "K": "sprites/staff.t4.K.webp"
+  },
+  "bytes": 9622
+ },
+ "marketing.t4": {
+  "kind": "building",
+  "file": "sprites/marketing.t4.K.webp",
+  "key": "marketing",
+  "tier": 4,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "LED tower + fan zone",
+  "width": 272,
+  "height": 336,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -48.34,
+  "rise": 48.3,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -4.25,
+     -42.18125
+    ],
+    "cx": 0.4872,
+    "cy": 0.5,
+    "r": 0.18
+   },
+   {
+    "k": "text",
+    "txt": "FAN ZONE",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -19.55,
+     4.09062
+    ],
+    "u": 0.45,
+    "v": 0.33,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "flag",
+    "x": 1.85,
+    "y": 1.75,
+    "h": 27.09,
+    "scale": 0.65,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_27.09_0.65_t"
+   }
+  ],
+  "bakeMs": 61,
+  "layers": {
+   "K": "sprites/marketing.t4.K.webp",
+   "P": "sprites/marketing.t4.P.webp",
+   "S": "sprites/marketing.t4.S.webp"
+  },
+  "bytes": 17408
+ },
+ "social.t4": {
+  "kind": "building",
+  "file": "sprites/social.t4.K.webp",
+  "key": "social",
+  "tier": 4,
+  "plot": {
+   "w": 2,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Media centre",
+  "width": 319,
+  "height": 379,
+  "scale": 4,
+  "ox": -32.41,
+  "oy": -53.66,
+  "rise": 53.7,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     7.65,
+     -5.84375
+    ],
+    "cx": 0.3416,
+    "cy": 0.679,
+    "r": 0.18
+   },
+   {
+    "k": "text",
+    "txt": "MEDIA CENTRE",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -22.95,
+     -25.84
+    ],
+    "u": 0.9,
+    "v": 0.13,
+    "size": 0.1488,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 81,
+  "layers": {
+   "K": "sprites/social.t4.K.webp",
+   "P": "sprites/social.t4.P.webp"
+  },
+  "bytes": 18688
+ },
+ "vip.t4": {
+  "kind": "building",
+  "file": "sprites/vip.t4.K.webp",
+  "key": "vip",
+  "tier": 4,
+  "plot": {
+   "w": 2.4,
+   "d": 0.7
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "new",
+  "label": "Sky lounge",
+  "width": 396,
+  "height": 519,
+  "scale": 4,
+  "ox": -18.59,
+  "oy": -81.28,
+  "rise": 81.3,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     28.9,
+     -48.60938
+    ],
+    "cx": 0.35,
+    "cy": 0.525,
+    "r": 0.22
+   },
+   {
+    "k": "text",
+    "txt": "VIP",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -11.9,
+     -50.04375
+    ],
+    "u": 1.2,
+    "v": 0.07,
+    "size": 0.0744,
+    "col": "#f2c14e",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 48,
+  "layers": {
+   "K": "sprites/vip.t4.K.webp",
+   "P": "sprites/vip.t4.P.webp"
+  },
+  "bytes": 24736
+ },
+ "stand-north.t4": {
+  "kind": "building",
+  "file": "sprites/stand-north.t4.K.webp",
+  "key": "stand-north",
+  "tier": 4,
+  "plot": {
+   "w": 6,
+   "d": 2.4651978731634916
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "north L4",
+  "width": 608,
+  "height": 549,
+  "scale": 4,
+  "ox": -44.09,
+  "oy": -62.16,
+  "rise": 62.2,
+  "vec": [],
+  "bakeMs": 116,
+  "layers": {
+   "K": "sprites/stand-north.t4.K.webp",
+   "P": "sprites/stand-north.t4.P.webp"
+  },
+  "bytes": 51066
+ },
+ "stand-north-md.t4": {
+  "kind": "building",
+  "file": "sprites/stand-north-md.t4.K.webp",
+  "key": "stand-north-md",
+  "tier": 4,
+  "plot": {
+   "w": 6,
+   "d": 2.4651978731634916
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "north L4 matchday",
+  "width": 608,
+  "height": 549,
+  "scale": 4,
+  "ox": -44.09,
+  "oy": -62.16,
+  "rise": 62.2,
+  "vec": [],
+  "bakeMs": 143,
+  "layers": {
+   "K": "sprites/stand-north-md.t4.K.webp",
+   "P": "sprites/stand-north-md.t4.P.webp",
+   "S": "sprites/stand-north-md.t4.S.webp"
+  },
+  "bytes": 144894
+ },
+ "stand-south.t4": {
+  "kind": "building",
+  "file": "sprites/stand-south.t4.K.webp",
+  "key": "stand-south",
+  "tier": 4,
+  "plot": {
+   "w": 6,
+   "d": 2.4651978731634916
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "south L4",
+  "width": 595,
+  "height": 455,
+  "scale": 4,
+  "ox": -44.09,
+  "oy": -38.78,
+  "rise": 38.8,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -41.90836,
+     -34.13644
+    ],
+    "cx": 1.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -41.90836,
+     -34.13644
+    ],
+    "u": 3.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 55,
+  "layers": {
+   "K": "sprites/stand-south.t4.K.webp",
+   "P": "sprites/stand-south.t4.P.webp",
+   "S": "sprites/stand-south.t4.S.webp"
+  },
+  "bytes": 26344
+ },
+ "stand-south-md.t4": {
+  "kind": "building",
+  "file": "sprites/stand-south-md.t4.K.webp",
+  "key": "stand-south-md",
+  "tier": 4,
+  "plot": {
+   "w": 6,
+   "d": 2.4651978731634916
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "south L4 matchday",
+  "width": 595,
+  "height": 455,
+  "scale": 4,
+  "ox": -44.09,
+  "oy": -38.78,
+  "rise": 38.8,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -41.90836,
+     -34.13644
+    ],
+    "cx": 1.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -41.90836,
+     -34.13644
+    ],
+    "u": 3.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 67,
+  "layers": {
+   "K": "sprites/stand-south-md.t4.K.webp",
+   "P": "sprites/stand-south-md.t4.P.webp",
+   "S": "sprites/stand-south-md.t4.S.webp"
+  },
+  "bytes": 35350
+ },
+ "stand-west.t4": {
+  "kind": "building",
+  "file": "sprites/stand-west.t4.K.webp",
+  "key": "stand-west",
+  "tier": 4,
+  "plot": {
+   "w": 2.4651978731634916,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "west L4",
+  "width": 744,
+  "height": 617,
+  "scale": 4,
+  "ox": -141.84,
+  "oy": -62.16,
+  "rise": 62.2,
+  "vec": [],
+  "bakeMs": 140,
+  "layers": {
+   "K": "sprites/stand-west.t4.K.webp",
+   "P": "sprites/stand-west.t4.P.webp"
+  },
+  "bytes": 67738
+ },
+ "stand-west-md.t4": {
+  "kind": "building",
+  "file": "sprites/stand-west-md.t4.K.webp",
+  "key": "stand-west-md",
+  "tier": 4,
+  "plot": {
+   "w": 2.4651978731634916,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "west L4 matchday",
+  "width": 744,
+  "height": 617,
+  "scale": 4,
+  "ox": -141.84,
+  "oy": -62.16,
+  "rise": 62.2,
+  "vec": [],
+  "bakeMs": 162,
+  "layers": {
+   "K": "sprites/stand-west-md.t4.K.webp",
+   "P": "sprites/stand-west-md.t4.P.webp",
+   "S": "sprites/stand-west-md.t4.S.webp"
+  },
+  "bytes": 187156
+ },
+ "stand-east.t4": {
+  "kind": "building",
+  "file": "sprites/stand-east.t4.K.webp",
+  "key": "stand-east",
+  "tier": 4,
+  "plot": {
+   "w": 2.4651978731634916,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "east L4",
+  "width": 731,
+  "height": 523,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -38.78,
+  "rise": 38.8,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -94.09163,
+     33.86356
+    ],
+    "cx": 2.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -94.09163,
+     33.86356
+    ],
+    "u": 4.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 86,
+  "layers": {
+   "K": "sprites/stand-east.t4.K.webp",
+   "P": "sprites/stand-east.t4.P.webp",
+   "S": "sprites/stand-east.t4.S.webp"
+  },
+  "bytes": 29444
+ },
+ "stand-east-md.t4": {
+  "kind": "building",
+  "file": "sprites/stand-east-md.t4.K.webp",
+  "key": "stand-east-md",
+  "tier": 4,
+  "plot": {
+   "w": 2.4651978731634916,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "east L4 matchday",
+  "width": 731,
+  "height": 523,
+  "scale": 4,
+  "ox": -138.66,
+  "oy": -38.78,
+  "rise": 38.8,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -94.09163,
+     33.86356
+    ],
+    "cx": 2.15,
+    "cy": 0.59,
+    "r": 0.27
+   },
+   {
+    "k": "text",
+    "txt": "{club}",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -94.09163,
+     33.86356
+    ],
+    "u": 4.25,
+    "v": 0.6,
+    "size": 0.36,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 110,
+  "layers": {
+   "K": "sprites/stand-east-md.t4.K.webp",
+   "P": "sprites/stand-east-md.t4.P.webp",
+   "S": "sprites/stand-east-md.t4.S.webp"
+  },
+  "bytes": 37714
+ },
+ "senior-field.t0": {
+  "kind": "building",
+  "file": "sprites/senior-field.t0.K.webp",
+  "key": "senior-field",
+  "tier": 0,
+  "plot": {
+   "w": 6,
+   "d": 8
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": true,
+  "isNew": false,
+  "group": "stadium",
+  "label": "Senior field",
+  "width": 1059,
+  "height": 540,
+  "scale": 4,
+  "ox": -149.28,
+  "oy": -7.97,
+  "rise": 8,
+  "vec": [],
+  "bakeMs": 92,
+  "layers": {
+   "K": "sprites/senior-field.t0.K.webp",
+   "P": "sprites/senior-field.t0.P.webp"
+  },
+  "bytes": 47912
+ },
+ "stadium-corner.t3": {
+  "kind": "building",
+  "file": "sprites/stadium-corner.t3.K.webp",
+  "key": "stadium-corner",
+  "tier": 3,
+  "plot": {
+   "w": 2.063309714925922,
+   "d": 2.063309714925922
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "Corner (stage 3)",
+  "width": 302,
+  "height": 302,
+  "scale": 4,
+  "ox": -37.72,
+  "oy": -37.72,
+  "rise": 37.7,
+  "vec": [],
+  "bakeMs": 33,
+  "layers": {
+   "K": "sprites/stadium-corner.t3.K.webp",
+   "P": "sprites/stadium-corner.t3.P.webp"
+  },
+  "bytes": 11524
+ },
+ "stadium-corner.t4": {
+  "kind": "building",
+  "file": "sprites/stadium-corner.t4.K.webp",
+  "key": "stadium-corner",
+  "tier": 4,
+  "plot": {
+   "w": 2.4651978731634916,
+   "d": 2.4651978731634916
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "Corner (stage 4)",
+  "width": 353,
+  "height": 328,
+  "scale": 4,
+  "ox": -44.09,
+  "oy": -37.72,
+  "rise": 37.7,
+  "vec": [],
+  "bakeMs": 27,
+  "layers": {
+   "K": "sprites/stadium-corner.t4.K.webp",
+   "P": "sprites/stadium-corner.t4.P.webp"
+  },
+  "bytes": 11820
+ },
+ "big-screen.t3": {
+  "kind": "building",
+  "file": "sprites/big-screen.t3.K.webp",
+  "key": "big-screen",
+  "tier": 3,
+  "plot": {
+   "w": 2,
+   "d": 0.2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "Big screen",
+  "width": 170,
+  "height": 294,
+  "scale": 4,
+  "ox": -5.84,
+  "oy": -56.84,
+  "rise": 56.8,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "2",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -3.4,
+     -52.4875
+    ],
+    "u": 0.53,
+    "v": 0.55,
+    "size": 0.6,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "text",
+    "txt": "1",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -3.4,
+     -52.4875
+    ],
+    "u": 1.47,
+    "v": 0.55,
+    "size": 0.6,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -3.4,
+     -52.4875
+    ],
+    "cx": 0.53,
+    "cy": 0.25,
+    "r": 0.1
+   }
+  ],
+  "bakeMs": 18,
+  "layers": {
+   "K": "sprites/big-screen.t3.K.webp",
+   "P": "sprites/big-screen.t3.P.webp"
+  },
+  "bytes": 2310
+ },
+ "arch.t4": {
+  "kind": "building",
+  "file": "sprites/arch.t4.K.webp",
+  "key": "arch",
+  "tier": 4,
+  "plot": {
+   "w": 11.730395746326984,
+   "d": 0.2
+  },
+  "origin": [
+   -2.8651978731634915,
+   4
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "Landmark arch",
+  "width": 1003,
+  "height": 617,
+  "scale": 4,
+  "ox": -163.09,
+  "oy": -78.09,
+  "rise": 78.1,
+  "vec": [],
+  "bakeMs": 65,
+  "layers": {
+   "K": "sprites/arch.t4.K.webp",
+   "P": "sprites/arch.t4.P.webp"
+  },
+  "bytes": 58176
+ },
+ "floodlight.t0": {
+  "kind": "building",
+  "file": "sprites/floodlight.t0.K.webp",
+  "key": "floodlight",
+  "tier": 0,
+  "plot": {
+   "w": 0.2,
+   "d": 0.2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium",
+  "label": "Floodlight",
+  "width": 204,
+  "height": 379,
+  "scale": 4,
+  "ox": -5.84,
+  "oy": -89.78,
+  "rise": 89.8,
+  "vec": [],
+  "bakeMs": 18,
+  "layers": {
+   "K": "sprites/floodlight.t0.K.webp"
+  },
+  "bytes": 812
+ },
+ "floodlight-on.t0": {
+  "kind": "building",
+  "file": "sprites/floodlight-on.t0.K.webp",
+  "key": "floodlight-on",
+  "tier": 0,
+  "plot": {
+   "w": 0.2,
+   "d": 0.2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "stadium-md",
+  "label": "Floodlight (on)",
+  "width": 272,
+  "height": 451,
+  "scale": 4,
+  "ox": -22.84,
+  "oy": -107.84,
+  "rise": 107.8,
+  "vec": [],
+  "bakeMs": 26,
+  "layers": {
+   "K": "sprites/floodlight-on.t0.K.webp"
+  },
+  "bytes": 19964
+ },
+ "office-recruitment.t1": {
+  "kind": "building",
+  "file": "sprites/office-recruitment.t1.K.webp",
+  "key": "office-recruitment",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "RECRUITMENT",
+  "width": 379,
+  "height": 264,
+  "scale": 4,
+  "ox": -35.59,
+  "oy": -19.66,
+  "rise": 19.7,
+  "vec": [
+   {
+    "k": "flag",
+    "x": 2.85,
+    "y": 1.8,
+    "h": 30.71,
+    "scale": 0.7,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_30.71_0.7_t"
+   },
+   {
+    "k": "text",
+    "txt": "RECRUITMENT",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -22.95,
+     -2.28438
+    ],
+    "u": 1.3,
+    "v": 0.509,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 35,
+  "layers": {
+   "K": "sprites/office-recruitment.t1.K.webp"
+  },
+  "bytes": 19216
+ },
+ "office-hr.t1": {
+  "kind": "building",
+  "file": "sprites/office-hr.t1.K.webp",
+  "key": "office-hr",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "HR",
+  "width": 438,
+  "height": 315,
+  "scale": 4,
+  "ox": -46.22,
+  "oy": -24.97,
+  "rise": 25,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "HR",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -33.15,
+     -2.60313
+    ],
+    "u": 1.3,
+    "v": 0.635,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 56,
+  "layers": {
+   "K": "sprites/office-hr.t1.K.webp"
+  },
+  "bytes": 41484
+ },
+ "office-finance.t1": {
+  "kind": "building",
+  "file": "sprites/office-finance.t1.K.webp",
+  "key": "office-finance",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "FINANCE",
+  "width": 451,
+  "height": 387,
+  "scale": 4,
+  "ox": -46.22,
+  "oy": -40.91,
+  "rise": 40.9,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "FINANCE",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -33.15,
+     -19.7625
+    ],
+    "u": 1.3,
+    "v": 1.034,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 41,
+  "layers": {
+   "K": "sprites/office-finance.t1.K.webp"
+  },
+  "bytes": 9170
+ },
+ "office-scouting.t1": {
+  "kind": "building",
+  "file": "sprites/office-scouting.t1.K.webp",
+  "key": "office-scouting",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "office",
+  "label": "SCOUTING",
+  "width": 421,
+  "height": 366,
+  "scale": 4,
+  "ox": -46.22,
+  "oy": -39.84,
+  "rise": 39.8,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "SCOUTING",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -33.15,
+     -4.40938
+    ],
+    "u": 1.3,
+    "v": 0.677,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 46,
+  "layers": {
+   "K": "sprites/office-scouting.t1.K.webp",
+   "P": "sprites/office-scouting.t1.P.webp"
+  },
+  "bytes": 16242
+ },
+ "office-maintenance.t1": {
+  "kind": "building",
+  "file": "sprites/office-maintenance.t1.K.webp",
+  "key": "office-maintenance",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "MAINTENANCE",
+  "width": 421,
+  "height": 306,
+  "scale": 4,
+  "ox": -46.22,
+  "oy": -24.97,
+  "rise": 25,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "MAINTENANCE",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -33.15,
+     1.00937
+    ],
+    "u": 1.3,
+    "v": 0.551,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 32,
+  "layers": {
+   "K": "sprites/office-maintenance.t1.K.webp"
+  },
+  "bytes": 11422
+ },
+ "office-marketing.t1": {
+  "kind": "building",
+  "file": "sprites/office-marketing.t1.K.webp",
+  "key": "office-marketing",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "MARKETING",
+  "width": 425,
+  "height": 391,
+  "scale": 4,
+  "ox": -46.22,
+  "oy": -45.16,
+  "rise": 45.2,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -6.8,
+     -41.53313
+    ],
+    "cx": 0.602,
+    "cy": 0.3,
+    "r": 0.16
+   },
+   {
+    "k": "text",
+    "txt": "MARKETING",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -33.15,
+     -7.11875
+    ],
+    "u": 1.3,
+    "v": 0.74,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 39,
+  "layers": {
+   "K": "sprites/office-marketing.t1.K.webp",
+   "P": "sprites/office-marketing.t1.P.webp"
+  },
+  "bytes": 31618
+ },
+ "office-sponsorship.t1": {
+  "kind": "building",
+  "file": "sprites/office-sponsorship.t1.K.webp",
+  "key": "office-sponsorship",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "SPONSORS",
+  "width": 421,
+  "height": 336,
+  "scale": 4,
+  "ox": -43.03,
+  "oy": -32.41,
+  "rise": 32.4,
+  "vec": [
+   {
+    "k": "flag",
+    "x": 0.35,
+    "y": 2.28,
+    "h": 27.09,
+    "scale": 0.6,
+    "stripes": "h",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": "#ffffff",
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_27.09_0.6_h"
+   },
+   {
+    "k": "flag",
+    "x": 1.5,
+    "y": 2.28,
+    "h": 27.09,
+    "scale": 0.6,
+    "stripes": "h",
+    "colA": "#f2c14e",
+    "colB": "#1d2744",
+    "colC": "#f2c14e",
+    "sprite": "flag_27.09_0.6_h"
+   },
+   {
+    "k": "flag",
+    "x": 2.65,
+    "y": 2.28,
+    "h": 27.09,
+    "scale": 0.6,
+    "stripes": "h",
+    "colA": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colB": "#ffffff",
+    "colC": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "sprite": "flag_27.09_0.6_h"
+   },
+   {
+    "k": "text",
+    "txt": "SPONSORS",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -29.75,
+     -12.43125
+    ],
+    "u": 1.3,
+    "v": 0.824,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 34,
+  "layers": {
+   "K": "sprites/office-sponsorship.t1.K.webp"
+  },
+  "bytes": 13248
+ },
+ "office-ticket.t1": {
+  "kind": "building",
+  "file": "sprites/office-ticket.t1.K.webp",
+  "key": "office-ticket",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "TICKETS",
+  "width": 413,
+  "height": 281,
+  "scale": 4,
+  "ox": -43.03,
+  "oy": -19.66,
+  "rise": 19.7,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "TICKETS",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -29.75,
+     2.01875
+    ],
+    "u": 1.3,
+    "v": 0.488,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 46,
+  "layers": {
+   "K": "sprites/office-ticket.t1.K.webp"
+  },
+  "bytes": 31636
+ },
+ "office-commercial.t1": {
+  "kind": "building",
+  "file": "sprites/office-commercial.t1.K.webp",
+  "key": "office-commercial",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "COMMERCIAL",
+  "width": 425,
+  "height": 311,
+  "scale": 4,
+  "ox": -43.03,
+  "oy": -24.97,
+  "rise": 25,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "COMMERCIAL",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -29.75,
+     -4.30313
+    ],
+    "u": 1.3,
+    "v": 0.635,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 66,
+  "layers": {
+   "K": "sprites/office-commercial.t1.K.webp",
+   "P": "sprites/office-commercial.t1.P.webp"
+  },
+  "bytes": 43692
+ },
+ "office-logistics.t1": {
+  "kind": "building",
+  "file": "sprites/office-logistics.t1.K.webp",
+  "key": "office-logistics",
+  "tier": 1,
+  "plot": {
+   "w": 3,
+   "d": 2.4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "LOGISTICS",
+  "width": 408,
+  "height": 302,
+  "scale": 4,
+  "ox": -43.03,
+  "oy": -24.97,
+  "rise": 25,
+  "vec": [
+   {
+    "k": "text",
+    "txt": "LOGISTICS",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -29.75,
+     -0.69062
+    ],
+    "u": 1.3,
+    "v": 0.551,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   }
+  ],
+  "bakeMs": 47,
+  "layers": {
+   "K": "sprites/office-logistics.t1.K.webp"
+  },
+  "bytes": 12370
+ },
+ "office-headquarters.t1": {
+  "kind": "building",
+  "file": "sprites/office-headquarters.t1.K.webp",
+  "key": "office-headquarters",
+  "tier": 1,
+  "plot": {
+   "w": 5,
+   "d": 5.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "office",
+  "label": "CLUB HQ",
+  "width": 893,
+  "height": 736,
+  "scale": 4,
+  "ox": -99.34,
+  "oy": -78.09,
+  "rise": 78.1,
+  "vec": [
+   {
+    "k": "crest",
+    "m": [
+     17,
+     -8.5,
+     0,
+     18.0625,
+     -1.7,
+     -21.25
+    ],
+    "cx": 1.6,
+    "cy": 0.45,
+    "r": 0.34
+   },
+   {
+    "k": "text",
+    "txt": "CLUB HEADQUARTERS",
+    "m": [
+     17,
+     8.5,
+     0,
+     18.0625,
+     -75.65,
+     22.3125
+    ],
+    "u": 1.2,
+    "v": 0.29,
+    "size": 0.124,
+    "col": "#ffffff",
+    "align": "center",
+    "weight": 800
+   },
+   {
+    "k": "flag",
+    "x": 0.4,
+    "y": 5.35,
+    "h": 41.54,
+    "scale": 0.8,
+    "stripes": "h",
+    "colA": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colB": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colC": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "sprite": "flag_41.54_0.8_h"
+   },
+   {
+    "k": "flag",
+    "x": 0.95,
+    "y": 5.35,
+    "h": 41.54,
+    "scale": 0.8,
+    "stripes": "t",
+    "colA": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colB": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colC": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "sprite": "flag_41.54_0.8_t"
+   },
+   {
+    "k": "flag",
+    "x": 1.5,
+    "y": 5.35,
+    "h": 41.54,
+    "scale": 0.8,
+    "stripes": "h",
+    "colA": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "colB": [
+     "#000000",
+     "#ffffff",
+     "#000000"
+    ],
+    "colC": [
+     "#000000",
+     "#000000",
+     "#fffffe"
+    ],
+    "sprite": "flag_41.54_0.8_h"
+   }
+  ],
+  "bakeMs": 185,
+  "layers": {
+   "K": "sprites/office-headquarters.t1.K.webp",
+   "P": "sprites/office-headquarters.t1.P.webp"
+  },
+  "bytes": 101660
+ },
+ "office-lot-3x2.t0": {
+  "kind": "building",
+  "file": "sprites/office-lot-3x2.t0.K.webp",
+  "key": "office-lot-3x2",
+  "tier": 0,
+  "plot": {
+   "w": 3,
+   "d": 2
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "Lot 3x2",
+  "width": 336,
+  "height": 200,
+  "scale": 4,
+  "ox": -33.47,
+  "oy": -6.91,
+  "rise": 6.9,
+  "vec": [],
+  "bakeMs": 37,
+  "layers": {
+   "K": "sprites/office-lot-3x2.t0.K.webp"
+  },
+  "bytes": 4724
+ },
+ "office-lot-3x2.6.t0": {
+  "kind": "building",
+  "file": "sprites/office-lot-3x2.6.t0.K.webp",
+  "key": "office-lot-3x2.6",
+  "tier": 0,
+  "plot": {
+   "w": 3,
+   "d": 2.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "Lot 3x2.6",
+  "width": 374,
+  "height": 221,
+  "scale": 4,
+  "ox": -43.03,
+  "oy": -6.91,
+  "rise": 6.9,
+  "vec": [],
+  "bakeMs": 32,
+  "layers": {
+   "K": "sprites/office-lot-3x2.6.t0.K.webp"
+  },
+  "bytes": 5194
+ },
+ "office-lot-3x2.4.t0": {
+  "kind": "building",
+  "file": "sprites/office-lot-3x2.4.t0.K.webp",
+  "key": "office-lot-3x2.4",
+  "tier": 0,
+  "plot": {
+   "w": 3,
+   "d": 2.4
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "Lot 3x2.4",
+  "width": 362,
+  "height": 217,
+  "scale": 4,
+  "ox": -39.84,
+  "oy": -6.91,
+  "rise": 6.9,
+  "vec": [],
+  "bakeMs": 41,
+  "layers": {
+   "K": "sprites/office-lot-3x2.4.t0.K.webp"
+  },
+  "bytes": 4862
+ },
+ "office-lot-5x5.6.t0": {
+  "kind": "building",
+  "file": "sprites/office-lot-5x5.6.t0.K.webp",
+  "key": "office-lot-5x5.6",
+  "tier": 0,
+  "plot": {
+   "w": 5,
+   "d": 5.6
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": true,
+  "group": "office",
+  "label": "Lot 5x5.6",
+  "width": 714,
+  "height": 391,
+  "scale": 4,
+  "ox": -94.03,
+  "oy": -6.91,
+  "rise": 6.9,
+  "vec": [],
+  "bakeMs": 58,
+  "layers": {
+   "K": "sprites/office-lot-5x5.6.t0.K.webp"
+  },
+  "bytes": 5996
+ },
+ "tree.t0": {
+  "kind": "building",
+  "file": "sprites/tree.t0.K.webp",
+  "key": "tree",
+  "tier": 0,
+  "plot": {
+   "w": 1,
+   "d": 1
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "nature",
+  "label": "Tree",
+  "width": 90,
+  "height": 107,
+  "scale": 4,
+  "ox": -9.03,
+  "oy": -12.22,
+  "rise": 12.2,
+  "vec": [],
+  "bakeMs": 20,
+  "layers": {
+   "K": "sprites/tree.t0.K.webp"
+  },
+  "bytes": 1524
+ },
+ "blossom.t0": {
+  "kind": "building",
+  "file": "sprites/blossom.t0.K.webp",
+  "key": "blossom",
+  "tier": 0,
+  "plot": {
+   "w": 1,
+   "d": 1
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "nature",
+  "label": "Blossom",
+  "width": 90,
+  "height": 107,
+  "scale": 4,
+  "ox": -9.03,
+  "oy": -12.22,
+  "rise": 12.2,
+  "vec": [],
+  "bakeMs": 13,
+  "layers": {
+   "K": "sprites/blossom.t0.K.webp"
+  },
+  "bytes": 1542
+ },
+ "conifer.t0": {
+  "kind": "building",
+  "file": "sprites/conifer.t0.K.webp",
+  "key": "conifer",
+  "tier": 0,
+  "plot": {
+   "w": 1,
+   "d": 1
+  },
+  "origin": [
+   0,
+   0
+  ],
+  "ground": false,
+  "isNew": false,
+  "group": "nature",
+  "label": "Conifer",
+  "width": 81,
+  "height": 111,
+  "scale": 4,
+  "ox": -6.91,
+  "oy": -13.28,
+  "rise": 13.3,
+  "vec": [],
+  "bakeMs": 13,
+  "layers": {
+   "K": "sprites/conifer.t0.K.webp"
+  },
+  "bytes": 922
+ },
+ "flag_28.9_0.7_h": {
+  "kind": "flag",
+  "file": "sprites/flag_28.9_0.7_h.f0.K.webp",
+  "width": 42,
+  "height": 138,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -31.34,
+  "frames": [
+   {
+    "K": "sprites/flag_28.9_0.7_h.f0.K.webp",
+    "A": "sprites/flag_28.9_0.7_h.f0.A.webp",
+    "B": "sprites/flag_28.9_0.7_h.f0.B.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_h.f1.K.webp",
+    "A": "sprites/flag_28.9_0.7_h.f1.A.webp",
+    "B": "sprites/flag_28.9_0.7_h.f1.B.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_h.f2.K.webp",
+    "A": "sprites/flag_28.9_0.7_h.f2.A.webp",
+    "B": "sprites/flag_28.9_0.7_h.f2.B.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_h.f3.K.webp",
+    "A": "sprites/flag_28.9_0.7_h.f3.A.webp",
+    "B": "sprites/flag_28.9_0.7_h.f3.B.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_h.f4.K.webp",
+    "A": "sprites/flag_28.9_0.7_h.f4.A.webp",
+    "B": "sprites/flag_28.9_0.7_h.f4.B.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_h.f5.K.webp",
+    "A": "sprites/flag_28.9_0.7_h.f5.A.webp",
+    "B": "sprites/flag_28.9_0.7_h.f5.B.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 8116
+ },
+ "flag_39.74_0.8_t": {
+  "kind": "flag",
+  "file": "sprites/flag_39.74_0.8_t.f0.K.webp",
+  "width": 45,
+  "height": 181,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -42.23,
+  "frames": [
+   {
+    "K": "sprites/flag_39.74_0.8_t.f0.K.webp",
+    "A": "sprites/flag_39.74_0.8_t.f0.A.webp",
+    "B": "sprites/flag_39.74_0.8_t.f0.B.webp",
+    "C": "sprites/flag_39.74_0.8_t.f0.C.webp"
+   },
+   {
+    "K": "sprites/flag_39.74_0.8_t.f1.K.webp",
+    "A": "sprites/flag_39.74_0.8_t.f1.A.webp",
+    "B": "sprites/flag_39.74_0.8_t.f1.B.webp",
+    "C": "sprites/flag_39.74_0.8_t.f1.C.webp"
+   },
+   {
+    "K": "sprites/flag_39.74_0.8_t.f2.K.webp",
+    "A": "sprites/flag_39.74_0.8_t.f2.A.webp",
+    "B": "sprites/flag_39.74_0.8_t.f2.B.webp",
+    "C": "sprites/flag_39.74_0.8_t.f2.C.webp"
+   },
+   {
+    "K": "sprites/flag_39.74_0.8_t.f3.K.webp",
+    "A": "sprites/flag_39.74_0.8_t.f3.A.webp",
+    "B": "sprites/flag_39.74_0.8_t.f3.B.webp",
+    "C": "sprites/flag_39.74_0.8_t.f3.C.webp"
+   },
+   {
+    "K": "sprites/flag_39.74_0.8_t.f4.K.webp",
+    "A": "sprites/flag_39.74_0.8_t.f4.A.webp",
+    "B": "sprites/flag_39.74_0.8_t.f4.B.webp",
+    "C": "sprites/flag_39.74_0.8_t.f4.C.webp"
+   },
+   {
+    "K": "sprites/flag_39.74_0.8_t.f5.K.webp",
+    "A": "sprites/flag_39.74_0.8_t.f5.A.webp",
+    "B": "sprites/flag_39.74_0.8_t.f5.B.webp",
+    "C": "sprites/flag_39.74_0.8_t.f5.C.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 13292
+ },
+ "flag_28.9_0.7_v": {
+  "kind": "flag",
+  "file": "sprites/flag_28.9_0.7_v.f0.K.webp",
+  "width": 42,
+  "height": 138,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -31.34,
+  "frames": [
+   {
+    "K": "sprites/flag_28.9_0.7_v.f0.K.webp",
+    "A": "sprites/flag_28.9_0.7_v.f0.A.webp",
+    "B": "sprites/flag_28.9_0.7_v.f0.B.webp",
+    "C": "sprites/flag_28.9_0.7_v.f0.C.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_v.f1.K.webp",
+    "A": "sprites/flag_28.9_0.7_v.f1.A.webp",
+    "B": "sprites/flag_28.9_0.7_v.f1.B.webp",
+    "C": "sprites/flag_28.9_0.7_v.f1.C.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_v.f2.K.webp",
+    "A": "sprites/flag_28.9_0.7_v.f2.A.webp",
+    "B": "sprites/flag_28.9_0.7_v.f2.B.webp",
+    "C": "sprites/flag_28.9_0.7_v.f2.C.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_v.f3.K.webp",
+    "A": "sprites/flag_28.9_0.7_v.f3.A.webp",
+    "B": "sprites/flag_28.9_0.7_v.f3.B.webp",
+    "C": "sprites/flag_28.9_0.7_v.f3.C.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_v.f4.K.webp",
+    "A": "sprites/flag_28.9_0.7_v.f4.A.webp",
+    "B": "sprites/flag_28.9_0.7_v.f4.B.webp",
+    "C": "sprites/flag_28.9_0.7_v.f4.C.webp"
+   },
+   {
+    "K": "sprites/flag_28.9_0.7_v.f5.K.webp",
+    "A": "sprites/flag_28.9_0.7_v.f5.A.webp",
+    "B": "sprites/flag_28.9_0.7_v.f5.B.webp",
+    "C": "sprites/flag_28.9_0.7_v.f5.C.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 9110
+ },
+ "flag_46.96_0.9_t": {
+  "kind": "flag",
+  "file": "sprites/flag_46.96_0.9_t.f0.K.webp",
+  "width": 48,
+  "height": 210,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -49.41,
+  "frames": [
+   {
+    "K": "sprites/flag_46.96_0.9_t.f0.K.webp",
+    "A": "sprites/flag_46.96_0.9_t.f0.A.webp",
+    "B": "sprites/flag_46.96_0.9_t.f0.B.webp",
+    "C": "sprites/flag_46.96_0.9_t.f0.C.webp"
+   },
+   {
+    "K": "sprites/flag_46.96_0.9_t.f1.K.webp",
+    "A": "sprites/flag_46.96_0.9_t.f1.A.webp",
+    "B": "sprites/flag_46.96_0.9_t.f1.B.webp",
+    "C": "sprites/flag_46.96_0.9_t.f1.C.webp"
+   },
+   {
+    "K": "sprites/flag_46.96_0.9_t.f2.K.webp",
+    "A": "sprites/flag_46.96_0.9_t.f2.A.webp",
+    "B": "sprites/flag_46.96_0.9_t.f2.B.webp",
+    "C": "sprites/flag_46.96_0.9_t.f2.C.webp"
+   },
+   {
+    "K": "sprites/flag_46.96_0.9_t.f3.K.webp",
+    "A": "sprites/flag_46.96_0.9_t.f3.A.webp",
+    "B": "sprites/flag_46.96_0.9_t.f3.B.webp",
+    "C": "sprites/flag_46.96_0.9_t.f3.C.webp"
+   },
+   {
+    "K": "sprites/flag_46.96_0.9_t.f4.K.webp",
+    "A": "sprites/flag_46.96_0.9_t.f4.A.webp",
+    "B": "sprites/flag_46.96_0.9_t.f4.B.webp",
+    "C": "sprites/flag_46.96_0.9_t.f4.C.webp"
+   },
+   {
+    "K": "sprites/flag_46.96_0.9_t.f5.K.webp",
+    "A": "sprites/flag_46.96_0.9_t.f5.A.webp",
+    "B": "sprites/flag_46.96_0.9_t.f5.B.webp",
+    "C": "sprites/flag_46.96_0.9_t.f5.C.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 14300
+ },
+ "flag_27.09_0.65_t": {
+  "kind": "flag",
+  "file": "sprites/flag_27.09_0.65_t.f0.K.webp",
+  "width": 41,
+  "height": 131,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -29.75,
+  "frames": [
+   {
+    "K": "sprites/flag_27.09_0.65_t.f0.K.webp",
+    "A": "sprites/flag_27.09_0.65_t.f0.A.webp",
+    "B": "sprites/flag_27.09_0.65_t.f0.B.webp",
+    "C": "sprites/flag_27.09_0.65_t.f0.C.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.65_t.f1.K.webp",
+    "A": "sprites/flag_27.09_0.65_t.f1.A.webp",
+    "B": "sprites/flag_27.09_0.65_t.f1.B.webp",
+    "C": "sprites/flag_27.09_0.65_t.f1.C.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.65_t.f2.K.webp",
+    "A": "sprites/flag_27.09_0.65_t.f2.A.webp",
+    "B": "sprites/flag_27.09_0.65_t.f2.B.webp",
+    "C": "sprites/flag_27.09_0.65_t.f2.C.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.65_t.f3.K.webp",
+    "A": "sprites/flag_27.09_0.65_t.f3.A.webp",
+    "B": "sprites/flag_27.09_0.65_t.f3.B.webp",
+    "C": "sprites/flag_27.09_0.65_t.f3.C.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.65_t.f4.K.webp",
+    "A": "sprites/flag_27.09_0.65_t.f4.A.webp",
+    "B": "sprites/flag_27.09_0.65_t.f4.B.webp",
+    "C": "sprites/flag_27.09_0.65_t.f4.C.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.65_t.f5.K.webp",
+    "A": "sprites/flag_27.09_0.65_t.f5.A.webp",
+    "B": "sprites/flag_27.09_0.65_t.f5.B.webp",
+    "C": "sprites/flag_27.09_0.65_t.f5.C.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 11636
+ },
+ "flag_57.8_1_t": {
+  "kind": "flag",
+  "file": "sprites/flag_57.8_1_t.f0.K.webp",
+  "width": 51,
+  "height": 253,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -60.3,
+  "frames": [
+   {
+    "K": "sprites/flag_57.8_1_t.f0.K.webp",
+    "A": "sprites/flag_57.8_1_t.f0.A.webp",
+    "B": "sprites/flag_57.8_1_t.f0.B.webp",
+    "C": "sprites/flag_57.8_1_t.f0.C.webp"
+   },
+   {
+    "K": "sprites/flag_57.8_1_t.f1.K.webp",
+    "A": "sprites/flag_57.8_1_t.f1.A.webp",
+    "B": "sprites/flag_57.8_1_t.f1.B.webp",
+    "C": "sprites/flag_57.8_1_t.f1.C.webp"
+   },
+   {
+    "K": "sprites/flag_57.8_1_t.f2.K.webp",
+    "A": "sprites/flag_57.8_1_t.f2.A.webp",
+    "B": "sprites/flag_57.8_1_t.f2.B.webp",
+    "C": "sprites/flag_57.8_1_t.f2.C.webp"
+   },
+   {
+    "K": "sprites/flag_57.8_1_t.f3.K.webp",
+    "A": "sprites/flag_57.8_1_t.f3.A.webp",
+    "B": "sprites/flag_57.8_1_t.f3.B.webp",
+    "C": "sprites/flag_57.8_1_t.f3.C.webp"
+   },
+   {
+    "K": "sprites/flag_57.8_1_t.f4.K.webp",
+    "A": "sprites/flag_57.8_1_t.f4.A.webp",
+    "B": "sprites/flag_57.8_1_t.f4.B.webp",
+    "C": "sprites/flag_57.8_1_t.f4.C.webp"
+   },
+   {
+    "K": "sprites/flag_57.8_1_t.f5.K.webp",
+    "A": "sprites/flag_57.8_1_t.f5.A.webp",
+    "B": "sprites/flag_57.8_1_t.f5.B.webp",
+    "C": "sprites/flag_57.8_1_t.f5.C.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 14608
+ },
+ "flag_30.71_0.7_t": {
+  "kind": "flag",
+  "file": "sprites/flag_30.71_0.7_t.f0.K.webp",
+  "width": 42,
+  "height": 145,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -33.2,
+  "frames": [
+   {
+    "K": "sprites/flag_30.71_0.7_t.f0.K.webp",
+    "A": "sprites/flag_30.71_0.7_t.f0.A.webp",
+    "B": "sprites/flag_30.71_0.7_t.f0.B.webp",
+    "C": "sprites/flag_30.71_0.7_t.f0.C.webp"
+   },
+   {
+    "K": "sprites/flag_30.71_0.7_t.f1.K.webp",
+    "A": "sprites/flag_30.71_0.7_t.f1.A.webp",
+    "B": "sprites/flag_30.71_0.7_t.f1.B.webp",
+    "C": "sprites/flag_30.71_0.7_t.f1.C.webp"
+   },
+   {
+    "K": "sprites/flag_30.71_0.7_t.f2.K.webp",
+    "A": "sprites/flag_30.71_0.7_t.f2.A.webp",
+    "B": "sprites/flag_30.71_0.7_t.f2.B.webp",
+    "C": "sprites/flag_30.71_0.7_t.f2.C.webp"
+   },
+   {
+    "K": "sprites/flag_30.71_0.7_t.f3.K.webp",
+    "A": "sprites/flag_30.71_0.7_t.f3.A.webp",
+    "B": "sprites/flag_30.71_0.7_t.f3.B.webp",
+    "C": "sprites/flag_30.71_0.7_t.f3.C.webp"
+   },
+   {
+    "K": "sprites/flag_30.71_0.7_t.f4.K.webp",
+    "A": "sprites/flag_30.71_0.7_t.f4.A.webp",
+    "B": "sprites/flag_30.71_0.7_t.f4.B.webp",
+    "C": "sprites/flag_30.71_0.7_t.f4.C.webp"
+   },
+   {
+    "K": "sprites/flag_30.71_0.7_t.f5.K.webp",
+    "A": "sprites/flag_30.71_0.7_t.f5.A.webp",
+    "B": "sprites/flag_30.71_0.7_t.f5.B.webp",
+    "C": "sprites/flag_30.71_0.7_t.f5.C.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 12326
+ },
+ "flag_27.09_0.6_h": {
+  "kind": "flag",
+  "file": "sprites/flag_27.09_0.6_h.f0.K.webp",
+  "width": 39,
+  "height": 131,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -29.75,
+  "frames": [
+   {
+    "K": "sprites/flag_27.09_0.6_h.f0.K.webp",
+    "A": "sprites/flag_27.09_0.6_h.f0.A.webp",
+    "B": "sprites/flag_27.09_0.6_h.f0.B.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.6_h.f1.K.webp",
+    "A": "sprites/flag_27.09_0.6_h.f1.A.webp",
+    "B": "sprites/flag_27.09_0.6_h.f1.B.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.6_h.f2.K.webp",
+    "A": "sprites/flag_27.09_0.6_h.f2.A.webp",
+    "B": "sprites/flag_27.09_0.6_h.f2.B.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.6_h.f3.K.webp",
+    "A": "sprites/flag_27.09_0.6_h.f3.A.webp",
+    "B": "sprites/flag_27.09_0.6_h.f3.B.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.6_h.f4.K.webp",
+    "A": "sprites/flag_27.09_0.6_h.f4.A.webp",
+    "B": "sprites/flag_27.09_0.6_h.f4.B.webp"
+   },
+   {
+    "K": "sprites/flag_27.09_0.6_h.f5.K.webp",
+    "A": "sprites/flag_27.09_0.6_h.f5.A.webp",
+    "B": "sprites/flag_27.09_0.6_h.f5.B.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 7402
+ },
+ "flag_41.54_0.8_h": {
+  "kind": "flag",
+  "file": "sprites/flag_41.54_0.8_h.f0.K.webp",
+  "width": 45,
+  "height": 189,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -44.09,
+  "frames": [
+   {
+    "K": "sprites/flag_41.54_0.8_h.f0.K.webp",
+    "A": "sprites/flag_41.54_0.8_h.f0.A.webp",
+    "B": "sprites/flag_41.54_0.8_h.f0.B.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_h.f1.K.webp",
+    "A": "sprites/flag_41.54_0.8_h.f1.A.webp",
+    "B": "sprites/flag_41.54_0.8_h.f1.B.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_h.f2.K.webp",
+    "A": "sprites/flag_41.54_0.8_h.f2.A.webp",
+    "B": "sprites/flag_41.54_0.8_h.f2.B.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_h.f3.K.webp",
+    "A": "sprites/flag_41.54_0.8_h.f3.A.webp",
+    "B": "sprites/flag_41.54_0.8_h.f3.B.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_h.f4.K.webp",
+    "A": "sprites/flag_41.54_0.8_h.f4.A.webp",
+    "B": "sprites/flag_41.54_0.8_h.f4.B.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_h.f5.K.webp",
+    "A": "sprites/flag_41.54_0.8_h.f5.A.webp",
+    "B": "sprites/flag_41.54_0.8_h.f5.B.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 8908
+ },
+ "flag_41.54_0.8_t": {
+  "kind": "flag",
+  "file": "sprites/flag_41.54_0.8_t.f0.K.webp",
+  "width": 45,
+  "height": 189,
+  "scale": 4,
+  "ox": -2.66,
+  "oy": -44.09,
+  "frames": [
+   {
+    "K": "sprites/flag_41.54_0.8_t.f0.K.webp",
+    "A": "sprites/flag_41.54_0.8_t.f0.A.webp",
+    "B": "sprites/flag_41.54_0.8_t.f0.B.webp",
+    "C": "sprites/flag_41.54_0.8_t.f0.C.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_t.f1.K.webp",
+    "A": "sprites/flag_41.54_0.8_t.f1.A.webp",
+    "B": "sprites/flag_41.54_0.8_t.f1.B.webp",
+    "C": "sprites/flag_41.54_0.8_t.f1.C.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_t.f2.K.webp",
+    "A": "sprites/flag_41.54_0.8_t.f2.A.webp",
+    "B": "sprites/flag_41.54_0.8_t.f2.B.webp",
+    "C": "sprites/flag_41.54_0.8_t.f2.C.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_t.f3.K.webp",
+    "A": "sprites/flag_41.54_0.8_t.f3.A.webp",
+    "B": "sprites/flag_41.54_0.8_t.f3.B.webp",
+    "C": "sprites/flag_41.54_0.8_t.f3.C.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_t.f4.K.webp",
+    "A": "sprites/flag_41.54_0.8_t.f4.A.webp",
+    "B": "sprites/flag_41.54_0.8_t.f4.B.webp",
+    "C": "sprites/flag_41.54_0.8_t.f4.C.webp"
+   },
+   {
+    "K": "sprites/flag_41.54_0.8_t.f5.K.webp",
+    "A": "sprites/flag_41.54_0.8_t.f5.A.webp",
+    "B": "sprites/flag_41.54_0.8_t.f5.B.webp",
+    "C": "sprites/flag_41.54_0.8_t.f5.C.webp"
+   }
+  ],
+  "period": 1.4959965017094252,
+  "bytes": 13562
+ },
+ "actor.person_0_0": {
+  "kind": "actor",
+  "file": "sprites/actor.person_0_0.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_0_0.K.webp",
+   "shirt": "sprites/actor.person_0_0.shirt.webp",
+   "shorts": "sprites/actor.person_0_0.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1636
+ },
+ "actor.person_0_1": {
+  "kind": "actor",
+  "file": "sprites/actor.person_0_1.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_0_1.K.webp",
+   "shirt": "sprites/actor.person_0_1.shirt.webp",
+   "shorts": "sprites/actor.person_0_1.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1632
+ },
+ "actor.person_0_2": {
+  "kind": "actor",
+  "file": "sprites/actor.person_0_2.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_0_2.K.webp",
+   "shirt": "sprites/actor.person_0_2.shirt.webp",
+   "shorts": "sprites/actor.person_0_2.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1622
+ },
+ "actor.person_0_3": {
+  "kind": "actor",
+  "file": "sprites/actor.person_0_3.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_0_3.K.webp",
+   "shirt": "sprites/actor.person_0_3.shirt.webp",
+   "shorts": "sprites/actor.person_0_3.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1616
+ },
+ "actor.person_0_4": {
+  "kind": "actor",
+  "file": "sprites/actor.person_0_4.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_0_4.K.webp",
+   "shirt": "sprites/actor.person_0_4.shirt.webp",
+   "shorts": "sprites/actor.person_0_4.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1618
+ },
+ "actor.person_1_0": {
+  "kind": "actor",
+  "file": "sprites/actor.person_1_0.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_1_0.K.webp",
+   "shirt": "sprites/actor.person_1_0.shirt.webp",
+   "shorts": "sprites/actor.person_1_0.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1586
+ },
+ "actor.person_1_1": {
+  "kind": "actor",
+  "file": "sprites/actor.person_1_1.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_1_1.K.webp",
+   "shirt": "sprites/actor.person_1_1.shirt.webp",
+   "shorts": "sprites/actor.person_1_1.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1582
+ },
+ "actor.person_1_2": {
+  "kind": "actor",
+  "file": "sprites/actor.person_1_2.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_1_2.K.webp",
+   "shirt": "sprites/actor.person_1_2.shirt.webp",
+   "shorts": "sprites/actor.person_1_2.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1572
+ },
+ "actor.person_1_3": {
+  "kind": "actor",
+  "file": "sprites/actor.person_1_3.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_1_3.K.webp",
+   "shirt": "sprites/actor.person_1_3.shirt.webp",
+   "shorts": "sprites/actor.person_1_3.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1584
+ },
+ "actor.person_1_4": {
+  "kind": "actor",
+  "file": "sprites/actor.person_1_4.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_1_4.K.webp",
+   "shirt": "sprites/actor.person_1_4.shirt.webp",
+   "shorts": "sprites/actor.person_1_4.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1560
+ },
+ "actor.person_2_0": {
+  "kind": "actor",
+  "file": "sprites/actor.person_2_0.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_2_0.K.webp",
+   "shirt": "sprites/actor.person_2_0.shirt.webp",
+   "shorts": "sprites/actor.person_2_0.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1514
+ },
+ "actor.person_2_1": {
+  "kind": "actor",
+  "file": "sprites/actor.person_2_1.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_2_1.K.webp",
+   "shirt": "sprites/actor.person_2_1.shirt.webp",
+   "shorts": "sprites/actor.person_2_1.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1502
+ },
+ "actor.person_2_2": {
+  "kind": "actor",
+  "file": "sprites/actor.person_2_2.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_2_2.K.webp",
+   "shirt": "sprites/actor.person_2_2.shirt.webp",
+   "shorts": "sprites/actor.person_2_2.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1504
+ },
+ "actor.person_2_3": {
+  "kind": "actor",
+  "file": "sprites/actor.person_2_3.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_2_3.K.webp",
+   "shirt": "sprites/actor.person_2_3.shirt.webp",
+   "shorts": "sprites/actor.person_2_3.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1498
+ },
+ "actor.person_2_4": {
+  "kind": "actor",
+  "file": "sprites/actor.person_2_4.K.webp",
+  "width": 25,
+  "height": 49,
+  "scale": 4,
+  "ox": -2.39,
+  "oy": -10.09,
+  "layers": {
+   "K": "sprites/actor.person_2_4.K.webp",
+   "shirt": "sprites/actor.person_2_4.shirt.webp",
+   "shorts": "sprites/actor.person_2_4.shorts.webp"
+  },
+  "slots": [
+   "shirt",
+   "shorts"
+  ],
+  "bytes": 1498
+ },
+ "actor.ball": {
+  "kind": "actor",
+  "file": "sprites/actor.ball.K.webp",
+  "width": 17,
+  "height": 17,
+  "scale": 4,
+  "ox": -2.13,
+  "oy": -2.66,
+  "layers": {
+   "K": "sprites/actor.ball.K.webp"
+  },
+  "slots": [],
+  "bytes": 210
+ },
+ "actor.car_x": {
+  "kind": "actor",
+  "file": "sprites/actor.car_x.K.webp",
+  "width": 110,
+  "height": 87,
+  "scale": 4,
+  "ox": -9.56,
+  "oy": -6.38,
+  "layers": {
+   "K": "sprites/actor.car_x.K.webp",
+   "body": "sprites/actor.car_x.body.webp"
+  },
+  "slots": [
+   "body"
+  ],
+  "bytes": 2858
+ },
+ "actor.car_y": {
+  "kind": "actor",
+  "file": "sprites/actor.car_y.K.webp",
+  "width": 111,
+  "height": 87,
+  "scale": 4,
+  "ox": -17.27,
+  "oy": -6.38,
+  "layers": {
+   "K": "sprites/actor.car_y.K.webp",
+   "body": "sprites/actor.car_y.body.webp"
+  },
+  "slots": [
+   "body"
+  ],
+  "bytes": 2836
+ },
+ "actor.bus": {
+  "kind": "actor",
+  "file": "sprites/actor.bus.K.webp",
+  "width": 225,
+  "height": 166,
+  "scale": 4,
+  "ox": -12.48,
+  "oy": -13.81,
+  "layers": {
+   "K": "sprites/actor.bus.K.webp",
+   "P": "sprites/actor.bus.P.webp",
+   "S": "sprites/actor.bus.S.webp"
+  },
+  "slots": [
+   "P",
+   "S"
+  ],
+  "bytes": 6742
+ }
+}

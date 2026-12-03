@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Grounds catalog contact sheets</title></head>
+<body style="margin:0;background:#F4F6F8">
+<script src="../src-a/engine.js"></script>
+<script>const _crest = crest, _faceText = faceText;</script>
+<script src="compose.js"></script>
+<script>
+/* spec = { title, sub, zoom, pal, rows: [{ label, cells: [{ key, cap }] }], ground } */
+function extent(key) {
+  const m = G.man[key]; let x0 = m.ox, y0 = m.oy, x1 = m.ox + m.width / m.scale, y1 = m.oy + m.height / m.scale;
+  for (const v of m.vec) if (v.k === 'flag') { const f = G.man[v.sprite], [px, py] = proj(v.x, v.y); x0 = Math.min(x0, px + f.ox); y0 = Math.min(y0, py + f.oy); x1 = Math.max(x1, px + f.ox + f.width / f.scale); y1 = Math.max(y1, py + f.oy + f.height / f.scale); }
+  const o = m.origin || [0, 0], p = [proj(o[0], o[1]), proj(o[0] + m.plot.w, o[1]), proj(o[0] + m.plot.w, o[1] + m.plot.d), proj(o[0], o[1] + m.plot.d)];
+  for (const [a, b] of p) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+  return [x0 - 6, y0 - 6, x1 + 6, y1 + 6];
+}
+window.renderSheet = async function (spec) {
+  const Z = spec.zoom, LW = 170, TH = 70, CAP = 34;
+  const ncol = Math.max(...spec.rows.map(r => r.cells.length));
+  const colW = Array(ncol).fill(0), rowH = spec.rows.map(() => 0);
+  spec.rows.forEach((r, i) => r.cells.forEach((c, j) => { if (!c) return; const e = extent(c.key); colW[j] = Math.max(colW[j], (e[2] - e[0]) * Z, 150); rowH[i] = Math.max(rowH[i], (e[3] - e[1]) * Z + CAP); }));
+  const W = LW + colW.reduce((a, b) => a + b + 12, 0) + 10, H = TH + rowH.reduce((a, b) => a + b + 12, 0) + 10;
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(W); cv.height = Math.ceil(H); const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#F4F6F8'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#14213D'; ctx.font = '800 22px system-ui, sans-serif'; ctx.fillText(spec.title, 14, 32);
+  ctx.fillStyle = '#5b6478'; ctx.font = '600 13px system-ui, sans-serif'; ctx.fillText(spec.sub, 14, 54);
+  let y = TH;
+  for (let i = 0; i < spec.rows.length; i++) {
+    const r = spec.rows[i]; let x = LW;
+    ctx.fillStyle = '#14213D'; ctx.font = '800 14px system-ui, sans-serif'; r.label.split('\n').forEach((l, k) => ctx.fillText(l, 12, y + 24 + k * 18));
+    for (let j = 0; j < r.cells.length; j++) {
+      const c = r.cells[j]; if (!c) { x += colW[j] + 12; continue; }
+      const m = G.man[c.key], e = extent(c.key);
+      ctx.fillStyle = spec.cellBg || '#DCEBCF'; ctx.beginPath(); ctx.roundRect(x, y, colW[j], rowH[i], 8); ctx.fill();
+      const gx = x + (colW[j] - (e[2] - e[0]) * Z) / 2 - e[0] * Z, gy = y + CAP - e[1] * Z;
+      ctx.save(); ctx.translate(gx, gy); ctx.scale(Z, Z);
+      const o = m.origin || [0, 0]; plotOutline(ctx, o[0], o[1], m.plot.w, m.plot.d);
+      await drawSprite(ctx, c.key, 0, 0, spec.pal);
+      ctx.restore();
+      ctx.fillStyle = '#14213D'; ctx.font = '700 12px system-ui, sans-serif'; ctx.fillText(c.cap || c.key, x + 8, y + 15);
+      ctx.fillStyle = '#5b6478'; ctx.font = '500 11px system-ui, sans-serif'; ctx.fillText(`${m.plot.w.toFixed(2)}×${m.plot.d.toFixed(2)} · ${m.width}×${m.height}px · ${(m.bytes / 1024).toFixed(0)} KB${m.isNew ? ' · NY' : ''}`, x + 8, y + 29);
+      x += colW[j] + 12;
+    }
+    y += rowH[i] + 12;
+  }
+  return cv.toDataURL('image/png');
+};
+</script>
+</body></html>

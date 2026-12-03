@@ -57,8 +57,9 @@
     "zod-validation-error": "^3.4.0"
   },
   "dependencies": {
-    "@workspace/apple-store-environment": "workspace:*",
+    "@shopify/react-native-skia": "2.14.0",
     "@workspace/api-zod": "workspace:*",
+    "@workspace/apple-store-environment": "workspace:*",
     "react-native-google-mobile-ads": "17.4.0",
     "react-native-purchases": "10.16.1"
   }
