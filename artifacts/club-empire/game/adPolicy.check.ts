@@ -11,6 +11,8 @@ import {
   TEST_AD_UNITS,
   type InterstitialState,
 } from '../components/adPolicy';
+import { advance, leagueEligibility, type Game } from './engine';
+import { clubWith } from './league/testSupport';
 
 // Live ads require explicit approval and a verified App Store production receipt.
 assert.equal(liveAdsApproved(true, 'true', 'production'), false, 'development never uses live ads');
@@ -73,5 +75,34 @@ assert.equal(rewardSourceAllowed('test_sdk_earned', true, false), false, 'live a
 assert.equal(rewardSourceAllowed('test_sdk_earned', false, false), true);
 assert.equal(rewardSourceAllowed('ad_free', false, false), false, 'direct claims require ad removal');
 assert.equal(rewardSourceAllowed('ad_free', true, true), true);
+
+// Youth leagues (07 §6, R1-R3): youth results are never 'match' events, the interstitial
+// counter only sees Senior matches (at most +1 per shared matchday), and more youth teams
+// never mean more ads.
+{
+  const matchdays = (g: Game, n: number) => {
+    let x = g, seen = x.eventId, youth = x.ls!.cal.md, senior = 0;
+    for (let i = 0; i < n; i++) {
+      const before = x.eventId;
+      x = advance(x, 300);
+      const c = countNewSeniorMatches(x.events, before);
+      assert.ok(c <= 1, 'at most +1 per matchday');
+      senior += c;
+      seen = x.eventId;
+    }
+    return { senior, youth: x.ls!.cal.md - youth, seen };
+  };
+  const withSenior = clubWith(71, [10, 15, 15, 20, 20], { senior: true });
+  assert.ok(leagueEligibility(withSenior).eligible, 'senior league active');
+  const a = matchdays(withSenior, 20);
+  assert.equal(a.youth, 20, 'a youth matchday on every shared matchday');
+  assert.equal(a.senior, 20, 'senior + youth matchday = +1 match event');
+  const noSenior = matchdays(clubWith(72, [30, 45, 45, 60, 0]), 20);
+  assert.equal(noSenior.youth, 20);
+  assert.equal(noSenior.senior, 0, 'youth matchdays alone never count');
+  const more = matchdays(clubWith(71, [40, 60, 60, 80, 20], { senior: true }), 20);
+  assert.equal(more.youth, 20);
+  assert.ok(more.senior <= a.senior, 'more youth teams never give more ads');
+}
 
 console.log('adPolicy checks passed');
