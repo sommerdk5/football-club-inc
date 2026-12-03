@@ -10,6 +10,19 @@ Kilder:
 
 Hver beslutning er sorteret efter, **hvornår der skal svares.** Del A blokerer L1. Del B og C kan vente til L2/L3.
 
+## Status efter ejerens svar (3. december 2026, runde 3)
+
+| Punkt | Status |
+|---|---|
+| A1 Development League | ✅ Princippet er godkendt. A–C spiller i stigen, resten i Development League. Ingen loft ud over ressourcekravene. Undersøges: kan et stærkt D-hold overtage C's plads? (R3b) |
+| A3 Development League-detaljer | ◐ Alle hold skal have resultater, historik og sportslige ambitioner. Modstandsniveau og øvrige detaljer afventer |
+| A5 Aftagende omdømmevægt | ✅ |
+| A13 Omdømme giver sportslige, ikke økonomiske fordele | ✅ |
+| A2, A4, A6–A12 | ⬜ Afventer |
+| B2 Automatisk udstrømning fra Academy | ❌ Afvist. Spillere må ikke forsvinde gratis uden spillerens godkendelse. Erstattes af valget **Promote / Sell / Release** (L2, R1b) |
+| B5/B6 Identiteter | ✅ Arbejdet fortsætter (R1b): strategierne skal være reelt forskellige, og ingen må være automatisk bedst |
+| B7 Season Challenge | ✅ Godkendt til konceptudvikling for 1.2 (R2b) |
+
 ---
 
 ## Del A – skal afgøres for at L1 kan færdiggøres
