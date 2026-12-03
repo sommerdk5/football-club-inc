@@ -1,0 +1,134 @@
+[
+ {
+  "who": "A",
+  "stage": 1,
+  "md": 0,
+  "file": "A-s1-navy.png",
+  "frameMsMean": 1.87,
+  "frameMsP95": 3.4,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 1,
+  "md": 0,
+  "file": "lean-s1-navy.png",
+  "frameMsMean": 11.73,
+  "frameMsP95": 16.2,
+  "draws": 70,
+  "vec": 1,
+  "loadMs": 651,
+  "uniqueImages": 51,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 2,
+  "md": 0,
+  "file": "A-s2-navy.png",
+  "frameMsMean": 4.38,
+  "frameMsP95": 7.6,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 2,
+  "md": 0,
+  "file": "lean-s2-navy.png",
+  "frameMsMean": 10.99,
+  "frameMsP95": 15.2,
+  "draws": 158,
+  "vec": 1,
+  "loadMs": 1064,
+  "uniqueImages": 85,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 3,
+  "md": 0,
+  "file": "A-s3-navy.png",
+  "frameMsMean": 6.37,
+  "frameMsP95": 10.9,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 3,
+  "md": 0,
+  "file": "lean-s3-navy.png",
+  "frameMsMean": 11.26,
+  "frameMsP95": 16.9,
+  "draws": 242,
+  "vec": 5,
+  "loadMs": 1601,
+  "uniqueImages": 134,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 4,
+  "md": 0,
+  "file": "A-s4-navy.png",
+  "frameMsMean": 9.95,
+  "frameMsP95": 15.9,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 4,
+  "md": 0,
+  "file": "lean-s4-navy.png",
+  "frameMsMean": 11.93,
+  "frameMsP95": 20.4,
+  "draws": 321,
+  "vec": 10,
+  "loadMs": 1783,
+  "uniqueImages": 173,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 3,
+  "md": 1,
+  "file": "A-s3-md-navy.png",
+  "frameMsMean": 12.3,
+  "frameMsP95": 17.2,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 3,
+  "md": 1,
+  "file": "lean-s3-md-navy.png",
+  "frameMsMean": 11.92,
+  "frameMsP95": 17.5,
+  "draws": 334,
+  "vec": 7,
+  "loadMs": 1520,
+  "uniqueImages": 134,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 4,
+  "md": 1,
+  "file": "A-s4-md-navy.png",
+  "frameMsMean": 18.96,
+  "frameMsP95": 24.9,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 4,
+  "md": 1,
+  "file": "lean-s4-md-navy.png",
+  "frameMsMean": 11.47,
+  "frameMsP95": 18,
+  "draws": 490,
+  "vec": 11,
+  "loadMs": 1782,
+  "uniqueImages": 175,
+  "errors": []
+ }
+]

@@ -1,0 +1,134 @@
+[
+ {
+  "who": "A",
+  "stage": 1,
+  "md": 0,
+  "file": "A-s1.png",
+  "frameMsMean": 1.83,
+  "frameMsP95": 2.5,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 1,
+  "md": 0,
+  "file": "lean-s1.png",
+  "frameMsMean": 11.29,
+  "frameMsP95": 15.2,
+  "draws": 70,
+  "vec": 1,
+  "loadMs": 843,
+  "uniqueImages": 51,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 2,
+  "md": 0,
+  "file": "A-s2.png",
+  "frameMsMean": 3.57,
+  "frameMsP95": 5,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 2,
+  "md": 0,
+  "file": "lean-s2.png",
+  "frameMsMean": 10.31,
+  "frameMsP95": 13.2,
+  "draws": 158,
+  "vec": 1,
+  "loadMs": 860,
+  "uniqueImages": 85,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 3,
+  "md": 0,
+  "file": "A-s3.png",
+  "frameMsMean": 5.85,
+  "frameMsP95": 8,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 3,
+  "md": 0,
+  "file": "lean-s3.png",
+  "frameMsMean": 10.42,
+  "frameMsP95": 13.1,
+  "draws": 241,
+  "vec": 5,
+  "loadMs": 1119,
+  "uniqueImages": 134,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 4,
+  "md": 0,
+  "file": "A-s4.png",
+  "frameMsMean": 9.9,
+  "frameMsP95": 12.5,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 4,
+  "md": 0,
+  "file": "lean-s4.png",
+  "frameMsMean": 10.78,
+  "frameMsP95": 14.4,
+  "draws": 321,
+  "vec": 10,
+  "loadMs": 1424,
+  "uniqueImages": 173,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 3,
+  "md": 1,
+  "file": "A-s3-md.png",
+  "frameMsMean": 10.78,
+  "frameMsP95": 15.4,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 3,
+  "md": 1,
+  "file": "lean-s3-md.png",
+  "frameMsMean": 12.13,
+  "frameMsP95": 14.8,
+  "draws": 334,
+  "vec": 7,
+  "loadMs": 1458,
+  "uniqueImages": 134,
+  "errors": []
+ },
+ {
+  "who": "A",
+  "stage": 4,
+  "md": 1,
+  "file": "A-s4-md.png",
+  "frameMsMean": 20.55,
+  "frameMsP95": 31.3,
+  "errors": []
+ },
+ {
+  "who": "lean",
+  "stage": 4,
+  "md": 1,
+  "file": "lean-s4-md.png",
+  "frameMsMean": 11.72,
+  "frameMsP95": 15.4,
+  "draws": 490,
+  "vec": 11,
+  "loadMs": 1491,
+  "uniqueImages": 175,
+  "errors": []
+ }
+]

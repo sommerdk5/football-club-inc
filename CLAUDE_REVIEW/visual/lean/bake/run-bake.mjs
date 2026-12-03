@@ -1,0 +1,25 @@
+// node run-bake.mjs  -> writes ../prototype/assets/{sprites/*.png, manifest.json}
+import { createRequire } from 'node:module';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url));
+const out = resolve(here, '../prototype/assets');
+rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, 'sprites'), { recursive: true });
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const page = await browser.newPage();
+page.on('console', m => console.log('[page]', m.text()));
+page.on('pageerror', e => console.log('[pageerror]', String(e)));
+await page.goto('file://' + join(here, 'bake.html') + '?id=' + (process.argv[2] || 'talent'));
+const specs = JSON.parse((await import('node:fs')).readFileSync(resolve(here, '../specs.json'), 'utf8'));
+const res = await page.evaluate(sp => window.bakeAll(sp), specs);
+let bytes = 0, files = 0;
+const writeUrl = (name, url) => { const b = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(join(out, 'sprites', name), b); bytes += b.length; files++; return 'sprites/' + name; };
+const pack = (id, sp) => ({ ...sp, hash: undefined, frames: sp.frames.map((fr, i) => Object.fromEntries(Object.entries(fr).map(([k, url]) => [k, writeUrl(`${id}_${i}_${k}.png`, url)]))) });
+const manifest = { identity: res.identity, layouts: res.layouts, sprites: {}, actors: {}, validation: res.validation };
+for (const [h, sp] of Object.entries(res.sprites)) manifest.sprites[h] = pack(h, sp);
+for (const [k, sp] of Object.entries(res.actors)) manifest.actors[k] = pack('a_' + k, sp);
+writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest));
+console.log(JSON.stringify({ bakeMs: res.ms, sprites: Object.keys(res.sprites).length, actors: Object.keys(res.actors).length, files, MB: +(bytes / 1048576).toFixed(2), validation: res.validation }, null, 1));
+await browser.close();

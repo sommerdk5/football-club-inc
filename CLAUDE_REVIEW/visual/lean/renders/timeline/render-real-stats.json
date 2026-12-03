@@ -1,0 +1,459 @@
+{
+ "club": {
+  "name": "Evergreen FC",
+  "shortName": "EFC",
+  "primary": "#147D50",
+  "secondary": "#FFD466",
+  "crest": "shield"
+ },
+ "stats": [
+  {
+   "who": "A",
+   "layout": "tl-10min",
+   "tag": "portrait",
+   "file": "A-tl-10min-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-10min",
+   "tag": "portrait",
+   "file": "lean-tl-10min-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "tl-10min",
+   "tag": "landscape",
+   "file": "A-tl-10min-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-10min",
+   "tag": "landscape",
+   "file": "lean-tl-10min-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "tl-1h",
+   "tag": "portrait",
+   "file": "A-tl-1h-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-1h",
+   "tag": "portrait",
+   "file": "lean-tl-1h-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "tl-1h",
+   "tag": "landscape",
+   "file": "A-tl-1h-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-1h",
+   "tag": "landscape",
+   "file": "lean-tl-1h-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "tl-10h",
+   "tag": "portrait",
+   "file": "A-tl-10h-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-10h",
+   "tag": "portrait",
+   "file": "lean-tl-10h-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "tl-10h",
+   "tag": "landscape",
+   "file": "A-tl-10h-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-10h",
+   "tag": "landscape",
+   "file": "lean-tl-10h-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "tl-100h",
+   "tag": "portrait",
+   "file": "A-tl-100h-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-100h",
+   "tag": "portrait",
+   "file": "lean-tl-100h-portrait.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "tl-100h",
+   "tag": "landscape",
+   "file": "A-tl-100h-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "tl-100h",
+   "tag": "landscape",
+   "file": "lean-tl-100h-landscape.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-clubhouse-L1",
+   "tag": "close",
+   "file": "A-cu-clubhouse-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-clubhouse-L1",
+   "tag": "close",
+   "file": "lean-cu-clubhouse-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-clubhouse-L2",
+   "tag": "close",
+   "file": "A-cu-clubhouse-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-clubhouse-L2",
+   "tag": "close",
+   "file": "lean-cu-clubhouse-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-clubhouse-L3",
+   "tag": "close",
+   "file": "A-cu-clubhouse-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-clubhouse-L3",
+   "tag": "close",
+   "file": "lean-cu-clubhouse-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-clubhouse-L4",
+   "tag": "close",
+   "file": "A-cu-clubhouse-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-clubhouse-L4",
+   "tag": "close",
+   "file": "lean-cu-clubhouse-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-academy-L1",
+   "tag": "close",
+   "file": "A-cu-academy-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-academy-L1",
+   "tag": "close",
+   "file": "lean-cu-academy-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-academy-L2",
+   "tag": "close",
+   "file": "A-cu-academy-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-academy-L2",
+   "tag": "close",
+   "file": "lean-cu-academy-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-academy-L3",
+   "tag": "close",
+   "file": "A-cu-academy-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-academy-L3",
+   "tag": "close",
+   "file": "lean-cu-academy-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-academy-L4",
+   "tag": "close",
+   "file": "A-cu-academy-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-academy-L4",
+   "tag": "close",
+   "file": "lean-cu-academy-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-shop-L1",
+   "tag": "close",
+   "file": "A-cu-shop-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-shop-L1",
+   "tag": "close",
+   "file": "lean-cu-shop-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-shop-L2",
+   "tag": "close",
+   "file": "A-cu-shop-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-shop-L2",
+   "tag": "close",
+   "file": "lean-cu-shop-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-shop-L3",
+   "tag": "close",
+   "file": "A-cu-shop-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-shop-L3",
+   "tag": "close",
+   "file": "lean-cu-shop-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-shop-L4",
+   "tag": "close",
+   "file": "A-cu-shop-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-shop-L4",
+   "tag": "close",
+   "file": "lean-cu-shop-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-food-L1",
+   "tag": "close",
+   "file": "A-cu-food-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-food-L1",
+   "tag": "close",
+   "file": "lean-cu-food-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-food-L2",
+   "tag": "close",
+   "file": "A-cu-food-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-food-L2",
+   "tag": "close",
+   "file": "lean-cu-food-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-food-L3",
+   "tag": "close",
+   "file": "A-cu-food-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-food-L3",
+   "tag": "close",
+   "file": "lean-cu-food-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-food-L4",
+   "tag": "close",
+   "file": "A-cu-food-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-food-L4",
+   "tag": "close",
+   "file": "lean-cu-food-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-offices-L1",
+   "tag": "close",
+   "file": "A-cu-offices-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-offices-L1",
+   "tag": "close",
+   "file": "lean-cu-offices-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-offices-L2",
+   "tag": "close",
+   "file": "A-cu-offices-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-offices-L2",
+   "tag": "close",
+   "file": "lean-cu-offices-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-offices-L3",
+   "tag": "close",
+   "file": "A-cu-offices-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-offices-L3",
+   "tag": "close",
+   "file": "lean-cu-offices-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-offices-L4",
+   "tag": "close",
+   "file": "A-cu-offices-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-offices-L4",
+   "tag": "close",
+   "file": "lean-cu-offices-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-stand-L1",
+   "tag": "close",
+   "file": "A-cu-stand-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-stand-L1",
+   "tag": "close",
+   "file": "lean-cu-stand-L1-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-stand-L2",
+   "tag": "close",
+   "file": "A-cu-stand-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-stand-L2",
+   "tag": "close",
+   "file": "lean-cu-stand-L2-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-stand-L3",
+   "tag": "close",
+   "file": "A-cu-stand-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-stand-L3",
+   "tag": "close",
+   "file": "lean-cu-stand-L3-close.png",
+   "errors": []
+  },
+  {
+   "who": "A",
+   "layout": "cu-stand-L4",
+   "tag": "close",
+   "file": "A-cu-stand-L4-close.png",
+   "errors": []
+  },
+  {
+   "who": "lean",
+   "layout": "cu-stand-L4",
+   "tag": "close",
+   "file": "lean-cu-stand-L4-close.png",
+   "errors": []
+  }
+ ]
+}

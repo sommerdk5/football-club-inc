@@ -1,0 +1,845 @@
+[
+ {
+  "name": "tl-10min",
+  "real": true,
+  "stage": 1,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 1,
+   "lockers": 1,
+   "pitch": 1,
+   "academy": 1,
+   "food": 1,
+   "shop": 1,
+   "lot": 1,
+   "standN": 1,
+   "standS": 1,
+   "standE": 1,
+   "standW": 1,
+   "offices": 1
+  },
+  "remove": [
+   "academy",
+   "food",
+   "shop",
+   "standN",
+   "standS",
+   "standE",
+   "standW",
+   "offices",
+   "hq"
+  ],
+  "noFloodlights": true,
+  "nTrain": 0,
+  "trainLv": 1
+ },
+ {
+  "name": "tl-1h",
+  "real": true,
+  "stage": 2,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 2,
+   "lockers": 2,
+   "pitch": 2,
+   "academy": 1,
+   "food": 1,
+   "shop": 1,
+   "lot": 1,
+   "standN": 1,
+   "standS": 1,
+   "standE": 1,
+   "standW": 1,
+   "offices": 1
+  },
+  "remove": [
+   "food",
+   "shop",
+   "standN",
+   "standS",
+   "standE",
+   "standW",
+   "hq"
+  ],
+  "noFloodlights": true,
+  "nTrain": 4,
+  "trainLv": 2
+ },
+ {
+  "name": "tl-10h",
+  "real": true,
+  "stage": 2,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 3,
+   "lockers": 3,
+   "pitch": 3,
+   "academy": 1,
+   "food": 1,
+   "shop": 1,
+   "lot": 1,
+   "standN": 1,
+   "standS": 1,
+   "standE": 1,
+   "standW": 1,
+   "offices": 1
+  },
+  "remove": [
+   "standW",
+   "hq"
+  ],
+  "noFloodlights": true,
+  "nTrain": 6,
+  "trainLv": 3
+ },
+ {
+  "name": "tl-100h",
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 1,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-clubhouse-L1",
+  "focus": "clubhouse",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 2,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-clubhouse-L2",
+  "focus": "clubhouse",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 3,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-clubhouse-L3",
+  "focus": "clubhouse",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-clubhouse-L4",
+  "focus": "clubhouse",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 1,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-academy-L1",
+  "focus": "academy",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 2,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-academy-L2",
+  "focus": "academy",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-academy-L3",
+  "focus": "academy",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 4,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-academy-L4",
+  "focus": "academy",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 1,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-shop-L1",
+  "focus": "shop",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 2,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-shop-L2",
+  "focus": "shop",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 3,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-shop-L3",
+  "focus": "shop",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-shop-L4",
+  "focus": "shop",
+  "zoom": 1.7,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 1,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-food-L1",
+  "focus": "food",
+  "zoom": 1.9,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 2,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-food-L2",
+  "focus": "food",
+  "zoom": 1.9,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 3,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-food-L3",
+  "focus": "food",
+  "zoom": 1.9,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-food-L4",
+  "focus": "food",
+  "zoom": 1.9,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-offices-L1",
+  "focus": "offices",
+  "zoom": 1.5,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 2
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-offices-L2",
+  "focus": "offices",
+  "zoom": 1.5,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 3
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-offices-L3",
+  "focus": "offices",
+  "zoom": 1.5,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 4,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 4
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-offices-L4",
+  "focus": "offices",
+  "zoom": 1.5,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 3,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 1,
+   "standS": 1,
+   "standE": 1,
+   "standW": 1,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-stand-L1",
+  "focus": "standS",
+  "zoom": 1.1,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 3,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 2,
+   "standS": 2,
+   "standE": 2,
+   "standW": 2,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-stand-L2",
+  "focus": "standS",
+  "zoom": 1.1,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 3,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 3,
+   "standS": 3,
+   "standE": 3,
+   "standW": 3,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-stand-L3",
+  "focus": "standS",
+  "zoom": 1.1,
+  "scale": 4
+ },
+ {
+  "real": true,
+  "stage": 3,
+  "md": false,
+  "identity": "emerging",
+  "overrides": {
+   "clubhouse": 4,
+   "lockers": 4,
+   "pitch": 4,
+   "academy": 3,
+   "food": 4,
+   "shop": 4,
+   "lot": 4,
+   "standN": 4,
+   "standS": 4,
+   "standE": 4,
+   "standW": 4,
+   "offices": 1
+  },
+  "remove": [
+   "hq"
+  ],
+  "noFloodlights": false,
+  "nTrain": 17,
+  "trainLv": 4,
+  "name": "cu-stand-L4",
+  "focus": "standS",
+  "zoom": 1.1,
+  "scale": 4
+ }
+]

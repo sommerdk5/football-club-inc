@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Kenney CC0 3D -> direction A style bake (demo)</title>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head><body style="margin:0;background:#fff">
+<script type="module">
+// Renders CC0 Kenney GLB models with direction A's camera (2:1 dimetric, HZ 34 px/unit) and A's flat light rule
+// (top +6 % toward warm white, +y face -6 %, +x face -26 % toward navy #1B2340, no outlines), transparent background.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const PXU = 2 * 32 / Math.SQRT1_2;             // screen px per world unit along a ground axis at bake scale 2
+const out = {};
+const vs = `varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const fs = `uniform sampler2D map; varying vec3 vW; varying vec2 vUv;
+  void main(){ vec3 c = texture2D(map, vUv).rgb; vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+    float t = max(n.y,0.), l = max(n.z,0.), r = max(n.x,0.), s = max(t+l+r, 1e-3);
+    vec3 top = mix(c, vec3(1.0,0.98,0.94), 0.06), left = mix(c, vec3(0.106,0.137,0.251), 0.06), right = mix(c, vec3(0.106,0.137,0.251), 0.26);
+    gl_FragColor = vec4((top*t + left*l + right*r)/s, 1.0); }`;
+async function bake(name, url, tiles, aStyle) {
+  const scene = new THREE.Scene(); const gltf = await new GLTFLoader().loadAsync(url); const m = gltf.scene;
+  m.traverse(o => { if (o.isMesh) { const map = o.material.map; if (aStyle) o.material = new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: vs, fragmentShader: fs }); } });
+  const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()); const k = tiles / Math.max(size.x, size.z);
+  const g = new THREE.Group(); m.position.sub(box.getCenter(new THREE.Vector3())).setY(-box.min.y); g.add(m); g.scale.set(k, k * (2 * 34) / (PXU * Math.cos(Math.PI / 6)), k); // 1 height unit = 34 px (x2) like A
+  scene.add(g);
+  if (!aStyle) { scene.add(new THREE.AmbientLight(0xffffff, 1.4)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(-2, 5, 3); scene.add(d); }
+  const W = 512, H = 512, cam = new THREE.OrthographicCamera(-W / 2 / PXU, W / 2 / PXU, H / 2 / PXU, -H / 2 / PXU, -100, 100);
+  const el = Math.PI / 6; cam.position.set(Math.cos(el) * Math.SQRT1_2 * 10, Math.sin(el) * 10, Math.cos(el) * Math.SQRT1_2 * 10); cam.lookAt(0, 0.9, 0);
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setClearColor(0, 0);
+  r.outputColorSpace = THREE.SRGBColorSpace; r.render(scene, cam); out[name] = r.domElement.toDataURL('image/png'); r.dispose();
+}
+window.run = async list => { for (const [n, u, t, a] of list) await bake(n, u, t, a); return out; };
+window.__ready = true;
+</script></body></html>
