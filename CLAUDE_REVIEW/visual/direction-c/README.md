@@ -238,3 +238,7 @@ fortsat være vores egne simple instanserede meshes (performance).
 | `20-stage1-closeup-training-life.png` | Nærbillede af træning (liv) |
 | `21-stage3-reduced-motion-forest.png` | Reduceret bevægelse + Forest-palette + Community |
 | `overview-stage4-matchday-dusk-1280.png`, `overview-stage3-day-1280.png` | Oversigter 1280×800 |
+
+## Tilføjet af lead-researcher (2026-12-03)
+
+`prototype/dist/app.bundle.js` (566 KB, three.js r170 + prototype, MIT-licens for three.js som i `LICENSES.md`) er nu committet med `git add -f`, fordi repoets `.gitignore` udelukker `dist`. Prototypen kan derfor åbnes direkte fra branchen: åbn `prototype/index.html` i en browser (ingen server, ingen build). Bundlen er genbygget med `npm run build` fra den committede `src/` og verificeret i headless Chrome (trin 4 kampdag, ingen JS-fejl). Genbyg efter ændringer i `src/` med `npm ci && npm run build`.
