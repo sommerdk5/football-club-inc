@@ -2,14 +2,14 @@
   "expo": {
     "name": "Football Club Inc",
     "slug": "club-empire",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "club-empire",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "dk.asstudio.footballclubinc",
-      "buildNumber": "6",
+      "buildNumber": "7",
       "supportsTablet": false,
       "privacyManifests": {
         "NSPrivacyTracking": false,

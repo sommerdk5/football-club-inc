@@ -1,0 +1,25 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "staging-a": {
+      "distribution": "store",
+      "autoIncrement": false,
+      "pnpm": "10.26.1",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "SET-STAGING-DOMAIN.invalid",
+        "EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT": "true",
+        "EXPO_PUBLIC_ENABLE_APPLE_SANDBOX": "true",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_SigxahlExZHirqRPJPOTgWBfNck"
+      }
+    }
+  },
+  "submit": {
+    "staging-a": {
+      "ios": {
+        "ascAppId": "6840331126"
+      }
+    }
+  }
+}

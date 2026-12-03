@@ -128,7 +128,7 @@ Build A bygges fra det **separate staging-Repl** (importeret fra GitHub), ikke f
    EXPO_PUBLIC_DOMAIN=<staging-vært>                 # aldrig club-empire.replit.app
    EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT=true          # præcis "true"; alt andet = slået fra
    ```
-   Sættes flaget i `.replit`, så **kun i staging-Repl'et, uden commit og push** (`git update-index --skip-worktree .replit`). Det må aldrig stå i `.replit` på GitHub, i `app.json`, `eas.json` eller i produktions-Repl'ets Secrets. `check:testSave` fejler, hvis det står i en committed `.replit`/`app.json`/`eas.json`.
+   Sættes flaget i `.replit`, så **kun i staging-Repl'et, uden commit og push** (`git update-index --skip-worktree .replit`). Det må aldrig stå i `.replit` på GitHub, i `app.json` eller i produktions-Repl'ets Secrets. *Undtagelse (ejergodkendt 2026-12-03, kun RC-branchen):* `artifacts/club-empire/eas.json` profilen **`staging-a`** (`15-build-a-klar.md`). `check:testSave` og `test-save-build-guard` fejler, hvis flaget står i en committed `.replit`/`app.json` eller i en anden `eas.json`-profil, og et EAS-build med flaget og en anden profil fejler (§3.6).
 2. Kontrollér før upload, at bundlen indeholder featuren (`strings main.jsbundle | grep -c 'club-empire/test-slot'` ≥ 1), eller at More på enheden viser kortet "Test build: load test save" med staging-værten.
 3. På enheden (TestFlight = StoreKit `sandbox`): More → kortet → vælg fixture → Load. Tilbage: "Restore previous save" → "previous save verified unchanged".
 
