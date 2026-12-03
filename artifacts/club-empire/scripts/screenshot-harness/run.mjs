@@ -130,3 +130,9 @@ const readme = [
 ];
 writeFileSync(join(outDir, 'README.md'), readme.join('\n'));
 console.log(`screenshots in ${outDir}`);
+// A page or console error (e.g. a second React copy: white pages) must never look like a pass.
+const failed = index.filter((x) => x.errors.length);
+if (failed.length) {
+  console.error(`${failed.length} screenshot(s) with page/console errors: ${failed.map((x) => x.file).join(', ')}`);
+  process.exitCode = 1;
+}
