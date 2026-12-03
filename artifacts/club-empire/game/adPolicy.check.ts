@@ -61,37 +61,53 @@ assert.equal(interstitialDecision({ ...idle, matchBannerVisible: true }), 'wait'
 assert.equal(interstitialDecision({ ...idle, rewardedShowing: true }), 'wait');
 assert.equal(interstitialDecision({ ...idle, appActive: false }), 'wait');
 
-// L1 (QA fix): no screen (e.g. League › Matchday) feeds the pacer. The inputs are exactly the
-// pre-L1 ones, and a session where the player sits idle on the League tab gets the same
-// interstitial opportunities as before L1: only the transient banner (6 s for the combined
-// matchday banner, 4.8 s for the old Senior banner) defers an ad, then the 4 s idle rule.
+// L1 (QA fix): no screen (e.g. League › Matchday) feeds the pacer. The pacer inputs are
+// exactly the pre-L1 ones (keys below). The only L1 change that touches ad TIMING is the banner:
+//  - pre-L1: the Senior match banner was visible 4.8 s after each Senior match (deferral);
+//  - L1: one combined matchday banner, visible 6 s, on EVERY shared matchday (youth too).
+// The pacer polls once per second, so an ad that becomes due at a Senior match is shown at the
+// first tick after the banner closes: pre-L1 at +5 s, L1 at +6 s => +1 s later. A youth-only
+// banner can only defer an ad that is already due and still waiting (player busy); it never
+// adds or removes an ad (the counter is Senior matches only). Measured below (printed, 10 h):
+//  - idle player (e.g. sitting on League › Matchday): counts equal (59/29/19 ads with Senior
+//    every 1/2/3 matchdays); every ad exactly 1 s later (max 1 s, mean 1.00 s);
+//  - busy player (tap bursts): counts equal; mean 0.7–2.1 s later, but single ads up to 40 s
+//    later when the 1 s later slot falls into the next burst of taps (then the 4 s idle rule
+//    waits for the next pause, exactly as it would pre-L1 for any later due ad).
 assert.deepEqual(Object.keys(idle).sort(), ['adFree', 'appActive', 'canRequestAds', 'matchBannerVisible', 'matchesSinceLast', 'msSinceInteraction', 'purchaseInProgress', 'rewardedShowing'],
   'pacer inputs unchanged: nothing screen-dependent');
 {
   // 1 s pacer ticks over 10 active hours; a matchday every 300 s; Senior plays on matchdays
-  // with seniorEvery; the last tap was long ago (player idle on the League tab).
-  const session = (bannerMs: (md: number, senior: boolean) => number, seniorEvery: number) => {
-    let since = 0, shows = 0, bannerUntil = -1;
+  // with seniorEvery. busy = deterministic tap pattern (bursts), else idle on the League tab.
+  const session = (bannerMs: (senior: boolean) => number, seniorEvery: number, busy: boolean) => {
+    let since = 0, bannerUntil = -1, lastTap = -1e9, x = 12345;
     const at: number[] = [];
     for (let t = 1; t <= 36_000; t++) {
+      if (busy) { x = (x * 1103515245 + 12345) % 2147483648; if (t % 97 < 40 && x % 3 === 0) lastTap = t; }
       if (t % 300 === 0) {
-        const md = t / 300, senior = md % seniorEvery === 0;
+        const senior = (t / 300) % seniorEvery === 0;
         if (senior) since++;
-        const ms = bannerMs(md, senior);
+        const ms = bannerMs(senior);
         if (ms > 0) bannerUntil = t + ms / 1000;
       }
-      const d = interstitialDecision({ ...idle, matchesSinceLast: since, matchBannerVisible: t < bannerUntil, msSinceInteraction: 600_000 });
-      if (d === 'show') { shows++; since = 0; at.push(t); }
+      const d = interstitialDecision({ ...idle, matchesSinceLast: since, matchBannerVisible: t < bannerUntil, msSinceInteraction: (t - lastTap) * 1000 });
+      if (d === 'show') { since = 0; at.push(t); }
     }
-    return { shows, at };
+    return at;
   };
-  for (const every of [1, 2, 3]) {
-    const before = session((_, senior) => (senior ? 4_800 : 0), every); // integration candidate
-    const after = session(() => 6_000, every); // L1: one combined banner per matchday
-    assert.equal(after.shows, before.shows, `same interstitial opportunities on the League tab (Senior every ${every} matchdays)`);
-    assert.ok(after.at.every((t, i) => t - before.at[i] >= 0 && t - before.at[i] <= 2), 'each ad at most 2 s later (banner length only)');
-    assert.ok(before.shows > 0, 'ads are shown while idling on the League tab');
+  const lines: string[] = [];
+  for (const busy of [false, true]) for (const every of [1, 2, 3]) {
+    const before = session(senior => (senior ? 4_800 : 0), every, busy); // integration candidate
+    const after = session(() => 6_000, every, busy); // L1: one combined banner per matchday
+    assert.equal(after.length, before.length, `same interstitial count (${busy ? 'busy' : 'idle on League tab'}, Senior every ${every})`);
+    const extra = after.map((t, i) => t - before[i]);
+    const max = Math.max(...extra), mean = extra.reduce((a, b) => a + b, 0) / extra.length;
+    assert.ok(Math.min(...extra) >= 0, 'never earlier');
+    if (!busy) assert.ok(max <= 1, `idle: extra delay at most 1 s (${max} s)`);
+    assert.ok(before.length > 0, 'ads are shown');
+    lines.push(`${busy ? 'busy' : 'idle'} senior/${every}: ${before.length} -> ${after.length} ads, extra delay max ${max} s, mean ${mean.toFixed(2)} s`);
   }
+  console.log(`interstitial timing (10 h sessions): ${lines.join('; ')}`);
 }
 
 // Sponsor message: same cooldown for ad viewers and ad-free owners.

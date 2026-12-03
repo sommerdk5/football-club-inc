@@ -4,7 +4,7 @@ import { advance, createGame, matchSeconds, type Game, type Player } from '../..
 import { clubWith, playActive } from '../../game/league/testSupport';
 import { SEASON_EVENT } from '../../game/league/types';
 
-type Shot = { name: string; route: string; note: string; wait?: number; fullPage?: boolean; clicks?: ({ testId: string } | { text: string })[]; focus?: string; focusBefore?: string };
+type Shot = { name: string; route: string; note: string; wait?: number; fullPage?: boolean; clicks?: ({ testId: string } | { text: string })[]; focus?: string; focusBefore?: string; measureRenders?: boolean };
 type Scenario = { key: string; save: Game; shots: Shot[] };
 const out: Scenario[] = [];
 const club = (g: Game, name: string, shortName: string, primary: string, secondary: string): Game => ({ ...g, club: { ...g.club, name, shortName, primary, secondary } });
@@ -43,7 +43,7 @@ function matchdaySoon(g: Game, sec: number): Game {
     { name: '07-mid-department-youth', route: '/squad?department=1', note: 'Squad › Youth: League card, tables, next match' },
     { name: '08-mid-team-youth-a', route: `/team/${idOf(g, 1, 0)}`, note: 'Team page Youth A' },
     { name: '09-mid-team-senior', route: `/team/${idOf(g, 4, 0)}`, note: 'Team page Senior' },
-    { name: '16-mid-squad-team-view', route: '/squad?department=1', note: 'Squad › Youth › Team view: teams = the league allocation (starters/bench, training squad)', clicks: [{ text: 'Team view' }], focus: `upgrade-team-${idOf(g, 1, 0)}` },
+    { name: '16-mid-squad-team-view', route: '/squad?department=1&view=team', note: 'Squad › Team view: overview, Youth A opened = the league allocation (starter/bench) with career lines', focusBefore: 'overview-dept-0', clicks: [{ testId: `overview-team-${idOf(g, 1, 0)}` }] },
   ] });
   out.push({ key: 'mid-banner', save: matchdaySoon(g, 3), shots: [
     { name: '05-mid-matchday-banner', route: '/', note: 'One banner per matchday: W/D/L, headline, consequence, Senior money only', wait: 6000 },
@@ -110,6 +110,23 @@ function matchdaySoon(g: Game, sec: number): Game {
     { name: '15-career-player-rows', route: '/squad?department=1', note: 'Youth rows: HOMEGROWN chip + career trail (Children → Youth); older players say "Tracked from Youth"', focus: `player-${star}` },
     { name: '18-career-player-card', route: '/squad?department=1', note: 'Selected player: career trail per department, this season\'s goals', clicks: [{ testId: `player-${star}` }], focus: 'player-career' },
   ] });
+}
+
+// 7. Scalable team overview (Squad › Team view) at 5 / 20 / 40 / 60 / 100 teams (incl. Senior).
+{
+  const sizes: [number, number[]][] = [[5, [1, 1, 1, 1]], [20, [5, 5, 5, 4]], [40, [10, 10, 10, 9]], [60, [15, 15, 15, 14]], [100, [25, 25, 25, 24]]];
+  const teamSize = createGame(1).config.teamSize;
+  for (const [total, per] of sizes) {
+    let g = club(clubWith(80 + total, [...per.map((k, d) => k * teamSize[d]), 16], { senior: true }), 'Harbourside FC', 'HAR', '#2E5EAA', '#FFFFFF');
+    g = playActive(g, 3);
+    g = { ...g, cash: Math.max(g.cash, 250_000) };
+    const n = String(total).padStart(3, '0');
+    const shots: Shot[] = [
+      { name: `20-overview-${n}-teams`, route: '/squad?department=1&view=team', note: `Team overview, ${total} teams: departments collapsed except Youth (A–C + collapsed Development League)`, focusBefore: 'overview-dept-0', measureRenders: true },
+    ];
+    if (total === 100) shots.push({ name: `21-overview-${n}-dev-open`, route: '/squad?department=1&view=team', note: '100 teams: Youth Development League opened (first 20, then "Show more")', focusBefore: 'overview-dept-0', clicks: [{ testId: 'overview-dev-1' }] });
+    out.push({ key: `overview-${total}`, save: g, shots });
+  }
 }
 
 process.stdout.write(JSON.stringify(out.map(s => ({ key: s.key, save: JSON.stringify(s.save), shots: s.shots }))));

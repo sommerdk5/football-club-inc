@@ -11,7 +11,7 @@ import { clubWith, playActive, PERIOD } from './league/testSupport';
 import {
   departmentLeague, growTheMatchday, headerKicker, headerKickerCached, hubForGame, hubView, hudMatchday, matchdayResults, matchdaySummary,
   MAX_COLLAPSED_ROWS, devKey, matchdayMoments, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
-  careerLine, careerOf, formerLetter, squadTeams, teamEvents, topScorerRace, topScorers, TOP_SCORER_RULE,
+  careerLine, careerOf, formerLetter, squadTeams, teamEvents, topScorerRace, topScorers, TOP_SCORER_RULE, teamOverview,
 } from './league/views';
 import { allocate, leagueOrder, teamAmbition } from './league/core';
 import { SEASON_EVENT } from './league/types';
@@ -350,6 +350,32 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
     ok(teamEvents(swap, t.id).some(x => /letters follow the standing/.test(x.text)), 'season change listed');
     eq(formerLetter(swap, t.id), det.formerly, 'same text everywhere');
   }
+}
+
+// --- 10. Scalable team overview (Squad › Team view): 5 / 20 / 40 / 60 / 100 teams ----------
+const OVERVIEW_SIZES: Record<number, number[]> = { 5: [1, 1, 1, 1], 20: [5, 5, 5, 4], 40: [10, 10, 10, 9], 60: [15, 15, 15, 14], 100: [25, 25, 25, 24] };
+for (const [total, per] of Object.entries(OVERVIEW_SIZES)) {
+  const size = createGame(1).config.teamSize;
+  const g = playActive(clubWith(80 + Number(total), [...per.map((k, d) => k * size[d]), 16], { senior: true }), 1);
+  const t0 = performance.now();
+  const ov = teamOverview(g);
+  const ms = performance.now() - t0;
+  eq(ov.map(d => d.label), ['Children', 'Youth', 'Talent', 'Academy', 'Senior'], `${total}: five department sections`);
+  eq(ov.reduce((n, d) => n + d.teams, 0), Number(total), `${total} teams in the overview`);
+  per.forEach((k, d) => {
+    const dep = ov[d];
+    eq(dep.players, k * size[d], `${total}: dept ${d} player count`);
+    eq(dep.ladder.map(t => t.role), ['A', 'B', 'C'].slice(0, Math.min(3, k)), `${total}: dept ${d} A–C ladder first, in role order`);
+    ok(dep.ladder.every(t => !t.development), `${total}: ladder teams are not Development teams`);
+    eq(dep.dev?.count ?? 0, Math.max(0, k - 3), `${total}: dept ${d} the rest in the Development League`);
+    ok((dep.dev?.teams ?? []).every(t => t.development && t.role === null), `${total}: Development teams carry no ladder role`);
+    eq(new Set([...dep.ladder, ...(dep.dev?.teams ?? [])].map(t => t.id)).size, k, `${total}: every team once`);
+    const listed = [...dep.ladder, ...(dep.dev?.teams ?? [])].reduce((n, t) => n + t.players, 0) + dep.spareIds.length;
+    eq(listed, dep.players, `${total}: dept ${d} every player in exactly one team or the training squad`);
+  });
+  eq([ov[4].teams, ov[4].ladder[0]?.name], [1, 'Senior'], `${total}: Senior section`);
+  ok(teamOverview(g) === ov && teamOverview({ ...g, activeSeconds: g.activeSeconds + 1, cash: g.cash + 1 }) === ov, `${total}: memoised across ticks (stable reference)`);
+  ok(ms < 60, `${total}: overview built in ${ms.toFixed(1)} ms`);
 }
 
 console.log(`league-ui-data checks passed (${checks} assertions)`);

@@ -58,7 +58,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 const index = [];
-for (const sc of scenarios) {
+for (const sc of scenarios.filter((x) => !process.env.FCI_ONLY || x.key.startsWith(process.env.FCI_ONLY))) {
   for (const shot of sc.shots) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     await ctx.addInitScript(([save]) => {
@@ -66,6 +66,7 @@ for (const sc of scenarios) {
       g.lastSeen = Date.now();
       localStorage.setItem('club-empire/save/v1', JSON.stringify(g));
       localStorage.setItem('club-empire/onboarded/v1', '1');
+      globalThis.__FCI_RENDERS__ = {};
     }, [sc.save]);
     const page = await ctx.newPage();
     const errors = [];
@@ -74,7 +75,7 @@ for (const sc of scenarios) {
     await page.waitForTimeout(shot.wait ?? 3500);
     // Optional taps (testID or visible text) and an element to scroll into view.
     if (shot.focusBefore) {
-      await page.getByTestId(shot.focusBefore).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.getByTestId(shot.focusBefore).first().evaluate((el) => el.scrollIntoView({ block: 'start' }), undefined, { timeout: 8000 }).catch((e) => errors.push(`focus: ${e.message.split('\n')[0]}`));
       await page.waitForTimeout(400);
     }
     for (const c of shot.clicks ?? []) {
@@ -83,8 +84,17 @@ for (const sc of scenarios) {
       await page.waitForTimeout(700);
     }
     if (shot.focus) {
-      await page.getByTestId(shot.focus).first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.getByTestId(shot.focus).first().evaluate((el) => el.scrollIntoView({ block: 'center' }), undefined, { timeout: 8000 }).catch((e) => errors.push(`focus: ${e.message.split('\n')[0]}`));
       await page.waitForTimeout(500);
+    }
+    // Render counts (components/renderCount.ts): after load, then after 5 more seconds of
+    // game ticks with no input. Collapsed sections must not render again.
+    let renders;
+    if (shot.measureRenders) {
+      const r0 = await page.evaluate(() => ({ ...globalThis.__FCI_RENDERS__ }));
+      await page.waitForTimeout(5000);
+      const r1 = await page.evaluate(() => ({ ...globalThis.__FCI_RENDERS__ }));
+      renders = { initial: r0, after5s: r1, extraPerSection: Object.fromEntries(Object.keys(r1).map((k) => [k, r1[k] - (r0[k] ?? 0)])) };
     }
     const file = join(outDir, `${shot.name}.png`);
     await page.screenshot({ path: file, fullPage: false });
@@ -92,7 +102,7 @@ for (const sc of scenarios) {
     await page.setViewportSize({ width: 390, height: 4000 });
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(outDir, `${shot.name}-full.png`) });
-    index.push({ file: `${shot.name}.png`, full: `${shot.name}-full.png`, scenario: sc.key, route: shot.route, note: shot.note, errors });
+    index.push({ file: `${shot.name}.png`, full: `${shot.name}-full.png`, scenario: sc.key, route: shot.route, note: shot.note, errors, ...(renders ? { renders } : {}) });
     console.log(`${shot.name}: ${shot.route}${errors.length ? ` (page errors: ${errors.length})` : ''}`);
     await ctx.close();
   }

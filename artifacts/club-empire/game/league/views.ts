@@ -1196,3 +1196,71 @@ export const squadTeams = memoBy((g: Game) => [g.ls, g.players, g.config], (g: G
   }
   return out;
 });
+
+// ---------------------------------------------------------------------------
+// Scalable team overview (Squad › Team view): five departments, A–C ladder first, the rest
+// in a nested Development League section. Built for 5–100+ teams.
+// ---------------------------------------------------------------------------
+/** A team's identity on screen. PLACEHOLDER SHAPE for permanent names (core, pending): today
+ *  `name` is "Youth A" and `role` the ladder letter; when core adds a permanent name, only
+ *  this function changes (name = permanent name, role = the A/B/C letter of the season). */
+export function teamIdentity(t: Pick<ClubTeam, 'd' | 's' | 't'>): { name: string; role: string | null } {
+  if (t.d >= YOUTH_DEPTS) return { name: 'Senior', role: null };
+  return { name: teamName(t), role: t.t === 1 ? null : teamLetter(t.s) };
+}
+
+export type OverviewTeam = {
+  id: number; name: string; role: string | null; status: string; pos: number | null;
+  players: number; need: number; short: boolean; development: boolean; playerIds: number[];
+};
+export type OverviewDept = {
+  d: number; label: string; teams: number; players: number;
+  ladder: OverviewTeam[];
+  /** Development League teams (any number), collapsed by default. */
+  dev: { count: number; best: string | null; playing: number; teams: OverviewTeam[] } | null;
+  /** Players without a team this matchday (training squad). */
+  spareIds: number[];
+};
+
+/** Memoised on the inputs it reads (ls, players, config, Senior division): stable references
+ *  across ticks, so collapsed sections never re-render on the 1 s tick. */
+export const teamOverview = memoBy((g: Game) => [g.ls, g.players, g.config, g.league.division, g.unlocked], (g: Game): OverviewDept[] => {
+  const ls = usableLeague(g);
+  const sq = squadTeams(g);
+  const out: OverviewDept[] = [];
+  const groups = new Map<number, DivState>();
+  if (ls) for (const D of ls.divs) groups.set(D.m.find(x => x > 0)!, D);
+  for (let d = 0; d < DEPARTMENTS.length; d++) {
+    const deptPlayers = g.players.filter(p => p.department === d);
+    if (!g.unlocked[d] && !deptPlayers.length) { out.push({ d, label: DEPARTMENTS[d], teams: 0, players: 0, ladder: [], dev: null, spareIds: [] }); continue; }
+    if (d >= YOUTH_DEPTS) {
+      const sen = ls?.teams.find(t => t.d === 4 && t.x === undefined);
+      const el = leagueEligibility(g);
+      const team: OverviewTeam = { id: sen?.id ?? 0, name: 'Senior', role: null, status: el.eligible ? `${leagueName(4)} · Div ${g.league.division}` : 'Matches paused',
+        pos: null, players: deptPlayers.length, need: el.minimum, short: !el.eligible, development: false, playerIds: deptPlayers.map(p => p.id) };
+      out.push({ d, label: DEPARTMENTS[d], teams: deptPlayers.length ? 1 : 0, players: deptPlayers.length, ladder: deptPlayers.length ? [team] : [], dev: null, spareIds: [] });
+      continue;
+    }
+    const st = sq.get(d);
+    const byId = new Map((st?.teams ?? []).map(t => [t.id, t]));
+    const act = ls ? activeTeams(ls, d).sort((a, b) => a.s - b.s || a.id - b.id) : [];
+    const card = (t: ClubTeam): OverviewTeam => {
+      const s = byId.get(t.id);
+      const D = groups.get(t.id);
+      const pos = D ? positionIn(ls!, D, t.id, g.club.name) : null;
+      const n = s?.players.length ?? 0, need = CFG.format[d];
+      const dev = t.t === 1;
+      const status = D ? (dev ? `Development · ${ordinal(pos!)} of ${D.m.length}` : `Div ${D.div} · ${ordinal(pos!)} of ${D.m.length}`)
+        : n >= need ? 'Friendlies until next season' : `Needs ${need - n} more to play`;
+      return { id: t.id, ...teamIdentity(t), status, pos, players: n, need, short: n < need, development: dev, playerIds: (s?.players ?? []).map(p => p.id) };
+    };
+    const ladder = act.filter(t => t.t !== 1).map(card);
+    const devTeams = act.filter(t => t.t === 1).map(card);
+    const playing = devTeams.filter(t => t.pos !== null);
+    const bestPos = playing.length ? Math.min(...playing.map(t => t.pos!)) : null;
+    const leaders = playing.filter(t => t.pos === 1).length;
+    const best = bestPos === null ? null : bestPos === 1 ? `${plural(leaders, 'group leader')}` : `best: ${ordinal(bestPos)} in its group`;
+    out.push({ d, label: DEPARTMENTS[d], teams: act.length, players: deptPlayers.length, ladder, dev: devTeams.length ? { count: devTeams.length, best, playing: playing.length, teams: devTeams } : null, spareIds: (st?.spare ?? []).map(p => p.id) });
+  }
+  return out;
+});

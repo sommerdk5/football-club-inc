@@ -1,8 +1,8 @@
-import React, { memo, useCallback, useState } from 'react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DEPARTMENTS } from '@/game/config';
-import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, teamCount, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
+import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
 import { money, PauseWhenBlurred, useGameActions, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
@@ -12,6 +12,7 @@ import { PlayerNationality } from '@/components/PlayerNationality';
 import { confirmDestructive } from '@/components/confirm';
 import { COUNTRY_LABELS } from '@/game/playerNames';
 import { DepartmentLeague } from '@/components/DepartmentLeague';
+import { TeamOverview } from '@/components/TeamOverview';
 import { careerLine, careerOf, formatLabel, leagueName, promotionWarning, squadTeams, topScorerRace } from '@/game/league/views';
 
 type Amt = 1 | 5 | 10 | 'max';
@@ -79,11 +80,11 @@ function SquadScreen() {
   const { dispatch } = useGameActions();
   // Cash is only read by the CostBtns, which follow it themselves.
   const game = useGameSelector((g) => g, sameIgnoringTick);
-  const params = useLocalSearchParams<{ department?: string }>();
+  const params = useLocalSearchParams<{ department?: string; view?: string }>();
   const requestedDepartment = Number(params.department ?? 0);
   const dept = Number.isInteger(requestedDepartment) && requestedDepartment >= 0 && requestedDepartment < DEPARTMENTS.length ? requestedDepartment : 0;
   const setDept = (value: number) => router.setParams({ department: String(value) });
-  const [view, setView] = useState<'department' | 'team'>('department');
+  const [view, setView] = useState<'department' | 'team'>(params.view === 'team' ? 'team' : 'department');
   const [amt, setAmt] = useState<Amt>(1);
   const [sel, setSel] = useState<number | null>(null);
   const toggleSel = useCallback((id: number) => setSel((cur) => (cur === id ? null : id)), []);
@@ -119,18 +120,21 @@ function SquadScreen() {
   const promoReason = isLast ? 'Senior is the top department' : !nextUnlocked ? `Unlock ${DEPARTMENTS[dept + 1]} first` : `Reach level ${cfg.promotion[dept]} to promote`;
 
   // Open point 5: league teams come from the league's own allocation (who actually plays).
-  const leagueTeams = !isLast ? squadTeams(g).get(dept) ?? null : null;
+  const leagueTeams = squadTeams(g);
   const row = (p: Player) => {
     const cl = careerLine(g, p.id);
     return (
     <PlayerRow key={p.id} id={p.id} name={p.name} nationality={p.nationality} department={p.department} level={p.level}
       homegrown={!!cl?.homegrown} career={cl?.text ?? null}
-      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `${leagueTeams?.label.get(p.id) ?? `Team ${p.team + 1}`} · next level ${money(upgradeCost(g, p))}`}
+      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `${leagueTeams.get(p.department)?.label.get(p.id) ?? `Team ${p.team + 1}`} · next level ${money(upgradeCost(g, p))}`}
       retiring={p.department === 4 && !!p.retiring}
       veteranNote={p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 ? `Veteran · may retire from ${cfg.retirementFromAge}, by 38 at the latest` : null}
       ready={!isLast && p.level >= cfg.promotion[dept]} on={p.id === sel} onToggle={toggleSel} />
     );
   };
+  const renderRoster = (ids: number[]) => ids.map((id) => g.players.find((p) => p.id === id)).filter((p): p is Player => !!p).map(row);
+  // Team view lists every department: selecting a player elsewhere switches the department.
+  useEffect(() => { if (view === 'team' && selected && selected.department !== dept) setDept(selected.department); }, [view, selected, dept]);
   const selCareer = selected ? careerOf(g, selected.id) : null;
   const race = topScorerRace(g, dept);
 
@@ -147,8 +151,9 @@ function SquadScreen() {
         </Card>
       ) : (
         <>
-          {!isLast && <DepartmentLeague game={g} d={dept} />}
-          <Seg options={['department', 'team'] as const} value={view} onChange={setView} labels={['Department view', 'Team view']} />
+          {!isLast && view === 'department' && <DepartmentLeague game={g} d={dept} />}
+          <Seg testID="squad-view" options={['department', 'team'] as const} value={view} onChange={setView} labels={['Department view', 'Team view']} />
+          {view === 'team' && <TeamOverview game={g} openDept={dept} renderRoster={renderRoster} />}
           <Card title="Upgrade amount"><Seg options={AMTS} value={amt} onChange={setAmt} labels={['x1', 'x5', 'x10', 'Max']} /></Card>
 
           {selected && selected.department === dept && (
@@ -188,7 +193,7 @@ function SquadScreen() {
             </Card>
           )}
 
-          <Card title={`${DEPARTMENTS[dept]} · ${players.length} players`}>
+          {view === 'department' && <Card title={`${DEPARTMENTS[dept]} · ${players.length} players`}>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {upgradeBtn(players, 'Train all', 'upgrade-dept')}
               <Btn small testID="promote-all" label={`Promote eligible (${eligible.length})`}
@@ -214,39 +219,12 @@ function SquadScreen() {
               </>);
             })()}
             <Muted>{teams} {teams === 1 ? 'team' : 'teams'} · up to {cfg.teamSize[dept]} players each. Teams form automatically for free when resources allow.</Muted>
-          </Card>
+          </Card>}
 
-          {view === 'department' ? (
+          {view === 'department' && (
             <Card>
               {players.length === 0 ? <Muted>{dept === 0 ? 'No children yet. Sign one from the Club tab.' : `Promote ${DEPARTMENTS[dept - 1]} players to fill this department.`}</Muted> : players.map(row)}
             </Card>
-          ) : (
-            <>
-              {leagueTeams ? (<>
-                {leagueTeams.teams.map((t) => (
-                  <Card key={t.id} title={t.name} kicker={t.status}
-                    right={<Text style={{ fontFamily: F.s, color: t.players.length < t.need ? c.destructive : c.mutedForeground }}>{t.players.length}/{cfg.teamSize[dept]}</Text>}>
-                    {upgradeBtn(t.players, `Train ${t.name}`, `upgrade-team-${t.id}`)}
-                    {t.players.length === 0 ? <Muted>No players yet: needs {t.need} to play.</Muted> : t.players.map(row)}
-                  </Card>
-                ))}
-                {leagueTeams.spare.length > 0 && (
-                  <Card title="Training squad" kicker="No team yet">
-                    {leagueTeams.spare.map(row)}
-                  </Card>
-                )}
-                <Muted>Teams are picked like on matchday: every team first gets {formatLabel(dept).split('v')[0]} starters (best first), then the benches fill. Letters follow the league standing each season.</Muted>
-              </>) : Array.from({ length: teams }).map((_, t) => {
-                const tp = players.filter((p) => p.team === t);
-                return (
-                  <Card key={t} title={`Team ${t + 1}`} right={<Text style={{ fontFamily: F.s, color: c.mutedForeground }}>{teamCount(g, dept, t)}/{cfg.teamSize[dept]}</Text>}>
-                    {upgradeBtn(tp, `Train Team ${t + 1}`, `upgrade-team-${t}`)}
-                    {tp.length === 0 ? <Muted>Empty team.</Muted> : tp.map(row)}
-                  </Card>
-                );
-              })}
-              {!leagueTeams && <Muted>{isLast ? 'Senior has one team only.' : 'The next team is organized automatically, at no extra cost, as players join.'}</Muted>}
-            </>
           )}
         </>
       )}
