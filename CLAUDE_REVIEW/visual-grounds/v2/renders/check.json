@@ -1,0 +1,608 @@
+{
+ "10min": {
+  "rows": [
+   {
+    "group": "Anlæg",
+    "label": "Klubhus",
+    "level": 2,
+    "drawnAs": "clubhouse.t1",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Omklædning",
+    "level": 2,
+    "drawnAs": "lockers.t1",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Baner",
+    "level": 1,
+    "drawnAs": "1 banesprites",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Trænere",
+    "level": 3,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Bolde",
+    "level": 15,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Udstyr",
+    "level": 15,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   }
+  ],
+  "targets": 6
+ },
+ "1h": {
+  "rows": [
+   {
+    "group": "Anlæg",
+    "label": "Klubhus",
+    "level": 5,
+    "drawnAs": "clubhouse.t2",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Omklædning",
+    "level": 5,
+    "drawnAs": "lockers.t2",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Baner",
+    "level": 5,
+    "drawnAs": "5 banesprites",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Trænere",
+    "level": 10,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Bolde",
+    "level": 50,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Udstyr",
+    "level": 50,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Afledt",
+    "label": "Akademi (hold)",
+    "level": 1,
+    "drawnAs": "academy.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "recruitment",
+    "level": 1,
+    "drawnAs": "office-recruitment.t1",
+    "ok": true
+   }
+  ],
+  "targets": 18
+ },
+ "10h": {
+  "rows": [
+   {
+    "group": "Anlæg",
+    "label": "Klubhus",
+    "level": 7,
+    "drawnAs": "clubhouse.t3",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Omklædning",
+    "level": 7,
+    "drawnAs": "lockers.t3",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Baner",
+    "level": 7,
+    "drawnAs": "7 banesprites",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Trænere",
+    "level": 14,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Bolde",
+    "level": 70,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Udstyr",
+    "level": 70,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Afledt",
+    "label": "Akademi (hold)",
+    "level": 1,
+    "drawnAs": "academy.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "recruitment",
+    "level": 1,
+    "drawnAs": "office-recruitment.t1",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Stadion (seniorbane)",
+    "level": 1,
+    "drawnAs": "senior-field.t0",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune north",
+    "level": 1,
+    "drawnAs": "stand-north.t1",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune south",
+    "level": 1,
+    "drawnAs": "stand-south.t1",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune east",
+    "level": 1,
+    "drawnAs": "stand-east.t1",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "marketing",
+    "level": 2,
+    "drawnAs": "marketing.t1",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "shop",
+    "level": 1,
+    "drawnAs": "shop.t1",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "food",
+    "level": 1,
+    "drawnAs": "food.t1",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "toilets",
+    "level": 1,
+    "drawnAs": "toilets.t1",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "staff",
+    "level": 1,
+    "drawnAs": "staff.t1",
+    "ok": true
+   },
+   {
+    "group": "Transport",
+    "label": "Parkering",
+    "level": 2,
+    "drawnAs": "parking.t1",
+    "ok": true
+   }
+  ],
+  "targets": 33
+ },
+ "100h": {
+  "rows": [
+   {
+    "group": "Anlæg",
+    "label": "Klubhus",
+    "level": 18,
+    "drawnAs": "clubhouse.t4",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Omklædning",
+    "level": 18,
+    "drawnAs": "lockers.t4",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "SoMe-center",
+    "level": 16,
+    "drawnAs": "social.t4",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Baner",
+    "level": 18,
+    "drawnAs": "18 banesprites",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Trænere",
+    "level": 36,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Bolde",
+    "level": 180,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Udstyr",
+    "level": 180,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Afledt",
+    "label": "Akademi (hold)",
+    "level": 8,
+    "drawnAs": "academy.t3",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "recruitment",
+    "level": 1,
+    "drawnAs": "office-recruitment.t1",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Stadion (seniorbane)",
+    "level": 1,
+    "drawnAs": "senior-field.t0",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune north",
+    "level": 30,
+    "drawnAs": "stand-north.t4",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune south",
+    "level": 30,
+    "drawnAs": "stand-south.t4",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune east",
+    "level": 30,
+    "drawnAs": "stand-east.t4",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune west",
+    "level": 30,
+    "drawnAs": "stand-west.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "marketing",
+    "level": 25,
+    "drawnAs": "marketing.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "shop",
+    "level": 16,
+    "drawnAs": "shop.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "food",
+    "level": 31,
+    "drawnAs": "food.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "toilets",
+    "level": 32,
+    "drawnAs": "toilets.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "staff",
+    "level": 31,
+    "drawnAs": "staff.t4",
+    "ok": true
+   },
+   {
+    "group": "Transport",
+    "label": "Parkering",
+    "level": 32,
+    "drawnAs": "parking.t4",
+    "ok": true
+   }
+  ],
+  "targets": 44
+ },
+ "stress": {
+  "rows": [
+   {
+    "group": "Anlæg",
+    "label": "Klubhus",
+    "level": 18,
+    "drawnAs": "clubhouse.t4",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Omklædning",
+    "level": 18,
+    "drawnAs": "lockers.t4",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "SoMe-center",
+    "level": 16,
+    "drawnAs": "social.t4",
+    "ok": true
+   },
+   {
+    "group": "Anlæg",
+    "label": "Baner",
+    "level": 90,
+    "drawnAs": "48 banesprites + 42 minibaner i 3 campusblokke (skilt med antal)",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Trænere",
+    "level": 36,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Bolde",
+    "level": 180,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Aktivitet",
+    "label": "Udstyr",
+    "level": 180,
+    "drawnAs": "aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel",
+    "ok": true
+   },
+   {
+    "group": "Afledt",
+    "label": "Akademi (hold)",
+    "level": 8,
+    "drawnAs": "academy.t3",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "recruitment",
+    "level": 1,
+    "drawnAs": "office-recruitment.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "hr",
+    "level": 1,
+    "drawnAs": "office-hr.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "finance",
+    "level": 1,
+    "drawnAs": "office-finance.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "scouting",
+    "level": 1,
+    "drawnAs": "office-scouting.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "maintenance",
+    "level": 1,
+    "drawnAs": "office-maintenance.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "marketing",
+    "level": 1,
+    "drawnAs": "office-marketing.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "sponsorship",
+    "level": 1,
+    "drawnAs": "office-sponsorship.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "ticket",
+    "level": 1,
+    "drawnAs": "office-ticket.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "commercial",
+    "level": 1,
+    "drawnAs": "office-commercial.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "logistics",
+    "level": 1,
+    "drawnAs": "office-logistics.t1",
+    "ok": true
+   },
+   {
+    "group": "Kontor",
+    "label": "headquarters",
+    "level": 1,
+    "drawnAs": "office-headquarters.t1",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Stadion (seniorbane)",
+    "level": 1,
+    "drawnAs": "senior-field.t0",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune north",
+    "level": 30,
+    "drawnAs": "stand-north.t4",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune south",
+    "level": 30,
+    "drawnAs": "stand-south.t4",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune east",
+    "level": 30,
+    "drawnAs": "stand-east.t4",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "Tribune west",
+    "level": 30,
+    "drawnAs": "stand-west.t4",
+    "ok": true
+   },
+   {
+    "group": "Stadion",
+    "label": "VIP-boks",
+    "level": 12,
+    "drawnAs": "vip.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "marketing",
+    "level": 25,
+    "drawnAs": "marketing.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "shop",
+    "level": 16,
+    "drawnAs": "shop.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "food",
+    "level": 31,
+    "drawnAs": "food.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "toilets",
+    "level": 32,
+    "drawnAs": "toilets.t4",
+    "ok": true
+   },
+   {
+    "group": "Service",
+    "label": "staff",
+    "level": 31,
+    "drawnAs": "staff.t4",
+    "ok": true
+   },
+   {
+    "group": "Transport",
+    "label": "Parkering",
+    "level": 32,
+    "drawnAs": "parking.t4",
+    "ok": true
+   }
+  ],
+  "targets": 77
+ }
+}

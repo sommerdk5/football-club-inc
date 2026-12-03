@@ -1,0 +1,851 @@
+{
+ "10min": {
+  "hverdag-home": {
+   "sprites": 3,
+   "culled": 2,
+   "actors": 19,
+   "actorsSkipped": 0,
+   "trees": 27,
+   "lod": "close"
+  },
+  "drawn": [
+   {
+    "group": "facility",
+    "key": "clubhouse",
+    "label": "Clubhouse",
+    "level": 2,
+    "shownAs": "clubhouse.t1 + 1 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "lockers",
+    "label": "Changing rooms",
+    "level": 2,
+    "shownAs": "lockers.t1 + 1 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "pitch",
+    "label": "Pitches",
+    "level": 1,
+    "shownAs": "1 pitch sprites (pitch.t1)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "coaches",
+    "label": "Coaches",
+    "level": 3,
+    "shownAs": "2 coach figures on pitches",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "balls",
+    "label": "Balls",
+    "level": 15,
+    "shownAs": "ball sprite per active pitch + ball bags (1)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "equipment",
+    "label": "Equipment",
+    "level": 15,
+    "shownAs": "cone rows / goals on 1 pitches",
+    "ok": true
+   }
+  ],
+  "targets": 6,
+  "hverdag-overview": {
+   "sprites": 3,
+   "culled": 0,
+   "actors": 20,
+   "actorsSkipped": 0,
+   "trees": 119,
+   "lod": "mid"
+  },
+  "kampdag-home": {
+   "sprites": 3,
+   "culled": 6,
+   "actors": 11,
+   "actorsSkipped": 0,
+   "trees": 27,
+   "lod": "close"
+  },
+  "kampdag-overview": {
+   "sprites": 3,
+   "culled": 0,
+   "actors": 12,
+   "actorsSkipped": 0,
+   "trees": 119,
+   "lod": "mid"
+  }
+ },
+ "1h": {
+  "hverdag-home": {
+   "sprites": 7,
+   "culled": 31,
+   "actors": 43,
+   "actorsSkipped": 0,
+   "trees": 36,
+   "lod": "close"
+  },
+  "drawn": [
+   {
+    "group": "facility",
+    "key": "clubhouse",
+    "label": "Clubhouse",
+    "level": 5,
+    "shownAs": "clubhouse.t2 + 2 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "lockers",
+    "label": "Changing rooms",
+    "level": 5,
+    "shownAs": "lockers.t2 + 2 level props",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "recruitment",
+    "label": "Recruitment Office",
+    "level": 1,
+    "shownAs": "office-recruitment.t1",
+    "ok": true
+   },
+   {
+    "group": "derived",
+    "key": "academy",
+    "label": "Academy (teams)",
+    "level": 1,
+    "shownAs": "academy.t1 + 0 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "pitch",
+    "label": "Pitches",
+    "level": 5,
+    "shownAs": "5 pitch sprites (pitch.t2)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "coaches",
+    "label": "Coaches",
+    "level": 10,
+    "shownAs": "10 coach figures on pitches",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "balls",
+    "label": "Balls",
+    "level": 50,
+    "shownAs": "ball sprite per active pitch + ball bags (5)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "equipment",
+    "label": "Equipment",
+    "level": 50,
+    "shownAs": "cone rows / goals on 5 pitches",
+    "ok": true
+   }
+  ],
+  "targets": 18,
+  "hverdag-overview": {
+   "sprites": 9,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 68,
+   "trees": 242,
+   "lod": "overview"
+  },
+  "kampdag-home": {
+   "sprites": 7,
+   "culled": 38,
+   "actors": 35,
+   "actorsSkipped": 0,
+   "trees": 36,
+   "lod": "close"
+  },
+  "kampdag-overview": {
+   "sprites": 9,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 60,
+   "trees": 242,
+   "lod": "overview"
+  }
+ },
+ "10h": {
+  "hverdag-home": {
+   "sprites": 20,
+   "culled": 27,
+   "actors": 67,
+   "actorsSkipped": 0,
+   "trees": 72,
+   "lod": "mid"
+  },
+  "drawn": [
+   {
+    "group": "facility",
+    "key": "clubhouse",
+    "label": "Clubhouse",
+    "level": 7,
+    "shownAs": "clubhouse.t3 + 1 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "lockers",
+    "label": "Changing rooms",
+    "level": 7,
+    "shownAs": "lockers.t3 + 1 level props",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "recruitment",
+    "label": "Recruitment Office",
+    "level": 1,
+    "shownAs": "office-recruitment.t1",
+    "ok": true
+   },
+   {
+    "group": "derived",
+    "key": "academy",
+    "label": "Academy (teams)",
+    "level": 1,
+    "shownAs": "academy.t1 + 0 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "pitch",
+    "label": "Pitches",
+    "level": 7,
+    "shownAs": "7 pitch sprites (pitch.t3)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "coaches",
+    "label": "Coaches",
+    "level": 14,
+    "shownAs": "14 coach figures on pitches",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "balls",
+    "label": "Balls",
+    "level": 70,
+    "shownAs": "ball sprite per active pitch + ball bags (7)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "equipment",
+    "label": "Equipment",
+    "level": 70,
+    "shownAs": "cone rows / goals on 7 pitches",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "stadiumOwned",
+    "label": "Stadium (senior field)",
+    "level": 1,
+    "shownAs": "senior-field.t0",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "north",
+    "label": "Stand north",
+    "level": 1,
+    "shownAs": "stand-north-md.t1",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "south",
+    "label": "Stand south",
+    "level": 1,
+    "shownAs": "stand-south-md.t1",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "east",
+    "label": "Stand east",
+    "level": 1,
+    "shownAs": "stand-east-md.t1",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "marketing",
+    "label": "Marketing",
+    "level": 2,
+    "shownAs": "marketing.t1 + 1 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "shop",
+    "label": "Fan shop",
+    "level": 1,
+    "shownAs": "shop.t1 + 0 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "food",
+    "label": "Food",
+    "level": 1,
+    "shownAs": "food.t1 + 0 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "toilets",
+    "label": "WC",
+    "level": 1,
+    "shownAs": "toilets.t1 + 0 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "staff",
+    "label": "Stewards",
+    "level": 1,
+    "shownAs": "staff.t1 + 0 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "parking",
+    "label": "Parking",
+    "level": 2,
+    "shownAs": "parking.t1 (8 bays)",
+    "ok": true
+   }
+  ],
+  "targets": 33,
+  "hverdag-overview": {
+   "sprites": 21,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 92,
+   "trees": 320,
+   "lod": "overview"
+  },
+  "kampdag-home": {
+   "sprites": 20,
+   "culled": 42,
+   "actors": 153,
+   "actorsSkipped": 0,
+   "trees": 72,
+   "lod": "mid"
+  },
+  "kampdag-overview": {
+   "sprites": 21,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 187,
+   "trees": 320,
+   "lod": "overview"
+  }
+ },
+ "100h": {
+  "hverdag-home": {
+   "sprites": 39,
+   "culled": 122,
+   "actors": 108,
+   "actorsSkipped": 0,
+   "trees": 62,
+   "lod": "mid"
+  },
+  "drawn": [
+   {
+    "group": "facility",
+    "key": "clubhouse",
+    "label": "Clubhouse",
+    "level": 18,
+    "shownAs": "clubhouse.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "lockers",
+    "label": "Changing rooms",
+    "level": 18,
+    "shownAs": "lockers.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "social",
+    "label": "SoMe center",
+    "level": 16,
+    "shownAs": "social.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "recruitment",
+    "label": "Recruitment Office",
+    "level": 1,
+    "shownAs": "office-recruitment.t1",
+    "ok": true
+   },
+   {
+    "group": "derived",
+    "key": "academy",
+    "label": "Academy (teams)",
+    "level": 8,
+    "shownAs": "academy.t3 + 2 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "pitch",
+    "label": "Pitches",
+    "level": 18,
+    "shownAs": "18 pitch sprites (pitch.t4)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "coaches",
+    "label": "Coaches",
+    "level": 36,
+    "shownAs": "36 coach figures on pitches",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "balls",
+    "label": "Balls",
+    "level": 180,
+    "shownAs": "ball sprite per active pitch + ball bags (18)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "equipment",
+    "label": "Equipment",
+    "level": 180,
+    "shownAs": "cone rows / goals on 18 pitches",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "stadiumOwned",
+    "label": "Stadium (senior field)",
+    "level": 1,
+    "shownAs": "senior-field.t0",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "north",
+    "label": "Stand north",
+    "level": 30,
+    "shownAs": "stand-north-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "south",
+    "label": "Stand south",
+    "level": 30,
+    "shownAs": "stand-south-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "west",
+    "label": "Stand west",
+    "level": 30,
+    "shownAs": "stand-west-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "east",
+    "label": "Stand east",
+    "level": 30,
+    "shownAs": "stand-east-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "marketing",
+    "label": "Marketing",
+    "level": 25,
+    "shownAs": "marketing.t4 + 4 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "shop",
+    "label": "Fan shop",
+    "level": 16,
+    "shownAs": "shop.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "food",
+    "label": "Food",
+    "level": 31,
+    "shownAs": "food.t4 + 5 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "toilets",
+    "label": "WC",
+    "level": 32,
+    "shownAs": "toilets.t4 + 5 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "staff",
+    "label": "Stewards",
+    "level": 31,
+    "shownAs": "staff.t4 + 5 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "parking",
+    "label": "Parking",
+    "level": 32,
+    "shownAs": "parking.t4 (128 bays)",
+    "ok": true
+   }
+  ],
+  "targets": 44,
+  "hverdag-overview": {
+   "sprites": 44,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 224,
+   "trees": 414,
+   "lod": "overview"
+  },
+  "kampdag-home": {
+   "sprites": 39,
+   "culled": 245,
+   "actors": 160,
+   "actorsSkipped": 754,
+   "trees": 62,
+   "lod": "mid"
+  },
+  "kampdag-overview": {
+   "sprites": 44,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 1132,
+   "trees": 414,
+   "lod": "overview"
+  }
+ },
+ "stress": {
+  "hverdag-home": {
+   "sprites": 48,
+   "culled": 328,
+   "actors": 154,
+   "actorsSkipped": 0,
+   "trees": 84,
+   "lod": "mid"
+  },
+  "drawn": [
+   {
+    "group": "facility",
+    "key": "clubhouse",
+    "label": "Clubhouse",
+    "level": 18,
+    "shownAs": "clubhouse.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "lockers",
+    "label": "Changing rooms",
+    "level": 18,
+    "shownAs": "lockers.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "social",
+    "label": "SoMe center",
+    "level": 16,
+    "shownAs": "social.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "recruitment",
+    "label": "Recruitment Office",
+    "level": 1,
+    "shownAs": "office-recruitment.t1",
+    "ok": true
+   },
+   {
+    "group": "derived",
+    "key": "academy",
+    "label": "Academy (teams)",
+    "level": 8,
+    "shownAs": "academy.t3 + 2 level props",
+    "ok": true
+   },
+   {
+    "group": "facility",
+    "key": "pitch",
+    "label": "Pitches",
+    "level": 90,
+    "shownAs": "48 pitch sprites + 42 mini-pitches in 3 campus block(s)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "coaches",
+    "label": "Coaches",
+    "level": 36,
+    "shownAs": "36 coach figures on pitches",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "balls",
+    "label": "Balls",
+    "level": 180,
+    "shownAs": "ball sprite per active pitch + ball bags (18)",
+    "ok": true
+   },
+   {
+    "group": "activity",
+    "key": "equipment",
+    "label": "Equipment",
+    "level": 180,
+    "shownAs": "cone rows / goals on 18 pitches",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "stadiumOwned",
+    "label": "Stadium (senior field)",
+    "level": 1,
+    "shownAs": "senior-field.t0",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "north",
+    "label": "Stand north",
+    "level": 30,
+    "shownAs": "stand-north-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "south",
+    "label": "Stand south",
+    "level": 30,
+    "shownAs": "stand-south-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "west",
+    "label": "Stand west",
+    "level": 30,
+    "shownAs": "stand-west-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "east",
+    "label": "Stand east",
+    "level": 30,
+    "shownAs": "stand-east-md.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "vip",
+    "label": "VIP box",
+    "level": 12,
+    "shownAs": "vip.t4",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "marketing",
+    "label": "Marketing",
+    "level": 25,
+    "shownAs": "marketing.t4 + 4 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "shop",
+    "label": "Fan shop",
+    "level": 16,
+    "shownAs": "shop.t4 + 3 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "food",
+    "label": "Food",
+    "level": 31,
+    "shownAs": "food.t4 + 5 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "toilets",
+    "label": "WC",
+    "level": 32,
+    "shownAs": "toilets.t4 + 5 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "staff",
+    "label": "Stewards",
+    "level": 31,
+    "shownAs": "staff.t4 + 5 level props",
+    "ok": true
+   },
+   {
+    "group": "stadium",
+    "key": "parking",
+    "label": "Parking",
+    "level": 32,
+    "shownAs": "parking.t4 (128 bays)",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "hr",
+    "label": "hr office",
+    "level": 1,
+    "shownAs": "office-hr.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "finance",
+    "label": "finance office",
+    "level": 1,
+    "shownAs": "office-finance.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "scouting",
+    "label": "scouting office",
+    "level": 1,
+    "shownAs": "office-scouting.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "maintenance",
+    "label": "maintenance office",
+    "level": 1,
+    "shownAs": "office-maintenance.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "marketing",
+    "label": "marketing office",
+    "level": 1,
+    "shownAs": "office-marketing.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "sponsorship",
+    "label": "sponsorship office",
+    "level": 1,
+    "shownAs": "office-sponsorship.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "ticket",
+    "label": "ticket office",
+    "level": 1,
+    "shownAs": "office-ticket.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "commercial",
+    "label": "commercial office",
+    "level": 1,
+    "shownAs": "office-commercial.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "logistics",
+    "label": "logistics office",
+    "level": 1,
+    "shownAs": "office-logistics.t1",
+    "ok": true
+   },
+   {
+    "group": "office",
+    "key": "headquarters",
+    "label": "headquarters office",
+    "level": 1,
+    "shownAs": "office-headquarters.t1",
+    "ok": true
+   }
+  ],
+  "targets": 77,
+  "hverdag-overview": {
+   "sprites": 85,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 444,
+   "trees": 663,
+   "lod": "overview"
+  },
+  "kampdag-home": {
+   "sprites": 48,
+   "culled": 451,
+   "actors": 160,
+   "actorsSkipped": 800,
+   "trees": 84,
+   "lod": "mid"
+  },
+  "kampdag-overview": {
+   "sprites": 85,
+   "culled": 0,
+   "actors": 0,
+   "actorsSkipped": 1352,
+   "trees": 663,
+   "lod": "overview"
+  }
+ }
+}

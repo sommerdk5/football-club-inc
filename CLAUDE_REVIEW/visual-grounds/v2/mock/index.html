@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Grounds V2 organic layout mock</title></head>
+<body style="margin:0;background:#F4F6F8">
+<!-- review mock only: reuses the build-time compositor + Direction A primitives (own art) -->
+<script src="../../../../artifacts/club-empire/tools/grounds-art/src-a/engine.js"></script>
+<script>const _crest = crest, _faceText = faceText;</script>
+<script src="../../../../artifacts/club-empire/tools/grounds-art/view/compose.js"></script>
+<script src="layout-v2.js"></script>
+<script src="render.js"></script>
+<script>
+const STAGE_NAME = { '10min': '10 min spillet', '1h': '1 t spillet', '10h': '10 t spillet', '100h': '100 t spillet', 'stress': 'Syntetisk stresstest' };
+/* one phone frame: mode 'home' (club heart) or 'overview' (whole club) */
+window.shot = async function (st, name, md, W, H, mode, extra = {}) {
+  const L = layoutV2(st, { matchday: md, manifest: G.man });
+  const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const ctx = cv.getContext('2d'); ctx.scale(2, 2);
+  const top = 104, bottom = 64;
+  let cam = fitCam(mode === 'overview' ? L.land : L.home, W, H - top - bottom, 8);
+  // portrait home: fill the height too (crop sideways, the player pans) – width-fit alone leaves half the phone as farmland
+  if (mode === 'home' && H > W) { const b = bboxW(L.home.x, L.home.y, L.home.w, L.home.d, 60); cam.scale = Math.min(cam.scale * 1.7, (H - top - bottom - 16) / (b[3] - b[1])); }
+  if (extra.zoom) cam.scale *= extra.zoom;
+  if (extra.focus) { const f = fitCam(extra.focus, W, H - top - bottom, 8); cam = f; }
+  ctx.save(); ctx.translate(0, (top - bottom) / 2);
+  const S = await renderV2(ctx, L, st, cam, W, H, extra);
+  ctx.restore();
+  // HUD (mock of the app chrome; not a design deliverable in itself)
+  const pal = { primary: st.club.primary, secondary: st.club.secondary, crest: st.club.crest };
+  ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.beginPath(); ctx.roundRect(10, 12, W - 20, 58, 14); ctx.fill();
+  crest(ctx, 34, 41, 13, pal, pal.crest);
+  ctx.fillStyle = '#14213D'; ctx.font = '800 16px system-ui'; ctx.fillText(st.club.name, 56, 36);
+  ctx.fillStyle = '#5b6478'; ctx.font = '600 11.5px system-ui'; ctx.fillText(`${STAGE_NAME[name] || name} · ${mode === 'overview' ? 'hele klubben' : 'hjem-visning'} · LOD ${S.lod}`, 56, 54);
+  const pill = md ? 'KAMPDAG' : 'HVERDAG'; ctx.font = '800 11px system-ui'; const pw = ctx.measureText(pill).width + 18;
+  ctx.fillStyle = md ? pal.primary : '#E6EBE2'; ctx.beginPath(); ctx.roundRect(10, 78, pw, 22, 11); ctx.fill(); ctx.fillStyle = md ? '#fff' : '#3C4A3A'; ctx.fillText(pill, 19, 93);
+  ctx.fillStyle = 'rgba(20,33,61,0.72)'; ctx.beginPath(); ctx.roundRect(10, H - 40, W - 20, 28, 8); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '600 10.5px system-ui';
+  ctx.fillText(`V2-mock · sprites ${S.sprites} · figurer ${S.actors} (+${S.actorsSkipped} som prikker) · træer ${S.trees} · culled ${S.culled}`, 18, H - 22);
+  return { url: cv.toDataURL('image/png'), drawn: L.drawn, stats: S, land: L.land, targets: L.targets.length };
+};
+window.full = async function (st, name, md, maxW = 2000) {
+  const L = layoutV2(st, { matchday: md, manifest: G.man });
+  const b = bboxW(L.land.x - 2, L.land.y - 2, L.land.w + 4, L.land.d + 4, 80);
+  const Z = Math.min(1.4, maxW / (b[2] - b[0])), W = Math.ceil((b[2] - b[0]) * Z), H = Math.ceil((b[3] - b[1]) * Z) + 50;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  ctx.save(); ctx.translate(0, 50); const S = await renderV2(ctx, L, st, { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, scale: Z }, W, H - 50, { figureBudget: 600 }); ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(0, 0, W, 50); ctx.fillStyle = '#14213D'; ctx.font = '800 24px system-ui';
+  ctx.fillText(`V2 organisk layout · ${STAGE_NAME[name] || name} · ${md ? 'kampdag' : 'hverdag'} · ${S.sprites} sprites · ${S.actors} figurer`, 14, 34);
+  return { url: cv.toDataURL('image/png'), W, H };
+};
+
+/* "every purchase visible" check: owned list derived from the STATE (not from the layout), then looked up in the
+ * layout's drawn sprites + their screen boxes in the whole-club overview camera (390x844). */
+window.check = function (st) {
+  const L = layoutV2(st, { matchday: false, manifest: G.man });
+  const cam = fitCam(L.land, 390, 844 - 168, 8), W = 390, H = 844 - 168;
+  const onScreen = it => { const m = G.man[it.key], o = m.origin || [0, 0], [gx, gy] = proj(it.x - o[0], it.y - o[1]); const x0 = (gx + m.ox - cam.x) * cam.scale + W / 2, y0 = (gy + m.oy - cam.y) * cam.scale + H / 2, x1 = x0 + m.width / m.scale * cam.scale, y1 = y0 + m.height / m.scale * cam.scale; return x1 > 0 && x0 < W && y1 > 0 && y0 < H && (x1 - x0) * (y1 - y0) >= 4; };
+  const byId = id => L.items.find(i => i.id === id);
+  const rows = [], row = (group, label, level, ids, note) => { const its = ids.map(byId); const ok = its.every(Boolean) && its.every(onScreen); rows.push({ group, label, level, drawnAs: note || its.map(i => i ? i.key : 'MANGLER').join(', '), ok }); };
+  const F = st.facilities, S = st.stadium;
+  if (F.clubhouse) row('Anlæg', 'Klubhus', F.clubhouse, ['clubhouse']);
+  if (F.lockers) row('Anlæg', 'Omklædning', F.lockers, ['lockers']);
+  if (F.social) row('Anlæg', 'SoMe-center', F.social, ['social']);
+  if (F.pitch) { const ind = L.items.filter(i => i.id.startsWith('pitch-')); const mini = L.blocks.reduce((a, b) => a + b.total, 0); rows.push({ group: 'Anlæg', label: 'Baner', level: F.pitch, drawnAs: `${ind.length} banesprites${mini ? ` + ${mini} minibaner i ${L.blocks.length} campusblokke (skilt med antal)` : ''}`, ok: ind.length + mini === F.pitch && ind.every(onScreen) }); }
+  for (const [k, n] of [['coaches', 'Trænere'], ['balls', 'Bolde'], ['equipment', 'Udstyr']]) if (F[k]) rows.push({ group: 'Aktivitet', label: n, level: F[k], drawnAs: 'aktivitet på banerne (figurer/bolde/kegler), ingen bygning – uændret regel', ok: L.pitches.length > 0 });
+  if (st.unlocked[3]) row('Afledt', 'Akademi (hold)', Math.max(1, st.teams[3]), ['academy']);
+  for (const k of Object.keys(st.offices || {})) if (st.offices[k] || (k === 'recruitment' && F.recruitment)) row('Kontor', `${k}`, 1, [`office-${k}`]);
+  if (F.recruitment && !(st.offices || {}).recruitment) row('Kontor', 'recruitment', 1, ['office-recruitment']);
+  if (st.stadiumOwned) { row('Stadion', 'Stadion (seniorbane)', 1, ['senior-field']); for (const k of ['north', 'south', 'east', 'west']) if (S[k]) row('Stadion', `Tribune ${k}`, S[k], [`stand-${k}`]); if (S.vip) row('Stadion', 'VIP-boks', S.vip, ['vip']); for (const k of ['marketing', 'shop', 'food', 'toilets', 'staff']) if (S[k]) row('Service', k, S[k], [`svc-${k}`]); if (S.parking) row('Transport', 'Parkering', S.parking, ['parking']); }
+  return { rows, targets: L.targets.length };
+};
+</script>
+</body></html>

@@ -1,0 +1,265 @@
+{
+ "10min": {
+  "club": {
+   "name": "Evergreen FC",
+   "shortName": "EFC",
+   "primary": "#147D50",
+   "secondary": "#FFD466",
+   "crest": "shield"
+  },
+  "facilities": {
+   "coaches": 3,
+   "balls": 15,
+   "equipment": 15,
+   "lockers": 2,
+   "pitch": 1,
+   "clubhouse": 2,
+   "recruitment": 0,
+   "social": 0
+  },
+  "stadium": {
+   "north": 0,
+   "south": 0,
+   "east": 0,
+   "west": 0,
+   "vip": 0,
+   "toilets": 0,
+   "food": 0,
+   "shop": 0,
+   "parking": 0,
+   "staff": 0,
+   "marketing": 0
+  },
+  "stadiumOwned": false,
+  "unlocked": [
+   true,
+   false,
+   false,
+   false,
+   false
+  ],
+  "teams": [
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "offices": {},
+  "playersN": 10
+ },
+ "1h": {
+  "club": {
+   "name": "Evergreen FC",
+   "shortName": "EFC",
+   "primary": "#147D50",
+   "secondary": "#FFD466",
+   "crest": "shield"
+  },
+  "facilities": {
+   "coaches": 10,
+   "balls": 50,
+   "equipment": 50,
+   "lockers": 5,
+   "pitch": 5,
+   "clubhouse": 5,
+   "recruitment": 1,
+   "social": 0
+  },
+  "stadium": {
+   "north": 0,
+   "south": 0,
+   "east": 0,
+   "west": 0,
+   "vip": 0,
+   "toilets": 0,
+   "food": 0,
+   "shop": 0,
+   "parking": 0,
+   "staff": 0,
+   "marketing": 0
+  },
+  "stadiumOwned": false,
+  "unlocked": [
+   true,
+   true,
+   true,
+   true,
+   false
+  ],
+  "teams": [
+   5,
+   1,
+   1,
+   1,
+   0
+  ],
+  "offices": {
+   "recruitment": true
+  },
+  "playersN": 50
+ },
+ "10h": {
+  "club": {
+   "name": "Evergreen FC",
+   "shortName": "EFC",
+   "primary": "#147D50",
+   "secondary": "#FFD466",
+   "crest": "shield"
+  },
+  "facilities": {
+   "coaches": 14,
+   "balls": 70,
+   "equipment": 70,
+   "lockers": 7,
+   "pitch": 7,
+   "clubhouse": 7,
+   "recruitment": 1,
+   "social": 0
+  },
+  "stadium": {
+   "north": 1,
+   "south": 1,
+   "east": 1,
+   "west": 0,
+   "vip": 0,
+   "toilets": 1,
+   "food": 1,
+   "shop": 1,
+   "parking": 2,
+   "staff": 1,
+   "marketing": 2
+  },
+  "stadiumOwned": true,
+  "unlocked": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "teams": [
+   6,
+   1,
+   1,
+   1,
+   1
+  ],
+  "offices": {
+   "recruitment": true
+  },
+  "playersN": 70
+ },
+ "100h": {
+  "club": {
+   "name": "Evergreen FC",
+   "shortName": "EFC",
+   "primary": "#147D50",
+   "secondary": "#FFD466",
+   "crest": "shield"
+  },
+  "facilities": {
+   "coaches": 36,
+   "balls": 180,
+   "equipment": 180,
+   "lockers": 18,
+   "pitch": 18,
+   "clubhouse": 18,
+   "recruitment": 1,
+   "social": 16
+  },
+  "stadium": {
+   "north": 30,
+   "south": 30,
+   "east": 30,
+   "west": 30,
+   "vip": 0,
+   "toilets": 32,
+   "food": 31,
+   "shop": 16,
+   "parking": 32,
+   "staff": 31,
+   "marketing": 25
+  },
+  "stadiumOwned": true,
+  "unlocked": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "teams": [
+   14,
+   5,
+   2,
+   8,
+   1
+  ],
+  "offices": {
+   "recruitment": true
+  },
+  "playersN": 180
+ },
+ "stress": {
+  "club": {
+   "name": "Evergreen FC",
+   "shortName": "EFC",
+   "primary": "#147D50",
+   "secondary": "#FFD466",
+   "crest": "shield"
+  },
+  "facilities": {
+   "coaches": 36,
+   "balls": 180,
+   "equipment": 180,
+   "lockers": 18,
+   "pitch": 90,
+   "clubhouse": 18,
+   "recruitment": 1,
+   "social": 16
+  },
+  "stadium": {
+   "north": 30,
+   "south": 30,
+   "east": 30,
+   "west": 30,
+   "vip": 12,
+   "toilets": 32,
+   "food": 31,
+   "shop": 16,
+   "parking": 32,
+   "staff": 31,
+   "marketing": 25
+  },
+  "stadiumOwned": true,
+  "unlocked": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "teams": [
+   14,
+   5,
+   2,
+   8,
+   1
+  ],
+  "offices": {
+   "recruitment": true,
+   "hr": true,
+   "finance": true,
+   "scouting": true,
+   "maintenance": true,
+   "marketing": true,
+   "sponsorship": true,
+   "ticket": true,
+   "commercial": true,
+   "logistics": true,
+   "headquarters": true
+  },
+  "playersN": 400
+ }
+}
