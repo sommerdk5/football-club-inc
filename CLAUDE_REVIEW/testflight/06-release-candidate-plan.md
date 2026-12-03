@@ -2,6 +2,8 @@
 
 **Status:** kun plan. Intet er sammenflettet, bygget, uploadet eller konfigureret af en agent. SHAs er hentet med `git fetch` 2026-12-03 (efter L1-afslutningen) og skal tjekkes igen umiddelbart før merge.
 
+**Relaterede dokumenter (runde 3):** `10-github-til-replit.md` (RC-commit ind i Replit uden at røre produktionen) · `11-database-backup-migration-rollback.md` (produktions-DB: backup, migration `0001`, rollback) · `12-build6-kilde.md` (D13: hvilken kilde build 6 er bygget fra) · `13-build-a-forberedelse.md` (build A mod staging, build-nummer, "Load test save"). Endelige SHA'er føres i §10.
+
 ## 1. Sammensætning (endelig)
 
 | Del | Branch | Head | Indhold | Afhængighed |
@@ -19,7 +21,7 @@
 Reference-branches (bygges **ikke**):
 - `claude/integration-candidate` (`e526567`) = main + #6 + #9 + #8 + #10 + #7 med konfliktløsning (`cf950d5`, `1179186`, `810e0b5`). 24 pass / 1 skip.
 - `claude/l1-qa-candidate` (`0722ace`) = ældre L1-QA (`l1-qa.md`, på L1 UI `31ff887`). **Forældet** for L1-afslutningen.
-- `claude/l1-qa-final` = endelig QA af L1. Rapport: `CLAUDE_REVIEW/test-results/l1-qa-final.md`. **Ved skrivningen var branchen ikke pushet**; dens tal og fund er derfor ikke medtaget her. Gate 1.1a kræver, at den er færdig og grøn på samme SHA som RC'ens L1-del.
+- `claude/l1-qa-final` (`ef8890d`) = endelig QA af L1 på kandidaten `f0b2dda` (= IC `e526567` + L1 UI `f72b966`). Rapport: `CLAUDE_REVIEW/test-results/l1-qa-final.md`: 38 PASS / 0 FAIL / 1 SKIP, migrationer "1 up, 1 down; up is idempotent", ingen kritiske/høje fund. Gate 1.1a kræver, at den er grøn på samme SHA som RC'ens L1-del. Ændrer L1-rettelserne `f72b966`, skal QA genkøres (§2.3).
 
 **Bemærk om L1-grenenes historik:** `claude/league-l1-ui` er bygget oven på integrationskandidatens *første* runde (`e16d532`, `806ecad`, `cf950d5`, `17f8012`). Den indeholder **ikke** #7 og ikke de senere rettelser `8735041`/`fa810a5`. De kommer med i RC via PR-grenene i trin 1–5. Merge derfor aldrig L1 alene ind i main som erstatning for PR'erne.
 
@@ -166,3 +168,42 @@ Indtil 2 er bygget, er `05` §15 (1.000 t / 60 hold) kun mulig med Xcode Replace
 | D8 | **Merge af PR #7** | Godkend merge · vent | Ejeren har godkendt retningen, men sagt "må ikke merges endnu". RC kan ikke laves uden #7 i den nuværende plan | Gate 1 |
 | D9 | **Annoncetiming** (12-status "Annoncetiming") | Bekræft den foreløbige accept · kræv paritet | Samme antal annoncer; +1 s pr. annonce for inaktiv spiller, op til 40 s for en aktiv spiller | Gate 2 (efter iPhone-test 05 §11) |
 | D10 | Version **1.2.0** og build-numre | – | §3 | Gate 1 |
+
+## 10. Endelig RC – commits og konfiguration
+
+**Ejerbeslutninger (runde 3):** Merge-rækkefølgen er #6 → #9 → #8 → #10 → #7 → samlet L1 (`claude/league-l1-ui`), plus `claude/test-save-loader` til "Load test save" kun i build A (13 §6). Version **1.2.0** (D10). Build-nummeret skal være højere end det højeste i App Store Connect. D13: ejeren tjekker upload-tiden for build 6 (12).
+Rettelser til L1 og PR #7 (adskillelse af shop-sessioner mellem staging og produktion) er i gang hos andre udviklere. Rækker markeret **VENTER** udfyldes, når de lander. Kør derefter §2.1–2.3 igen.
+
+Udfyld med **fulde 40-tegns SHA'er**. Tjek hver række med `git rev-parse origin/<branch>` lige før merge.
+
+| # | Del | Branch / kilde | SHA kendt 2026-12-03 | Endelig SHA | Status | Tjek |
+|---|---|---|---|---|---|---|
+| 0 | Base | `main` | `cff952c283308b3977b9158bc901e332df73dc97` | | Kendt (tjek igen) | `git rev-parse origin/main` |
+| 1 | PR #6 | `claude/remove-unused-permissions` | `3f66d7576cc392010f702c259bd97a4dbb8d2fd9` | | Kendt | ren merge |
+| 2 | PR #9 | `claude/economy-debt-safety-net` | `8735041cf78f5bf8d4444526d2c69176a753dbde` | | Kendt | ren merge |
+| 3 | PR #8 | `claude/perf-gamecontext` | `fa810a5e8720f4d4384f668dc5bb5f1ec2fd9acc` | | Kendt | konflikt i `app/(tabs)/index.tsx` → fil fra IC `e526567` |
+| 4 | PR #10 | `claude/economy-rebalance` | `900cd34e3d4d437255570099e946f07af90d8a7d` | | Kendt | ren merge |
+| 5 | PR #7 | `claude/payments-production-integrity` | `238e8404e3dcda28d771997f046b7b4cfe7e7476` | | **VENTER** (rettelse: session-adskillelse staging/prod, jf. R11/D5) | `git diff --name-status 238e840 <ny> -- lib/db` (ny migration? → 11 §0) |
+| 5a | Typefix | cherry-pick `810e0b5` | `810e0b5` | | Kendt (tjek, om den stadig er nødvendig efter #7-rettelsen) | `pnpm run typecheck` |
+| 6 | L1 (core + UI) | `claude/league-l1-ui` | `f72b9660195498fe265b9afc90bbd3286fe2cd46` (indeholder core `878e031`) | | **VENTER** (rettelser i gang) | QA genkøres, hvis SHA ≠ `f72b966` (§2.3) |
+| 7 | "Load test save" | `claude/test-save-loader` | – (fandtes ikke på `origin`) | | **VENTER** | 13 §6.1-krav. Variant (i) eller (ii) |
+| 8 | **RC-tip** | `release/1.2.0-rc1` (forslag) | – | | VENTER | CI grøn: `gh run list --commit <sha>` |
+| 9 | QA-rapport | `claude/l1-qa-final` | `ef8890d` (på kandidat `f0b2dda`) | | Grøn for `f72b966`. **Genkør**, hvis 5 eller 6 ændres | 38/0/1, `check:migrations` PASS |
+| 10 | **Build A SHA** | RC-tip + `app.json` (1.2.0 / N) [+ loader i variant ii] | – | | VENTER | `git diff --stat <RC> <A>` = kun app.json |
+| 11 | **Build B SHA** | Build A + `app.json` (N+1) [− loader i variant ii] | – | | VENTER (Gate 3) | `git diff --stat <A> <B>` = kun app.json (variant i) |
+
+**Konfiguration (udfyldes af ejeren):**
+
+| Felt | Værdi | Kilde / status |
+|---|---|---|
+| Højeste build-nummer i ASC (alle versioner), M | `____` | ASC → TestFlight (13 §3) |
+| Build A: version / build | `1.2.0` / `N = M+1 = ____` | ejerens `app.json`-commit |
+| Build B: version / build | `1.2.0` / `N+1 = ____` | ved Gate 3 |
+| Build 6: upload-tid (ASC) og hypotese H1/H1b/H2/H0/H3 | `____` | 12 §4. Git peger på H1 (`420e210`). Config er ens for alle kandidater |
+| Produktionens publicerede checkpoint (PROD_SHA) | sandsynligvis `72d8c667fb7092efd26aaf78ac377bb0616828b4` | Tjek i Replit → Deployments og med `curl …/api/shop/ads/status` → 401 (10 §1.4) |
+| Nye DB-migrationer siden PROD_SHA | `0001_shop_refund_adjustments` (kun PR #7) | 11 §0. **VENTER** på endelig #7 |
+| Staging-vært (`EXPO_PUBLIC_DOMAIN` i A) | `____` (aldrig `club-empire.replit.app`) | staging-Repl'ets Deployments (13 §2) |
+| Staging-DB-vært ≠ produktionens | ☐ | 10 §2.1, 11 §8 |
+| "Load test save"-flagets navn / variant | `____` / (i) eller (ii) | 13 §6 |
+| Byggevej | Launch fra staging-Repl'et / egen `eas.json` / Xcode | 13 §4 (der findes ingen `eas.json`) |
+| Produktions-DB: backup verificeret / migreret / verificeret | ☐ DB-1 / ☐ DB-2 / ☐ DB-3 | 11 §4–§6 (Gate 3) |
