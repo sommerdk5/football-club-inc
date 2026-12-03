@@ -7,6 +7,7 @@ import { StockCard } from '@/components/StockCard';
 import { fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted } from '@/components/ui';
+import { confirmDestructive } from '@/components/confirm';
 
 type Cover = 'toilets' | 'food' | 'parking' | 'staff';
 const STAND_NAMES: Record<string, string> = { north: 'North End', south: 'South End', east: 'East Stand', west: 'Main Stand' };
@@ -53,7 +54,8 @@ function ItemRow({ g, k, name, effect, cover, downsize, i }: { g: Game; k: Stadi
       {downsize && (
         <View style={{ alignSelf: 'flex-start' }}>
           <Btn small kind="ghost" testID={`downsize-${k}`} label="Reduce one" disabled={g.stadium[k] <= 0} reason="Nothing left to reduce."
-            onPress={() => dispatch({ type: 'downsize', key: downsize })} />
+            onPress={() => confirmDestructive(`Reduce ${name} by one?`, `${name} goes from ${g.stadium[k]} to ${g.stadium[k] - 1}.`, 'Reduce',
+              () => dispatch({ type: 'downsize', key: downsize }))} />
         </View>
       )}
     </Animated.View>

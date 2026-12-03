@@ -8,6 +8,7 @@ import { Btn, Card, F, Muted, Screen, Seg, Stat } from '@/components/ui';
 import { StadiumPanel } from '@/components/Stadium';
 import { CashShop } from '@/components/CashShop';
 import { OfficeList } from '@/components/OfficePanel';
+import { confirmDestructive } from '@/components/confirm';
 
 type FacKey = keyof Game['facilities'];
 type PriceKey = keyof Game['config']['prices'];
@@ -94,7 +95,8 @@ export default function BusinessScreen() {
                 <View style={{ flex: 1 }}>
                   <Btn testID={`downsize-${f.key}`} kind="ghost" label="Let one go" sub="cuts costs"
                     disabled={n <= 0} reason="Nothing to downsize"
-                    onPress={() => dispatch({ type: 'downsize', key: f.downsize! })} />
+                    onPress={() => confirmDestructive(`Let one ${f.name.toLowerCase()} go?`, 'This cuts running costs but lowers player capacity.', 'Let go',
+                      () => dispatch({ type: 'downsize', key: f.downsize! }))} />
                 </View>
               )}
             </View>

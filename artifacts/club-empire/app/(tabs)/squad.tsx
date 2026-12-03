@@ -8,6 +8,7 @@ import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { PlayerNationality } from '@/components/PlayerNationality';
+import { confirmDestructive } from '@/components/confirm';
 import { COUNTRY_LABELS } from '@/game/playerNames';
 
 type Amt = 1 | 5 | 10 | 'max';
@@ -112,8 +113,16 @@ export default function SquadScreen() {
                   disabled={!eligible.some((p) => p.id === selected.id) || !nextUnlocked} reason={promoReason}
                   onPress={() => { dispatch({ type: 'promote', ids: [selected.id] }); setSel(null); }} />
                 {(() => { const v = saleValue(g, selected); return (
-                  <Btn small kind="ghost" testID="sell-player" label={v > 0 ? 'Sell' : 'Release'} sub={v > 0 ? money(v) : 'free'}
-                    onPress={() => { dispatch({ type: 'sell', id: selected.id }); setSel(null); }} />); })()}
+                  <Btn small kind="danger" testID="sell-player" label={v > 0 ? 'Sell' : 'Release'} sub={v > 0 ? money(v) : 'free'}
+                    onPress={() => {
+                      const id = selected.id;
+                      confirmDestructive(
+                        v > 0 ? `Sell ${selected.name}?` : `Release ${selected.name}?`,
+                        v > 0 ? `You receive ${money(v)}. The player leaves your club for good.` : 'The player leaves your club for good. No transfer fee is paid.',
+                        v > 0 ? 'Sell' : 'Release',
+                        () => { dispatch({ type: 'sell', id }); setSel(null); },
+                      );
+                    }} />); })()}
               </View>
             </Card>
           )}
