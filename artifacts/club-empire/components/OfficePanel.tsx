@@ -27,7 +27,7 @@ export function RecruitmentControls({ game }: { game: Game }) {
         </Text>
       </View>
       {!paused && (full || broke) && (
-        <Text style={{ fontFamily: F.m, fontSize: 13, color: c.alert }}>
+        <Text style={{ fontFamily: F.m, fontSize: 13, color: c.destructive }}>
           {full ? 'Squad is at capacity, so automatic recruitment is waiting for more space.' : `Automatic recruitment needs ${money(game.config.recruitCost)} club cash per Child.`}
         </Text>
       )}

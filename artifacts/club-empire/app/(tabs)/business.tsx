@@ -57,11 +57,11 @@ export default function BusinessScreen() {
         {(eco.net < 0 || g.cash < 0) && <Muted>To recover from debt: pause automatic recruitment, reduce coaches, or sell players in Squad.</Muted>}
       </Card>
 
-      <Card title="Capacity" right={<Text style={{ fontFamily: F.b, color: total >= cap.total ? c.alert : c.foreground }}>{total}/{cap.total}</Text>}>
+      <Card title="Capacity" right={<Text style={{ fontFamily: F.b, color: total >= cap.total ? c.destructive : c.foreground }}>{total}/{cap.total}</Text>}>
         {capEntries.map(([k, v]) => (
           <View key={k} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: F.s, color: limits.includes(k) ? c.alert : c.foreground }}>{labels[k]}{limits.includes(k) ? ' · limiting' : ''}</Text>
+              <Text style={{ fontFamily: F.s, color: limits.includes(k) ? c.destructive : c.foreground }}>{labels[k]}{limits.includes(k) ? ' · limiting' : ''}</Text>
               <Text style={{ fontFamily: F.m, color: c.mutedForeground }}>{total}/{v}</Text>
             </View>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.muted, overflow: 'hidden' }}>

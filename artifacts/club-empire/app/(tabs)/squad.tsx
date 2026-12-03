@@ -80,7 +80,7 @@ export default function SquadScreen() {
           <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
             {p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `Team ${p.team + 1} · next level ${money(upgradeCost(g, p))}`}
           </Text>
-          {p.department === 4 && p.retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.alert }}>Retires after this season</Text>}
+          {p.department === 4 && p.retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.destructive }}>Retires after this season</Text>}
           {p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 && <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>Veteran · may retire from {cfg.retirementFromAge}, by 38 at the latest</Text>}
         </View>
         {!isLast && p.level >= cfg.promotion[dept] && <Text style={{ fontFamily: F.b, fontSize: 11, color: c.positive }}>READY</Text>}
@@ -140,7 +140,7 @@ export default function SquadScreen() {
               const out = retiringPlayers(g);
               return (<>
                 <Muted>Senior wages {money(economy(g).seniorWages)}/min. Each senior gets a {Math.round(cfg.seniorWageRaise * 100)}% raise and turns a year older after every season: +{money(upcomingWageRise(g))}/min from next season.</Muted>
-                {out.length > 0 && <Text style={{ fontFamily: F.s, fontSize: 12, color: c.alert }}>{out.length} retiring after this season: {out.map((p) => p.name).join(', ')}. Develop replacements in time.</Text>}
+                {out.length > 0 && <Text style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>{out.length} retiring after this season: {out.map((p) => p.name).join(', ')}. Develop replacements in time.</Text>}
               </>);
             })()}
             <Muted>{teams} {teams === 1 ? 'team' : 'teams'} · up to {cfg.teamSize[dept]} players each. Teams form automatically for free when resources allow.</Muted>

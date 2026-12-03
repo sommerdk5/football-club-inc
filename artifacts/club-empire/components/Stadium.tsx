@@ -46,7 +46,7 @@ function ItemRow({ g, k, name, effect, cover, downsize, i }: { g: Game; k: Stadi
       {cover !== undefined && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}><Bar value={Math.min(1, cover)} color={coverTone(cover, c)} height={6} /></View>
-          <Text style={{ width: 92, textAlign: 'right', fontFamily: F.s, fontSize: 11, color: coverTone(cover, c) === c.accent ? c.foreground : coverTone(cover, c) }}>
+          <Text style={{ width: 92, textAlign: 'right', fontFamily: F.s, fontSize: 11, color: cover >= 1 ? c.positive : cover >= 0.8 ? c.foreground : c.destructive }}>
             {cover >= 1 ? 'Covered' : `${Math.round(cover * 100)}% of need`}
           </Text>
         </View>
