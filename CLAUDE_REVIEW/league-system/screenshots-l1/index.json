@@ -67,8 +67,8 @@
     "file": "16-mid-squad-team-view.png",
     "full": "16-mid-squad-team-view-full.png",
     "scenario": "mid",
-    "route": "/squad?department=1",
-    "note": "Squad › Youth › Team view: teams = the league allocation (starters/bench, training squad)",
+    "route": "/squad?department=1&view=team",
+    "note": "Squad › Team view: overview, Youth A opened = the league allocation (starter/bench) with career lines",
     "errors": []
   },
   {
@@ -141,6 +141,169 @@
     "scenario": "career",
     "route": "/squad?department=1",
     "note": "Selected player: career trail per department, this season's goals",
+    "errors": []
+  },
+  {
+    "file": "20-overview-005-teams.png",
+    "full": "20-overview-005-teams-full.png",
+    "scenario": "overview-5",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 5 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 12
+      },
+      "after5s": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 12
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-020-teams.png",
+    "full": "20-overview-020-teams-full.png",
+    "scenario": "overview-20",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 20 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 12,
+        "dept-1-open": 11,
+        "dept-2": 11,
+        "dept-3": 11,
+        "dept-4": 11
+      },
+      "after5s": {
+        "dept-0": 12,
+        "dept-1-open": 11,
+        "dept-2": 11,
+        "dept-3": 11,
+        "dept-4": 11
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-040-teams.png",
+    "full": "20-overview-040-teams-full.png",
+    "scenario": "overview-40",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 40 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
+      },
+      "after5s": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-060-teams.png",
+    "full": "20-overview-060-teams-full.png",
+    "scenario": "overview-60",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 60 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 10,
+        "dept-1-open": 10,
+        "dept-2": 10,
+        "dept-3": 9,
+        "dept-4": 9
+      },
+      "after5s": {
+        "dept-0": 10,
+        "dept-1-open": 10,
+        "dept-2": 10,
+        "dept-3": 9,
+        "dept-4": 9
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-100-teams.png",
+    "full": "20-overview-100-teams-full.png",
+    "scenario": "overview-100",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 100 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 12,
+        "dept-1-open": 12,
+        "dept-2": 10,
+        "dept-3": 9,
+        "dept-4": 9
+      },
+      "after5s": {
+        "dept-0": 12,
+        "dept-1-open": 12,
+        "dept-2": 10,
+        "dept-3": 9,
+        "dept-4": 9
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "21-overview-100-dev-open.png",
+    "full": "21-overview-100-dev-open-full.png",
+    "scenario": "overview-100",
+    "route": "/squad?department=1&view=team",
+    "note": "100 teams: Youth Development League opened (first 20, then \"Show more\")",
     "errors": []
   }
 ]

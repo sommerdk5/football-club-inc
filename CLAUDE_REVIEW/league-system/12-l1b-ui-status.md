@@ -15,7 +15,7 @@ Intet er merget, ingen PR, ingen produktions-/config-ændringer, annoncefrekvens
 | 6 | Promote-advarsel | "Youth B will have 6/8 players – next match is a walkover" ved promote-all og enkeltspiller | `app/(tabs)/squad.tsx` |
 | 7 | Tidligt spil | Kun Children A: ingen chips/gruppering, enkelt resultat, minitabel + "Grow the matchday" | `app/(tabs)/league.tsx` |
 | 8 | Tilgængelighed | Én VoiceOver-sætning pr. resultatrække, form-chips som ét element, 44 pt touch (chips 36 pt + hitSlop), kontrast AA (tabel nedenfor) | alle nye komponenter |
-| 9 | Annoncer | **QA-rettelse:** kun det kortvarige matchday-banner (6 s) udsætter et interstitial, præcis som det gamle Senior-banner (4,8 s), derefter den normale ≥4 s-tomgangsregel. At kigge på League › Matchday påvirker ikke annoncer (`matchdaySummaryOpen` er fjernet; `adPolicy.ts`, `adState.ts`, `InterstitialPacer.tsx` er identiske med integrationsgrundlaget). Kun Senior-kampe tæller. Check: pacerens input er uændret, og en 10-timers session på League-fanen giver samme antal interstitials som før L1 (Senior hver 1./2./3. kampdag), hver højst 2 s senere | `app/(tabs)/league.tsx`, `game/adPolicy.check.ts` |
+| 9 | Annoncer | **QA-rettelse:** kun det kortvarige matchday-banner (6 s) udsætter et interstitial, præcis som det gamle Senior-banner (4,8 s), derefter den normale ≥4 s-tomgangsregel. At kigge på League › Matchday påvirker ikke annoncer (`matchdaySummaryOpen` er fjernet; `adPolicy.ts`, `adState.ts`, `InterstitialPacer.tsx` er identiske med integrationsgrundlaget). Kun Senior-kampe tæller. Check: pacerens input er uændret og antal interstitials er uændret; timing er målt præcist (se "Annoncetiming" nedenfor) | `app/(tabs)/league.tsx`, `game/adPolicy.check.ts` |
 
 Klubfølelse (C-features, godkendt af ejer), bag `UI_EXTRAS` i `game/league/views.ts` (alle slået til):
 - **C2 Next Ambition**: på hold-fliser og holdside (fx "Win the Youth League", "Promotion to Division 6").
@@ -64,7 +64,7 @@ Alle beregninger ligger i rene funktioner i `game/league/views.ts` (ingen skrivn
 
 ## Verifikation
 
-- `DATABASE_URL=postgres://postgres@localhost:5434/heliumdb pnpm test --require-db`: **35 PASS, 0 FAIL, 1 SKIP** (SKIP = `capture-office-baseline`, by design; core-merget tilføjede `league-careers`, QA-rettelserne `money`). `check:league-ui-data`: 962 assertions (inkl. samme "Next ambition" på kort, holdside og core), ny sektion 9: 54 hold i spil inkl. Development League (rækker = `ls.dsm`, ingen opfundne scorer, hub ≤12 rækker, <15 ms), Squad-hold = ligaallokering, karrierer (tracked from / homegrown / spor), Top Scorer-tekst + kriterium, bogstavskift A↔B med "Was Youth B last season".
+- `DATABASE_URL=postgres://postgres@localhost:5434/heliumdb pnpm test --require-db`: **35 PASS (seneste kørsel efter team-overblik: 35 PASS, 0 FAIL, 1 SKIP; league-ui-data 1127 assertions), 0 FAIL, 1 SKIP** (SKIP = `capture-office-baseline`, by design; core-merget tilføjede `league-careers`, QA-rettelserne `money`). `check:league-ui-data`: 962 assertions (inkl. samme "Next ambition" på kort, holdside og core), ny sektion 9: 54 hold i spil inkl. Development League (rækker = `ls.dsm`, ingen opfundne scorer, hub ≤12 rækker, <15 ms), Squad-hold = ligaallokering, karrierer (tracked from / homegrown / spor), Top Scorer-tekst + kriterium, bogstavskift A↔B med "Was Youth B last season".
 - `npx expo export --platform ios` (CI=1, EXPO_OFFLINE=1): exit 0 (efter core-merge og C1/C4).
 - `npx expo export --platform web` (CI=1, EXPO_OFFLINE=1): exit 0. Screenshot-harness/saves findes ikke i nogen af bundlerne (grep).
 
@@ -116,3 +116,46 @@ Harness: `NODE_PATH=$(npm root -g) FCI_HARNESS_DIR=/tmp/claude-0 node artifacts/
 2. LOW `lsq`-junk: `migrateLeagueOnLoad` beholder kun objekter i `lsq`; `preserveLeagueCopies` springer ugyldige elementer over og kopierer hvert element for sig (en fejl stopper ikke de næste). Nye cases i `league-corrupt.check.ts`.
 3. LOW "Next ambition": én kilde (core `teamAmbition`), se åbne punkter 3.
 4. LOW `money()`: ren hjælper `game/money.ts` + `money.check.ts`.
+
+## Annoncetiming (præcisering til QA)
+
+Tidligere stod der både "banneret varer 6 s" og "højst 2 s senere". Det præcise billede:
+
+- Før L1 viste Senior-kampbanneret i **4,8 s** og udsatte allerede et forfaldent interstitial i den tid. L1 viser ét samlet matchday-banner i **6 s** på hver fælles kampdag (også rene youth-kampdage).
+- Pacer'en tjekker én gang i sekundet. Et interstitial, der forfalder ved en Senior-kamp, vises derfor ved første tik efter banneret: før L1 efter +5 s, med L1 efter +6 s, dvs. **+1 s**. "2 s" var kun en løs grænse i checken; den er nu erstattet af målte tal.
+- Tælleren er uændret (kun Senior-kampe), så antallet af annoncer ændres ikke.
+- Målt i `game/adPolicy.check.ts` (10 aktive timer, kampdag hvert 300. s, udskrives ved hver kørsel):
+
+| Spiller | Senior spiller hver | Interstitials før → efter | Ekstra forsinkelse maks | Gennemsnit |
+|---|---|---|---|---|
+| Inaktiv (fx på League › Matchday) | 1. kampdag | 59 → 59 | 1 s | 1,00 s |
+| Inaktiv | 2. | 29 → 29 | 1 s | 1,00 s |
+| Inaktiv | 3. | 19 → 19 | 1 s | 1,00 s |
+| Aktiv (tryk i perioder) | 1. | 59 → 59 | 40 s | 1,47 s |
+| Aktiv | 2. | 29 → 29 | 40 s | 2,07 s |
+| Aktiv | 3. | 19 → 19 | 1 s | 0,68 s |
+
+- Klart sagt: det længere banner ændrer timingen ud over den gamle adfærd. Normalt med 1 s. Hos en aktiv spiller kan den ene ekstra sekund få et enkelt interstitial til at ramme næste serie af tryk, og så venter ≥4 s-tomgangsreglen på næste pause (målt op til 40 s). Antallet er det samme. Ingen annoncer midt i oversigten eller mellem resultater (banneret udsætter altid).
+
+## Skalerbart holdoverblik (Squad › Team view)
+
+- De fem afdelinger som sammenklappelige sektioner; overskriften viser antal hold og spillere. Den valgte afdeling er åben, resten lukket.
+- En åben afdeling viser A–C-stigeholdene direkte: holdnavn fremtrædende + rolle-chip (A/B/C) + division og placering + spillere/format. Tryk på holdet viser truppen (ligaens fordeling, starter/bench), "›" åbner holdsiden. Spillere uden hold står under "Training squad".
+- Alle øvrige hold ligger i en indlejret, lukket "Development League"-sektion med antal og opsummering (fx "3 group leaders" eller "best: 2nd in its group"); åbnet vises 20 ad gangen ("Show 20 more").
+- Permanente navne: `teamIdentity()` i `views.ts` er det eneste sted, navn og rolle bestemmes. I dag er navnet "Youth A" og rollen bogstavet (pladsholder); når core lander permanente navne, ændres kun den funktion.
+- Ydelse: `teamOverview()` er memoiseret på (ls, players, config, Senior-division, unlocked) og giver samme reference på tværs af ticks; hver sektion er `React.memo`, og kun en åben sektion får roster-renderen. Lange lister pagineres (20) i stedet for en indlejret FlatList i ScrollView.
+- Check (sektion 10 i `league-ui-data.check.ts`) for 5/20/40/60/100 hold: fem sektioner, korrekte hold- og spillertal, A–C først i rolleorden, resten i Development League uden rolle, hvert hold og hver spiller præcis én gang, memo stabil på tværs af ticks, bygget på <60 ms.
+
+Render-tællinger (web-render, harness `measureRenders`: renders efter indlæsning ~3,5 s / ekstra renders i de næste 5 s med game ticks og ingen input):
+
+| Hold | Children | Youth (åben) | Talent | Academy | Senior | Ekstra pr. tick-periode |
+|---|---|---|---|---|---|---|
+| 5 | 13 | 13 | 13 | 13 | 12 | 0 i alle sektioner |
+| 20 | 12 | 11 | 11 | 11 | 11 | 0 |
+| 40 | 13 | 13 | 12 | 12 | 12 | 0 |
+| 60 | 10 | 10 | 10 | 9 | 9 | 0 |
+| 100 | 12 | 12 | 10 | 9 | 9 | 0 |
+
+De første ~9–13 renders sker under opstart (load, offline-afregning, fonts, hydrering) og er ens for alle størrelser; derefter **0 re-renders** pr. tick, også ved 100 hold. Med 100 hold passer den lukkede standardvisning (5 sektioner + Youth A–C + Development-linje) på én skærm (screenshot 20-overview-100-teams).
+
+Nye screenshots: `20-overview-005-teams`, `20-overview-020-teams`, `20-overview-040-teams`, `20-overview-060-teams`, `20-overview-100-teams`, `21-overview-100-dev-open`; `16-mid-squad-team-view` viser nu overblikket med Youth A's trup åbnet. Alle 24 screenshots er lavet igen (0 konsolfejl).
