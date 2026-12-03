@@ -1,0 +1,9307 @@
+{
+ "policy": "idle",
+ "seed": 0,
+ "hours": 1000,
+ "profile": "casual",
+ "patch": "",
+ "ms": 676,
+ "firsts": {},
+ "rows": [
+  {
+   "hour": 1,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 2428,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 2136
+  },
+  {
+   "hour": 2,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 4831,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 5400,
+    "passiveExpense": 594.0000000000001,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 4272
+  },
+  {
+   "hour": 3,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 7234,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 8100,
+    "passiveExpense": 891.0000000000002,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 6408
+  },
+  {
+   "hour": 5,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 12040,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 13500,
+    "passiveExpense": 1485.0000000000002,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 10680
+  },
+  {
+   "hour": 10,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 24055,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 27000,
+    "passiveExpense": 2970.0000000000005,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 21360
+  },
+  {
+   "hour": 15,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 36070,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 40500,
+    "passiveExpense": 4455.000000000001,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 32040
+  },
+  {
+   "hour": 20,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 48085,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 54000,
+    "passiveExpense": 5940.000000000001,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 42720
+  },
+  {
+   "hour": 25,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 60100,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 67500,
+    "passiveExpense": 7425.000000000001,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 53400
+  },
+  {
+   "hour": 30,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 72115,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 81000,
+    "passiveExpense": 8910.000000000002,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 64080
+  },
+  {
+   "hour": 40,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 96145,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 108000,
+    "passiveExpense": 11880.000000000002,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 85440
+  },
+  {
+   "hour": 50,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 120175,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 135000,
+    "passiveExpense": 14850.000000000002,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 106800
+  },
+  {
+   "hour": 75,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 180250,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 202500,
+    "passiveExpense": 22275.000000000004,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 160200
+  },
+  {
+   "hour": 100,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 240325,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 270000,
+    "passiveExpense": 29700.000000000004,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 213600
+  },
+  {
+   "hour": 150,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 360475,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 405000,
+    "passiveExpense": 44550.00000000001,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 320400
+  },
+  {
+   "hour": 200,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 480625,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 540000,
+    "passiveExpense": 59400.00000000001,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 427200
+  },
+  {
+   "hour": 300,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 720925,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 810000,
+    "passiveExpense": 89100.00000000001,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 640800
+  },
+  {
+   "hour": 500,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 1201525,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 1350000,
+    "passiveExpense": 148500.00000000003,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 1068000
+  },
+  {
+   "hour": 750,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 1802275,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 2025000,
+    "passiveExpense": 222750.00000000003,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 1602000
+  },
+  {
+   "hour": 1000,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 2403025,
+   "passiveNetPerMin": 4.45,
+   "passiveIncomePerMin": 5,
+   "passiveExpensePerMin": 0.55,
+   "seniorWagesPerMin": 0,
+   "players": 5,
+   "dept": [
+    5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 1,
+   "squadCap": 5,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 4.45,
+   "flowsLastHour": {
+    "passiveIncome": 2700,
+    "passiveExpense": 297.00000000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 2700000,
+    "passiveExpense": 297000.00000000006,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 0,
+    "spend": {},
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 2136000
+  }
+ ],
+ "hourly": [
+  {
+   "hour": 1,
+   "division": 20,
+   "cash": 2428,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 2,
+   "division": 20,
+   "cash": 4831,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 3,
+   "division": 20,
+   "cash": 7234,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 4,
+   "division": 20,
+   "cash": 9637,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 5,
+   "division": 20,
+   "cash": 12040,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 6,
+   "division": 20,
+   "cash": 14443,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 7,
+   "division": 20,
+   "cash": 16846,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 8,
+   "division": 20,
+   "cash": 19249,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 9,
+   "division": 20,
+   "cash": 21652,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 10,
+   "division": 20,
+   "cash": 24055,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 11,
+   "division": 20,
+   "cash": 26458,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 12,
+   "division": 20,
+   "cash": 28861,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 13,
+   "division": 20,
+   "cash": 31264,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 14,
+   "division": 20,
+   "cash": 33667,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 15,
+   "division": 20,
+   "cash": 36070,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 16,
+   "division": 20,
+   "cash": 38473,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 17,
+   "division": 20,
+   "cash": 40876,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 18,
+   "division": 20,
+   "cash": 43279,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 19,
+   "division": 20,
+   "cash": 45682,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 20,
+   "division": 20,
+   "cash": 48085,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 21,
+   "division": 20,
+   "cash": 50488,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 22,
+   "division": 20,
+   "cash": 52891,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 23,
+   "division": 20,
+   "cash": 55294,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 24,
+   "division": 20,
+   "cash": 57697,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 25,
+   "division": 20,
+   "cash": 60100,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 26,
+   "division": 20,
+   "cash": 62503,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 27,
+   "division": 20,
+   "cash": 64906,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 28,
+   "division": 20,
+   "cash": 67309,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 29,
+   "division": 20,
+   "cash": 69712,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 30,
+   "division": 20,
+   "cash": 72115,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 31,
+   "division": 20,
+   "cash": 74518,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 32,
+   "division": 20,
+   "cash": 76921,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 33,
+   "division": 20,
+   "cash": 79324,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 34,
+   "division": 20,
+   "cash": 81727,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 35,
+   "division": 20,
+   "cash": 84130,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 36,
+   "division": 20,
+   "cash": 86533,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 37,
+   "division": 20,
+   "cash": 88936,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 38,
+   "division": 20,
+   "cash": 91339,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 39,
+   "division": 20,
+   "cash": 93742,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 40,
+   "division": 20,
+   "cash": 96145,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 41,
+   "division": 20,
+   "cash": 98548,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 42,
+   "division": 20,
+   "cash": 100951,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 43,
+   "division": 20,
+   "cash": 103354,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 44,
+   "division": 20,
+   "cash": 105757,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 45,
+   "division": 20,
+   "cash": 108160,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 46,
+   "division": 20,
+   "cash": 110563,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 47,
+   "division": 20,
+   "cash": 112966,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 48,
+   "division": 20,
+   "cash": 115369,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 49,
+   "division": 20,
+   "cash": 117772,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 50,
+   "division": 20,
+   "cash": 120175,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 51,
+   "division": 20,
+   "cash": 122578,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 52,
+   "division": 20,
+   "cash": 124981,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 53,
+   "division": 20,
+   "cash": 127384,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 54,
+   "division": 20,
+   "cash": 129787,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 55,
+   "division": 20,
+   "cash": 132190,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 56,
+   "division": 20,
+   "cash": 134593,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 57,
+   "division": 20,
+   "cash": 136996,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 58,
+   "division": 20,
+   "cash": 139399,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 59,
+   "division": 20,
+   "cash": 141802,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 60,
+   "division": 20,
+   "cash": 144205,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 61,
+   "division": 20,
+   "cash": 146608,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 62,
+   "division": 20,
+   "cash": 149011,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 63,
+   "division": 20,
+   "cash": 151414,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 64,
+   "division": 20,
+   "cash": 153817,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 65,
+   "division": 20,
+   "cash": 156220,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 66,
+   "division": 20,
+   "cash": 158623,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 67,
+   "division": 20,
+   "cash": 161026,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 68,
+   "division": 20,
+   "cash": 163429,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 69,
+   "division": 20,
+   "cash": 165832,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 70,
+   "division": 20,
+   "cash": 168235,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 71,
+   "division": 20,
+   "cash": 170638,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 72,
+   "division": 20,
+   "cash": 173041,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 73,
+   "division": 20,
+   "cash": 175444,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 74,
+   "division": 20,
+   "cash": 177847,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 75,
+   "division": 20,
+   "cash": 180250,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 76,
+   "division": 20,
+   "cash": 182653,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 77,
+   "division": 20,
+   "cash": 185056,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 78,
+   "division": 20,
+   "cash": 187459,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 79,
+   "division": 20,
+   "cash": 189862,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 80,
+   "division": 20,
+   "cash": 192265,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 81,
+   "division": 20,
+   "cash": 194668,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 82,
+   "division": 20,
+   "cash": 197071,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 83,
+   "division": 20,
+   "cash": 199474,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 84,
+   "division": 20,
+   "cash": 201877,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 85,
+   "division": 20,
+   "cash": 204280,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 86,
+   "division": 20,
+   "cash": 206683,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 87,
+   "division": 20,
+   "cash": 209086,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 88,
+   "division": 20,
+   "cash": 211489,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 89,
+   "division": 20,
+   "cash": 213892,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 90,
+   "division": 20,
+   "cash": 216295,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 91,
+   "division": 20,
+   "cash": 218698,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 92,
+   "division": 20,
+   "cash": 221101,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 93,
+   "division": 20,
+   "cash": 223504,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 94,
+   "division": 20,
+   "cash": 225907,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 95,
+   "division": 20,
+   "cash": 228310,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 96,
+   "division": 20,
+   "cash": 230713,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 97,
+   "division": 20,
+   "cash": 233116,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 98,
+   "division": 20,
+   "cash": 235519,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 99,
+   "division": 20,
+   "cash": 237922,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 100,
+   "division": 20,
+   "cash": 240325,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 101,
+   "division": 20,
+   "cash": 242728,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 102,
+   "division": 20,
+   "cash": 245131,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 103,
+   "division": 20,
+   "cash": 247534,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 104,
+   "division": 20,
+   "cash": 249937,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 105,
+   "division": 20,
+   "cash": 252340,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 106,
+   "division": 20,
+   "cash": 254743,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 107,
+   "division": 20,
+   "cash": 257146,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 108,
+   "division": 20,
+   "cash": 259549,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 109,
+   "division": 20,
+   "cash": 261952,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 110,
+   "division": 20,
+   "cash": 264355,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 111,
+   "division": 20,
+   "cash": 266758,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 112,
+   "division": 20,
+   "cash": 269161,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 113,
+   "division": 20,
+   "cash": 271564,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 114,
+   "division": 20,
+   "cash": 273967,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 115,
+   "division": 20,
+   "cash": 276370,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 116,
+   "division": 20,
+   "cash": 278773,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 117,
+   "division": 20,
+   "cash": 281176,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 118,
+   "division": 20,
+   "cash": 283579,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 119,
+   "division": 20,
+   "cash": 285982,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 120,
+   "division": 20,
+   "cash": 288385,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 121,
+   "division": 20,
+   "cash": 290788,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 122,
+   "division": 20,
+   "cash": 293191,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 123,
+   "division": 20,
+   "cash": 295594,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 124,
+   "division": 20,
+   "cash": 297997,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 125,
+   "division": 20,
+   "cash": 300400,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 126,
+   "division": 20,
+   "cash": 302803,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 127,
+   "division": 20,
+   "cash": 305206,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 128,
+   "division": 20,
+   "cash": 307609,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 129,
+   "division": 20,
+   "cash": 310012,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 130,
+   "division": 20,
+   "cash": 312415,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 131,
+   "division": 20,
+   "cash": 314818,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 132,
+   "division": 20,
+   "cash": 317221,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 133,
+   "division": 20,
+   "cash": 319624,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 134,
+   "division": 20,
+   "cash": 322027,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 135,
+   "division": 20,
+   "cash": 324430,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 136,
+   "division": 20,
+   "cash": 326833,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 137,
+   "division": 20,
+   "cash": 329236,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 138,
+   "division": 20,
+   "cash": 331639,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 139,
+   "division": 20,
+   "cash": 334042,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 140,
+   "division": 20,
+   "cash": 336445,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 141,
+   "division": 20,
+   "cash": 338848,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 142,
+   "division": 20,
+   "cash": 341251,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 143,
+   "division": 20,
+   "cash": 343654,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 144,
+   "division": 20,
+   "cash": 346057,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 145,
+   "division": 20,
+   "cash": 348460,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 146,
+   "division": 20,
+   "cash": 350863,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 147,
+   "division": 20,
+   "cash": 353266,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 148,
+   "division": 20,
+   "cash": 355669,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 149,
+   "division": 20,
+   "cash": 358072,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 150,
+   "division": 20,
+   "cash": 360475,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 151,
+   "division": 20,
+   "cash": 362878,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 152,
+   "division": 20,
+   "cash": 365281,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 153,
+   "division": 20,
+   "cash": 367684,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 154,
+   "division": 20,
+   "cash": 370087,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 155,
+   "division": 20,
+   "cash": 372490,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 156,
+   "division": 20,
+   "cash": 374893,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 157,
+   "division": 20,
+   "cash": 377296,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 158,
+   "division": 20,
+   "cash": 379699,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 159,
+   "division": 20,
+   "cash": 382102,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 160,
+   "division": 20,
+   "cash": 384505,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 161,
+   "division": 20,
+   "cash": 386908,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 162,
+   "division": 20,
+   "cash": 389311,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 163,
+   "division": 20,
+   "cash": 391714,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 164,
+   "division": 20,
+   "cash": 394117,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 165,
+   "division": 20,
+   "cash": 396520,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 166,
+   "division": 20,
+   "cash": 398923,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 167,
+   "division": 20,
+   "cash": 401326,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 168,
+   "division": 20,
+   "cash": 403729,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 169,
+   "division": 20,
+   "cash": 406132,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 170,
+   "division": 20,
+   "cash": 408535,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 171,
+   "division": 20,
+   "cash": 410938,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 172,
+   "division": 20,
+   "cash": 413341,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 173,
+   "division": 20,
+   "cash": 415744,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 174,
+   "division": 20,
+   "cash": 418147,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 175,
+   "division": 20,
+   "cash": 420550,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 176,
+   "division": 20,
+   "cash": 422953,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 177,
+   "division": 20,
+   "cash": 425356,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 178,
+   "division": 20,
+   "cash": 427759,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 179,
+   "division": 20,
+   "cash": 430162,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 180,
+   "division": 20,
+   "cash": 432565,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 181,
+   "division": 20,
+   "cash": 434968,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 182,
+   "division": 20,
+   "cash": 437371,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 183,
+   "division": 20,
+   "cash": 439774,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 184,
+   "division": 20,
+   "cash": 442177,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 185,
+   "division": 20,
+   "cash": 444580,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 186,
+   "division": 20,
+   "cash": 446983,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 187,
+   "division": 20,
+   "cash": 449386,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 188,
+   "division": 20,
+   "cash": 451789,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 189,
+   "division": 20,
+   "cash": 454192,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 190,
+   "division": 20,
+   "cash": 456595,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 191,
+   "division": 20,
+   "cash": 458998,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 192,
+   "division": 20,
+   "cash": 461401,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 193,
+   "division": 20,
+   "cash": 463804,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 194,
+   "division": 20,
+   "cash": 466207,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 195,
+   "division": 20,
+   "cash": 468610,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 196,
+   "division": 20,
+   "cash": 471013,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 197,
+   "division": 20,
+   "cash": 473416,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 198,
+   "division": 20,
+   "cash": 475819,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 199,
+   "division": 20,
+   "cash": 478222,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 200,
+   "division": 20,
+   "cash": 480625,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 201,
+   "division": 20,
+   "cash": 483028,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 202,
+   "division": 20,
+   "cash": 485431,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 203,
+   "division": 20,
+   "cash": 487834,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 204,
+   "division": 20,
+   "cash": 490237,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 205,
+   "division": 20,
+   "cash": 492640,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 206,
+   "division": 20,
+   "cash": 495043,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 207,
+   "division": 20,
+   "cash": 497446,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 208,
+   "division": 20,
+   "cash": 499849,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 209,
+   "division": 20,
+   "cash": 502252,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 210,
+   "division": 20,
+   "cash": 504655,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 211,
+   "division": 20,
+   "cash": 507058,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 212,
+   "division": 20,
+   "cash": 509461,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 213,
+   "division": 20,
+   "cash": 511864,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 214,
+   "division": 20,
+   "cash": 514267,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 215,
+   "division": 20,
+   "cash": 516670,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 216,
+   "division": 20,
+   "cash": 519073,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 217,
+   "division": 20,
+   "cash": 521476,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 218,
+   "division": 20,
+   "cash": 523879,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 219,
+   "division": 20,
+   "cash": 526282,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 220,
+   "division": 20,
+   "cash": 528685,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 221,
+   "division": 20,
+   "cash": 531088,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 222,
+   "division": 20,
+   "cash": 533491,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 223,
+   "division": 20,
+   "cash": 535894,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 224,
+   "division": 20,
+   "cash": 538297,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 225,
+   "division": 20,
+   "cash": 540700,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 226,
+   "division": 20,
+   "cash": 543103,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 227,
+   "division": 20,
+   "cash": 545506,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 228,
+   "division": 20,
+   "cash": 547909,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 229,
+   "division": 20,
+   "cash": 550312,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 230,
+   "division": 20,
+   "cash": 552715,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 231,
+   "division": 20,
+   "cash": 555118,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 232,
+   "division": 20,
+   "cash": 557521,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 233,
+   "division": 20,
+   "cash": 559924,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 234,
+   "division": 20,
+   "cash": 562327,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 235,
+   "division": 20,
+   "cash": 564730,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 236,
+   "division": 20,
+   "cash": 567133,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 237,
+   "division": 20,
+   "cash": 569536,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 238,
+   "division": 20,
+   "cash": 571939,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 239,
+   "division": 20,
+   "cash": 574342,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 240,
+   "division": 20,
+   "cash": 576745,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 241,
+   "division": 20,
+   "cash": 579148,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 242,
+   "division": 20,
+   "cash": 581551,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 243,
+   "division": 20,
+   "cash": 583954,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 244,
+   "division": 20,
+   "cash": 586357,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 245,
+   "division": 20,
+   "cash": 588760,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 246,
+   "division": 20,
+   "cash": 591163,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 247,
+   "division": 20,
+   "cash": 593566,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 248,
+   "division": 20,
+   "cash": 595969,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 249,
+   "division": 20,
+   "cash": 598372,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 250,
+   "division": 20,
+   "cash": 600775,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 251,
+   "division": 20,
+   "cash": 603178,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 252,
+   "division": 20,
+   "cash": 605581,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 253,
+   "division": 20,
+   "cash": 607984,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 254,
+   "division": 20,
+   "cash": 610387,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 255,
+   "division": 20,
+   "cash": 612790,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 256,
+   "division": 20,
+   "cash": 615193,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 257,
+   "division": 20,
+   "cash": 617596,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 258,
+   "division": 20,
+   "cash": 619999,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 259,
+   "division": 20,
+   "cash": 622402,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 260,
+   "division": 20,
+   "cash": 624805,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 261,
+   "division": 20,
+   "cash": 627208,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 262,
+   "division": 20,
+   "cash": 629611,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 263,
+   "division": 20,
+   "cash": 632014,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 264,
+   "division": 20,
+   "cash": 634417,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 265,
+   "division": 20,
+   "cash": 636820,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 266,
+   "division": 20,
+   "cash": 639223,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 267,
+   "division": 20,
+   "cash": 641626,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 268,
+   "division": 20,
+   "cash": 644029,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 269,
+   "division": 20,
+   "cash": 646432,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 270,
+   "division": 20,
+   "cash": 648835,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 271,
+   "division": 20,
+   "cash": 651238,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 272,
+   "division": 20,
+   "cash": 653641,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 273,
+   "division": 20,
+   "cash": 656044,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 274,
+   "division": 20,
+   "cash": 658447,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 275,
+   "division": 20,
+   "cash": 660850,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 276,
+   "division": 20,
+   "cash": 663253,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 277,
+   "division": 20,
+   "cash": 665656,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 278,
+   "division": 20,
+   "cash": 668059,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 279,
+   "division": 20,
+   "cash": 670462,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 280,
+   "division": 20,
+   "cash": 672865,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 281,
+   "division": 20,
+   "cash": 675268,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 282,
+   "division": 20,
+   "cash": 677671,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 283,
+   "division": 20,
+   "cash": 680074,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 284,
+   "division": 20,
+   "cash": 682477,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 285,
+   "division": 20,
+   "cash": 684880,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 286,
+   "division": 20,
+   "cash": 687283,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 287,
+   "division": 20,
+   "cash": 689686,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 288,
+   "division": 20,
+   "cash": 692089,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 289,
+   "division": 20,
+   "cash": 694492,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 290,
+   "division": 20,
+   "cash": 696895,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 291,
+   "division": 20,
+   "cash": 699298,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 292,
+   "division": 20,
+   "cash": 701701,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 293,
+   "division": 20,
+   "cash": 704104,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 294,
+   "division": 20,
+   "cash": 706507,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 295,
+   "division": 20,
+   "cash": 708910,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 296,
+   "division": 20,
+   "cash": 711313,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 297,
+   "division": 20,
+   "cash": 713716,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 298,
+   "division": 20,
+   "cash": 716119,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 299,
+   "division": 20,
+   "cash": 718522,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 300,
+   "division": 20,
+   "cash": 720925,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 301,
+   "division": 20,
+   "cash": 723328,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 302,
+   "division": 20,
+   "cash": 725731,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 303,
+   "division": 20,
+   "cash": 728134,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 304,
+   "division": 20,
+   "cash": 730537,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 305,
+   "division": 20,
+   "cash": 732940,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 306,
+   "division": 20,
+   "cash": 735343,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 307,
+   "division": 20,
+   "cash": 737746,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 308,
+   "division": 20,
+   "cash": 740149,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 309,
+   "division": 20,
+   "cash": 742552,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 310,
+   "division": 20,
+   "cash": 744955,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 311,
+   "division": 20,
+   "cash": 747358,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 312,
+   "division": 20,
+   "cash": 749761,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 313,
+   "division": 20,
+   "cash": 752164,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 314,
+   "division": 20,
+   "cash": 754567,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 315,
+   "division": 20,
+   "cash": 756970,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 316,
+   "division": 20,
+   "cash": 759373,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 317,
+   "division": 20,
+   "cash": 761776,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 318,
+   "division": 20,
+   "cash": 764179,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 319,
+   "division": 20,
+   "cash": 766582,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 320,
+   "division": 20,
+   "cash": 768985,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 321,
+   "division": 20,
+   "cash": 771388,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 322,
+   "division": 20,
+   "cash": 773791,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 323,
+   "division": 20,
+   "cash": 776194,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 324,
+   "division": 20,
+   "cash": 778597,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 325,
+   "division": 20,
+   "cash": 781000,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 326,
+   "division": 20,
+   "cash": 783403,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 327,
+   "division": 20,
+   "cash": 785806,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 328,
+   "division": 20,
+   "cash": 788209,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 329,
+   "division": 20,
+   "cash": 790612,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 330,
+   "division": 20,
+   "cash": 793015,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 331,
+   "division": 20,
+   "cash": 795418,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 332,
+   "division": 20,
+   "cash": 797821,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 333,
+   "division": 20,
+   "cash": 800224,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 334,
+   "division": 20,
+   "cash": 802627,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 335,
+   "division": 20,
+   "cash": 805030,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 336,
+   "division": 20,
+   "cash": 807433,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 337,
+   "division": 20,
+   "cash": 809836,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 338,
+   "division": 20,
+   "cash": 812239,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 339,
+   "division": 20,
+   "cash": 814642,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 340,
+   "division": 20,
+   "cash": 817045,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 341,
+   "division": 20,
+   "cash": 819448,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 342,
+   "division": 20,
+   "cash": 821851,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 343,
+   "division": 20,
+   "cash": 824254,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 344,
+   "division": 20,
+   "cash": 826657,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 345,
+   "division": 20,
+   "cash": 829060,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 346,
+   "division": 20,
+   "cash": 831463,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 347,
+   "division": 20,
+   "cash": 833866,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 348,
+   "division": 20,
+   "cash": 836269,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 349,
+   "division": 20,
+   "cash": 838672,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 350,
+   "division": 20,
+   "cash": 841075,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 351,
+   "division": 20,
+   "cash": 843478,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 352,
+   "division": 20,
+   "cash": 845881,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 353,
+   "division": 20,
+   "cash": 848284,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 354,
+   "division": 20,
+   "cash": 850687,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 355,
+   "division": 20,
+   "cash": 853090,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 356,
+   "division": 20,
+   "cash": 855493,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 357,
+   "division": 20,
+   "cash": 857896,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 358,
+   "division": 20,
+   "cash": 860299,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 359,
+   "division": 20,
+   "cash": 862702,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 360,
+   "division": 20,
+   "cash": 865105,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 361,
+   "division": 20,
+   "cash": 867508,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 362,
+   "division": 20,
+   "cash": 869911,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 363,
+   "division": 20,
+   "cash": 872314,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 364,
+   "division": 20,
+   "cash": 874717,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 365,
+   "division": 20,
+   "cash": 877120,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 366,
+   "division": 20,
+   "cash": 879523,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 367,
+   "division": 20,
+   "cash": 881926,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 368,
+   "division": 20,
+   "cash": 884329,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 369,
+   "division": 20,
+   "cash": 886732,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 370,
+   "division": 20,
+   "cash": 889135,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 371,
+   "division": 20,
+   "cash": 891538,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 372,
+   "division": 20,
+   "cash": 893941,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 373,
+   "division": 20,
+   "cash": 896344,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 374,
+   "division": 20,
+   "cash": 898747,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 375,
+   "division": 20,
+   "cash": 901150,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 376,
+   "division": 20,
+   "cash": 903553,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 377,
+   "division": 20,
+   "cash": 905956,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 378,
+   "division": 20,
+   "cash": 908359,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 379,
+   "division": 20,
+   "cash": 910762,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 380,
+   "division": 20,
+   "cash": 913165,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 381,
+   "division": 20,
+   "cash": 915568,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 382,
+   "division": 20,
+   "cash": 917971,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 383,
+   "division": 20,
+   "cash": 920374,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 384,
+   "division": 20,
+   "cash": 922777,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 385,
+   "division": 20,
+   "cash": 925180,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 386,
+   "division": 20,
+   "cash": 927583,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 387,
+   "division": 20,
+   "cash": 929986,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 388,
+   "division": 20,
+   "cash": 932389,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 389,
+   "division": 20,
+   "cash": 934792,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 390,
+   "division": 20,
+   "cash": 937195,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 391,
+   "division": 20,
+   "cash": 939598,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 392,
+   "division": 20,
+   "cash": 942001,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 393,
+   "division": 20,
+   "cash": 944404,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 394,
+   "division": 20,
+   "cash": 946807,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 395,
+   "division": 20,
+   "cash": 949210,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 396,
+   "division": 20,
+   "cash": 951613,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 397,
+   "division": 20,
+   "cash": 954016,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 398,
+   "division": 20,
+   "cash": 956419,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 399,
+   "division": 20,
+   "cash": 958822,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 400,
+   "division": 20,
+   "cash": 961225,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 401,
+   "division": 20,
+   "cash": 963628,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 402,
+   "division": 20,
+   "cash": 966031,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 403,
+   "division": 20,
+   "cash": 968434,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 404,
+   "division": 20,
+   "cash": 970837,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 405,
+   "division": 20,
+   "cash": 973240,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 406,
+   "division": 20,
+   "cash": 975643,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 407,
+   "division": 20,
+   "cash": 978046,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 408,
+   "division": 20,
+   "cash": 980449,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 409,
+   "division": 20,
+   "cash": 982852,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 410,
+   "division": 20,
+   "cash": 985255,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 411,
+   "division": 20,
+   "cash": 987658,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 412,
+   "division": 20,
+   "cash": 990061,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 413,
+   "division": 20,
+   "cash": 992464,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 414,
+   "division": 20,
+   "cash": 994867,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 415,
+   "division": 20,
+   "cash": 997270,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 416,
+   "division": 20,
+   "cash": 999673,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 417,
+   "division": 20,
+   "cash": 1002076,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 418,
+   "division": 20,
+   "cash": 1004479,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 419,
+   "division": 20,
+   "cash": 1006882,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 420,
+   "division": 20,
+   "cash": 1009285,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 421,
+   "division": 20,
+   "cash": 1011688,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 422,
+   "division": 20,
+   "cash": 1014091,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 423,
+   "division": 20,
+   "cash": 1016494,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 424,
+   "division": 20,
+   "cash": 1018897,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 425,
+   "division": 20,
+   "cash": 1021300,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 426,
+   "division": 20,
+   "cash": 1023703,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 427,
+   "division": 20,
+   "cash": 1026106,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 428,
+   "division": 20,
+   "cash": 1028509,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 429,
+   "division": 20,
+   "cash": 1030912,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 430,
+   "division": 20,
+   "cash": 1033315,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 431,
+   "division": 20,
+   "cash": 1035718,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 432,
+   "division": 20,
+   "cash": 1038121,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 433,
+   "division": 20,
+   "cash": 1040524,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 434,
+   "division": 20,
+   "cash": 1042927,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 435,
+   "division": 20,
+   "cash": 1045330,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 436,
+   "division": 20,
+   "cash": 1047733,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 437,
+   "division": 20,
+   "cash": 1050136,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 438,
+   "division": 20,
+   "cash": 1052539,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 439,
+   "division": 20,
+   "cash": 1054942,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 440,
+   "division": 20,
+   "cash": 1057345,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 441,
+   "division": 20,
+   "cash": 1059748,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 442,
+   "division": 20,
+   "cash": 1062151,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 443,
+   "division": 20,
+   "cash": 1064554,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 444,
+   "division": 20,
+   "cash": 1066957,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 445,
+   "division": 20,
+   "cash": 1069360,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 446,
+   "division": 20,
+   "cash": 1071763,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 447,
+   "division": 20,
+   "cash": 1074166,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 448,
+   "division": 20,
+   "cash": 1076569,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 449,
+   "division": 20,
+   "cash": 1078972,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 450,
+   "division": 20,
+   "cash": 1081375,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 451,
+   "division": 20,
+   "cash": 1083778,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 452,
+   "division": 20,
+   "cash": 1086181,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 453,
+   "division": 20,
+   "cash": 1088584,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 454,
+   "division": 20,
+   "cash": 1090987,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 455,
+   "division": 20,
+   "cash": 1093390,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 456,
+   "division": 20,
+   "cash": 1095793,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 457,
+   "division": 20,
+   "cash": 1098196,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 458,
+   "division": 20,
+   "cash": 1100599,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 459,
+   "division": 20,
+   "cash": 1103002,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 460,
+   "division": 20,
+   "cash": 1105405,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 461,
+   "division": 20,
+   "cash": 1107808,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 462,
+   "division": 20,
+   "cash": 1110211,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 463,
+   "division": 20,
+   "cash": 1112614,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 464,
+   "division": 20,
+   "cash": 1115017,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 465,
+   "division": 20,
+   "cash": 1117420,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 466,
+   "division": 20,
+   "cash": 1119823,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 467,
+   "division": 20,
+   "cash": 1122226,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 468,
+   "division": 20,
+   "cash": 1124629,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 469,
+   "division": 20,
+   "cash": 1127032,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 470,
+   "division": 20,
+   "cash": 1129435,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 471,
+   "division": 20,
+   "cash": 1131838,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 472,
+   "division": 20,
+   "cash": 1134241,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 473,
+   "division": 20,
+   "cash": 1136644,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 474,
+   "division": 20,
+   "cash": 1139047,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 475,
+   "division": 20,
+   "cash": 1141450,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 476,
+   "division": 20,
+   "cash": 1143853,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 477,
+   "division": 20,
+   "cash": 1146256,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 478,
+   "division": 20,
+   "cash": 1148659,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 479,
+   "division": 20,
+   "cash": 1151062,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 480,
+   "division": 20,
+   "cash": 1153465,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 481,
+   "division": 20,
+   "cash": 1155868,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 482,
+   "division": 20,
+   "cash": 1158271,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 483,
+   "division": 20,
+   "cash": 1160674,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 484,
+   "division": 20,
+   "cash": 1163077,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 485,
+   "division": 20,
+   "cash": 1165480,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 486,
+   "division": 20,
+   "cash": 1167883,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 487,
+   "division": 20,
+   "cash": 1170286,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 488,
+   "division": 20,
+   "cash": 1172689,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 489,
+   "division": 20,
+   "cash": 1175092,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 490,
+   "division": 20,
+   "cash": 1177495,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 491,
+   "division": 20,
+   "cash": 1179898,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 492,
+   "division": 20,
+   "cash": 1182301,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 493,
+   "division": 20,
+   "cash": 1184704,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 494,
+   "division": 20,
+   "cash": 1187107,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 495,
+   "division": 20,
+   "cash": 1189510,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 496,
+   "division": 20,
+   "cash": 1191913,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 497,
+   "division": 20,
+   "cash": 1194316,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 498,
+   "division": 20,
+   "cash": 1196719,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 499,
+   "division": 20,
+   "cash": 1199122,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 500,
+   "division": 20,
+   "cash": 1201525,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 501,
+   "division": 20,
+   "cash": 1203928,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 502,
+   "division": 20,
+   "cash": 1206331,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 503,
+   "division": 20,
+   "cash": 1208734,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 504,
+   "division": 20,
+   "cash": 1211137,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 505,
+   "division": 20,
+   "cash": 1213540,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 506,
+   "division": 20,
+   "cash": 1215943,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 507,
+   "division": 20,
+   "cash": 1218346,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 508,
+   "division": 20,
+   "cash": 1220749,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 509,
+   "division": 20,
+   "cash": 1223152,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 510,
+   "division": 20,
+   "cash": 1225555,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 511,
+   "division": 20,
+   "cash": 1227958,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 512,
+   "division": 20,
+   "cash": 1230361,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 513,
+   "division": 20,
+   "cash": 1232764,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 514,
+   "division": 20,
+   "cash": 1235167,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 515,
+   "division": 20,
+   "cash": 1237570,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 516,
+   "division": 20,
+   "cash": 1239973,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 517,
+   "division": 20,
+   "cash": 1242376,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 518,
+   "division": 20,
+   "cash": 1244779,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 519,
+   "division": 20,
+   "cash": 1247182,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 520,
+   "division": 20,
+   "cash": 1249585,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 521,
+   "division": 20,
+   "cash": 1251988,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 522,
+   "division": 20,
+   "cash": 1254391,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 523,
+   "division": 20,
+   "cash": 1256794,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 524,
+   "division": 20,
+   "cash": 1259197,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 525,
+   "division": 20,
+   "cash": 1261600,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 526,
+   "division": 20,
+   "cash": 1264003,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 527,
+   "division": 20,
+   "cash": 1266406,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 528,
+   "division": 20,
+   "cash": 1268809,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 529,
+   "division": 20,
+   "cash": 1271212,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 530,
+   "division": 20,
+   "cash": 1273615,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 531,
+   "division": 20,
+   "cash": 1276018,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 532,
+   "division": 20,
+   "cash": 1278421,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 533,
+   "division": 20,
+   "cash": 1280824,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 534,
+   "division": 20,
+   "cash": 1283227,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 535,
+   "division": 20,
+   "cash": 1285630,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 536,
+   "division": 20,
+   "cash": 1288033,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 537,
+   "division": 20,
+   "cash": 1290436,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 538,
+   "division": 20,
+   "cash": 1292839,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 539,
+   "division": 20,
+   "cash": 1295242,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 540,
+   "division": 20,
+   "cash": 1297645,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 541,
+   "division": 20,
+   "cash": 1300048,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 542,
+   "division": 20,
+   "cash": 1302451,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 543,
+   "division": 20,
+   "cash": 1304854,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 544,
+   "division": 20,
+   "cash": 1307257,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 545,
+   "division": 20,
+   "cash": 1309660,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 546,
+   "division": 20,
+   "cash": 1312063,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 547,
+   "division": 20,
+   "cash": 1314466,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 548,
+   "division": 20,
+   "cash": 1316869,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 549,
+   "division": 20,
+   "cash": 1319272,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 550,
+   "division": 20,
+   "cash": 1321675,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 551,
+   "division": 20,
+   "cash": 1324078,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 552,
+   "division": 20,
+   "cash": 1326481,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 553,
+   "division": 20,
+   "cash": 1328884,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 554,
+   "division": 20,
+   "cash": 1331287,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 555,
+   "division": 20,
+   "cash": 1333690,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 556,
+   "division": 20,
+   "cash": 1336093,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 557,
+   "division": 20,
+   "cash": 1338496,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 558,
+   "division": 20,
+   "cash": 1340899,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 559,
+   "division": 20,
+   "cash": 1343302,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 560,
+   "division": 20,
+   "cash": 1345705,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 561,
+   "division": 20,
+   "cash": 1348108,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 562,
+   "division": 20,
+   "cash": 1350511,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 563,
+   "division": 20,
+   "cash": 1352914,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 564,
+   "division": 20,
+   "cash": 1355317,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 565,
+   "division": 20,
+   "cash": 1357720,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 566,
+   "division": 20,
+   "cash": 1360123,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 567,
+   "division": 20,
+   "cash": 1362526,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 568,
+   "division": 20,
+   "cash": 1364929,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 569,
+   "division": 20,
+   "cash": 1367332,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 570,
+   "division": 20,
+   "cash": 1369735,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 571,
+   "division": 20,
+   "cash": 1372138,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 572,
+   "division": 20,
+   "cash": 1374541,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 573,
+   "division": 20,
+   "cash": 1376944,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 574,
+   "division": 20,
+   "cash": 1379347,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 575,
+   "division": 20,
+   "cash": 1381750,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 576,
+   "division": 20,
+   "cash": 1384153,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 577,
+   "division": 20,
+   "cash": 1386556,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 578,
+   "division": 20,
+   "cash": 1388959,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 579,
+   "division": 20,
+   "cash": 1391362,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 580,
+   "division": 20,
+   "cash": 1393765,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 581,
+   "division": 20,
+   "cash": 1396168,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 582,
+   "division": 20,
+   "cash": 1398571,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 583,
+   "division": 20,
+   "cash": 1400974,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 584,
+   "division": 20,
+   "cash": 1403377,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 585,
+   "division": 20,
+   "cash": 1405780,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 586,
+   "division": 20,
+   "cash": 1408183,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 587,
+   "division": 20,
+   "cash": 1410586,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 588,
+   "division": 20,
+   "cash": 1412989,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 589,
+   "division": 20,
+   "cash": 1415392,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 590,
+   "division": 20,
+   "cash": 1417795,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 591,
+   "division": 20,
+   "cash": 1420198,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 592,
+   "division": 20,
+   "cash": 1422601,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 593,
+   "division": 20,
+   "cash": 1425004,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 594,
+   "division": 20,
+   "cash": 1427407,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 595,
+   "division": 20,
+   "cash": 1429810,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 596,
+   "division": 20,
+   "cash": 1432213,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 597,
+   "division": 20,
+   "cash": 1434616,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 598,
+   "division": 20,
+   "cash": 1437019,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 599,
+   "division": 20,
+   "cash": 1439422,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 600,
+   "division": 20,
+   "cash": 1441825,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 601,
+   "division": 20,
+   "cash": 1444228,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 602,
+   "division": 20,
+   "cash": 1446631,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 603,
+   "division": 20,
+   "cash": 1449034,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 604,
+   "division": 20,
+   "cash": 1451437,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 605,
+   "division": 20,
+   "cash": 1453840,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 606,
+   "division": 20,
+   "cash": 1456243,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 607,
+   "division": 20,
+   "cash": 1458646,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 608,
+   "division": 20,
+   "cash": 1461049,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 609,
+   "division": 20,
+   "cash": 1463452,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 610,
+   "division": 20,
+   "cash": 1465855,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 611,
+   "division": 20,
+   "cash": 1468258,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 612,
+   "division": 20,
+   "cash": 1470661,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 613,
+   "division": 20,
+   "cash": 1473064,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 614,
+   "division": 20,
+   "cash": 1475467,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 615,
+   "division": 20,
+   "cash": 1477870,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 616,
+   "division": 20,
+   "cash": 1480273,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 617,
+   "division": 20,
+   "cash": 1482676,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 618,
+   "division": 20,
+   "cash": 1485079,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 619,
+   "division": 20,
+   "cash": 1487482,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 620,
+   "division": 20,
+   "cash": 1489885,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 621,
+   "division": 20,
+   "cash": 1492288,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 622,
+   "division": 20,
+   "cash": 1494691,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 623,
+   "division": 20,
+   "cash": 1497094,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 624,
+   "division": 20,
+   "cash": 1499497,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 625,
+   "division": 20,
+   "cash": 1501900,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 626,
+   "division": 20,
+   "cash": 1504303,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 627,
+   "division": 20,
+   "cash": 1506706,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 628,
+   "division": 20,
+   "cash": 1509109,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 629,
+   "division": 20,
+   "cash": 1511512,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 630,
+   "division": 20,
+   "cash": 1513915,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 631,
+   "division": 20,
+   "cash": 1516318,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 632,
+   "division": 20,
+   "cash": 1518721,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 633,
+   "division": 20,
+   "cash": 1521124,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 634,
+   "division": 20,
+   "cash": 1523527,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 635,
+   "division": 20,
+   "cash": 1525930,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 636,
+   "division": 20,
+   "cash": 1528333,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 637,
+   "division": 20,
+   "cash": 1530736,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 638,
+   "division": 20,
+   "cash": 1533139,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 639,
+   "division": 20,
+   "cash": 1535542,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 640,
+   "division": 20,
+   "cash": 1537945,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 641,
+   "division": 20,
+   "cash": 1540348,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 642,
+   "division": 20,
+   "cash": 1542751,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 643,
+   "division": 20,
+   "cash": 1545154,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 644,
+   "division": 20,
+   "cash": 1547557,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 645,
+   "division": 20,
+   "cash": 1549960,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 646,
+   "division": 20,
+   "cash": 1552363,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 647,
+   "division": 20,
+   "cash": 1554766,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 648,
+   "division": 20,
+   "cash": 1557169,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 649,
+   "division": 20,
+   "cash": 1559572,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 650,
+   "division": 20,
+   "cash": 1561975,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 651,
+   "division": 20,
+   "cash": 1564378,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 652,
+   "division": 20,
+   "cash": 1566781,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 653,
+   "division": 20,
+   "cash": 1569184,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 654,
+   "division": 20,
+   "cash": 1571587,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 655,
+   "division": 20,
+   "cash": 1573990,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 656,
+   "division": 20,
+   "cash": 1576393,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 657,
+   "division": 20,
+   "cash": 1578796,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 658,
+   "division": 20,
+   "cash": 1581199,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 659,
+   "division": 20,
+   "cash": 1583602,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 660,
+   "division": 20,
+   "cash": 1586005,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 661,
+   "division": 20,
+   "cash": 1588408,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 662,
+   "division": 20,
+   "cash": 1590811,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 663,
+   "division": 20,
+   "cash": 1593214,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 664,
+   "division": 20,
+   "cash": 1595617,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 665,
+   "division": 20,
+   "cash": 1598020,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 666,
+   "division": 20,
+   "cash": 1600423,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 667,
+   "division": 20,
+   "cash": 1602826,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 668,
+   "division": 20,
+   "cash": 1605229,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 669,
+   "division": 20,
+   "cash": 1607632,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 670,
+   "division": 20,
+   "cash": 1610035,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 671,
+   "division": 20,
+   "cash": 1612438,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 672,
+   "division": 20,
+   "cash": 1614841,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 673,
+   "division": 20,
+   "cash": 1617244,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 674,
+   "division": 20,
+   "cash": 1619647,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 675,
+   "division": 20,
+   "cash": 1622050,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 676,
+   "division": 20,
+   "cash": 1624453,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 677,
+   "division": 20,
+   "cash": 1626856,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 678,
+   "division": 20,
+   "cash": 1629259,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 679,
+   "division": 20,
+   "cash": 1631662,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 680,
+   "division": 20,
+   "cash": 1634065,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 681,
+   "division": 20,
+   "cash": 1636468,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 682,
+   "division": 20,
+   "cash": 1638871,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 683,
+   "division": 20,
+   "cash": 1641274,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 684,
+   "division": 20,
+   "cash": 1643677,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 685,
+   "division": 20,
+   "cash": 1646080,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 686,
+   "division": 20,
+   "cash": 1648483,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 687,
+   "division": 20,
+   "cash": 1650886,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 688,
+   "division": 20,
+   "cash": 1653289,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 689,
+   "division": 20,
+   "cash": 1655692,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 690,
+   "division": 20,
+   "cash": 1658095,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 691,
+   "division": 20,
+   "cash": 1660498,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 692,
+   "division": 20,
+   "cash": 1662901,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 693,
+   "division": 20,
+   "cash": 1665304,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 694,
+   "division": 20,
+   "cash": 1667707,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 695,
+   "division": 20,
+   "cash": 1670110,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 696,
+   "division": 20,
+   "cash": 1672513,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 697,
+   "division": 20,
+   "cash": 1674916,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 698,
+   "division": 20,
+   "cash": 1677319,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 699,
+   "division": 20,
+   "cash": 1679722,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 700,
+   "division": 20,
+   "cash": 1682125,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 701,
+   "division": 20,
+   "cash": 1684528,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 702,
+   "division": 20,
+   "cash": 1686931,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 703,
+   "division": 20,
+   "cash": 1689334,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 704,
+   "division": 20,
+   "cash": 1691737,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 705,
+   "division": 20,
+   "cash": 1694140,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 706,
+   "division": 20,
+   "cash": 1696543,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 707,
+   "division": 20,
+   "cash": 1698946,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 708,
+   "division": 20,
+   "cash": 1701349,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 709,
+   "division": 20,
+   "cash": 1703752,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 710,
+   "division": 20,
+   "cash": 1706155,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 711,
+   "division": 20,
+   "cash": 1708558,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 712,
+   "division": 20,
+   "cash": 1710961,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 713,
+   "division": 20,
+   "cash": 1713364,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 714,
+   "division": 20,
+   "cash": 1715767,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 715,
+   "division": 20,
+   "cash": 1718170,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 716,
+   "division": 20,
+   "cash": 1720573,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 717,
+   "division": 20,
+   "cash": 1722976,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 718,
+   "division": 20,
+   "cash": 1725379,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 719,
+   "division": 20,
+   "cash": 1727782,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 720,
+   "division": 20,
+   "cash": 1730185,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 721,
+   "division": 20,
+   "cash": 1732588,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 722,
+   "division": 20,
+   "cash": 1734991,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 723,
+   "division": 20,
+   "cash": 1737394,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 724,
+   "division": 20,
+   "cash": 1739797,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 725,
+   "division": 20,
+   "cash": 1742200,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 726,
+   "division": 20,
+   "cash": 1744603,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 727,
+   "division": 20,
+   "cash": 1747006,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 728,
+   "division": 20,
+   "cash": 1749409,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 729,
+   "division": 20,
+   "cash": 1751812,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 730,
+   "division": 20,
+   "cash": 1754215,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 731,
+   "division": 20,
+   "cash": 1756618,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 732,
+   "division": 20,
+   "cash": 1759021,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 733,
+   "division": 20,
+   "cash": 1761424,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 734,
+   "division": 20,
+   "cash": 1763827,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 735,
+   "division": 20,
+   "cash": 1766230,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 736,
+   "division": 20,
+   "cash": 1768633,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 737,
+   "division": 20,
+   "cash": 1771036,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 738,
+   "division": 20,
+   "cash": 1773439,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 739,
+   "division": 20,
+   "cash": 1775842,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 740,
+   "division": 20,
+   "cash": 1778245,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 741,
+   "division": 20,
+   "cash": 1780648,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 742,
+   "division": 20,
+   "cash": 1783051,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 743,
+   "division": 20,
+   "cash": 1785454,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 744,
+   "division": 20,
+   "cash": 1787857,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 745,
+   "division": 20,
+   "cash": 1790260,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 746,
+   "division": 20,
+   "cash": 1792663,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 747,
+   "division": 20,
+   "cash": 1795066,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 748,
+   "division": 20,
+   "cash": 1797469,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 749,
+   "division": 20,
+   "cash": 1799872,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 750,
+   "division": 20,
+   "cash": 1802275,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 751,
+   "division": 20,
+   "cash": 1804678,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 752,
+   "division": 20,
+   "cash": 1807081,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 753,
+   "division": 20,
+   "cash": 1809484,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 754,
+   "division": 20,
+   "cash": 1811887,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 755,
+   "division": 20,
+   "cash": 1814290,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 756,
+   "division": 20,
+   "cash": 1816693,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 757,
+   "division": 20,
+   "cash": 1819096,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 758,
+   "division": 20,
+   "cash": 1821499,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 759,
+   "division": 20,
+   "cash": 1823902,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 760,
+   "division": 20,
+   "cash": 1826305,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 761,
+   "division": 20,
+   "cash": 1828708,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 762,
+   "division": 20,
+   "cash": 1831111,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 763,
+   "division": 20,
+   "cash": 1833514,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 764,
+   "division": 20,
+   "cash": 1835917,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 765,
+   "division": 20,
+   "cash": 1838320,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 766,
+   "division": 20,
+   "cash": 1840723,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 767,
+   "division": 20,
+   "cash": 1843126,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 768,
+   "division": 20,
+   "cash": 1845529,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 769,
+   "division": 20,
+   "cash": 1847932,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 770,
+   "division": 20,
+   "cash": 1850335,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 771,
+   "division": 20,
+   "cash": 1852738,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 772,
+   "division": 20,
+   "cash": 1855141,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 773,
+   "division": 20,
+   "cash": 1857544,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 774,
+   "division": 20,
+   "cash": 1859947,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 775,
+   "division": 20,
+   "cash": 1862350,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 776,
+   "division": 20,
+   "cash": 1864753,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 777,
+   "division": 20,
+   "cash": 1867156,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 778,
+   "division": 20,
+   "cash": 1869559,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 779,
+   "division": 20,
+   "cash": 1871962,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 780,
+   "division": 20,
+   "cash": 1874365,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 781,
+   "division": 20,
+   "cash": 1876768,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 782,
+   "division": 20,
+   "cash": 1879171,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 783,
+   "division": 20,
+   "cash": 1881574,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 784,
+   "division": 20,
+   "cash": 1883977,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 785,
+   "division": 20,
+   "cash": 1886380,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 786,
+   "division": 20,
+   "cash": 1888783,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 787,
+   "division": 20,
+   "cash": 1891186,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 788,
+   "division": 20,
+   "cash": 1893589,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 789,
+   "division": 20,
+   "cash": 1895992,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 790,
+   "division": 20,
+   "cash": 1898395,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 791,
+   "division": 20,
+   "cash": 1900798,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 792,
+   "division": 20,
+   "cash": 1903201,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 793,
+   "division": 20,
+   "cash": 1905604,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 794,
+   "division": 20,
+   "cash": 1908007,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 795,
+   "division": 20,
+   "cash": 1910410,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 796,
+   "division": 20,
+   "cash": 1912813,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 797,
+   "division": 20,
+   "cash": 1915216,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 798,
+   "division": 20,
+   "cash": 1917619,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 799,
+   "division": 20,
+   "cash": 1920022,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 800,
+   "division": 20,
+   "cash": 1922425,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 801,
+   "division": 20,
+   "cash": 1924828,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 802,
+   "division": 20,
+   "cash": 1927231,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 803,
+   "division": 20,
+   "cash": 1929634,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 804,
+   "division": 20,
+   "cash": 1932037,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 805,
+   "division": 20,
+   "cash": 1934440,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 806,
+   "division": 20,
+   "cash": 1936843,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 807,
+   "division": 20,
+   "cash": 1939246,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 808,
+   "division": 20,
+   "cash": 1941649,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 809,
+   "division": 20,
+   "cash": 1944052,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 810,
+   "division": 20,
+   "cash": 1946455,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 811,
+   "division": 20,
+   "cash": 1948858,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 812,
+   "division": 20,
+   "cash": 1951261,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 813,
+   "division": 20,
+   "cash": 1953664,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 814,
+   "division": 20,
+   "cash": 1956067,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 815,
+   "division": 20,
+   "cash": 1958470,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 816,
+   "division": 20,
+   "cash": 1960873,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 817,
+   "division": 20,
+   "cash": 1963276,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 818,
+   "division": 20,
+   "cash": 1965679,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 819,
+   "division": 20,
+   "cash": 1968082,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 820,
+   "division": 20,
+   "cash": 1970485,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 821,
+   "division": 20,
+   "cash": 1972888,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 822,
+   "division": 20,
+   "cash": 1975291,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 823,
+   "division": 20,
+   "cash": 1977694,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 824,
+   "division": 20,
+   "cash": 1980097,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 825,
+   "division": 20,
+   "cash": 1982500,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 826,
+   "division": 20,
+   "cash": 1984903,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 827,
+   "division": 20,
+   "cash": 1987306,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 828,
+   "division": 20,
+   "cash": 1989709,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 829,
+   "division": 20,
+   "cash": 1992112,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 830,
+   "division": 20,
+   "cash": 1994515,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 831,
+   "division": 20,
+   "cash": 1996918,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 832,
+   "division": 20,
+   "cash": 1999321,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 833,
+   "division": 20,
+   "cash": 2001724,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 834,
+   "division": 20,
+   "cash": 2004127,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 835,
+   "division": 20,
+   "cash": 2006530,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 836,
+   "division": 20,
+   "cash": 2008933,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 837,
+   "division": 20,
+   "cash": 2011336,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 838,
+   "division": 20,
+   "cash": 2013739,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 839,
+   "division": 20,
+   "cash": 2016142,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 840,
+   "division": 20,
+   "cash": 2018545,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 841,
+   "division": 20,
+   "cash": 2020948,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 842,
+   "division": 20,
+   "cash": 2023351,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 843,
+   "division": 20,
+   "cash": 2025754,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 844,
+   "division": 20,
+   "cash": 2028157,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 845,
+   "division": 20,
+   "cash": 2030560,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 846,
+   "division": 20,
+   "cash": 2032963,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 847,
+   "division": 20,
+   "cash": 2035366,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 848,
+   "division": 20,
+   "cash": 2037769,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 849,
+   "division": 20,
+   "cash": 2040172,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 850,
+   "division": 20,
+   "cash": 2042575,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 851,
+   "division": 20,
+   "cash": 2044978,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 852,
+   "division": 20,
+   "cash": 2047381,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 853,
+   "division": 20,
+   "cash": 2049784,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 854,
+   "division": 20,
+   "cash": 2052187,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 855,
+   "division": 20,
+   "cash": 2054590,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 856,
+   "division": 20,
+   "cash": 2056993,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 857,
+   "division": 20,
+   "cash": 2059396,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 858,
+   "division": 20,
+   "cash": 2061799,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 859,
+   "division": 20,
+   "cash": 2064202,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 860,
+   "division": 20,
+   "cash": 2066605,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 861,
+   "division": 20,
+   "cash": 2069008,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 862,
+   "division": 20,
+   "cash": 2071411,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 863,
+   "division": 20,
+   "cash": 2073814,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 864,
+   "division": 20,
+   "cash": 2076217,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 865,
+   "division": 20,
+   "cash": 2078620,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 866,
+   "division": 20,
+   "cash": 2081023,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 867,
+   "division": 20,
+   "cash": 2083426,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 868,
+   "division": 20,
+   "cash": 2085829,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 869,
+   "division": 20,
+   "cash": 2088232,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 870,
+   "division": 20,
+   "cash": 2090635,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 871,
+   "division": 20,
+   "cash": 2093038,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 872,
+   "division": 20,
+   "cash": 2095441,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 873,
+   "division": 20,
+   "cash": 2097844,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 874,
+   "division": 20,
+   "cash": 2100247,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 875,
+   "division": 20,
+   "cash": 2102650,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 876,
+   "division": 20,
+   "cash": 2105053,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 877,
+   "division": 20,
+   "cash": 2107456,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 878,
+   "division": 20,
+   "cash": 2109859,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 879,
+   "division": 20,
+   "cash": 2112262,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 880,
+   "division": 20,
+   "cash": 2114665,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 881,
+   "division": 20,
+   "cash": 2117068,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 882,
+   "division": 20,
+   "cash": 2119471,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 883,
+   "division": 20,
+   "cash": 2121874,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 884,
+   "division": 20,
+   "cash": 2124277,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 885,
+   "division": 20,
+   "cash": 2126680,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 886,
+   "division": 20,
+   "cash": 2129083,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 887,
+   "division": 20,
+   "cash": 2131486,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 888,
+   "division": 20,
+   "cash": 2133889,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 889,
+   "division": 20,
+   "cash": 2136292,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 890,
+   "division": 20,
+   "cash": 2138695,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 891,
+   "division": 20,
+   "cash": 2141098,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 892,
+   "division": 20,
+   "cash": 2143501,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 893,
+   "division": 20,
+   "cash": 2145904,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 894,
+   "division": 20,
+   "cash": 2148307,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 895,
+   "division": 20,
+   "cash": 2150710,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 896,
+   "division": 20,
+   "cash": 2153113,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 897,
+   "division": 20,
+   "cash": 2155516,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 898,
+   "division": 20,
+   "cash": 2157919,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 899,
+   "division": 20,
+   "cash": 2160322,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 900,
+   "division": 20,
+   "cash": 2162725,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 901,
+   "division": 20,
+   "cash": 2165128,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 902,
+   "division": 20,
+   "cash": 2167531,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 903,
+   "division": 20,
+   "cash": 2169934,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 904,
+   "division": 20,
+   "cash": 2172337,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 905,
+   "division": 20,
+   "cash": 2174740,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 906,
+   "division": 20,
+   "cash": 2177143,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 907,
+   "division": 20,
+   "cash": 2179546,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 908,
+   "division": 20,
+   "cash": 2181949,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 909,
+   "division": 20,
+   "cash": 2184352,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 910,
+   "division": 20,
+   "cash": 2186755,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 911,
+   "division": 20,
+   "cash": 2189158,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 912,
+   "division": 20,
+   "cash": 2191561,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 913,
+   "division": 20,
+   "cash": 2193964,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 914,
+   "division": 20,
+   "cash": 2196367,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 915,
+   "division": 20,
+   "cash": 2198770,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 916,
+   "division": 20,
+   "cash": 2201173,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 917,
+   "division": 20,
+   "cash": 2203576,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 918,
+   "division": 20,
+   "cash": 2205979,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 919,
+   "division": 20,
+   "cash": 2208382,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 920,
+   "division": 20,
+   "cash": 2210785,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 921,
+   "division": 20,
+   "cash": 2213188,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 922,
+   "division": 20,
+   "cash": 2215591,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 923,
+   "division": 20,
+   "cash": 2217994,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 924,
+   "division": 20,
+   "cash": 2220397,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 925,
+   "division": 20,
+   "cash": 2222800,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 926,
+   "division": 20,
+   "cash": 2225203,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 927,
+   "division": 20,
+   "cash": 2227606,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 928,
+   "division": 20,
+   "cash": 2230009,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 929,
+   "division": 20,
+   "cash": 2232412,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 930,
+   "division": 20,
+   "cash": 2234815,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 931,
+   "division": 20,
+   "cash": 2237218,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 932,
+   "division": 20,
+   "cash": 2239621,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 933,
+   "division": 20,
+   "cash": 2242024,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 934,
+   "division": 20,
+   "cash": 2244427,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 935,
+   "division": 20,
+   "cash": 2246830,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 936,
+   "division": 20,
+   "cash": 2249233,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 937,
+   "division": 20,
+   "cash": 2251636,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 938,
+   "division": 20,
+   "cash": 2254039,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 939,
+   "division": 20,
+   "cash": 2256442,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 940,
+   "division": 20,
+   "cash": 2258845,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 941,
+   "division": 20,
+   "cash": 2261248,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 942,
+   "division": 20,
+   "cash": 2263651,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 943,
+   "division": 20,
+   "cash": 2266054,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 944,
+   "division": 20,
+   "cash": 2268457,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 945,
+   "division": 20,
+   "cash": 2270860,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 946,
+   "division": 20,
+   "cash": 2273263,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 947,
+   "division": 20,
+   "cash": 2275666,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 948,
+   "division": 20,
+   "cash": 2278069,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 949,
+   "division": 20,
+   "cash": 2280472,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 950,
+   "division": 20,
+   "cash": 2282875,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 951,
+   "division": 20,
+   "cash": 2285278,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 952,
+   "division": 20,
+   "cash": 2287681,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 953,
+   "division": 20,
+   "cash": 2290084,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 954,
+   "division": 20,
+   "cash": 2292487,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 955,
+   "division": 20,
+   "cash": 2294890,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 956,
+   "division": 20,
+   "cash": 2297293,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 957,
+   "division": 20,
+   "cash": 2299696,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 958,
+   "division": 20,
+   "cash": 2302099,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 959,
+   "division": 20,
+   "cash": 2304502,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 960,
+   "division": 20,
+   "cash": 2306905,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 961,
+   "division": 20,
+   "cash": 2309308,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 962,
+   "division": 20,
+   "cash": 2311711,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 963,
+   "division": 20,
+   "cash": 2314114,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 964,
+   "division": 20,
+   "cash": 2316517,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 965,
+   "division": 20,
+   "cash": 2318920,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 966,
+   "division": 20,
+   "cash": 2321323,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 967,
+   "division": 20,
+   "cash": 2323726,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 968,
+   "division": 20,
+   "cash": 2326129,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 969,
+   "division": 20,
+   "cash": 2328532,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 970,
+   "division": 20,
+   "cash": 2330935,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 971,
+   "division": 20,
+   "cash": 2333338,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 972,
+   "division": 20,
+   "cash": 2335741,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 973,
+   "division": 20,
+   "cash": 2338144,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 974,
+   "division": 20,
+   "cash": 2340547,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 975,
+   "division": 20,
+   "cash": 2342950,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 976,
+   "division": 20,
+   "cash": 2345353,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 977,
+   "division": 20,
+   "cash": 2347756,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 978,
+   "division": 20,
+   "cash": 2350159,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 979,
+   "division": 20,
+   "cash": 2352562,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 980,
+   "division": 20,
+   "cash": 2354965,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 981,
+   "division": 20,
+   "cash": 2357368,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 982,
+   "division": 20,
+   "cash": 2359771,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 983,
+   "division": 20,
+   "cash": 2362174,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 984,
+   "division": 20,
+   "cash": 2364577,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 985,
+   "division": 20,
+   "cash": 2366980,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 986,
+   "division": 20,
+   "cash": 2369383,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 987,
+   "division": 20,
+   "cash": 2371786,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 988,
+   "division": 20,
+   "cash": 2374189,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 989,
+   "division": 20,
+   "cash": 2376592,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 990,
+   "division": 20,
+   "cash": 2378995,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 991,
+   "division": 20,
+   "cash": 2381398,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 992,
+   "division": 20,
+   "cash": 2383801,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 993,
+   "division": 20,
+   "cash": 2386204,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 994,
+   "division": 20,
+   "cash": 2388607,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 995,
+   "division": 20,
+   "cash": 2391010,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 996,
+   "division": 20,
+   "cash": 2393413,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 997,
+   "division": 20,
+   "cash": 2395816,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 998,
+   "division": 20,
+   "cash": 2398219,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 999,
+   "division": 20,
+   "cash": 2400622,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 1000,
+   "division": 20,
+   "cash": 2403025,
+   "net": 4.45,
+   "strength": 0.1,
+   "seniors": 0
+  }
+ ],
+ "packs": 0,
+ "packCash": 0
+}
