@@ -19,7 +19,7 @@
 import type { Game } from '../engine';
 import { RECORD_KEYS } from './archive';
 import { CURRENT_POOL_VERSION, NAME_BLOCKS, poolSize } from './clubs';
-import { LEAGUE_CONFIG, YOUTH_DEPTS, rounds, type LeagueConfig } from './config';
+import { LEAGUE_CONFIG, YOUTH_DEPTS, divisionCap, rounds, type LeagueConfig } from './config';
 import { createLeague, leagueSeed, syncSenior, syncTeams } from './core';
 import { LS_REV, type ClubTeam, type DivState, type LeagueQuarantine, type LeagueState } from './types';
 
@@ -59,12 +59,14 @@ function teamProblem(t: unknown, cfg: LeagueConfig): string | null {
   if (!nat(t.s)) return 'slot';
   if (!nat(t.c) || typeof t.cm !== 'number' || !Number.isSafeInteger(t.cm) || t.cm < -1) return 'created';
   if (t.x !== undefined && !nat(t.x)) return 'dissolved';
-  if (t.t !== undefined) return 'development flag (reserved for rev 2)';
-  if (!nat(t.div) || t.div < 1 || (t.d < YOUTH_DEPTS && t.div > cfg.divisions[t.d])) return 'division';
+  if (t.t !== undefined && (t.t !== 1 || t.d >= YOUTH_DEPTS)) return 'tier';
+  if (t.t === 1 ? t.div !== 0 : !nat(t.div) || t.div < 1 || (t.d < YOUTH_DEPTS && t.div > cfg.divisions[t.d])) return 'division';
+  if (t.dw !== undefined && !nat(t.dw)) return 'group wins';
   if (!nat(t.best) || t.best < 1) return 'best';
   if (typeof t.form !== 'string' || t.form.length > cfg.form || !/^[WDLFX]*$/.test(t.form)) return 'form';
   if (!natTuple(t.tot, 5) || !natTuple(t.fo, 2) || !natTuple(t.stk, 4) || !natTuple(t.ttl, 3) || !natTuple(t.fr, 4)) return 'counters';
   if (!Array.isArray(t.hist) || t.hist.length > cfg.histSeasons || !t.hist.every(s => natTuple(s, 9))) return 'history';
+  if (t.hist.filter(s => s[1] === 0).length > cfg.devHistSeasons) return 'development history';
   if (!Array.isArray(t.top) || t.top.length > cfg.topSeasons || !t.top.every(s => natTuple(s, 9))) return 'top seasons';
   return null;
 }
@@ -72,7 +74,8 @@ function teamProblem(t: unknown, cfg: LeagueConfig): string | null {
 function divProblem(D: unknown, ls: Obj, teams: Map<number, ClubTeam>, cfg: LeagueConfig): string | null {
   if (!isObj(D)) return 'not an object';
   if (!nat(D.d) || D.d >= YOUTH_DEPTS) return 'department';
-  if (!nat(D.div) || D.div < 1 || D.div > cfg.divisions[D.d]) return 'division';
+  if (!nat(D.div) || D.div > cfg.divisions[D.d]) return 'division';
+  if (D.div === 0 ? !nat(D.ref) || D.ref < 1 : D.ref !== undefined) return 'reference strength';
   if (!nat(D.grp)) return 'group';
   const n = cfg.teamsPerGroup;
   if (!Array.isArray(D.m) || D.m.length !== n || !D.m.every(x => typeof x === 'number' && Number.isSafeInteger(x) && x !== 0)) return 'members';
@@ -84,16 +87,35 @@ function divProblem(D: unknown, ls: Obj, teams: Map<number, ClubTeam>, cfg: Leag
   const total = poolSize(nat(ls.pv) ? ls.pv : 0);
   if (D.m.some((x: number) => x < 0 && -x - 1 >= total)) return 'pool club';
   if (!Array.isArray(D.r) || D.r.length !== n * 5 || !D.r.every(nat)) return 'rows';
-  if (D.ref !== undefined) return 'reference strength (reserved for rev 2)';
   return null;
 }
 
 function recordsProblem(r: unknown): boolean {
-  return !isObj(r) || !RECORD_KEYS.every(k => recordOk(r[k]));
+  return !isObj(r) || !RECORD_KEYS.every(k => recordOk(r[k])) || (r.scorer !== undefined && !recordOk(r.scorer));
 }
 const recordOk = (x: unknown) => Array.isArray(x) && (x.length === 0 || (x.length === 5 && x.every(fin)));
 const recentOk = (x: unknown) => Array.isArray(x) && x.length === 6 && nat(x[0]) && nat(x[1]) && nat(x[2]) && nat(x[3]) && Number.isSafeInteger(x[4]) && nat(x[5]);
 const trophyOk = (x: unknown) => natTuple(x, 7);
+const devSummaryOk = (x: unknown) => natTuple(x, 6) && (x as number[])[1] < YOUTH_DEPTS;
+const str = (v: unknown, max: number) => typeof v === 'string' && v.length <= max;
+const MAX_CAREERS = 20_000;
+const careerOk = (c: unknown, cfg: LeagueConfig) => isObj(c) && nat(c.id) && c.id >= 1 && str(c.n, 80) && str(c.na, 8) && nat(c.k) && c.k <= 4
+  && (c.o === undefined || c.o === 1) && nat(c.pk) && Array.isArray(c.st) && c.st.length >= 1 && c.st.length <= cfg.maxStints
+  && c.st.every(x => natTuple(x, 5) && (x as number[])[0] <= 4) && natTuple(c.cs, 3);
+const alumnusOk = (a: unknown) => Array.isArray(a) && a.length === 13 && str(a[1], 80) && str(a[2], 8) && a.every((x, i) => i === 1 || i === 2 || nat(x));
+const topScorerOk = (a: unknown) => Array.isArray(a) && a.length === 7 && str(a[6], 80) && a.slice(0, 6).every(nat) && (a[1] as number) <= 4;
+const seasonEventOk = (a: unknown) => natTuple(a, 6);
+function careersProblem(ls: Obj, cfg: LeagueConfig): string | null {
+  if (ls.car !== undefined) {
+    if (!Array.isArray(ls.car) || ls.car.length > MAX_CAREERS || !ls.car.every(c => careerOk(c, cfg))) return 'careers';
+    if (new Set(ls.car.map(c => (c as { id: number }).id)).size !== ls.car.length) return 'duplicate careers';
+  }
+  if (ls.alu !== undefined && (!Array.isArray(ls.alu) || ls.alu.length > cfg.alumniKeep || !ls.alu.every(alumnusOk))) return 'alumni';
+  if (ls.alg !== undefined && !natTuple(ls.alg, 3)) return 'alumni counters';
+  if (ls.tsc !== undefined && (!Array.isArray(ls.tsc) || ls.tsc.length > cfg.topScorerSeasons || !ls.tsc.every(topScorerOk))) return 'top scorers';
+  if (ls.sev !== undefined && (!Array.isArray(ls.sev) || ls.sev.length > cfg.seasonEvents || !ls.sev.every(seasonEventOk))) return 'season events';
+  return null;
+}
 const bestOk = (x: unknown) => (Array.isArray(x) && x.length === 0) || natTuple(x, 4);
 const msOk = (k: string, v: unknown) => k.length > 0 && k.length <= 64 && nat(v);
 
@@ -140,10 +162,13 @@ export function validateLeague(raw: unknown, g: Game, cfg: LeagueConfig = LEAGUE
       seenGroup.add(gk);
       const dk = `${G.d}/${G.div}`;
       perDiv.set(dk, (perDiv.get(dk) ?? 0) + 1);
-      if (G.div < cfg.divisions[G.d] && perDiv.get(dk)! > cfg.maxClubTeamsPerDivision) e.push(`own teams share division ${dk}`);
+      if (perDiv.get(dk)! > divisionCap(cfg, G.d, G.div)) e.push(`too many own teams in division ${dk}`);
     }
   }
   if (!Array.isArray(ls.recent) || ls.recent.length > cfg.recentResults || !ls.recent.every(recentOk)) e.push('recent');
+  const cp = careersProblem(ls, cfg);
+  if (cp) e.push(cp);
+  if (ls.dsm !== undefined && (!Array.isArray(ls.dsm) || ls.dsm.length > cfg.devSummaries || !ls.dsm.every(devSummaryOk))) e.push('development summaries');
   if (!Array.isArray(ls.rec) || ls.rec.length !== YOUTH_DEPTS || ls.rec.some(recordsProblem)) e.push('records');
   const arc = ls.arc;
   if (!isObj(arc) || !Array.isArray(arc.tro) || !arc.tro.every(trophyOk) || !Array.isArray(arc.best) || arc.best.length !== 5 || !arc.best.every(bestOk) || !nat(arc.seasons)) e.push('archive');
@@ -168,18 +193,23 @@ export function repairLeague(raw: unknown, g: Game, period: number, cfg: LeagueC
     if (!isObj(t) || !nat(t.id) || t.id < 1 || ids.has(t.id) || !nat(t.d) || t.d > 4 || !nat(t.s)) continue;
     ids.add(t.id);
     const bottom = t.d < YOUTH_DEPTS ? cfg.divisions[t.d] : Number.MAX_SAFE_INTEGER;
-    const div = nat(t.div) && t.div >= 1 ? Math.min(t.div, bottom) : t.d < YOUTH_DEPTS ? bottom : g.league.division;
+    const dev = t.t === 1 && t.d < YOUTH_DEPTS;
+    const div = dev ? 0 : nat(t.div) && t.div >= 1 ? Math.min(t.div, bottom) : t.d < YOUTH_DEPTS ? bottom : g.league.division;
     const seasons = (v: unknown, cap: number) => (Array.isArray(v) ? v.filter(s => natTuple(s, 9)).slice(-cap) : []) as ClubTeam['hist'];
+    const hist = seasons(t.hist, cfg.histSeasons);
+    for (let n = hist.filter(h => h[1] === 0).length; n > cfg.devHistSeasons; n--) hist.splice(hist.findIndex(h => h[1] === 0), 1);
     const team: ClubTeam = {
       id: t.id, d: t.d, s: t.s,
       c: nat(t.c) ? t.c : 1,
       cm: typeof t.cm === 'number' && Number.isSafeInteger(t.cm) && t.cm >= -1 ? t.cm : -1,
-      div, best: nat(t.best) && t.best >= 1 ? Math.min(t.best, div) : div,
+      div, best: nat(t.best) && t.best >= 1 ? (dev ? t.best : Math.min(t.best, div)) : dev ? bottom : div,
       form: typeof t.form === 'string' ? t.form.replace(/[^WDLFX]/g, '').slice(-cfg.form) : '',
       tot: fixTuple(t.tot, 5) as ClubTeam['tot'], fo: fixTuple(t.fo, 2) as ClubTeam['fo'],
       stk: fixTuple(t.stk, 4) as ClubTeam['stk'], ttl: fixTuple(t.ttl, 3) as ClubTeam['ttl'], fr: fixTuple(t.fr, 4) as ClubTeam['fr'],
-      hist: seasons(t.hist, cfg.histSeasons), top: seasons(t.top, cfg.topSeasons),
+      hist, top: seasons(t.top, cfg.topSeasons).filter(h => h[1] >= 1),
     };
+    if (dev) team.t = 1;
+    if (nat(t.dw) && t.dw > 0) team.dw = t.dw;
     if (t.x !== undefined) team.x = nat(t.x) ? t.x : 1;
     teams.push(team);
   }
@@ -210,17 +240,28 @@ export function repairLeague(raw: unknown, g: Game, period: number, cfg: LeagueC
     if (divProblem(D, ls as unknown as Obj, byId, cfg)) continue;
     const G = D as DivState, id = G.m.find(x => x > 0)!;
     const gk = `${G.d}/${G.div}/${G.grp}`, dk = `${G.d}/${G.div}`;
-    const full = G.div < cfg.divisions[G.d] && (perDiv.get(dk) ?? 0) >= cfg.maxClubTeamsPerDivision;
+    const full = (perDiv.get(dk) ?? 0) >= divisionCap(cfg, G.d, G.div);
     if (inGroup.has(id) || groupKeys.has(gk) || full) continue;
     inGroup.add(id); groupKeys.add(gk); perDiv.set(dk, (perDiv.get(dk) ?? 0) + 1);
     ls.divs.push(G);
   }
   if (ls.cal.round !== (isObj(src.cal) ? src.cal.round : -1)) for (const D of ls.divs) D.r.fill(0);
   ls.recent = (Array.isArray(src.recent) ? src.recent.filter(recentOk) : []).slice(-cfg.recentResults) as LeagueState['recent'];
+  if (Array.isArray(src.dsm)) ls.dsm = src.dsm.filter(devSummaryOk).slice(-cfg.devSummaries) as LeagueState['dsm'];
+  if (Array.isArray(src.car)) {
+    const seenCar = new Set<number>();
+    ls.car = (src.car.filter(c => careerOk(c, cfg)) as LeagueState['car'])!.filter(c => !seenCar.has(c.id) && !!seenCar.add(c.id)).slice(0, MAX_CAREERS);
+  }
+  if (Array.isArray(src.alu)) ls.alu = src.alu.filter(alumnusOk).slice(-cfg.alumniKeep) as LeagueState['alu'];
+  if (src.alg !== undefined) ls.alg = (natTuple(src.alg, 3) ? src.alg : [0, 0, 0]) as LeagueState['alg'];
+  if (Array.isArray(src.tsc)) ls.tsc = src.tsc.filter(topScorerOk).slice(-cfg.topScorerSeasons) as LeagueState['tsc'];
+  if (Array.isArray(src.sev)) ls.sev = src.sev.filter(seasonEventOk).slice(-cfg.seasonEvents) as LeagueState['sev'];
   const recIn = Array.isArray(src.rec) ? src.rec : [];
   ls.rec = Array.from({ length: YOUTH_DEPTS }, (_, d) => {
     const r = isObj(recIn[d]) ? recIn[d] as Obj : {};
-    return Object.fromEntries(RECORD_KEYS.map(k => [k, recordOk(r[k]) ? r[k] : []])) as LeagueState['rec'][number];
+    const out = Object.fromEntries(RECORD_KEYS.map(k => [k, recordOk(r[k]) ? r[k] : []])) as LeagueState['rec'][number];
+    if (r.scorer !== undefined) out.scorer = recordOk(r.scorer) ? r.scorer as LeagueState['rec'][number]['scorer'] : [];
+    return out;
   });
   const arc = isObj(src.arc) ? src.arc : {};
   ls.arc = {

@@ -12,6 +12,8 @@ export const RNG = {
   clubSeason: 6,
   names: 7,
   friendlyOpponent: 8,
+  scorer: 9,
+  seniorScorer: 10,
 } as const;
 
 function fmix(h: number) {

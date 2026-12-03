@@ -24,8 +24,13 @@ export function pushRing<T>(arr: T[], x: T, cap: number) {
 /** Season ranking used for "best seasons": higher division first, then position, then earlier. */
 export const seasonOrder = (a: TeamSeason, b: TeamSeason) => a[1] - b[1] || a[2] - b[2] || a[0] - b[0];
 
+/** Adds a finished season to the team's detailed history. Development seasons (division 0)
+ *  are capped separately (devHistSeasons, oldest first) and never become "best seasons". */
 export function pushSeason(t: ClubTeam, s: TeamSeason, cfg: LeagueConfig) {
   pushRing(t.hist, s, cfg.histSeasons);
+  let dev = t.hist.filter(h => h[1] === 0).length;
+  while (dev > cfg.devHistSeasons) { t.hist.splice(t.hist.findIndex(h => h[1] === 0), 1); dev--; }
+  if (s[1] === 0) return;
   t.top.push([...s] as TeamSeason);
   t.top.sort(seasonOrder);
   if (t.top.length > cfg.topSeasons) t.top.length = cfg.topSeasons;
@@ -51,7 +56,10 @@ export function reachMilestone(ls: LeagueState, id: string): boolean {
 const better = (cur: RecordSlot, value: number) => cur.length === 0 || value > cur[0];
 
 /** Applies one league result to a club team. Walkovers count in the table and totals but
- *  never in records or streaks; a conceded walkover resets the loser's streaks. */
+ *  never in records or streaks; a conceded walkover resets the loser's streaks.
+ *  Development teams (t === 1) keep their own totals, form and streaks, but never touch the
+ *  department records, and their results go to the per-department summary ls.dsm instead of
+ *  the `recent` ring. */
 export function applyResult(ls: LeagueState, t: ClubTeam, gf: number, ga: number, opp: number, flags: number, cfg: LeagueConfig) {
   const forfeit = (flags & RESULT_FLAGS.forfeitLoss) !== 0;
   const walkover = (flags & RESULT_FLAGS.walkoverWin) !== 0;
@@ -66,7 +74,7 @@ export function applyResult(ls: LeagueState, t: ClubTeam, gf: number, ga: number
     t.stk[1] = gf >= ga ? t.stk[1] + 1 : 0;
     t.stk[2] = Math.max(t.stk[2], t.stk[0]);
     t.stk[3] = Math.max(t.stk[3], t.stk[1]);
-    if (t.d < YOUTH_DEPTS) {
+    if (t.d < YOUTH_DEPTS && t.t !== 1) {
       const R = ls.rec[t.d], { season, round } = ls.cal;
       if (gf > ga && better(R.bigWin, gf - ga)) R.bigWin = [gf - ga, t.id, season, round + 1, gf * 100 + ga];
       if (ga > gf && better(R.bigLoss, ga - gf)) R.bigLoss = [ga - gf, t.id, season, round + 1, gf * 100 + ga];
@@ -79,12 +87,22 @@ export function applyResult(ls: LeagueState, t: ClubTeam, gf: number, ga: number
     if (ga === 0) reachMilestone(ls, 'first-clean-sheet');
   }
   reachMilestone(ls, 'first-match');
-  pushRing(ls.recent, [ls.cal.md, t.id, gf, ga, opp, flags], cfg.recentResults);
+  if (t.t === 1) addDevSummary(ls, t.d, gf, ga, forfeit, cfg);
+  else pushRing(ls.recent, [ls.cal.md, t.id, gf, ga, opp, flags], cfg.recentResults);
+}
+
+/** One Development result into this matchday's summary of department d. */
+export function addDevSummary(ls: LeagueState, d: number, gf: number, ga: number, forfeit: boolean, cfg: LeagueConfig) {
+  const dsm = ls.dsm ?? (ls.dsm = []);
+  let e = dsm.find(x => x[0] === ls.cal.md && x[1] === d);
+  if (!e) { e = [ls.cal.md, d, 0, 0, 0, 0]; pushRing(dsm, e, cfg.devSummaries); }
+  e[gf > ga ? 2 : gf === ga ? 3 : 4]++;
+  if (forfeit) e[5]++;
 }
 
 /** Season-end records of one finished team row. */
 export function seasonRecords(ls: LeagueState, t: ClubTeam, row: Row5, season: number) {
-  if (t.d >= YOUTH_DEPTS) return;
+  if (t.d >= YOUTH_DEPTS || t.t === 1) return;
   const R = ls.rec[t.d];
   const games = row[0] + row[1] + row[2];
   if (!games) return;

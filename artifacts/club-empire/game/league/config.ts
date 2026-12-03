@@ -24,12 +24,17 @@ export const LEAGUE_CONFIG = {
   promote: 1,
   relegate: 1,
   promoteFromBottom: 2,
-  /** [APPROVED invariant] Own teams never meet: every group holds exactly ONE club team.
-   *  [PROVISIONAL value, R3] Club teams allowed per division above the bottom: 1 = reserve rule
-   *  (a sibling blocks promotion). R3 studies > 1, i.e. parallel groups in every division (no
-   *  blocking); the data model (DivState.grp) and validation already support it. The bottom
-   *  division always uses parallel groups. */
-  maxClubTeamsPerDivision: 1,
+  /** [APPROVED invariant] Own teams never meet: every group holds exactly ONE club team, so
+   *  several own teams in one division play in parallel groups.
+   *  [APPROVED A2, `par3devt1`] Own ladder teams allowed per division: Infinity = parallel
+   *  groups, nobody is ever blocked (R3 `par3dev`); 1 = reserve rule. The bottom division and
+   *  the Development League are always unlimited. */
+  maxClubTeamsPerDivision: Infinity,
+  /** [APPROVED A2] Own teams allowed in Division 1 (a unique champion per department). The
+   *  sporting outcome decides who holds the place (a relegated A makes room for a promoted B;
+   *  a B that wins Division 2 while A stays up is "blocked", recorded as a season event with
+   *  the reason). Letters follow the standing at every season start. */
+  maxClubTeamsTopDivision: 1,
   /** [APPROVED, G8] Walkover score when a registered team cannot field `format` players. */
   forfeitGoals: 3,
   /** [APPROVED, G7] Unregistered teams that can field a side play a friendly each matchday. */
@@ -38,26 +43,38 @@ export const LEAGUE_CONFIG = {
    *  save) is season 1's start: teams that can field their format register at once in the
    *  bottom division. false = every existing team plays friendlies until season 2. */
   registerAtLeagueStart: true,
-  /** [PROVISIONAL, G5] Registered LADDER teams per department. Owner does not want a permanent
-   *  cap; nothing in the data model assumes <= 3 (lists, not fixed slots). */
+  /** [APPROVED A1/owner] LADDER teams per department (A-C; letters follow the standing).
+   *  NOT a cap on teams: every further team plays the Development League (owner: "alle
+   *  klubbens hold skal spille fodbold ... ingen kunstigt loft"). */
   maxLeagueTeamsPerDept: 3,
-  /** [RESERVED, R3 - not owner-approved; NOT implemented in L1-a] "Development League" for
-   *  teams beyond the ladder teams: matched division-0 groups (DivState.ref), no ladder, no
-   *  trophies, no milestones. The data model reserves ClubTeam.t and DivState.ref; switching
-   *  this on is an ls.rev bump to 2 (forward migration from rev 1 is a no-op, a rev-1 build
-   *  freezes rev 2). Must stay false in rev 1: those teams are training squads (G5). */
-  developmentLeague: false,
-  /** [PROVISIONAL, R3] Player allocation. 'best-first': each team in league order gets up to
+  /** [APPROVED] Development League for teams beyond the ladder teams: each its own 6-team
+   *  group per season, opponents matched to the team's strength at season start (DivState.ref),
+   *  no promotion/relegation, no trophies/records/money/ads; results, history and group wins.
+   *  false (simulation only) = those teams play friendlies. */
+  developmentLeague: true,
+  /** [APPROVED A3, R3 recommendation] Development opponents' median strength = devMatch x the
+   *  team's strength at season start (group wins ~0.12 per team-season, measured). */
+  devMatch: 1.0,
+  /** [PROVISIONAL, owner study] Season-start ladder re-ordering. 'off' = tiers by slot
+   *  (A-C ladder, D+ Development). 'strongest' = tiers persist, and a Development team whose
+   *  strength at season start beats the weakest ladder team's by more than ladderSwapMargin
+   *  takes that team's ladder place and division (one swap per department and season); the
+   *  ladder team moves to the Development League. Switching it on or off needs no save change. */
+  ladderSwap: 'off' as 'off' | 'strongest',
+  /** [PROVISIONAL] Relative strength margin for ladderSwap (0.1 = 10 % stronger). */
+  ladderSwapMargin: 0.1,
+  /** [APPROVED A4] Player allocation. 'best-first': each team in league order gets up to
    *  teamSize best players before the next team. 'format-first': every team first gets its
-   *  `format` (best first), then benches fill in the same order (fewer walkovers, R3 §4). */
-  allocation: 'best-first' as 'best-first' | 'format-first',
-  /** [PROVISIONAL, G7/R3] Friendly opponents (named pool clubs). null = prototype rule: bottom
-   *  division ladder strength. A number = that multiple of the team's own strength (R3
-   *  recommends 0.8: 52-56 % wins instead of 90-97 %). */
-  friendlyStrength: null as number | null,
+   *  `format` (best first), then benches fill in the same order (R3: removed all Development
+   *  walkovers; new slots field a side after ~4 instead of ~58 min). */
+  allocation: 'format-first' as 'best-first' | 'format-first',
+  /** [APPROVED A6] Friendly opponents (named pool clubs). null = prototype rule: bottom
+   *  division ladder strength (90-97 % wins). A number = that multiple of the team's own
+   *  strength (R3: 0.8 gives 52-56 % wins, 4-11 % big wins). */
+  friendlyStrength: 0.8 as number | null,
 
   // --- Strength (G6, G10) ------------------------------------------------------------------
-  /** [PROVISIONAL, G6] Median opponent strength in the bottom / top division ("tuned" ladder). */
+  /** [APPROVED A10 as starting point, stays configurable; more simulation pending] Median opponent strength in the bottom / top division ("tuned" ladder). */
   juniorBottom: [1.0, 1.0, 1.0, 1.0],
   juniorTop: [3.6, 4.8, 6.0, 7.2],
   /** [PROVISIONAL] Rating span per department: a player at the department entry level rates 1,
@@ -96,6 +113,18 @@ export const LEAGUE_CONFIG = {
   /** [TECH, T4] Detailed seasons kept per team; older seasons live on in totals, top seasons,
    *  trophies, records and best finishes, which are permanent. */
   histSeasons: 40,
+  /** [TECH, R3] Development seasons kept in a team's detailed history (inside histSeasons). */
+  devHistSeasons: 10,
+  /** [TECH] Development summaries kept in ls.dsm (one per department and matchday). */
+  devSummaries: 40,
+  /** [TECH, 05] Former players kept by name (best contribution first); the rest are counted. */
+  alumniKeep: 300,
+  /** [TECH] Top Scorer of the Season lines kept (4 youth + Senior per season). */
+  topScorerSeasons: 200,
+  /** [TECH] Season events kept (blocked promotions, tier changes, letters). */
+  seasonEvents: 120,
+  /** [TECH] Stints kept per career (departments only go up, so 5 is the natural maximum). */
+  maxStints: 8,
   /** [TECH] Best seasons kept per team (permanent). */
   topSeasons: 3,
   /** [TECH] Club-wide recent results ring. */
@@ -115,4 +144,9 @@ export type LeagueConfig = typeof LEAGUE_CONFIG;
 
 export const rounds = (cfg: LeagueConfig) => 2 * (cfg.teamsPerGroup - 1);
 export const bottomDivision = (cfg: LeagueConfig, d: number) => cfg.divisions[d];
+/** Own teams allowed in division `div` of department d (0 = Development: unlimited). */
+export function divisionCap(cfg: LeagueConfig, d: number, div: number): number {
+  if (div < 1 || div >= cfg.divisions[d]) return Infinity;
+  return div === 1 ? Math.min(cfg.maxClubTeamsTopDivision, cfg.maxClubTeamsPerDivision) : cfg.maxClubTeamsPerDivision;
+}
 export const LEAGUE_NAMES = ['Local League', 'Youth League', 'Talent League', 'Academy League', 'Professional League'] as const;
