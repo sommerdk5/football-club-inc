@@ -1,6 +1,8 @@
 # 02 – TestFlight-tjekliste (build A: isoleret, staging)
 
-**Build under test:** version `____` / build `____` (udfyldes; se `01-build-konfiguration.md` §1). Den indeholder PR #6, #8, #9, #10 og #7. Mergekonflikten mellem #8 og #9/#10 i `app/(tabs)/index.tsx` er løst (R9).
+**Build under test:** version `____` / build `____` (udfyldes; se `01-build-konfiguration.md` §1). Release-kandidaten indeholder PR #6, #9, #8, #10 og #7 samt L1 (ungdomsliga), sammenflettet efter `06-release-candidate-plan.md` §2. Denne tjekliste dækker de fem PR'er. **L1 testes med `05-l1-iphone-tjekliste.md`** på samme build. Begge skal udfyldes til Gate 2.
+
+> **Opdateret 2026-12-03 (runde 2):** PR #7 `238e840` har nu shop-sessioner pr. domæne (1.8, 9.8, 12.1), `cancel_reason`-filter (ny §8.7) og refusionsmisbrugs-flag løsning C (§8.5). L1 berører opgradering (pre-league-backup), annoncer og ydeevne. Krydshenvisninger står ved de berørte punkter.
 **Backend:** staging `https://________/api` (aldrig `club-empire.replit.app`). Se `03-testmiljoe-og-data.md`.
 **Tester / dato:** ________ · **Spillets UI er engelsk.** Knap- og teksthenvisninger nedenfor er derfor de engelske strenge.
 
@@ -10,9 +12,9 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ note/screenshot) eller **N/A**
 
 | Enhed | Formål | Krav |
 |---|---|---|
-| **U** ("upgrade") | Opgradering med eksisterende save, tilladelser, rebalance, ingen køb | Har den nuværende App Store-/TestFlight-build installeret med en **rigtig, igangværende save** (gerne Division ≤ 15) og evt. Remove Ads. **Køb ikke på denne enhed.** Se R8. |
+| **U** ("upgrade") | Opgradering med eksisterende save, tilladelser, rebalance, ingen køb | Har den nuværende App Store-/TestFlight-build installeret med en **rigtig, igangværende save** (gerne Division ≤ 15) og evt. Remove Ads. **Køb ikke på denne enhed.** Se R11. |
 | **K** ("køb") | Sandbox-køb, refusion, ShopSync | **Frisk installation** af build A, så der ikke findes en tidligere shop-session. Sandbox-Apple-ID (App Store Connect → Users and Access → Sandbox) er logget ind under Indstillinger → App Store → Sandbox-konto. iOS 16+. |
-| **L** ("large") | Ydeevne med stor save | Den ældste tilgængelige iPhone med iOS 16+, gerne en med en **sen** save (sæson 25+, mange spillere og kontorer). U kan bruges, hvis den har en stor save. |
+| **L** ("large") | Ydeevne med stor save | Den ældste tilgængelige iPhone med iOS 16+, gerne en med en **sen** save (sæson 25+, mange spillere og kontorer). U kan bruges, hvis den har en stor save. Syntetiske 1.000 t-/60-holds-saves: se `06-release-candidate-plan.md` §7 og `05` §15 (ingen importvej i TestFlight i dag). |
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
@@ -36,8 +38,8 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ note/screenshot) eller **N/A**
 | 1.5 | **Migrering kun én gang:** notér netto/min og tribunepris. Tving appen til at lukke (swipe op), og åbn igen. Gentag efter 5 minutter | Værdierne er de samme som i 1.4 (bortset fra normal spilprogression). Ingen yderligere fald | Ikke kørt | |
 | 1.6 | Offline-opsummering ved første start efter opgradering | Normal "while you were away"-opsummering. Hvis klubben havde negativ netto: linjen "Offline costs never push cash below zero: $X was waived." kan forekomme (PR #9) | Ikke kørt | |
 | 1.7 | Remove Ads (hvis købt på den gamle build) | Ingen interstitials efter senior-kampe. Shop viser ad-free som ejet. Efter "Restore purchases" er den stadig aktiv | Ikke kørt | |
-| 1.8 | Shop åbnes på U | **Forventet artefakt af isolationen:** eksisterende produktions-session → staging svarer 401, og der vises fejlen "Shop session is invalid." eller "A pending receipt could not be checked yet." Restore virker stadig via RevenueCat. **Køb ikke.** Notér den præcise tekst | Ikke kørt | R8 |
-| 1.9 | (Valgfri) Installér den forrige build igen via TestFlight → "Previous builds", **uden** at slette appen | Saven indlæses (gammel kode tolererer de nye felter `balanceRevision`/`rescueRecruitAt`). Økonomien forbliver 1,3/1,35, fordi der ikke er nogen tilbage-migrering. Ingen crash. *Forventning ud fra kode, ikke verificeret* | Ikke kørt | |
+| 1.8 | Shop åbnes på U | (PR #7 `238e840`) Den gamle v1-session adopteres af staging-origin, får 401 og pensioneres. Når shoppen åbnes, oprettes **én** ny staging-wallet, og shoppen virker normalt (Apple Sandbox, priser). Ingen fejltekst ud over evt. et kort "loading". Staging-DB: præcis én ny wallet for U. Restore bevarer Remove Ads. **Køb ikke på U** (scenariet holdes rent) | Ikke kørt | R8/R11: U's gamle produktionsidentitet er nu bundet til staging-origin |
+| 1.9 | (Valgfri, med L1 se også `05` §14) Installér den forrige build igen via TestFlight → "Previous builds", **uden** at slette appen | Saven indlæses (gammel kode tolererer de nye felter `balanceRevision`/`rescueRecruitAt`). Økonomien forbliver 1,3/1,35, fordi der ikke er nogen tilbage-migrering. Ingen crash. *Forventning ud fra kode, ikke verificeret* | Ikke kørt | |
 | 1.10 | Geninstallér build A efter 1.9 | Saven indlæses, og migreringen kører ikke igen (`balanceRevision` er allerede 1) | Ikke kørt | |
 
 ## 2. Tilladelser (PR #6) – enhed U og K
@@ -98,7 +100,7 @@ Mål med Xcode Instruments (Core Animation FPS / Time Profiler) via kabel, hvis 
 | 6.3 | Shop → Sponsor message → "Ad privacy choices" (hvis vist) → giv samtykke | Formularen åbner. Efter samtykke kan annoncer vises | Ikke kørt | 09-app-store F-14 |
 | 6.4 | Sponsor message-skærmen | Teksten **"Test ads only. No live ads are enabled in this build."** vises | Ikke kørt | |
 | 6.5 | Se en rewarded "sponsor message" | Annoncen er mærket **"Test Ad"** (Google-demo). Belønning: "Test sponsor reward added: $20." 24 t cooldown starter | Ikke kørt | |
-| 6.6 | **Interstitial-pacing (uændret):** spil 4 senior-kampe (~20 min) med samtykke | Én interstitial efter hver **2.** senior-kamp, kun når kampbanneret er lukket og der ikke er trykket i 4 s (`adPolicy.ts:38-77`). Aldrig under køb eller rewarded. Alle annoncer er "Test Ad" | Ikke kørt | |
+| 6.6 | **Interstitial-pacing (uændret; L1 se `05` §8):** spil 4 senior-kampe (~20 min) med samtykke | Én interstitial efter hver **2.** senior-kamp, kun når kampbanneret er lukket og der ikke er trykket i 4 s (`adPolicy.ts:38-77`). Aldrig under køb eller rewarded. Alle annoncer er "Test Ad" | Ikke kørt | |
 | 6.7 | Interstitial mens shoppen/købsdialogen er åben | Ingen interstitial under et køb (`purchaseInProgress`) | Ikke kørt | |
 | 6.8 | Enhed med Remove Ads (U eller K efter 7.6) | Ingen interstitials. Sponsor message viser "collect" (ad-free) i stedet for at se annonce | Ikke kørt | |
 | 6.9 | **Ingen live-annoncer på nogen enhed** | Ingen annonce uden "Test Ad"-mærkat i hele testen. **Én live-annonce = STOP**, og testen meldes til ejeren (R4) | Ikke kørt | |
@@ -174,8 +176,25 @@ Mål med Xcode Instruments (Core Animation FPS / Time Profiler) via kabel, hvis 
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
-| 8.5.1 | **Kontrollér først, om flaget findes i builden.** På `ed01e13` (PR #7's nuværende head) er det **ikke implementeret**. `docs/refund-abuse-options.md` anbefaler "C" (N ≥ 2 på 90 dage), men markerer det "ikke implementeret". Findes det i den endelige PR: post 2 `CANCELLATION` for to forskellige claimede køb på samme wallet | Et struktureret log-/DB-flag for wallet'en. **Ingen** ændring i spillet, ingen købsspærring og ingen negativ kasse | Ikke kørt | Ellers **N/A – ikke i build** |
-| 8.5.2 | 1 refusion | Intet flag | Ikke kørt | |
+Implementeret i PR #7 `d4ab2fa` (`shop.ts:84-91`, `evaluateRefundAbuse`, `emitRefundAbuseFlag` `:947-950`). Kun log/alarm: `warn` med `alert: "refund_abuse_flag"`, `refundCount`, `appUserId`, `transactionIds` og beløb. **Ingen** DB-felt, ingen købsspærring og ingen ændring i spillet. Tæller clawbacks af **claimede** køb inden for 90 dage, som ikke er trukket tilbage eller genindsat. Loggen indeholder `appUserId`/`transactionIds`, så redigér dem før deling (03 §5).
+
+| # | Trin | Forventet resultat | Resultat | Note |
+|---|---|---|---|---|
+| 8.5.1 | Én syntetisk refusions-`CANCELLATION` (`cancel_reason: CUSTOMER_SUPPORT`) af et claimet køb på K | Clawback som i 8.2. **Intet** `refund_abuse_flag` i staging-loggen | Ikke kørt | |
+| 8.5.2 | Endnu en refusion af et **andet** claimet køb på samme wallet | Én `warn`-linje "Refund abuse flag: 2 refunded claimed purchases in 90 days". Spillet, shoppen og nye køb er upåvirkede | Ikke kørt | |
+| 8.5.3 | `REFUND_REVERSED` for det ene køb, derefter en refusion af et tredje | Den genindsatte tæller ikke med. Flaget logges med `refundCount: 2` (ikke 3) | Ikke kørt | |
+| 8.5.4 | Refusion af et **ikke-claimet** køb (som 8.1.1) | Tæller ikke med (ingen clawback) | Ikke kørt | |
+
+### 8.7 `cancel_reason`-filter (PR #7 `d4ab2fa`)
+
+Kun `CANCELLATION` med `cancel_reason = CUSTOMER_SUPPORT` er en refusion (`revenueCatCancellationIsRefund`, `shop.ts:77-82`). Alt andet besvares `200 ignored`, gemmes ikke og logges som `cancellation_not_refund` (`:1344-1355`).
+
+| # | Trin | Forventet resultat | Resultat | Note |
+|---|---|---|---|---|
+| 8.7.1 | Syntetisk `CANCELLATION` med `cancel_reason: UNKNOWN` for et claimet kontantkøb | `200 {"received":true,"ignored":true}`. Log `cancellation_not_refund` med `cancelReason: "UNKNOWN"`. **Ingen** clawback på enheden | Ikke kørt | |
+| 8.7.2 | Samme uden `cancel_reason` | Som 8.7.1 (`cancelReason: null`) | Ikke kørt | |
+| 8.7.3 | `CANCELLATION` med `UNSUBSCRIBE` for Remove Ads | Ad-free bevares. Ingen `adFreeRevoked` | Ikke kørt | |
+| 8.7.4 | `customer_support` (små bogstaver) | Tolkes som refusion (store/små bogstaver ignoreres) | Ikke kørt | |
 
 ### 8.6 Produktionsgaten: sandbox må **ikke** kreditere, når gaten er slået til (kun på **staging**)
 
@@ -197,7 +216,8 @@ Mål med Xcode Instruments (Core Animation FPS / Time Profiler) via kabel, hvis 
 | 9.5 | **Offline:** flytilstand til, post en clawback, og spil 5 min | Ingen fejl, ingen dialog, ingen crash. Spillet kører normalt | Ikke kørt | |
 | 9.6 | Flytilstand fra | Fradraget anvendes ved næste kørsel (resume/periodisk). Backoff kan forsinke op til 60 min efter mange fejl. Åbn shoppen for at tvinge en kørsel | Ikke kørt | |
 | 9.7 | Frisk installation **uden** at shoppen åbnes (ingen session) | ShopSync opretter **ingen** wallet. Staging-loggen viser **ingen** `POST /api/shop/session`, før shoppen åbnes | Ikke kørt | |
-| 9.8 | Enhed U (produktions-session mod staging) | ShopSync får 401 og er stille. Ingen dialog, intet tab af kasse | Ikke kørt | R8 |
+| 9.8 | Enhed U (gammel v1-session) ved første start af build A | ShopSync adopterer v1-sessionen til staging-origin, får 401, pensionerer den stille og opretter **ikke** selv en ny wallet (det sker først ved shopåbning, 1.8). Ingen dialog, intet tab af kasse | Ikke kørt | R11 |
+| 9.9 | (Pr. domæne) Kør build A og derefter en build mod et **andet** domæne på samme enhed, hvis en sådan findes (fx build B senere) | Hvert domæne har sin egen session. Staging-tokenet sendes aldrig til produktion (staging-loggen og produktionsloggen viser kun egne `ce_`-sessioner) | Ikke kørt | R8 løst |
 
 ## 10. Tilgængelighed: VoiceOver og Dynamic Type
 
@@ -224,7 +244,7 @@ Mål med Xcode Instruments (Core Animation FPS / Time Profiler) via kabel, hvis 
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
-| 12.1 | **Enhed K (og andre, der har brugt build A's shop): slet appen**, før en produktions-/App Store-build installeres | Ingen staging-session følger med til produktion (R8) | Ikke kørt | |
+| 12.1 | Enheder, der har kørt build A: Det er ikke længere nødvendigt at slette appen for at undgå, at staging-sessionen sendes til produktion (R8 løst). **Men** for U-enheder er den gamle produktionsidentitet bundet til staging (R11), så en senere produktionsbuild opretter en ny wallet. Hvis enhedens produktions-wallet har betydning, skal ejeren vide det | Dokumenteret pr. enhed | Ikke kørt | R11 |
 | 12.2 | Staging-flag: `ENABLE_APPLE_PRODUCTION_PURCHASES` er unset igen (efter 8.6) | `/shop/status` som i 0.3 | Ikke kørt | |
 | 12.3 | RevenueCat-webhook: stillet tilbage, som ejeren har besluttet (03 §3) | Dokumenteret | Ikke kørt | |
 | 12.4 | Indsamlet webhook-log (redigeret) er afleveret til betalingsteamet | 03 §5 | Ikke kørt | |

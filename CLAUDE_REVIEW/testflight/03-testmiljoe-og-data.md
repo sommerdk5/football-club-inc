@@ -42,7 +42,7 @@ Se også `artifacts/club-empire/docs/payments-migration-runbook.md` §6 (PR #7).
 
 ## 2. Syntetiske tester-wallets
 
-Wallets er anonyme. Appen opretter en `ce_…`-identitet med `POST /api/shop/session` første gang, shoppen åbnes (`shopApi.ts:76-99`). Den gemmes lokalt på enheden under `club-empire/shop/session/v1`. API-loggen logger kun metode og sti, ikke bruger-id (`api-server/src/app.ts:17-25`).
+Wallets er anonyme. Appen opretter en `ce_…`-identitet med `POST /api/shop/session` første gang, shoppen åbnes (PR #7 `238e840`: `components/shopApi.ts`, `game/shopSessionCore.ts`). Den gemmes lokalt **pr. API-origin** under `club-empire/shop/sessions/v2` (`{ origins: { <vært>: { current, retired[] } } }`). Den gamle nøgle `club-empire/shop/session/v1` adopteres én gang af det første origin, der kører (R11). API-loggen logger kun metode og sti, ikke bruger-id (`api-server/src/app.ts:17-25`).
 
 **Rigtige enheds-wallets (enhed K):**
 
@@ -74,7 +74,7 @@ I dag findes én sandbox-integration til `https://club-empire.replit.app/api/sho
 
 | Mulighed | Fordel | Ulempe |
 |---|---|---|
-| **A. Ekstra webhook-integration** (Environment: Sandbox, app `app70ace5ecfe`) til `https://$STAGING_HOST/api/shop/webhook/revenuecat` med staging-hemmeligheden. Den eksisterende integration bevares. *Kræver, at RevenueCat-projektet tillader flere webhook-integrationer. Bekræft det i dashboardet.* | Ingen ændring af den eksisterende integration | Sandbox-events leveres til **begge** servere. Produktion kender ikke staging-wallets og svarer `503 wallet_missing` (`shop.ts:1261-1262`). RevenueCat prøver derfor igen et stykke tid, hvilket giver støj i produktionsloggen, men **ingen kreditering**. Sætter produktionen `ENABLE_APPLE_PRODUCTION_PURCHASES=true` (med PR #7 udrullet), svares der i stedet `200 ignored`. |
+| **A. Ekstra webhook-integration** (Environment: Sandbox, app `app70ace5ecfe`) til `https://$STAGING_HOST/api/shop/webhook/revenuecat` med staging-hemmeligheden. Den eksisterende integration bevares. *Kræver, at RevenueCat-projektet tillader flere webhook-integrationer. Bekræft det i dashboardet.* | Ingen ændring af den eksisterende integration | Sandbox-events leveres til **begge** servere. Produktion kender ikke staging-wallets og svarer `503 wallet_missing` (`shop.ts:1395-1396`). RevenueCat prøver derfor igen et stykke tid, hvilket giver støj i produktionsloggen, men **ingen kreditering**. Sætter produktionen `ENABLE_APPLE_PRODUCTION_PURCHASES=true` (med PR #7 udrullet), svares der i stedet `200 ignored`. |
 | **B. Flyt den eksisterende sandbox-integration** midlertidigt til staging-URL'en og staging-hemmeligheden | Ingen støj i produktion | Eksisterende TestFlight-builds, der peger på produktion, får ingen sandbox-kreditering i testperioden. Den oprindelige URL og hemmelighed skal **genskabes** bagefter. Notér den præcise konfiguration før ændringen (uden at kopiere hemmeligheden ud). |
 
 ### 3.2 Event-typer på staging-integrationen
@@ -138,7 +138,7 @@ BODY=$(cat <<JSON
  "id":"$EVENT_ID","type":"$TYPE","environment":"SANDBOX","store":"APP_STORE",
  "app_id":"app70ace5ecfe","app_user_id":"$USER_ID","original_app_user_id":"$USER_ID",
  "product_id":"$PRODUCT","transaction_id":"$TX","original_transaction_id":"$TX",
- "event_timestamp_ms":$TS_MS,"cancel_reason":"CUSTOMER_SUPPORT"}}
+ "event_timestamp_ms":$TS_MS,"cancel_reason":"${CANCEL_REASON:-CUSTOMER_SUPPORT}"}}
 JSON
 )
 curl -sS -X POST "https://$STAGING_HOST/api/shop/webhook/revenuecat" \
@@ -148,7 +148,7 @@ curl -sS -X POST "https://$STAGING_HOST/api/shop/webhook/revenuecat" \
 echo; unset SECRET
 ```
 
-Forventede svar (PR #7, `shop.ts` på `ed01e13`):
+Forventede svar (PR #7, `shop.ts` på `238e840`). Sæt `CANCEL_REASON=UNKNOWN` (eller en tom streng) for at teste `cancel_reason`-filteret (tjekliste §8.7). Bemærk: en tom streng sender `"cancel_reason":""`, som også ignoreres. Fjern feltet manuelt for at teste et helt manglende felt.
 
 | Situation | Svar |
 |---|---|
@@ -157,6 +157,8 @@ Forventede svar (PR #7, `shop.ts` på `ed01e13`):
 | Forkert hemmelighed | `401` |
 | Wallet findes ikke | `503` (`wallet_missing`) |
 | Gaten slået til på staging (§8.6) | `200 {"received":true,"ignored":true}` + log `sandbox_event_on_production_server` |
+| `CANCELLATION` uden `cancel_reason = CUSTOMER_SUPPORT` | `200 {"received":true,"ignored":true}` + log `cancellation_not_refund` (ingen clawback) |
+| 2. refunderede, claimede køb på samme wallet inden for 90 dage | Normalt svar + `warn` `refund_abuse_flag` (kun log) |
 
 Gentag med samme `EVENT_ID` for at teste idempotens: kopiér body'en, og send den igen. Sæt `EVENT_TS_MS` til en ældre værdi for at teste levering i forkert rækkefølge (tjekliste 8.3.4).
 
@@ -225,6 +227,8 @@ Enklere alternativ: udfyld tabellen i 5.1 manuelt (få events i en testrunde).
   2. Har consumable-køb `NON_RENEWING_PURCHASE`?
   3. Er der observeret nogen `CANCELLATION`? Hvilken `cancel_reason`? (Forventet: ingen i sandbox, se tjekliste §8.0.)
   4. Er der observeret nogen `REFUND_REVERSED`? (Forventet: nej.)
+  5. De øvrige spørgsmål i `artifacts/club-empire/docs/revenuecat-event-verification.md` (PR #7), afsnit "Kræver ejerens sandbox-log", punkt 1–8. Især: er `transaction_id` i en refusion den samme som i købet, og er `app_user_id` stadig wallet-id'et?
+- **Logs fra løsning C og filteret:** `refund_abuse_flag`-linjer indeholder `appUserId` og `transactionIds`. Erstat dem med testerens alias og `tx_hash`, før de deles. `cancellation_not_refund`-linjer indeholder kun `cancelReason`, miljø, store og produkt, og kan deles.
 - Spørgsmål 3 og 4 kan først besvares endeligt ud fra **produktions**-events efter go-live. Hold øje med de første rigtige refusioner, og bekræft dem i RevenueCats log, før refusionsmisbrugs-flaget/købsspærring aktiveres.
 
 ---
@@ -247,7 +251,7 @@ DELETE FROM club_empire_shop_wallets      WHERE app_user_id = :'wallet';
 COMMIT;
 ```
 
-Enheden skal derefter **slette og geninstallere appen**. Ellers bruger den den slettede session og får 401 (R8). "Reset club" i More nulstiller kun spillet, ikke shop-sessionen.
+Med PR #7 `238e840` behøver enheden ikke længere at slette appen: næste kald får 401, den slettede session pensioneres, og der oprettes én ny staging-wallet, når shoppen åbnes. Den pensionerede session bliver liggende lokalt (højst 5 pr. origin) og giver stille 401 i ShopSync. Ønskes en helt ren enhed, slettes appen. "Reset club" i More nulstiller kun spillet, ikke shop-sessionerne.
 
 **Hele staging** (mellem testrunder):
 
@@ -260,4 +264,4 @@ TRUNCATE club_empire_shop_adjustments, club_empire_shop_ad_claims, club_empire_s
 
 **Sandbox-Apple-ID:** Ryd købshistorikken (§2). **Enheder:** Slet appen. **RevenueCat:** Sandbox-kunder kan blive liggende. De er adskilt fra produktion via `environment`.
 
-**Efter sidste testrunde:** Webhook-konfigurationen stilles tilbage efter ejerens valg i §3.1. Staging kan lukkes ned eller beholdes til næste release. Alle enheder, der har brugt build A, sletter appen, før en produktionsbuild installeres (R8).
+**Efter sidste testrunde:** Webhook-konfigurationen stilles tilbage efter ejerens valg i §3.1. Staging kan lukkes ned eller beholdes til næste release. Staging-sessioner følger ikke med til produktion (R8 løst). For U-enheder er den gamle produktionsidentitet dog bundet til staging (R11). Notér det pr. enhed, og slet appen, hvis enheden senere skal bruges til produktionstest med en ren identitet.

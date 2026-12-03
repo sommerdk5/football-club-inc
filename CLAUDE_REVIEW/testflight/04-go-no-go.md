@@ -1,10 +1,12 @@
-# 04 – Go/No-go: TestFlight-build med PR #6, #7, #8, #9 og #10
+# 04 – Go/No-go: release-kandidat (PR #6, #9, #8, #10, #7 + L1 ungdomsliga)
+
+> **Opdateret 2026-12-03:** RC indeholder nu L1 (`claude/league-l1-core` + `claude/league-l1-ui`). Merge-plan, builds og rollback: `06-release-candidate-plan.md`. L1-test på iPhone: `05-l1-iphone-tjekliste.md`. PR #7 (`238e840`) har nu per-domæne-sessioner, `cancel_reason`-filter og option C-flag. R8 er løst, R11/R12 er nye (01).
 
 **Beslutningstager og eneste sign-off:** ejeren (sommerdk5).
 Ingen agent, inklusive denne, kan give go. Agenter kan kun levere evidens. Tre beslutninger skal træffes hver for sig, i denne rækkefølge:
 
 1. **Gate 1: Må build A bygges og distribueres til interne TestFlight-testere?** (isoleret mod staging)
-2. **Gate 2: Er build A testet godkendt?** (resultatet af `02-testflight-tjekliste.md`)
+2. **Gate 2: Er build A testet godkendt?** (resultatet af `02-testflight-tjekliste.md` og `05-l1-iphone-tjekliste.md`)
 3. **Gate 3: Må build B (release-kandidat mod produktion) laves, og må produktionsflagene ændres?** (uden for denne plan, men kriterierne står i §4)
 
 ---
@@ -15,7 +17,9 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 
 | # | Kriterium | Evidens | Ansvarlig | Status |
 |---|---|---|---|---|
-| 1.1 | PR #6, #8, #9, #10 og #7 er sammenflettet på én build-branch. **Konflikten #8 × #9/#10 i `app/(tabs)/index.tsx` er løst**, så rescue-prisen følger tick'et (R9) | Branch/commit-SHA, diff af `index.tsx` | Udvikler | ☐ |
+| 1.1 | RC er sammenflettet i rækkefølgen #6 → #9 → #8 → #10 → #7 → L1 core → L1 UI (06 §2). #8-konflikten er løst som i IC `cf950d5`/`1179186`, og GameActions-`kind`-rettelsen `810e0b5` er med (R9) | RC-SHA, `git diff` mod IC (06 §2.1) | Udvikler | ☐ |
+| 1.1a | L1-QA (`l1-qa.md`: migrering, annoncefrekvens, perf, korrupte saves) er **kørt igen på RC-tip**, fordi `3fe5be6` ikke er dækket af QA-kandidaten `0722ace` | Ny QA-rapport på RC-SHA | Udvikler/QA | ☐ |
+| 1.1b | Syntetiske saves (early/10 t/1.000 t/60 hold) er genereret lokalt, og der er en vej til at få dem på enheden (06 §7). Ellers accepterer ejeren, at 05 §15 er delvist N/A | Filer + størrelser | Udvikler/ejer | ☐ |
 | 1.2 | `pnpm test --require-db` er grønt på den sammenflettede branch (inkl. `softlock`, `save-compat` G, `gameStore`, `shopSync`, `shopCredit`, *payments integrity*). Kun `capture-office-baseline` er SKIP (`docs/skipped-tests.md`) | CI-run-link | Udvikler | ☐ |
 | 1.3 | `pnpm run check:migrations` er grønt | CI | Udvikler | ☐ |
 | 1.4 | `expo config --type introspect` på den sammenflettede branch viser **ingen** `NSLocation*`, `NSCamera*`, `NSMicrophone*`, `NSPhotoLibrary*` eller `NSMotion*` | Udskrift | Udvikler | ☐ |
@@ -43,21 +47,33 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 | B9 | Ingen crash i hele testen (TestFlight → Crashes = 0 for build A) | Alle |
 | B10 | Redningsrekrut-knappen opdaterer sig selv, når cooldown udløber eller kassen falder (integration #8 × #9) | 4.4–4.6 |
 | B11 | Spillet kan spilles fuldt offline, og ShopSync fejler stille | 9.5, 11.1–11.3 |
+| L1 | Opgradering fra App Store-save: kasse, spillere, kontorer, Remove Ads og køb bevaret. Ungdomshold tilmeldt. Ingen "unreadable save" | 05 §13 |
+| L2 | Nedgradering til forrige build og tilbage: ingen crash, ligaen bevaret, ingen indhentning | 05 §14 |
+| L3 | Ingen kampe (ungdom eller Senior) spilles, mens appen er væk/lukket | 05 §1.4, §12 |
+| L4 | Annoncer: ingen interstitial under/mellem matchday-banner. Ungdomskampe tæller ikke. Frekvens identisk med før L1 (hver 2. Senior-kamp), også på League-hubben | 05 §11 |
+| L5 | Ingen milepæls-udbetaling i denne build (payouts slået fra). Hvis slået til: præcis én gang | 05 §10.5–10.7 |
+| L6 | Ingen crash eller frys > ~1 s med 1.000 t- og 60-holds-save (hvis de kan indlæses, 06 §7) | 05 §15 |
+| L7 | Development League viser ingen opfundne scorer. CLUB FIRST vises præcis én gang | 05 §5.2, §10.1 |
 
 ### 2.2 Ikke-blokerende (kan accepteres af ejeren med en note)
 
 | # | Kriterium | Tjekliste |
 |---|---|---|
 | N1 | FPS/varme er mindst lige så god som den forrige build på stor save | 3.1–3.4 |
-| N2 | VoiceOver/Dynamic Type har ingen **nye** problemer i forhold til den forrige build. Eksisterende fund noteres | 10.x |
+| N2 | VoiceOver/Dynamic Type har ingen **nye** problemer i forhold til den forrige build. Eksisterende fund noteres | 10.x, 05 §16 |
 | N3 | Interstitial-pacing er uændret (hver 2. senior-kamp, 4 s idle) | 6.6 |
 | N4 | Rebalance-oplevelsen for klubber midt i forløbet ("går baglæns") er acceptabel. Ellers kræver det tekst i release notes | 5.3 |
 | N5 | ShopSync-periodik (~12 min) og offline-backoff fungerer | 9.4, 9.6 |
-| N6 | Refusionsmisbrugs-flaget (2 refusioner / 90 dage): **N/A**, hvis det ikke er i builden (ikke implementeret på `ed01e13`) | 8.5 |
+| N6 | Refusionsmisbrugs-flaget (option C, ≥ 2 refusioner / 90 dage): kun log (`refund_abuse_flag`), ingen blokering. Implementeret i `d4ab2fa` | 8.5 |
+| N7 | `cancel_reason`-filter: kun `CUSTOMER_SUPPORT` giver clawback, andet giver `cancellation_not_refund` | 8.7 |
+| N8 | L1-UI på lille skærm: afkortet kicker ("DIV …"), 6 s-banner med VoiceOver, lange holdlister (Team view) | 05 §1.2, §4.8, §16.5 |
+| N9 | Stor save: varme/batteri/gemme-hak acceptabelt (R13) | 05 §15 |
 
 ### 2.3 Kendte forhold, der **ikke** er fejl i build A
 
-- Enhed U viser en shop-fejl (401), fordi produktions-sessionen ikke findes på staging (R8, tjekliste 1.8/9.8).
+- Enhed U: legacy-sessionen adopteres af staging-domænet, giver 401, pensioneres og erstattes af én ny staging-wallet (tjekliste 1.8). Det er forventet i build A, men se R11 for konsekvensen for produktion.
+- Ladder Playoff, permanente holdnavne, Development-scorer og milepæls-udbetalinger findes ikke i RC (05, statustabel). Det er ikke fejl.
+- "+ Balls"-prisen kan blive astronomisk i syntetiske store saves. Den formateres som T/Qa/videnskabelig notation.
 - Remove Ads genaktiveres ved shopåbning efter et **syntetisk** refusions-event (tjekliste 8.4.2).
 - Køb, der blev ignoreret under gate-testen, krediteres ikke senere (tjekliste 8.6.4).
 
@@ -78,7 +94,9 @@ Intet af nedenstående er forsøgt eller påstået bestået af en agent:
 | Faktisk Info.plist og privacy manifest i den byggede IPA (Xcode Privacy Report) | Kræver en build | Ejer/udvikler med Xcode |
 | Produktionsdatabase, produktions-API-flag og produktionslogs | Må ikke røres | Ejer |
 | Merge af PR'erne og løsning af konflikten (1.1) | Uden for denne opgave (kun planlægning) | Udvikler efter ejerens godkendelse |
-| `pnpm test` på den sammenflettede kode | Er ikke kørt i dette arbejde. Kun konfliktfriheden er tjekket med `git merge-tree` (#6, #8 og #7 fletter rent, #9/#10 konflikter med #8 i én fil) | CI efter 1.1 |
+| `pnpm test` på den sammenflettede RC | Er ikke kørt i dette arbejde. Merge-rækkefølgen er simuleret: kun #8 konflikter (`index.tsx`, løst ved IC-filen), resten er rent. IC (uden L1) har 24 pass / 1 skip | CI efter 1.1 |
+| L1 på iPhone (tick, banner, annoncer, ydeevne, gemning af 128–256 KB i AsyncStorage) | QA er kun Node/web. Screenshots er web-render | Tester (05) |
+| Pre-league-backup-nøglen på en TestFlight-enhed | AsyncStorage kan ikke inspiceres på TestFlight | Node-verificeret. Dev-signeret build + Xcode-container (05 §13.3) |
 
 ## 4. Gate 3: kriterier før build B / live (til orientering)
 
@@ -90,7 +108,9 @@ Ikke en del af build A, men den isolerede test **dækker dem ikke**:
 4. Build B: `EXPO_PUBLIC_DOMAIN=<produktion>`, `EXPO_PUBLIC_ADMOB_LIVE_ADS=true` (ejerbeslutning). Strategien for `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX` under App Review er besluttet (09-app-store F-01, kritisk).
 5. Røgtest af build B på TestFlight **uden** at forvente kreditering: shoppen er i `apple_sandbox`, køb giver `ignored` på produktion (og det må testes med højst ét billigt køb, hvis ejeren tillader det). Annoncer er stadig "Test Ad" (sandbox-receipt), og live-units må ikke vises på TestFlight.
 6. App Store-blokkere fra 09-app-store: privatlivslink i appen (F-03) og test-/sandbox-tekster i release (F-04).
-7. Alle enheder, der har brugt build A, har slettet appen (R8).
+7. **R11:** Den første build, der kører PR #7, adopterer legacy v1-shop-sessionen for sit eget domæne. På enheder, der har kørt build A (staging), er produktions-wallet'en derfor forladt. Interne testere skal acceptere det (ingen rigtige køb på disse enheder), eller adoptionen skal begrænses til produktionsdomænet før B (01 R11).
+8. **R12:** `ENABLE_APPLE_PRODUCTION_PURCHASES=true` kræver en bekræftet rigtig refusions-event (`docs/revenuecat-event-verification.md`). Ejeren skal vælge mellem punkt 3 og denne lås: Uden ENABLE må ingen produktionsdomæne-build gå til TestFlight.
+9. L1: beslut eksplicit, at milepæls-udbetalinger (L10) og Ladder Playoff **ikke** er med i 1.2.0. Release notes nævner ungdomsligaen og at kampe kun spilles, mens appen er åben.
 
 ## 5. Underskrift
 
