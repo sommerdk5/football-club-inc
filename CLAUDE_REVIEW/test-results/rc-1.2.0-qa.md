@@ -135,12 +135,12 @@ Strenge: `club-empire/test-slot`, `Load test save`, `load test save`, `Restore p
 **Blocker:** ingen. **High:** ingen.
 
 ### Medium
-- **M1. 1.1.0 App Store-brugere får ingen opdateringsopfordring efter aktivering.** De ser "Live purchases are paused …" (samme som i dag) i stedet for "opdater appen". Ingen penge- eller datarisiko. Ejerbeslutning: acceptér, eller kommunikér opdatering (App Store-noter / tving opdatering).
+- **M1. [ACCEPTERET af ejeren 2026-12-03: 1.1.0 har kun én bruger (ejeren); 1.1.0 viser fortsat 'Live purchases are paused', ingen opdateringsopfordring]** 1.1.0 App Store-brugere får ingen opdateringsopfordring efter aktivering. De ser "Live purchases are paused …" (samme som i dag) i stedet for "opdater appen". Ingen penge- eller datarisiko. Ejerbeslutning: acceptér, eller kommunikér opdatering (App Store-noter / tving opdatering).
 - **M2. Savestørrelse (uændret fra l1-qa-final M2).** Typisk 1000 t-save 144,1 KB (`ls` 98,0); 60 hold 294,0 KB i budget-checken (`ls` 206,9 KB < 220 KB, D4); 100 hold 395,7 KB efter 100 t. AsyncStorage-latens på iPhone ikke målt.
 - **M3. Intet målt på iPhone** (FPS, hukommelse, VoiceOver, annonce-timing, Load test save-kortet, shop-flows med rigtig StoreKit).
 
 ### Low
-- **L1. Byggetids-gaten for Load test save sammenligner den rå streng.** `testSaveGate.ts`/`testSaveEntry.ts` udelukker kun præcis `club-empire.replit.app`. Med flaget sat og `EXPO_PUBLIC_DOMAIN=https://club-empire.replit.app` (som shoppen accepterer, den fjerner `https://`) **bundles** loaderen og fixtures (verificeret ved export). Runtime-gaten (`normalizeHost`) afviser stadig produktionsværten, så den kan ikke bruges, men kortet/koden er i bundlen. Det samme gælder et andet produktionsdomæne/custom domain. Anbefaling: normalisér værten i gaten, eller CI-tjek at flaget aldrig er i release-env (09 §B); build B skal være uden flaget.
+- **L1. [RETTET 2026-12-03 i `a661c97`, merget i RC `c6a1aef`; verificeret i §11]** Byggetids-gaten for Load test save sammenlignede den rå streng. `testSaveGate.ts`/`testSaveEntry.ts` udelukker kun præcis `club-empire.replit.app`. Med flaget sat og `EXPO_PUBLIC_DOMAIN=https://club-empire.replit.app` (som shoppen accepterer, den fjerner `https://`) **bundles** loaderen og fixtures (verificeret ved export). Runtime-gaten (`normalizeHost`) afviser stadig produktionsværten, så den kan ikke bruges, men kortet/koden er i bundlen. Det samme gælder et andet produktionsdomæne/custom domain. Anbefaling: normalisér værten i gaten, eller CI-tjek at flaget aldrig er i release-env (09 §B); build B skal være uden flaget.
 - **L2. Shop-skærmens `ShopSync` bruger `useGame()`** (kendt IC-fund 06 §2.5), uændret.
 - **L3. Screenshot 05 afviger 3,71 %** fra den committede pga. toast-timing ("Sold out …"-toast synlig); 02/03 0,01–0,06 %. Ingen funktionel forskel (visuelt gennemset).
 - **L4. Rester fra l1-qa-final** (L4 tvetydige modstanderforkortelser, L9) er ikke genvurderet her; L2/L3/L5/L6/L7/L8 er rettet i `e15ee92` ifølge 12-status, og L5 (ordlister) og L6 (`lsq`-junk) er bekræftet af §4.
@@ -165,3 +165,23 @@ Strenge: `club-empire/test-slot`, `Load test save`, `load test save`, `Restore p
 | `scripts/qa/econ-final.ts`, `migrate-final.ts`, `old-builds-paid.ts`, `run-ts.mjs` m.fl. | fra `claude/l1-qa-final`; IC importeres fra `/home/user/fci-integration`, gamle motorer fra `CLAUDE_REVIEW/league-system/simulations-core/old/` (gitignored, udtræk med `git archive`, også `420e210`) |
 
 Klynge: `initdb -D /var/tmp/fci-pg-rc/data`, `pg_ctl -o '-p 5438 -k /tmp' start`, `createdb heliumdb`. Logs: `/var/tmp/fci-rc/logs/`, økonomi `/var/tmp/fci-rc/econ/`, exports `/var/tmp/fci-rc/export-*`, screenshots `/var/tmp/fci-rc/shots` (ikke committet; 33/36 identiske med de committede).
+
+## 11. Runde 4 (2026-12-03): L1-rettelse, version 1.2.0 / build 7, EAS-profil `staging-a`
+
+**Kode-tip:** `f25fce5` = `c6a1aef` (merge `--no-ff` af `claude/test-save-loader` `a661c97`) + `app.json` 1.2.0/7 og ny `eas.json` (kun profilen `staging-a`). Ændringen og sikringslagene er beskrevet i `09-load-test-save.md` §3.6.
+
+| # | Test | Kommando | Resultat |
+|---|---|---|---|
+| 1 | Schema i isoleret DB | `DATABASE_URL=postgres://postgres@localhost:5439/heliumdb pnpm --filter @workspace/db run push` (ny klynge `/var/tmp/fci-pg-rc2`, port 5439, kun til dette) | PASS |
+| 2 | Typecheck | `pnpm typecheck` | **PASS** |
+| 3 | Fuld suite inkl. ny guard og export | `node scripts/run-checks.mjs --require-db --with-bundle-export` (= `pnpm test --require-db` + export-trinnet) | **41 passed, 0 failed, 1 skipped** (typecheck + 38 checks + `test-save-build-guard` + shop-integration **28/28**; skip = `capture-office-baseline`, by design). Log `/var/tmp/fci-rc2/logs/full-test.log` |
+| 4 | `check:testSave` | i suiten | **PASS** (gates over 16 afviste domæner + 3 "uden om guarden": 0 strenge; positiv kontrol staging: alle) |
+| 5 | `test-save-build-guard` | `scripts/check-test-save-build.mjs --export` (i suiten) | **PASS, 200 assertions**: 28 produktions-skrivemåder normaliseres til produktion; tom/ugyldig = fail-closed; kun præcis `true`; rigtig `expo config` gennem `app.config.js` (uændret `app.json` 1.2.0/7; `EAS_BUILD_PROFILE=production` + flag → fejl; `staging-a` + pladsholder → fejl); `eas.json`: flag kun i `staging-a`, ingen live-annoncer, sandbox ikke slået fra, RevenueCat-nøgle = `.replit`'s; pladsholderen gør et EAS-build af `staging-a` fatalt |
+| 6 | `expo export --platform ios --clear`, flag `true` | samme script | **0/10** feature-strenge for `https://club-empire.replit.app`, `HTTPS://Club-Empire.replit.app/`, `www.club-empire.replit.app`, `club-empire.replit.app.`, `club-empire.replit.app:443/api`, tomt domæne, `SET-STAGING-DOMAIN.invalid`. Positiv kontrol `fci-staging.example.app`: 10/10. `EAS_BUILD_PROFILE=production` + flag: export **fejler** (guard) |
+| 7 | Produktions-config `expo export` iOS | `CI=1 EXPO_OFFLINE=1 EXPO_PUBLIC_DOMAIN=club-empire.replit.app npx expo export --platform ios --clear` (flag unset) | **PASS** exit 0, 2388 moduler, 19 MB, **0** af 10 feature-strenge |
+| 8 | Produktions-config `expo export` web | samme, `--platform web` | **PASS** exit 0, 1827 moduler, **0** af 10 feature-strenge |
+
+Samme test kørt på `claude/test-save-loader` `a661c97` før merge: `check:testSave` PASS, `pnpm typecheck` PASS, `check-test-save-build.mjs --export` 193 assertions PASS (iOS, samme 9 exports).
+
+**Ikke kørt:** EAS-build/submit, Launch, `eas-cli config` (validering af `eas.json` med eas-cli blev ikke kørt; skemaet er kun tjekket af vores egen test), iPhone/TestFlight. `scripts/qa/*` (runde 3) er ikke genkørt: alt uden for test-save-koden (`testSaveBuildPolicy.js`, gates, `testtools/testSave.ts`, `metro.config.js`, `app.config.js`, `run-checks.mjs`), `app.json`-version og `eas.json` er uændret siden `3286fa6`.
+

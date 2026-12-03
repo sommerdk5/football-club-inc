@@ -7,6 +7,12 @@
 
 Gør trinene i rækkefølge. Et trin må først startes, når det forrige er **GO**.
 
+> **Verificeret af ejeren 2026-12-03 (RevenueCat-dashboardet, kun læst, intet ændret):**
+> - Project settings: "Transferring purchases seen on multiple App User IDs" = **Transfer to new App User ID**; "Use a different behavior for sandbox" = **fra**; Sandbox testing access = **Anybody** → §2.1 og §2.2 er **GO**.
+> - Webhook **"Club Empire development sandbox purchases"**: Active, URL `https://club-empire.replit.app/api/shop/webhook/revenuecat`, **Sandbox only**, app *Football Club Inc. – iOS*, events Initial purchase, Cancellation, Non renewing purchase, Refund reversed. **Transfer er IKKE valgt.** Leveringer OK siden 2026-11-28 (5 gamle fejl 2026-11-28 ca. 20:40–20:48 UTC, irrelevante).
+> - Webhook **"Football Club Inc. – Production"**: **findes allerede** og er Active, URL `https://club-empire.replit.app/api/shop/webhook/revenuecat/production`, **Production only**, samme iOS-app, samme 4 events, **Transfer IKKE valgt**, Authorization-header sat, HMAC fra, ingen events leveret nogensinde.
+> - Production-webhooken alene kan **ikke** aktivere live-køb: de øvrige kontakter (§7: `ENABLE_APPLE_PRODUCTION_PURCHASES`, `REVENUECAT_PRODUCTION_WEBHOOK_SECRET`, aktiveringsposten, verificeret test-event, app ≥ 1.2.0) er stadig slået fra.
+
 ---
 
 ## 1. Hvilket domæne bruger build 6? (5 min)
@@ -44,7 +50,7 @@ Log ind på app.revenuecat.com → projektet med Football Club Inc.
 
 | Resultat | Beslutning |
 |---|---|
-| Begge som forventet | **GO** |
+| Begge som forventet | **GO** (verificeret 2026-12-03, se øverst) |
 | Transfer behavior er "Keep with original App User ID" eller andet | **STOP.** Restore efter geninstallation virker så ikke. Skift kun efter aftale |
 | Sandbox Testing Access er "Nobody" eller en allowlist | **STOP før App Review.** Apples reviewer får så ikke Remove Ads og kan afvise appen. Sæt "Anybody" |
 
@@ -66,7 +72,15 @@ Hvorfor: RevenueCat skriver, at "Transfer to new App User ID" sørger for, at "t
 
 Den første er **nødvendig**: App Reviews køb er sandbox-køb mod produktions-API'et. Uden den bliver reviewerens kontantkøb hængende i "pending verification". To sandbox-webhooks samtidig er i orden. Hver server svarer 503 ("ukendt wallet") på den andens køb, og RevenueCat opgiver de leveringer efter ca. 80 minutter. Det er støj i leveringslisten, ikke en fejl.
 
-Production-webhooken oprettes først ved aktivering (§7).
+**Production-webhooken findes allerede** (verificeret 2026-12-03, se øverst). Den skal **ikke** oprettes, men verificeres ved aktivering (§7.1/§7.2).
+
+**3.2a Obligatorisk trin ved deployment af 1.2.0-serveren (kræver ejerens godkendelse): slå `Transfer` til på BEGGE webhooks**
+- I dag mangler `Transfer` på både sandbox- og Production-webhooken. 1.2.0-serveren (PR #7) bruger `TRANSFER` til at flytte Remove Ads-ejerskab ved restore efter geninstallation (08 B12). Uden eventet får en spiller, der geninstallerer og trykker Restore, ikke Remove Ads tilbage på serveren.
+- Den nuværende main-server bruger ikke eventet, så det giver intet at slå det til før. Gør det **i forbindelse med** produktions-deployment af 1.2.0-serveren (Gate 3, 10 §7), efter at den nye server kører:
+  1. RevenueCat → Integrations → Webhooks → "Club Empire development sandbox purchases" → events: sæt flueben ved **Transfer** → Save.
+  2. Samme for "Football Club Inc. – Production".
+  3. "Send test event" på begge → `{"received":true,"test":true}`.
+- Ingen andre felter ændres (URL, miljø, app, Authorization).
 
 **3.3 Sådan tjekker du events**
 1. Åbn webhooken → **Send test event**. Forventet svar: `{"received":true,"test":true}`. Fejl 401 betyder forkert hemmelighed.
@@ -144,12 +158,12 @@ Live-køb kræver fem kontakter. Tænd dem i denne rækkefølge:
 
 ### 7.1 RevenueCat og secrets
 1. Lav en ny tilfældig hemmelighed (`openssl rand -hex 32`). Aldrig i chat, aldrig den samme som sandbox.
-2. RevenueCat → **Integrations → Webhooks → Add**: URL `https://club-empire.replit.app/api/shop/webhook/revenuecat/production`, miljø **Production**, app `app70ace5ecfe`, events `initial_purchase`, `non_renewing_purchase`, `cancellation`, `refund_reversed`, `transfer`, Authorization = hemmeligheden.
+2. RevenueCat → **Integrations → Webhooks** → den **eksisterende** "Football Club Inc. – Production" (opret ikke en ny). **Verificér**: URL `https://club-empire.replit.app/api/shop/webhook/revenuecat/production`, miljø **Production only**, app *Football Club Inc. – iOS* (`app70ace5ecfe`), events `initial_purchase`, `non_renewing_purchase`, `cancellation`, `refund_reversed` **og `transfer`** (§3.2a). Authorization-værdien skal være **præcis** den samme som `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` i punkt 3 og **forskellig** fra sandbox-webhookens (`REVENUECAT_WEBHOOK_SECRET`). Kender du ikke den nuværende værdi sikkert, så sæt den nye hemmelighed fra punkt 1 i webhooken (kun Authorization-feltet).
 3. Replit → produktions-Repl → **Secrets**: `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` = samme hemmelighed, `ENABLE_APPLE_PRODUCTION_PURCHASES` = `true`. Genstart/publish deployment'en.
 4. **Kontrol:** `curl -s https://club-empire.replit.app/api/shop/status` → `"productionPurchasesBlockedReason":"not_activated"`. Ellers **STOP**.
 
 ### 7.2 Verificér webhooken
-1. RevenueCat → den nye Production-webhook → **Send test event**.
+1. RevenueCat → den eksisterende Production-webhook → **Send test event**.
 2. **GO** hvis svaret er `{"received":true,"test":true}`. 401 = forkert hemmelighed: ret i §7.1 og prøv igen.
 
 ### 7.3 Ejerens aktivering
@@ -196,8 +210,10 @@ Følg 08 §9 (fase G). Kort:
 ## 9. Tjekliste
 
 - [ ] §1 Build 6-domæne = `club-empire.replit.app`
-- [ ] §2 Transfer behavior = "Transfer to new App User ID"; Sandbox Testing Access = "Anybody"
-- [ ] §3 Sandbox-webhook til produktion med `transfer`; test event OK
+- [x] §2 Transfer behavior = "Transfer to new App User ID"; Sandbox Testing Access = "Anybody" (verificeret af ejeren 2026-12-03)
+- [ ] §3 Sandbox-webhook til produktion: findes og leverer (verificeret 2026-12-03); `transfer` slås til ved 1.2.0-serverens deployment (§3.2a); test event OK
+- [ ] §3.2a `Transfer` slået til på **begge** webhooks ved 1.2.0-deployment (ejergodkendelse)
+- [ ] §7.1 Eksisterende Production-webhook verificeret: hemmelighed = `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` ≠ sandbox; test event `{"received":true,"test":true}`
 - [ ] §4 Backup, 0001 + 0002, verifikation, `/shop/status` = `flag_off`
 - [ ] §5 Build B 1.2.0 fra produktions-Repl'et; røgtest; indsendt med manuel frigivelse
 - [ ] §7 Godkendt → kontakter 1–2 → test event → `activate` → status-kontrol → frigiv

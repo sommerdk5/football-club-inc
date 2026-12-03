@@ -60,6 +60,7 @@ Sammenflet på en ny branch, fx `release/1.2.0-rc1`, fra `origin/main` (`cff952c
 - Build-nummer skal være højere end det højeste uploadede i App Store Connect for **alle** versioner (tjek ASC → TestFlight; sandsynligvis ≥ 7, men gæt ikke).
 - Build A og B får hver sit build-nummer (fx A = n, B = n+1).
 - Agenter ændrer ikke `app.json`. Ejeren gør det i én commit på RC-branchen.
+- **Opdateret 2026-12-03:** På ejerens anvisning (D10) er `version` `1.2.0` og `ios.buildNumber` `"7"` sat på RC-branchen i `f25fce5` (samme mønster som `db21bb5`; intet andet i `app.json` ændret). Build B får `"8"` i en ny commit ved Gate 3.
 
 ## 4. Build A (staging, isoleret) → build B (release)
 
@@ -164,14 +165,18 @@ Indtil 2 er bygget, er `05` §15 (1.000 t / 60 hold) kun mulig med Xcode Replace
 | D4 | **Stress-save-grænse 200 → 220 KB** (09 §12) | Accepter · kræv tuple-karrierer (sparer 28–32 KB) | 60 hold × 1.000 t med churn = 207 KB `ls`. Ikke nåbart i normal økonomi | Gate 1 |
 | D5 | **R11:** legacy-shop-session adopteres af build A's staging-domæne | **IMPLEMENTERET i PR #7 `3b36889`** (`d57d005`: den gamle session adopteres kun af produktions-origin; per-domæne-sessioner) | RC-QA (`rc-1.2.0-qa.md`, kørt mod isoleret Postgres): shop-integration `shopSessionDomains` 5/5 PASS (1.1.0 → staging A → produktion B beholder produktions-wallet; prod ↔ staging-rundture, én wallet pr. domæne; stores skrevet af `238e840` repareres; 401 udskifter kun domænets session; korrupt store/reinstall) + `check:shopSession` PASS | ~~Gate 1~~ **Løst i kode**; skal stadig ses på enhed i build A (02) |
 | D6 | **R12:** sandbox → refusioner → produktionsaktivering | **IMPLEMENTERET i PR #7 `3b36889`**: fem uafhængige kontakter (ENABLE-flag, produktions-webhook-hemmelighed, ejerens aktiveringspost via `scripts/shop-activation.mjs`, verificeret produktions-TEST-webhook, app-version ≥ min) + isoleret sandbox-testøkonomi (F-01) | RC-QA: shop-integration test 14 (F-01), 19 (alle 5 kontakter kræves; 1.1.0 afvises før betaling), 20, 21 (aktiveringsscript), 28 (R12 trin 1) PASS; `scripts/qa/legacy-110-run.mjs` 12/12 PASS (1.1.0-klientkode fra `cff952c`/`420e210` mod RC-serveren); rigtig refusions-event fra Apple/RevenueCat **ikke kørt** (kræver ejer) | Gate 3 (ejeren aktiverer; rækkefølge: sandbox → refusion verificeret → aktivering) |
-| D7 | **"Load test save"** (dev-only/staging-only import, §7.3) | Byg før A · undlad (05 §6/§15 delvist N/A) | Ikke implementeret. Kræver CI-tjek, så flaget aldrig er i build B | Gate 1 |
+| D7 | **"Load test save"** (dev-only/staging-only import, §7.3) | Byg før A · undlad (05 §6/§15 delvist N/A) | **IMPLEMENTERET** (`claude/test-save-loader`, i RC). CI-/build-guard tilføjet 2026-12-03 (`a661c97`, QA L1 rettet): flaget i et EAS-build med anden profil end `staging-a` eller med produktionsdomænet fejler; 0 feature-strenge i produktions-export | Gate 1 |
 | D8 | **Merge af PR #7** | Godkend merge · vent | Ejeren har godkendt retningen, men sagt "må ikke merges endnu". RC kan ikke laves uden #7 i den nuværende plan | Gate 1 |
 | D9 | **Annoncetiming** (12-status "Annoncetiming") | Bekræft den foreløbige accept · kræv paritet | Samme antal annoncer; +1 s pr. annonce for inaktiv spiller, op til 40 s for en aktiv spiller | Gate 2 (efter iPhone-test 05 §11) |
-| D10 | Version **1.2.0** og build-numre | – | §3 | Gate 1 |
+| D10 | Version **1.2.0** og build-numre | – | **AFGJORT 2026-12-03:** `1.2.0`, build A = **7** (sat i `app.json` på RC-branchen), build B = 8 senere. Seneste ASC-upload er 1.1.0 build 6 (2026-12-01 21:13 UTC) | ~~Gate 1~~ Løst |
+| D13 | Kilde til build 6 (12) | – | **AFGJORT 2026-12-03:** build 6 = klientkoden i `420e210` (publiceret 21:03 UTC; upload 21:13 UTC; næste publish `9201d9d` kl. 21:57 UTC kom efter uploaden, og `420e210..9201d9d` ændrer kun `artifacts/api-server/src/routes/shop.ts` + dens test, så iOS-klienten i build 6 er identisk uanset hvad) | Løst |
+| M1 | 1.1.0-brugere får ingen opdateringsopfordring (QA M1) | Acceptér · kommunikér opdatering | **AFGJORT af ejeren 2026-12-03:** 1.1.0 har kun én bruger (ejeren); M1 accepteres – 1.1.0 viser fortsat "Live purchases are paused", ingen opdateringsopfordring | Løst |
+| RC | RevenueCat-dashboard (14 §2/§3) | – | **Verificeret af ejeren 2026-12-03 (kun læst):** Transfer to new App User ID, ingen separat sandbox-adfærd, Sandbox testing access = Anybody → 14 §2.1/§2.2 GO. Sandbox-webhook "Club Empire development sandbox purchases" aktiv mod produktions-API'et (4 events, **uden Transfer**). Production-webhook "Football Club Inc. – Production" **findes allerede**, aktiv, `/api/shop/webhook/revenuecat/production`, Production only, 4 events, **uden Transfer**, Authorization sat, HMAC fra, 0 leveringer. Den kan ikke alene aktivere køb (øvrige kontakter fra). **Obligatorisk ved 1.2.0-serverens deployment (ejergodkendelse): slå Transfer til på begge** (14 §3.2a); ved aktivering verificeres (ikke oprettes) Production-webhooken (14 §7.1) | Gate 3 |
 
 ## 10. Endelig RC – commits og konfiguration
 
 **Ejerbeslutninger (runde 3):** Merge-rækkefølgen er #6 → #9 → #8 → #10 → #7 → samlet L1 (`claude/league-l1-ui`), plus `claude/test-save-loader` til "Load test save" kun i build A (13 §6). Version **1.2.0** (D10). Build-nummeret skal være højere end det højeste i App Store Connect. D13: ejeren tjekker upload-tiden for build 6 (12).
+**Opdateret 2026-12-03 (runde 4):** D10 og D13 er afgjort, M1 er accepteret, RevenueCat-dashboardet er verificeret (se §9 og nedenfor). QA-fund L1 (test-save-gaten) er rettet. `app.json` = `1.2.0` / build `7`. Ny EAS-profil `staging-a` til build A (`15-build-a-klar.md`).
 **Opdateret 2026-12-03 af RC-integratoren:** RC er sammenflettet på `claude/release-candidate-1.2.0` med de endelige heads nedenfor, og §2.1–2.3 er kørt igen (`CLAUDE_REVIEW/test-results/rc-1.2.0-qa.md`). Rækker markeret **VENTER** kræver ejeren.
 
 Fulde 40-tegns SHA'er, tjekket med `git ls-remote origin` umiddelbart før hvert merge.
@@ -187,11 +192,13 @@ Fulde 40-tegns SHA'er, tjekket med `git ls-remote origin` umiddelbart før hvert
 | 5a | Typefix | `cherry-pick -x 810e0b5` | `810e0b56134efd8f048dc829f7cf963aef19ddb6` | `afd9672e5fb2a8fcbe3da4de764376af32a89418` | Stadig nødvendig; til stede | kode-træ = IC `e526567` + `238e840..3b36889`; typecheck PASS |
 | 6 | L1 (core + UI) | `claude/league-l1-ui` | `e15ee92ba12b7b16a6186612db862cfb01068673` (1.2.0 RC-rettelser oven på `f72b966`) | `69841e879adc1cbea7d967cc8ab5a7dccf3a5f5d` | Merget, ren | træ = `f0b2dda` + #7-delta + L1-delta; QA genkørt (`rc-1.2.0-qa.md`) |
 | 7 | "Load test save" | `claude/test-save-loader` | `5d3431dbaa94ec7eb2a9cfcc2a62820015ffd047` | `3286fa6b756cadc2205025981428e09b325753cc` | Merget, ren (variant: flag i build A, aldrig i B) | typecheck PASS; bundle-tjek §7 i QA-rapporten |
-| 8 | **RC kode-tip** | `claude/release-candidate-1.2.0` | – | **`3286fa6b756cadc2205025981428e09b325753cc`** | Testet | QA kørt på denne SHA |
-| 8a | **RC head** | samme branch | – | commit'en, der tilføjer `rc-1.2.0-qa.md`, `scripts/qa/` og dette dokument (kun docs/QA-scripts oven på `3286fa6`; `git rev-parse origin/claude/release-candidate-1.2.0`) | Pushet | `git diff --stat 3286fa6 <head>` = kun `CLAUDE_REVIEW/` + `scripts/qa/` |
+| 7a | "Load test save" L1-rettelse (domænenormalisering + release-guard) | `claude/test-save-loader` | `a661c97b21aca1c57468e7b4149180ea67f5ff47` | `c6a1aef922db69c58f29f6af2ee4f638c6edb809` (`--no-ff`) | Merget, ren | QA-fund L1 **rettet** (09 §3.6); se testresultater runde 4 nedenfor |
+| 7b | Build A-forberedelse | RC-branchen | – | `f25fce5d1b5602872715516632883cc818e98054` | Committet | `app.json` 1.2.0 / build **7** (D10); ny `eas.json` med kun profilen `staging-a` (pladsholder-domæne → build fejler med vilje, til ejeren giver staging-domænet); `15-build-a-klar.md` |
+| 8 | **RC kode-tip** | `claude/release-candidate-1.2.0` | – | **`f25fce5d1b5602872715516632883cc818e98054`** (før: `3286fa6`) | Testet (runde 4) | se "Testresultater runde 4" nedenfor |
+| 8a | **RC head** | samme branch | – | docs-commit'en oven på `f25fce5` (06, 14, 15, QA-rapportens L1-status; `git rev-parse origin/claude/release-candidate-1.2.0`) | Pushet | `git diff --stat f25fce5 <head>` = kun `CLAUDE_REVIEW/` |
 | 9 | QA-rapport | `CLAUDE_REVIEW/test-results/rc-1.2.0-qa.md` | – | på RC head | **Grøn**: 40/0/1, shop 28/28, migrationer PASS | erstatter `l1-qa-final` (`ef8890d`) for RC'en |
-| 10 | **Build A SHA** | RC-tip + `app.json` (1.2.0 / N) | – | – | VENTER (ejer) | `git diff --stat <RC> <A>` = kun app.json |
-| 11 | **Build B SHA** | Build A + `app.json` (N+1) | – | – | VENTER (Gate 3) | `git diff --stat <A> <B>` = kun app.json |
+| 10 | **Build A SHA** | RC-tip med `app.json` 1.2.0 / **7** + commit med staging-domænet i `eas.json` (`staging-a`) | – | – | VENTER (ejer: staging-domæne, 15 §2) | `git diff --stat f25fce5 <A>` = kun `artifacts/club-empire/eas.json` (1 linje) |
+| 11 | **Build B SHA** | Build A + `app.json` buildNumber **8** | – | – | VENTER (Gate 3) | `git diff --stat <A> <B>` = kun app.json |
 
 **Migrationer i RC (siden main/PROD_SHA):** `lib/db/migrations/0001_shop_refund_adjustments` og `0002_wallet_environment_ownership_activation` (begge additive, idempotente, med down). Verificeret på RC-kode-tip mod isoleret Postgres 16 (port 5438): `scripts/check-migrations.mjs` → "2 up, 2 down; up is idempotent"; `scripts/qa/migrations-rc.mjs` fra main's schema **med data**: up → down → up → up → down → down → up, 13/13 PASS (schema = drizzle push, backfill korrekt og idempotent, eksisterende rækker uændrede). Produktion: kør 0001 og derefter 0002 efter runbook'en (11), **før** API'et fra RC deployes.
 
@@ -217,20 +224,23 @@ Fulde 40-tegns SHA'er, tjekket med `git ls-remote origin` umiddelbart før hvert
 | aktiveringspost (`scripts/shop-activation.mjs activate --min-version 1.2.0`) | ingen | kontakt 3, ejeren, efter verificeret produktions-TEST-webhook (kontakt 4); kontakt 5 = app-version ≥ 1.2.0 |
 | `SANDBOX_TEST_ECONOMY` | default (til) | default (til); `off` pauser sandbox-køb |
 
+**Testresultater runde 4 på RC kode-tip `f25fce5`** (efter L1-rettelsen og build A-config): se `rc-1.2.0-qa.md` §11.
+
 **Testresultater på RC kode-tip `3286fa6`** (detaljer i `rc-1.2.0-qa.md`): typecheck efter hvert af 7 merge-trin PASS · `pnpm test --require-db` 40 PASS / 0 FAIL / 1 SKIP (shop-integration 28/28) · migrationscheck PASS + 13/13 · `expo export` iOS + web PASS · L1-regression (økonomi præcis +$60, annonceantal 59/29/19 uændret, saves/korruption, 1.1.0-saves, ældre builds, navne, playoff-prognose, budget-selvtest) PASS · 1.1.0-klient mod RC (426) 12/12 PASS · screenshots 36/36, 0 konsolfejl. Ingen Blocker/High. Ikke kørt: iPhone, TestFlight, rigtig StoreKit/RevenueCat/AdMob/refusion.
 
 **Konfiguration (udfyldes af ejeren):**
 
 | Felt | Værdi | Kilde / status |
 |---|---|---|
-| Højeste build-nummer i ASC (alle versioner), M | `____` | ASC → TestFlight (13 §3) |
-| Build A: version / build | `1.2.0` / `N = M+1 = ____` | ejerens `app.json`-commit |
-| Build B: version / build | `1.2.0` / `N+1 = ____` | ved Gate 3 |
-| Build 6: upload-tid (ASC) og hypotese H1/H1b/H2/H0/H3 | `____` | 12 §4. Git peger på H1 (`420e210`). Config er ens for alle kandidater |
+| Højeste build-nummer i ASC (alle versioner), M | **6** (1.1.0 build 6, uploadet 2026-12-01 22:13 dansk tid = 21:13 UTC; ejeren) | ASC → TestFlight (13 §3) |
+| Build A: version / build | `1.2.0` / **`7`** | sat i `artifacts/club-empire/app.json` (`expo.version`, `expo.ios.buildNumber`) i `f25fce5`. EAS læser kun herfra (`appVersionSource: local`, ingen autoIncrement) |
+| Build B: version / build | `1.2.0` / **`8`** | ny `app.json`-commit ved Gate 3 |
+| Build 6: kilde (D13) | **`420e210`** (klientkode; AFGJORT) | Publiceret 21:03 UTC, upload 21:13 UTC. Næste publish `9201d9d` 21:57 UTC kom efter uploaden; `420e210..9201d9d` ændrer kun `artifacts/api-server/src/routes/shop.ts` + dens test, så iOS-klienten i build 6 er identisk uanset hvad (12 §4: H1) |
 | Produktionens publicerede checkpoint (PROD_SHA) | sandsynligvis `72d8c667fb7092efd26aaf78ac377bb0616828b4` | Tjek i Replit → Deployments og med `curl …/api/shop/ads/status` → 401 (10 §1.4) |
 | Nye DB-migrationer siden PROD_SHA | `0001_shop_refund_adjustments` + `0002_wallet_environment_ownership_activation` (begge PR #7 `3b36889`) | 11 §0. Verificeret i RC-QA (up/down/up, idempotent) |
 | Staging-vært (`EXPO_PUBLIC_DOMAIN` i A) | `____` (aldrig `club-empire.replit.app`) | staging-Repl'ets Deployments (13 §2) |
 | Staging-DB-vært ≠ produktionens | ☐ | 10 §2.1, 11 §8 |
 | "Load test save"-flagets navn / variant | `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` / koden er i RC; flaget kun i build A | 13 §6, 09-load-test-save.md |
-| Byggevej | Launch fra staging-Repl'et / egen `eas.json` / Xcode | 13 §4 (der findes ingen `eas.json`) |
+| Byggevej | Build A **med** Load test save: `eas build --profile staging-a` (15 §3, kør ikke før godkendelse). Launch med flaget fejler med vilje (guard). Build B: som før (Launch fra produktions-Repl'et, uden flag) | `eas.json` findes nu på RC (kun `staging-a`); 13 §4 |
+| RevenueCat-dashboard | Verificeret af ejeren 2026-12-03 (§9 "RC"): 14 §2 GO; Production-webhook findes allerede; **Transfer slås til på begge webhooks ved 1.2.0-serverens deployment** (14 §3.2a, ejergodkendelse) | 14 §2, §3, §7.1 |
 | Produktions-DB: backup verificeret / migreret / verificeret | ☐ DB-1 / ☐ DB-2 / ☐ DB-3 | 11 §4–§6 (Gate 3) |
