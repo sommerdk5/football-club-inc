@@ -55,5 +55,5 @@ export function stockViewEqual(a: Game | null, b: Game | null): boolean {
   return sameIgnoringTick(a, b) && JSON.stringify(refillPlan(a)) === JSON.stringify(refillPlan(b));
 }
 
-/** Same test as the screens' `disabled={g.cash < cost}`, inverted. */
-export const affordable = (g: Game, cost: number) => !(g.cash < cost);
+/** Same test as the screens' `disabled={g.cash < cost}`, inverted; a free action (cost 0, e.g. the rescue recruit) is affordable even in debt. */
+export const affordable = (g: Game, cost: number) => cost <= 0 || !(g.cash < cost);
