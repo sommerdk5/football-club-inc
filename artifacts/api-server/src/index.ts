@@ -1,5 +1,7 @@
+import { pool } from "@workspace/db";
 import app from "./app";
 import { logger } from "./lib/logger";
+import { createShutdownHandler } from "./lib/shutdown";
 
 const rawPort = process.env["PORT"];
 
@@ -15,7 +17,7 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
+const server = app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
@@ -23,3 +25,7 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
 });
+
+const shutdown = createShutdownHandler({ server, pool, logger });
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));

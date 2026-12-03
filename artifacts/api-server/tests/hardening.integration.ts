@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test';
 import express from 'express';
 import { pool } from '@workspace/db';
 import app from '../src/app';
+import { createShutdownHandler } from '../src/lib/shutdown';
 import { createJsonErrorHandler, describeErrorForLog, jsonNotFound } from '../src/middlewares/security';
 
 // Synthetic local tests for backend hardening. Never contacts RevenueCat, Apple or Google.
@@ -140,4 +141,66 @@ test('error handler: 500 responses and logs never contain SQL params, pg detail 
   assert.ok(!serialized.includes(secretHash), 'SQL params / pg detail are not logged');
   assert.ok(serialized.includes('23505') && serialized.includes('DrizzleQueryError'), 'useful codes are logged');
   assert.equal(describeErrorForLog(new Error('first line\nparams: secret')).message, 'first line');
+});
+
+test('graceful shutdown: in-flight request finishes, then server closes, pool ends, exit(0)', async () => {
+  let releaseSlow!: () => void;
+  const slowGate = new Promise<void>((resolve) => { releaseSlow = resolve; });
+  let slowStarted!: () => void;
+  const slowStartedPromise = new Promise<void>((resolve) => { slowStarted = resolve; });
+  const mini = express().get('/slow', async (_req, res) => {
+    slowStarted();
+    await slowGate;
+    res.json({ done: true });
+  });
+  const server = mini.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const base = `http://127.0.0.1:${address.port}`;
+  const order: string[] = [];
+  let exited!: (code: number) => void;
+  const exitCode = new Promise<number>((resolve) => { exited = resolve; });
+  const shutdown = createShutdownHandler({
+    server,
+    pool: { end: async () => { order.push('pool.end'); } },
+    logger: { info: () => {}, error: () => {} },
+    exit: (code) => { order.push(`exit(${code})`); exited(code); },
+    beforePoolEnd: () => order.push('beforePoolEnd'),
+  });
+  server.on('close', () => order.push('server.close'));
+
+  const inFlight = fetch(`${base}/slow`).then((r) => r.json());
+  await slowStartedPromise;
+  shutdown('SIGTERM');
+  shutdown('SIGTERM'); // repeated signal is ignored
+  await assert.rejects(fetch(`${base}/slow`), 'no new connections after shutdown starts');
+  assert.deepEqual(order, [], 'nothing is torn down while a request is in flight');
+  releaseSlow();
+  assert.deepEqual(await inFlight, { done: true });
+  assert.equal(await exitCode, 0);
+  assert.deepEqual(order, ['server.close', 'beforePoolEnd', 'pool.end', 'exit(0)']);
+});
+
+test('graceful shutdown: a stuck request cannot block exit beyond the timeout', async () => {
+  const mini = express().get('/stuck', () => { /* never responds */ });
+  const server = mini.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const stuck = fetch(`http://127.0.0.1:${address.port}/stuck`).catch(() => 'aborted');
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const codes: number[] = [];
+  let exited!: () => void;
+  const done = new Promise<void>((resolve) => { exited = resolve; });
+  createShutdownHandler({
+    server,
+    pool: { end: async () => {} },
+    logger: { info: () => {}, error: () => {} },
+    exit: (code) => { codes.push(code); exited(); },
+    timeoutMs: 100,
+  })('SIGINT');
+  await done;
+  assert.equal(codes[0], 1);
+  assert.equal(await stuck, 'aborted');
 });
