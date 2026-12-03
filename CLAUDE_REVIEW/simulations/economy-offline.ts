@@ -2,13 +2,13 @@
 //   artifacts/api-server/node_modules/.bin/esbuild CLAUDE_REVIEW/simulations/economy-offline.ts --bundle --platform=node --outfile=CLAUDE_REVIEW/simulations/economy-out/offline.cjs --log-level=warning
 //   node CLAUDE_REVIEW/simulations/economy-out/offline.cjs
 import { writeFileSync } from 'node:fs';
-import { run, reconcile, advance, economy, count, act, matchSeconds, cashShopReferenceRate, calculateCashShopReward, CASH_SHOP_PACKS, fmt, sponsorAmountOf, type Game } from './economy-offline-deps';
+import { run, reconcile, advance, economy, count, act, matchSeconds, cashShopReferenceRate, calculateCashShopReward, CASH_SHOP_PACKS, fmt, sponsorAmountOf, type Game } from './economy-lib';
 
 const out: string[] = [];
 const log = (...a: unknown[]) => { const s = a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' '); out.push(s); console.log(s); };
 const clone = (g: Game): Game => JSON.parse(JSON.stringify(g));
 const states: Record<number, Game> = {};
-const r = run({ policy: 'manager', seed: 0, hours: 100, checkpoints: [], profile: 'active', hourlyRows: false, onHour: (h, g) => { if ([1, 3, 10, 20, 40, 100].includes(h)) states[h] = clone(g); } } as any);
+const r = run({ policy: 'manager', seed: 0, hours: 100, checkpoints: [], profile: 'active', hourlyRows: false, onHour: (h: number, g: Game) => { if ([1, 3, 10, 20, 40, 100].includes(h)) states[h] = clone(g); } });
 void r;
 
 log('## O1 Cap and correctness');

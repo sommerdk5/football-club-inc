@@ -1,0 +1,48 @@
+## O1 Cap and correctness
+hour 1: absent 0.5h -> settled 0.5h, credited 1434 (net/min 47.80 x 30 = 1434), recruited 0, discarded 0.0h, matches played offline 0
+hour 1: absent 2h -> settled 2h, credited 5736 (net/min 47.80 x 120 = 5736), recruited 0, discarded 0.0h, matches played offline 0
+hour 1: absent 3h -> settled 2h, credited 5736 (net/min 47.80 x 120 = 5736), recruited 0, discarded 1.0h, matches played offline 0
+hour 1: absent 24h -> settled 2h, credited 5736 (net/min 47.80 x 120 = 5736), recruited 0, discarded 22.0h, matches played offline 0
+hour 1: absent 720h -> settled 2h, credited 5736 (net/min 47.80 x 120 = 5736), recruited 0, discarded 718.0h, matches played offline 0
+   config.offlineHours=0.5: settled 2h
+   config.offlineHours=4: settled 2h
+hour 10: absent 0.5h -> settled 0.5h, credited 1475 (net/min 49.15 x 30 = 1475), recruited 0, discarded 0.0h, matches played offline 0
+hour 10: absent 2h -> settled 2h, credited 5898 (net/min 49.15 x 120 = 5898), recruited 0, discarded 0.0h, matches played offline 0
+hour 10: absent 3h -> settled 2h, credited 5898 (net/min 49.15 x 120 = 5898), recruited 0, discarded 1.0h, matches played offline 0
+hour 10: absent 24h -> settled 2h, credited 5898 (net/min 49.15 x 120 = 5898), recruited 0, discarded 22.0h, matches played offline 0
+hour 10: absent 720h -> settled 2h, credited 5898 (net/min 49.15 x 120 = 5898), recruited 0, discarded 718.0h, matches played offline 0
+   config.offlineHours=0.5: settled 2h
+   config.offlineHours=4: settled 2h
+hour 40: absent 0.5h -> settled 0.5h, credited 163.1k (net/min 5436 x 30 = 163.1k), recruited 0, discarded 0.0h, matches played offline 0
+hour 40: absent 2h -> settled 2h, credited 652.3k (net/min 5436 x 120 = 652.3k), recruited 0, discarded 0.0h, matches played offline 0
+hour 40: absent 3h -> settled 2h, credited 652.3k (net/min 5436 x 120 = 652.3k), recruited 0, discarded 1.0h, matches played offline 0
+hour 40: absent 24h -> settled 2h, credited 652.3k (net/min 5436 x 120 = 652.3k), recruited 0, discarded 22.0h, matches played offline 0
+hour 40: absent 720h -> settled 2h, credited 652.3k (net/min 5436 x 120 = 652.3k), recruited 0, discarded 718.0h, matches played offline 0
+   config.offlineHours=0.5: settled 2h
+   config.offlineHours=4: settled 2h
+
+## O2 Device-clock forward exploit (server unreachable -> gameNow() falls back to Date.now())
+hour 1: 12 forward jumps of 2h (seconds of real time) -> +68.8k cash; one honest active hour earns +2868; lastSeen now 24h in the future
+   honest return 6h later (server time): settled 0s, clockChanged=true (borrowed time is repaid until real time passes lastSeen)
+hour 10: 12 forward jumps of 2h (seconds of real time) -> +70.8k cash; one honest active hour earns +6750; lastSeen now 24h in the future
+   honest return 6h later (server time): settled 0s, clockChanged=true (borrowed time is repaid until real time passes lastSeen)
+hour 40: 12 forward jumps of 2h (seconds of real time) -> +7.83 mio cash; one honest active hour earns +37.69 mio; lastSeen now 24h in the future
+   honest return 6h later (server time): settled 0s, clockChanged=true (borrowed time is repaid until real time passes lastSeen)
+hour 100: 12 forward jumps of 2h (seconds of real time) -> +14.14 mio cash; one honest active hour earns +34.99 mio; lastSeen now 24h in the future
+   honest return 6h later (server time): settled 0s, clockChanged=true (borrowed time is repaid until real time passes lastSeen)
+
+## O3 Offline share of income (casual 4x15 min/day profile: 1h active + 8h settled offline per day)
+hour 1 (div 20): active hour +2868, 8h offline +22.9k -> offline share 89 %
+hour 3 (div 20): active hour +2528, 8h offline +20.2k -> offline share 89 %
+hour 10 (div 18): active hour +6750, 8h offline +23.6k -> offline share 78 %
+hour 20 (div 11): active hour +543.4k, 8h offline +92.1k -> offline share 14 %
+hour 40 (div 1): active hour +37.69 mio, 8h offline +2.61 mio -> offline share 6 %
+hour 100 (div 1): active hour +34.99 mio, 8h offline +4.71 mio -> offline share 12 %
+
+## P1 Value of purchases relative to what the club earns (manager seed 0)
+hour 1 div 20: refRate 29.07/min, real earnings 47.80/min; packs 349/872/2035/4361/9886; Empire = 207 min of real earnings; ad $20 = 25.1 s; sponsor bonus ~478 = 10.0 min
+hour 3 div 20: refRate 43.43/min, real earnings 42.13/min; packs 521/1303/3040/6515/14.8k; Empire = 350 min of real earnings; ad $20 = 28.5 s; sponsor bonus ~421 = 10.0 min
+hour 10 div 18: refRate 42.80/min, real earnings 113/min; packs 514/1284/2996/6420/14.6k; Empire = 129 min of real earnings; ad $20 = 10.7 s; sponsor bonus ~492 = 4.4 min
+hour 20 div 11: refRate 153/min, real earnings 9057/min; packs 1831/4578/10.7k/22.9k/51.9k; Empire = 6 min of real earnings; ad $20 = 0.1 s; sponsor bonus ~750 = 0.1 min
+hour 40 div 1: refRate 5153/min, real earnings 628.1k/min; packs 61.8k/154.6k/360.7k/773.0k/1.75 mio; Empire = 3 min of real earnings; ad $20 = 0.0 s; sponsor bonus ~750 = 0.0 min
+hour 100 div 1: refRate 9527/min, real earnings 583.1k/min; packs 114.3k/285.8k/666.9k/1.43 mio/3.24 mio; Empire = 6 min of real earnings; ad $20 = 0.0 s; sponsor bonus ~750 = 0.0 min

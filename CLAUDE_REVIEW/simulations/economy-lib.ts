@@ -3,13 +3,14 @@
 import {
   act, advance, reconcile, createGame, economy, clubStrength, count, capacities, matchdayForecast, fanCeiling,
   cashShopReferenceRate, matchSeconds, leagueEligibility, sponsorReady, moneyMult, stadiumCapacity, facilityPrice,
-  stadiumPrice, STADIUM_KEYS, type Game, type Action, type OfflineAccounting,
+  stadiumPrice, STADIUM_KEYS, sponsorAmount, type Game, type Action, type OfflineAccounting,
 } from '../../artifacts/club-empire/game/engine';
 import { autopilot } from '../../artifacts/club-empire/game/sim';
 import { OFFICES, officeReason, officePrice, ownsOffice } from '../../artifacts/club-empire/game/offices';
 import { calculateCashShopReward, CASH_SHOP_PACKS } from '../../lib/api-zod/src/shop';
 import type { Config } from '../../artifacts/club-empire/game/config';
 
+export const sponsorAmountOf = (g: Game) => sponsorAmount(g, 0.5);
 export { act, advance, reconcile, createGame, economy, clubStrength, count, capacities, matchdayForecast, fanCeiling, cashShopReferenceRate, matchSeconds, leagueEligibility, moneyMult, stadiumCapacity, facilityPrice, stadiumPrice, autopilot, OFFICES, ownsOffice, calculateCashShopReward, CASH_SHOP_PACKS };
 export type { Game, Action, Config };
 
@@ -202,7 +203,7 @@ export function snapshot(g: Game) {
 // Runner: active hours with optional casual offline profile
 // ---------------------------------------------------------------------------
 export type Profile = 'active' | 'casual';
-export type RunOpts = { policy: PolicyName; seed: number; hours: number; checkpoints: number[]; profile: Profile; start?: Game; configPatch?: (c: Config) => void; hourlyRows?: boolean };
+export type RunOpts = { policy: PolicyName; seed: number; hours: number; checkpoints: number[]; profile: Profile; start?: Game; configPatch?: (c: Config) => void; hourlyRows?: boolean; onHour?: (hour: number, g: Game) => void };
 export type CheckRow = ReturnType<typeof snapshot> & { hour: number; flowsLastHour: Flows; flowsTotal: Flows; packs: number; packCash: number; offlineCredited: number };
 
 export function run(o: RunOpts) {
@@ -234,6 +235,7 @@ export function run(o: RunOpts) {
     if (!firsts.senior && count(g, 4) > 0) firsts.senior = hour;
     if (Number.isInteger(hour)) {
       addFlows(total, hourFlows);
+      o.onHour?.(hour, g);
       if (o.hourlyRows) hourly.push({ hour, division: g.league.division, cash: g.cash, net: economy(g).net, strength: clubStrength(g), seniors: count(g, 4) });
       if (o.checkpoints.includes(hour)) rows.push({ hour, ...snapshot(g), flowsLastHour: hourFlows, flowsTotal: JSON.parse(JSON.stringify(total)), packs: ctx.packs, packCash: ctx.packCash, offlineCredited });
       hourFlows = emptyFlows();
