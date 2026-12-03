@@ -120,7 +120,7 @@ export const LEAGUE_CONFIG = {
   ] as { key: string; when: string; reward: number }[],
   /** [APPROVED] Pay/flag milestones in advance()/act() (owner decision, L1 finish). Golden
    *  economy numbers were re-baselined deliberately: 14-milepaele-oekonomi.md. */
-  milestonePayouts: false,
+  milestonePayouts: true,
 
   // --- Storage caps (T4) ----------------------------------------------------------------------
   /** [TECH, T4] Detailed seasons kept per team; older seasons live on in totals, top seasons,
