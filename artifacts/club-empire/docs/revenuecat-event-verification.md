@@ -94,4 +94,36 @@ Følgende kan kun afgøres med rigtige events fra RevenueCat-dashboardets event-
 7. **`TEST`-event fra dashboardet:** hvilke felter (`environment`, `product_id`) den bærer. Koden ignorerer dem uanset.
 8. Om der overhovedet kommer `CANCELLATION` med en anden årsag end `CUSTOMER_SUPPORT` for disse produkter. Søg i API-loggen efter `cancellation_not_refund`.
 
-Indtil punkt 3 og 4 er bekræftet, må `ENABLE_APPLE_PRODUCTION_PURCHASES` ikke sættes til `true` (se `production-payments-readiness.md`).
+**Opdateret 2026-12-03 (R12/D6):** Den tidligere lås ("`ENABLE_APPLE_PRODUCTION_PURCHASES` må ikke sættes til `true`, før punkt 3 og 4 er bekræftet") er **erstattet** af rækkefølgen i `CLAUDE_REVIEW/testflight/08-betalinger-raekkefoelge.md`. Kort:
+
+- Punkt 3 og 4 kan **ikke** bekræftes før lancering. TestFlight bruger altid Apple sandbox (Apples design), og en sandbox-refusion kan ikke udløses pålideligt. De verificeres derfor **efter** aktivering med ét lille køb og én refusion, som ejeren selv laver.
+- `ENABLE_APPLE_PRODUCTION_PURCHASES=true` **uden** `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` er et sikkerhedstrin, ikke en aktivering. Sandbox-kreditering på produktion lukkes (`sandboxCreditsAccepted:false`), og `appleProductionPurchasesEnabled` forbliver `false`. Ingen App Store-build kan da købe (testet: `shopSessionDomains.integration.ts`, "R12 step 1"). Det trin sættes **før** build B går til TestFlight.
+- **Aktivering** er det øjeblik, produktions-webhook-hemmeligheden og RevenueCats Production-webhook kommer på. Det kræver ejerens separate godkendelse.
+- Indtil punkt 3 og 4 er bekræftet, er fejlretningen spillervenlig. En ægte refusion med uventet `cancel_reason` giver en manglende clawback (log `cancellation_not_refund`), aldrig et forkert fradrag. Overvåg loggen for den tekst fra aktivering, til en rigtig refusion er set.
+
+## Identitet og gendannelse (D5)
+
+**Hvordan en wallet identificeres:** Appen har en anonym shop-session `{ appUserId, token }` pr. API-domæne. `appUserId` (`ce_<uuid>`) er både serverens wallet-id (`club_empire_shop_wallets.app_user_id`) og RevenueCats App User ID (`Purchases.logIn`). Serveren genkender appen via `sha256(token)`, og webhooks via `app_user_id`. Hvert køb står i `club_empire_shop_transactions` med `transaction_id` (Apples) og `app_user_id`. Serveren sletter aldrig en wallet eller en transaktion.
+
+| Situation | Hvad sker der | Gendannelsesvej |
+|---|---|---|
+| Opgradering fra 1.1.0 direkte til produktion | v1-sessionen overtages af produktion. Samme wallet | Automatisk |
+| Opgradering fra 1.1.0 → staging-build A → produktions-build B | A starter sin egen staging-wallet og rører ikke v1-sessionen. B overtager den oprindelige wallet (R11 løst) | Automatisk |
+| Enheden har kørt `238e840` (v1 lagt under staging) | Repareres: staging-indgangen renses, produktion overtager v1-sessionen | Automatisk |
+| Produktion svarer 401, eller der findes allerede en nyere produktions-wallet | Den gamle session ligger i `retired` og synkroniseres stadig: kontanter og refusionsjusteringer hentes | Automatisk |
+| Remove Ads købt på en wallet, der ikke er den aktuelle | Entitlement følger Apple-kvitteringen i RevenueCat | **"Restore purchases"** i shoppen (`Purchases.restorePurchases`). RevenueCat flytter købet efter projektets *Transfer behavior* (ikke inspiceret eller ændret her; ejeren bør bekræfte, at den er standard "Transfer to new App User ID") |
+| Slettet og geninstalleret app | iOS sletter AsyncStorage, dvs. både gemmefil og sessioner. Der oprettes en ny wallet | Remove Ads: Restore. Kontantkøb, der allerede var hentet, lå i den slettede gemmefil. Et køb, der **ikke** nåede at blive hentet, ligger stadig på serveren: se support-opslag |
+| Gendannelse fra iCloud-/iTunes-backup | AsyncStorage gendannes sammen med gemmefilen | Automatisk |
+
+**Support-opslag (kun læsning, ejer/driftsansvarlig, aldrig i chat):** Find `transaction_id` i RevenueCats kundeopslag (kunden kan oplyse Apple-ordre/kvittering) og slå op:
+
+```sql
+SELECT app_user_id, product_id, cash_amount, created_at, acknowledged_at, reversed_at
+FROM club_empire_shop_transactions WHERE transaction_id = $1;
+SELECT event_id, event_type, environment, occurred_at
+FROM club_empire_shop_webhook_events WHERE transaction_id = $1 ORDER BY occurred_at;
+```
+
+`acknowledged_at IS NULL` og `reversed_at IS NULL` betyder, at kontanterne aldrig nåede en gemmefil. Der findes **ingen** endpoint, der flytter en kredit til en anden wallet. Kompensation sker i dag manuelt (fx at Apple refunderer). Et sikkert "link to new wallet"-endpoint, der kræver begge tokens, er foreslået, men ikke implementeret.
+
+**Kendt begrænsning (server-side Remove Ads-perk):** Serverens `adFreeEntitled` (sponsorbonus for ad-free-købere) følger den wallet, købs-eventen blev leveret til. `TRANSFER`-events ignoreres. Ender Remove Ads på en anden wallet end den aktuelle (geninstallation, nedgradering), er selve reklamefriheden intakt via RevenueCat, men "Collect sponsor bonus" svarer 403 på den nye wallet. Spilleren mister en daglig bonus, ikke købet.

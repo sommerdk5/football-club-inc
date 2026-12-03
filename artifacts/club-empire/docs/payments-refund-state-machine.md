@@ -71,7 +71,7 @@ Den kører kun, hvis der allerede findes en shop-session, så der oprettes aldri
 
 ## 5. Shop-session pr. API-domæne (staging/produktion)
 
-**Kode:** `game/shopSessionCore.ts` (testet af `game/shopSession.check.ts`), koblet ind i `components/shopApi.ts`, `CashShop.tsx`, `SponsorMessage.tsx` og `ShopSync.tsx`.
+**Kode:** `game/shopSessionCore.ts` (testet af `game/shopSession.check.ts`, overgangsmatrix M1–M12, og af `api-server/tests/shopSessionDomains.integration.ts` mod to rigtige API-servere med hver sin isolerede database), koblet ind i `components/shopApi.ts`, `CashShop.tsx`, `SponsorMessage.tsx` og `ShopSync.tsx`.
 
 **Identitet:** En shop-session er `{ appUserId, token }`. `appUserId` er både serverens wallet-id og RevenueCats App User ID. Alle betalte køb, AdMob-belønninger og refusionsjusteringer hører derfor til den wallet **i netop den servers database**. Token beviser kun ejerskab.
 
@@ -79,7 +79,12 @@ Den kører kun, hvis der allerede findes en shop-session, så der oprettes aldri
 
 **Løsningen:**
 - Sessioner gemmes **pr. API-origin** (`EXPO_PUBLIC_DOMAIN`, normaliseret) i `club-empire/shop/sessions/v2`. Hvert domæne har sin egen `current` og en liste `retired`.
-- Den gamle v1-session overtages af det **første** domæne, der kører. Nøglen slettes ikke.
+- Den gamle v1-session (builds til og med 1.1.0) er en **produktions**-wallet. Den overtages **kun** af produktions-origin (`LEGACY_SHOP_SESSION_ORIGINS = ['club-empire.replit.app']` i `shopSessionCore.ts`), uanset hvilket build der kører først. Staging/dev starter altid deres egen session og sender aldrig v1-tokenet (R11 løst). v1-nøglen ændres og slettes aldrig.
+- Produktion tjekker v1-nøglen ved **hver** indlæsning: findes sessionen ikke i produktionens indgang, bliver den `current` (hvis der ingen er) eller lagt i `retired` (synkroniseres stadig). Det dækker en ødelagt v2-store, en nedgradering til 1.1.0 (som skriver en ny v1-session) og stores fra `238e840`.
+- **Reparation af `238e840`-stores:** Har `238e840` lagt v1-sessionen under staging, fjerner den nye kode den fra staging-indgangen (kun den), og produktion overtager den igen. `legacyAdoptedBy` reserveres til produktion, så et `238e840`-build ikke kan overtage den senere.
+- En manager ændrer kun **sin egen** origins indgang. 401-pensionering, oprettelse og reparation rører aldrig et andet domænes sessioner. v1-sessionen i `retired` er fastholdt og skubbes aldrig ud af loftet på 5.
+- **Ødelagt lager:** En ulæselig v2-store kopieres til `club-empire/shop/sessions/v2/unreadable` (op til 3 kopier), før den erstattes. En store fra et **nyere** build (version > 2) overskrives aldrig; shoppen fejler lukket (`ShopSessionStoreTooNewError`). En ødelagt v1-nøgle ignoreres og efterlades urørt.
+- **Hvis produktions-API'et flytter domæne:** Det nye værtsnavn skal tilføjes `LEGACY_SHOP_SESSION_ORIGINS` (og pege på samme database) **før** første build, der bruger det. Ellers overtages v1-sessionen ikke, og opgraderede spillere får en ny wallet (købene er ikke tabt på serveren, men skal findes via support, se `revenuecat-event-verification.md` §"Identitet og gendannelse").
 - Svarer serveren **401** på en session, flyttes den til `retired`. Der oprettes **én** ny session, og kaldet prøves én gang til. Et nyt 401 sendes videre, så der kan ikke opstå en løkke. Andre fejl (5xx, offline og læsefejl i lageret) udskifter aldrig sessionen.
 - `CashShop` bekræfter sessionen (`getVerifiedShopSession`, via `/shop/quotes/pending`), **før** RevenueCat konfigureres eller logges ind. Derfor er RevenueCats App User ID altid den wallet, som tilbuddet låses til. Midt i et køb skiftes sessionen aldrig.
 - Oprettelse er serialiseret pr. domæne, så parallelle kald ikke kan lave to wallets og tabe den ene.

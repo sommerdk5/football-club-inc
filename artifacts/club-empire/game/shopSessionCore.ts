@@ -10,6 +10,9 @@
  * Rules that keep paid purchases from being orphaned:
  * - Sessions are stored per API origin (EXPO_PUBLIC_DOMAIN). A staging session
  *   is never sent to production and vice versa; each origin keeps its own.
+ * - The pre-origin v1 session is a production wallet: only the production
+ *   origin(s) adopt it; staging/dev always start their own (R11). The v1 key
+ *   is never changed or deleted.
  * - A session is never deleted. When its origin answers 401 (the server has no
  *   wallet for this token), it is moved to that origin's `retired` list and a
  *   new session is created once. Retired sessions keep being synced (credits
@@ -28,15 +31,33 @@ export type ShopSessionStorage = {
   setItem(key: string, value: string): Promise<void>;
 };
 
-/** Pre-origin format: one session, origin unknown. Read once, never deleted. */
+/** Pre-origin format (builds up to 1.1.0): one session, origin unknown. Never deleted or changed. */
 export const SHOP_SESSION_LEGACY_KEY = 'club-empire/shop/session/v1';
 export const SHOP_SESSIONS_KEY = 'club-empire/shop/sessions/v2';
+/** Copies of an unreadable v2 store, kept before it is replaced (never read back automatically). */
+export const SHOP_SESSIONS_UNREADABLE_KEY = 'club-empire/shop/sessions/v2/unreadable';
 export const MAX_RETIRED_SHOP_SESSIONS = 5;
+const MAX_UNREADABLE_COPIES = 3;
+
+/**
+ * API origins the pre-origin (v1) builds talked to. Every App Store/TestFlight
+ * build up to 1.1.0 used the production API, so the v1 session is a production
+ * wallet: ONLY these origins may adopt it (R11). Any other origin (staging,
+ * dev) starts its own session and leaves the v1 key alone. If the production
+ * API ever moves to another host that serves the same database, add that host
+ * here BEFORE the first build that uses it.
+ */
+export const LEGACY_SHOP_SESSION_ORIGINS: readonly string[] = ['club-empire.replit.app'];
 
 type OriginSessions = { current: ShopSession | null; retired: ShopSession[] };
 type SessionStore = {
   version: 2;
-  /** Origin that adopted the legacy v1 session (each legacy session is adopted once). */
+  /**
+   * Origin that owns the legacy v1 session. Since the R11 fix only a
+   * LEGACY_SHOP_SESSION_ORIGINS origin is written here. Kept for diagnostics
+   * and so that builds from 238e840 (which adopted into the first origin that
+   * ran) do not adopt it into a non-production origin later.
+   */
   legacyAdoptedBy: string | null;
   origins: Record<string, OriginSessions>;
 };
@@ -48,6 +69,14 @@ export class ShopHttpError extends Error {
     super(message);
     this.name = 'ShopHttpError';
     this.status = status;
+  }
+}
+
+/** The session store was written by a newer build; it is left untouched (never overwritten). */
+export class ShopSessionStoreTooNewError extends Error {
+  constructor() {
+    super('Shop data on this device comes from a newer app version. Update the app to use the shop.');
+    this.name = 'ShopSessionStoreTooNewError';
   }
 }
 
@@ -73,37 +102,91 @@ function emptyStore(): SessionStore {
   return { version: 2, legacyAdoptedBy: null, origins: {} };
 }
 
-function parseStore(raw: string | null): SessionStore {
-  if (!raw) return emptyStore();
+type ParsedStore =
+  | { kind: 'ok'; store: SessionStore }
+  | { kind: 'unreadable'; store: SessionStore }
+  | { kind: 'newer' };
+
+function parseStore(raw: string | null): ParsedStore {
+  if (raw === null) return { kind: 'ok', store: emptyStore() };
+  let parsed: Partial<SessionStore> & { version?: unknown };
   try {
-    const parsed = JSON.parse(raw) as Partial<SessionStore>;
-    if (parsed?.version !== 2 || !parsed.origins || typeof parsed.origins !== 'object') return emptyStore();
-    const origins: Record<string, OriginSessions> = {};
-    for (const [origin, entry] of Object.entries(parsed.origins)) {
-      const retired = Array.isArray(entry?.retired)
-        ? entry.retired.map(parseShopSession).filter((s): s is ShopSession => !!s)
-        : [];
-      origins[origin] = { current: parseShopSession(entry?.current), retired };
-    }
-    return {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { kind: 'unreadable', store: emptyStore() };
+  }
+  if (parsed && typeof parsed === 'object' && typeof parsed.version === 'number' && parsed.version > 2) {
+    return { kind: 'newer' };
+  }
+  if (!parsed || typeof parsed !== 'object' || parsed.version !== 2 || !parsed.origins ||
+    typeof parsed.origins !== 'object' || Array.isArray(parsed.origins)) {
+    return { kind: 'unreadable', store: emptyStore() };
+  }
+  const origins: Record<string, OriginSessions> = {};
+  for (const [origin, entry] of Object.entries(parsed.origins)) {
+    const retired = Array.isArray(entry?.retired)
+      ? entry.retired.map(parseShopSession).filter((s): s is ShopSession => !!s)
+      : [];
+    origins[origin] = { current: parseShopSession(entry?.current), retired };
+  }
+  return {
+    kind: 'ok',
+    store: {
       version: 2,
       legacyAdoptedBy: typeof parsed.legacyAdoptedBy === 'string' ? parsed.legacyAdoptedBy : null,
       origins,
-    };
-  } catch {
-    return emptyStore();
-  }
+    },
+  };
 }
 
+/** The v1 session, or null if missing/corrupt. The key itself is never written. */
+async function readLegacySession(storage: ShopSessionStorage): Promise<ShopSession | null> {
+  const raw = await storage.getItem(SHOP_SESSION_LEGACY_KEY);
+  if (!raw) return null;
+  try { return parseShopSession(JSON.parse(raw)); } catch { return null; }
+}
+
+const holds = (entry: OriginSessions, token: string) =>
+  entry.current?.token === token || entry.retired.some((s) => s.token === token);
+
+/** Newest first, capped; the legacy (production) session is pinned and never dropped. */
+function capRetired(retired: ShopSession[], pinnedToken: string | null) {
+  const kept = retired.slice(0, MAX_RETIRED_SHOP_SESSIONS);
+  const pinned = pinnedToken ? retired.find((s) => s.token === pinnedToken) : undefined;
+  return pinned && !kept.includes(pinned) ? [...kept, pinned] : kept;
+}
+
+export type ShopSessionManagerOptions = {
+  /** Origins allowed to adopt the v1 session. Default LEGACY_SHOP_SESSION_ORIGINS. */
+  legacyOrigins?: readonly string[];
+};
+
 /**
- * Session manager for one API origin. Storage read errors propagate: they
- * must never lead to replacing a saved session.
+ * Session manager for one API origin. It only ever changes its own origin's
+ * entry (plus legacyAdoptedBy); other origins' sessions and the v1 key are
+ * never modified or deleted. Storage read errors propagate: they must never
+ * lead to replacing a saved session.
+ *
+ * Legacy v1 session (R11):
+ * - A legacy (production) origin adopts it: as `current` if it has none, else
+ *   into `retired` (still synced, so credits paid to it are collected). This
+ *   is re-checked on every load, so a production entry created by an older
+ *   build, a corrupt store or a 1.1.0 downgrade still picks it up.
+ * - Any other origin never uses it. If it holds it anyway (238e840 adopted it
+ *   into the first origin that ran, e.g. staging), it is removed from that
+ *   origin's entry so the production token is not sent there again; the v1
+ *   key keeps it for production.
  */
 export function createShopSessionManager(
   storage: ShopSessionStorage,
   origin: string,
   createRemoteSession: () => Promise<ShopSession>,
+  options: ShopSessionManagerOptions = {},
 ) {
+  const legacyOrigins = (options.legacyOrigins ?? LEGACY_SHOP_SESSION_ORIGINS)
+    .map((o) => normalizeShopOrigin(o))
+    .filter((o): o is string => !!o);
+  const ownsLegacy = legacyOrigins.includes(origin);
   let queue: Promise<unknown> = Promise.resolve();
   const exclusive = <T,>(run: () => Promise<T>): Promise<T> => {
     const next = queue.then(run, run);
@@ -111,31 +194,61 @@ export function createShopSessionManager(
     return next;
   };
 
+  const keepUnreadable = async (raw: string) => {
+    let copies: string[] = [];
+    try {
+      const existing = JSON.parse((await storage.getItem(SHOP_SESSIONS_UNREADABLE_KEY)) ?? '[]');
+      if (Array.isArray(existing)) copies = existing.filter((c): c is string => typeof c === 'string');
+    } catch { copies = []; }
+    if (copies.includes(raw)) return;
+    await storage.setItem(SHOP_SESSIONS_UNREADABLE_KEY, JSON.stringify([raw, ...copies].slice(0, MAX_UNREADABLE_COPIES)));
+  };
+
   const load = async () => {
-    const store = parseStore(await storage.getItem(SHOP_SESSIONS_KEY));
+    const raw = await storage.getItem(SHOP_SESSIONS_KEY);
+    const parsed = parseStore(raw);
+    if (parsed.kind === 'newer') throw new ShopSessionStoreTooNewError();
     let changed = false;
-    if (!store.origins[origin]) {
-      store.origins[origin] = { current: null, retired: [] };
-      if (!store.legacyAdoptedBy) {
-        const legacyRaw = await storage.getItem(SHOP_SESSION_LEGACY_KEY);
-        let legacy: ShopSession | null = null;
-        try { legacy = legacyRaw ? parseShopSession(JSON.parse(legacyRaw)) : null; } catch { legacy = null; }
-        if (legacy) {
-          // The v1 build stored no origin: the first origin that runs adopts it.
-          // If it is not valid there, it is retired (kept), never deleted.
-          store.origins[origin].current = legacy;
-          store.legacyAdoptedBy = origin;
-        }
-      }
+    if (parsed.kind === 'unreadable' && raw !== null) {
+      // Keep a copy before the store is replaced: support can still recover tokens from it.
+      await keepUnreadable(raw);
       changed = true;
     }
-    return { store, entry: store.origins[origin], changed };
+    const { store } = parsed;
+    const entry = (store.origins[origin] ??= { current: null, retired: [] });
+    const legacy = await readLegacySession(storage);
+    if (legacy) {
+      if (ownsLegacy) {
+        if (!holds(entry, legacy.token)) {
+          if (entry.current) entry.retired = capRetired([legacy, ...entry.retired], legacy.token);
+          else entry.current = legacy;
+          changed = true;
+        }
+        if (!store.legacyAdoptedBy || !legacyOrigins.includes(store.legacyAdoptedBy)) {
+          store.legacyAdoptedBy = origin;
+          changed = true;
+        }
+      } else {
+        if (holds(entry, legacy.token)) {
+          if (entry.current?.token === legacy.token) entry.current = null;
+          entry.retired = entry.retired.filter((s) => s.token !== legacy.token);
+          changed = true;
+        }
+        if (store.legacyAdoptedBy === origin) { store.legacyAdoptedBy = null; changed = true; }
+        if (!store.legacyAdoptedBy && legacyOrigins.length) {
+          // Reserve it for production (stops a 238e840 build from adopting it elsewhere).
+          store.legacyAdoptedBy = legacyOrigins[0];
+          changed = true;
+        }
+      }
+    }
+    return { store, entry, legacyToken: legacy?.token ?? null, changed };
   };
   const save = (store: SessionStore) => storage.setItem(SHOP_SESSIONS_KEY, JSON.stringify(store));
 
   const sessions = () => exclusive(async () => {
     const { store, entry, changed } = await load();
-    if (changed && entry.current) await save(store);
+    if (changed) await save(store);
     return { current: entry.current, retired: [...entry.retired] };
   });
 
@@ -156,10 +269,15 @@ export function createShopSessionManager(
 
   /** Moves `session` to the retired list if it is still this origin's current one. */
   const retire = (session: ShopSession) => exclusive(async () => {
-    const { store, entry } = await load();
-    if (entry.current?.token !== session.token) return false;
-    entry.retired = [entry.current, ...entry.retired.filter((s) => s.token !== session.token)]
-      .slice(0, MAX_RETIRED_SHOP_SESSIONS);
+    const { store, entry, legacyToken, changed } = await load();
+    if (entry.current?.token !== session.token) {
+      if (changed) await save(store);
+      return false;
+    }
+    entry.retired = capRetired(
+      [entry.current, ...entry.retired.filter((s) => s.token !== session.token)],
+      legacyToken,
+    );
     entry.current = null;
     await save(store);
     return true;
@@ -182,7 +300,7 @@ export function createShopSessionManager(
     }
   };
 
-  return { origin, sessions, getExisting, getOrCreate, retire, withSession };
+  return { origin, ownsLegacy, sessions, getExisting, getOrCreate, retire, withSession };
 }
 
 export type ShopSessionManager = ReturnType<typeof createShopSessionManager>;

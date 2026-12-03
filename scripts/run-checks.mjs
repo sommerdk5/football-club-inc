@@ -8,6 +8,8 @@
 //
 // The shop integration test needs DATABASE_URL pointing at an ISOLATED local
 // Postgres database named "heliumdb" (the test itself refuses any other name).
+// It also creates (and always drops) a throw-away heliumdb_staging_<hex> database on the
+// same server to play the staging API in shopSessionDomains.integration.ts.
 // Without DATABASE_URL it is reported as SKIPPED, unless --require-db is given
 // (CI uses --require-db so a missing database can never look like a pass).
 import { spawnSync } from 'node:child_process';

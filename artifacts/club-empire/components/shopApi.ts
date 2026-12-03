@@ -100,6 +100,8 @@ async function createRemoteShopSession(): Promise<ShopSession> {
 }
 
 // One manager per API origin: sessions are stored per origin (see game/shopSessionCore.ts).
+// Only the production origin (LEGACY_SHOP_SESSION_ORIGINS) adopts the pre-origin v1
+// session; a staging/dev build always starts its own wallet and never sends that token.
 const managers = new Map<string, ShopSessionManager>();
 export function shopSessionManager(): ShopSessionManager {
   const origin = shopOrigin();
