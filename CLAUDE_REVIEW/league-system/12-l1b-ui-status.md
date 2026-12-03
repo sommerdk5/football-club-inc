@@ -207,4 +207,21 @@ Core-checks efter merge (før UI-ændringer): 33 PASS, 0 FAIL, 1 SKIP; adPolicy-
 
 - I den fulde ligatabel (holdsiden) afkortes lange navne med … (både eget hold og puljeklubber) – samme mønster som før, kolonnerne P/W/D/L/GD/Pts har forrang.
 - Navnefordeling (core): i mid-game-klubben hedder alle fire A-hold "… Hares"/"Stags" (fx Elmstead Stags, Stillwater Hares, Dovecote Hares, Oldwharf Hares). Ikke en fejl, men den affine mapping giver ofte samme kælenavn for nabo-id'er; ordlisterne er frosne, så kun core kan vurdere det.
-- Fixture "if the season ended now" er en UI-projektion af core's regel (pointorden, målforskel, mål, id); core's endelige valg bruger også `ref` som tiebreak. Kan i sjældne pointlige tilfælde vise et andet hold end det, der faktisk spiller.
+- ~~Fixture "if the season ended now" er en UI-projektion af core's regel …~~ Løst, se næste afsnit.
+
+## Ladder Playoff-prognose = core's regler (samme kilde)
+
+Prognosen "if the season ended now" (`views.ladderPlayoffView`) bruger nu core's egne udvælgelsesregler i stedet for en kopi:
+
+- `core.pickChallenger(winners, season)`: bedste berettigede Development-gruppevinder efter point, målforskel, mål, **`ref`** (gruppens styrkereference), laveste id; filtrerer `playoffEligible` og `x === undefined`. Core's `ladderPlayoff` og prognosen kalder samme funktion.
+- `core.pickHolder(outs)`: laveste division **efter sæsonafslutningens flytninger**, dårligste placering, højeste id. Prognosen får divisionen fra `core.projectedLadder(ls, cfg, d, clubName)`: core's egen op/nedrykning (`seasonDir`, trukket ud af `endSeason`) + `resolveDivisionCaps` kørt på kopier af holdene; intet i `ls` ændres. Ingen tør-kørsel af hele sæsonafslutningen.
+- Core-adfærd uændret: golden-hashes (`game/fixtures/league-golden.json`, 140 matchdays inkl. playoffs) ikke regenereret og `league-determinism` PASS; `adPolicy` tal identiske med før (idle/busy 59→59, 29→29, 19→19).
+- Måling: ny `game/league-playoff-forecast.check.ts` (3 devMatch × 6 trupper × 8 seeds × 4 sæsoner, **542 rigtige playoffs**, alle fire ungdomsafdelinger):
+
+| | udfordrer før | holder før | begge før | udfordrer efter | holder efter | begge efter |
+|---|---|---|---|---|---|---|
+| På sluttabellerne (sidste runde spillet, sæsonen ikke afsluttet) | 100,0 % | 96,5 % | 96,5 % | **100,0 %** | **100,0 %** | **100,0 %** |
+| Én runde før sæsonslut (det spilleren ser) | 92,4 % | 89,1 % | 85,1 % | 92,4 % | 92,3 % | 88,2 % |
+
+  Checken kræver 100 % på sluttabellerne og at prognosen findes præcis når core spiller en playoff. `ref`-tiebreaket gav ingen forskel i stikprøven (pointlige gruppevindere med samme målforskel og mål er sjældne); det er dækket af en ren enhedstest af `pickChallenger`.
+- Resterende forskel (kun "én runde før"): sidste spillerunde kan ændre tabellerne. Det er forventet ("hvis sæsonen sluttede nu") og ikke en regelforskel.

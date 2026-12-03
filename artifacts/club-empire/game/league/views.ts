@@ -13,7 +13,7 @@ import { DEPARTMENTS } from '../config';
 import { canPromote, clubStrength, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type Game, type Player } from '../engine';
 import { poolClubColor, poolClubLabel } from './clubs';
 import { LEAGUE_CONFIG, LEAGUE_NAMES, YOUTH_DEPTS, rounds, type LeagueConfig } from './config';
-import { activeTeams, allocate, leagueOrder, pairings, playoffEligible, points, poolStrength, registeredIds, rowOf, standings, teamAmbition, teamLetter } from './core';
+import { activeTeams, allocate, leagueOrder, pairings, pickChallenger, pickHolder, points, poolStrength, projectedLadder, registeredIds, rowOf, standings, teamAmbition, teamLetter } from './core';
 import { teamIdentityFullName, teamIdentityName } from './names';
 import { seasonHonours } from './view';
 import { careerTotals, isHomegrown, seasonTopScorer } from './careers';
@@ -1313,15 +1313,19 @@ export function ladderPlayoffView(g: Game, d: number): PlayoffView | null {
   const cooldowns = act.filter(t => t.t === 1).map(t => ({ id: t.id, name: teamName(ls, t), text: cooldownText(ls, t) })).filter((x): x is { id: number; name: string; text: string } => x.text !== null);
   let fixture: PlayoffView['fixture'] = null;
   if (ls.cal.round > 0 && act.filter(t => t.t !== 1).length >= CFG.maxLeagueTeamsPerDept) {
-    const groups = new Map<number, DivState>();
-    for (const D of ls.divs) if (D.d === d) groups.set(D.m.find(x => x > 0)!, D);
-    const rowFor = (id: number) => { const D = groups.get(id)!; return rowOf(D, D.m.indexOf(id)); };
-    const leaders = act.filter(t => t.t === 1 && groups.has(t.id) && playoffEligible(t, season) && positionIn(ls, groups.get(t.id)!, t.id, g.club.name) === 1);
-    const ladder = act.filter(t => t.t !== 1 && groups.has(t.id)).map(t => ({ t, div: groups.get(t.id)!.div, pos: positionIn(ls, groups.get(t.id)!, t.id, g.club.name) }));
-    if (leaders.length && ladder.length) {
-      const pts = (id: number) => points(rowFor(id)), gd = (id: number) => { const r = rowFor(id); return r[3] - r[4]; };
-      const ch = leaders.sort((a, b) => pts(b.id) - pts(a.id) || gd(b.id) - gd(a.id) || rowFor(b.id)[3] - rowFor(a.id)[3] || a.id - b.id)[0];
-      const ho = ladder.sort((a, b) => b.div - a.div || b.pos - a.pos || b.t.id - a.t.id)[0].t;
+    // Core's own selection (pickChallenger / pickHolder) on the current tables; the holder's
+    // division is the one it would hold after this season's moves (projectedLadder).
+    const teams = new Map(ls.teams.map(t => [t.id, t]));
+    const winners: { t: ClubTeam; row: ReturnType<typeof rowOf>; ref: number }[] = [];
+    for (const D of ls.divs) {
+      if (D.d !== d || D.div !== 0) continue;
+      const i = standings(ls, D, g.club.name)[0];
+      const t = i !== undefined && D.m[i] > 0 ? teams.get(D.m[i]) : undefined;
+      if (t) winners.push({ t, row: rowOf(D, i), ref: D.ref ?? 0 });
+    }
+    const chw = pickChallenger(winners, season), hold = chw && pickHolder(projectedLadder(ls, CFG, d, g.club.name));
+    if (chw && hold) {
+      const ch = chw.t, ho = teams.get(hold.t.id)!;
       const challenger = teamName(ls, ch), holder = teamName(ls, ho);
       fixture = { challengerId: ch.id, holderId: ho.id, challenger, holder, text: `${challenger} vs ${holder}` };
     }
