@@ -21,7 +21,7 @@ for (const seed of seeds) {
   const { g: start, minutes: pre } = toLeague(seed);
   const { game, rows } = simulateSeasonsCarry(start, seasons, 'manager');
   console.log(`\n=== seed ${seed}: league eligible after ${pre.toFixed(0)} active min ===`);
-  console.log('season div pos   cash        net/min  seniors fans    str   seats  cumHours');
+  console.log('season div pos   cash        net/min  players fans    str   seats  cumHours');
   let firstDiv1 = -1, first10 = -1, relegations = 0, promotions = 0;
   let prevDiv = 20;
   for (const r of rows) {
