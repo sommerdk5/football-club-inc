@@ -98,7 +98,7 @@ for (const level of [1, 2, 7, 60]) {
   close(recruitInterval(withOffice(resumed, 'scouting')), recruitInterval(migrated) / 1.2);
 }
 for (const invalid of [
-  { offices: null }, { offices: [] }, { offices: { hr: 1 } }, { offices: { other: true } },
+  { offices: null }, { offices: [] }, { offices: { hr: 1 } },
   { offices: { headquarters: true } }, { offices: { recruitment: true } },
   { recruitmentPaused: 'yes' }, { recruitmentPaused: true },
 ]) assert.throws(() => parseSave(save({ ...fresh, ...invalid } as Game)), /stored save has not been overwritten/);
@@ -106,6 +106,8 @@ for (const invalid of [null, 'invalid', [], { hr: -1 }]) {
   const g = copy(fresh); g.config.officePrices = invalid;
   assert.throws(() => parseSave(save(g)), /stored save has not been overwritten/);
 }
+// An office added by a newer build is ignored and kept, not a reason to lock the save.
+assert.equal(parseSave(save({ ...fresh, offices: { other: true } } as unknown as Game)).offices.other, true);
 const bad = copy(fresh); bad.config.officeEffects.headquarters = 1.01;
 assert.equal(act(fresh, { type: 'config', config: bad.config }).game, fresh);
 

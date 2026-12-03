@@ -924,19 +924,23 @@ function officeConfig(c: Partial<Config>) {
   };
 }
 function migrate(raw: AnySave): Game {
-  if (raw.version === 1) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Save data is not a club save. Your stored save has not been overwritten.');
+  }
+  // version 1 is rebuilt into the version 2 shape here and then goes through
+  // every later migration below, exactly like an old version 2 save.
+  const v1 = raw.version === 1;
+  let g = raw as unknown as Game;
+  if (v1) {
     const old = raw as unknown as Omit<Game, 'version'> & { version: 1 };
     const oldConfig = (old.config ?? {}) as Partial<Config>;
     const config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...oldConfig, prices: { ...DEFAULT_CONFIG.prices, ...(oldConfig.prices ?? {}) },
       ...officeConfig(oldConfig) } as Config;
     const fresh = createGame(typeof old.lastSeen === 'number' ? old.lastSeen : 0);
-    const g = { ...fresh, ...old, version: 2, config, stadiumOwned: old.stadiumOwned ?? legacyStadiumOwned(old as unknown as Game), stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
+    g = { ...fresh, ...old, version: 2, config, stadiumOwned: old.stadiumOwned ?? legacyStadiumOwned(old as unknown as Game), stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
     g.league = { ...fresh.league, division: config.divisions, best: config.divisions };
-    newSeason(g);
-    return g;
   }
   // Same version, newer build: fill in any settings added since the save was written.
-  const g = raw as unknown as Game;
   if (g && typeof g.config === 'object' && g.config) {
     const c = g.config as Partial<Config>;
     g.config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...c, prices: { ...DEFAULT_CONFIG.prices, ...(c.prices ?? {}) },
@@ -965,6 +969,8 @@ function migrate(raw: AnySave): Game {
   if (g && g.offices === undefined) g.offices = {};
   if (g && g.recruitmentPaused === undefined) g.recruitmentPaused = false;
   if (g && g.clockDebtSeconds === undefined) g.clockDebtSeconds = 0;
+  // A v1 league is rebuilt from scratch once the club and squad are migrated.
+  if (v1 && Array.isArray(g.players)) newSeason(g);
   return g;
 }
 export function parseSave(raw: string): Game {
@@ -972,8 +978,10 @@ export function parseSave(raw: string): Game {
   const natural = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
   const bad = (m: string) => { throw new Error(`${m} Your stored save has not been overwritten.`); };
   if (!g || g.version !== 2) bad('Save data is from an unsupported version.');
+  // Offices added by a newer build are kept untouched (so that build can read them
+  // back) and ignored here; known offices must still be plain booleans.
   if (!g.offices || typeof g.offices !== 'object' || Array.isArray(g.offices)
-    || Object.entries(g.offices).some(([k, v]) => !OFFICE_KEYS.includes(k as OfficeKey) || typeof v !== 'boolean')
+    || Object.entries(g.offices).some(([k, v]) => OFFICE_KEYS.includes(k as OfficeKey) && typeof v !== 'boolean')
     || typeof g.recruitmentPaused !== 'boolean') bad('Office ownership is invalid.');
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0
     || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS) bad('Save numbers are invalid.');
