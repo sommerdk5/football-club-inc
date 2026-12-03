@@ -1,0 +1,146 @@
+[
+  {
+    "file": "01-early-matchday-hub.png",
+    "full": "01-early-matchday-hub-full.png",
+    "scenario": "early",
+    "route": "/league",
+    "note": "Early game: only Children A, no chips/grouping, Grow the matchday",
+    "errors": []
+  },
+  {
+    "file": "02-early-club-hud.png",
+    "full": "02-early-club-hud-full.png",
+    "scenario": "early",
+    "route": "/",
+    "note": "Club tab: HUD pill MATCHDAY n · m:ss, kicker CHILDREN A · DIV 5",
+    "errors": []
+  },
+  {
+    "file": "03-early-banner.png",
+    "full": "03-early-banner-full.png",
+    "scenario": "early-banner",
+    "route": "/",
+    "note": "Matchday banner with a single result",
+    "errors": []
+  },
+  {
+    "file": "04-mid-matchday-hub.png",
+    "full": "04-mid-matchday-hub-full.png",
+    "scenario": "mid",
+    "route": "/league",
+    "note": "Mid game (~10 h): all results, collapsed per department",
+    "errors": []
+  },
+  {
+    "file": "06-mid-trophies.png",
+    "full": "06-mid-trophies-full.png",
+    "scenario": "mid",
+    "route": "/league?view=trophies",
+    "note": "Trophy cabinet + record book",
+    "errors": []
+  },
+  {
+    "file": "07-mid-department-youth.png",
+    "full": "07-mid-department-youth-full.png",
+    "scenario": "mid",
+    "route": "/squad?department=1",
+    "note": "Squad › Youth: League card, tables, next match",
+    "errors": []
+  },
+  {
+    "file": "08-mid-team-youth-a.png",
+    "full": "08-mid-team-youth-a-full.png",
+    "scenario": "mid",
+    "route": "/team/4",
+    "note": "Team page Youth A",
+    "errors": []
+  },
+  {
+    "file": "09-mid-team-senior.png",
+    "full": "09-mid-team-senior-full.png",
+    "scenario": "mid",
+    "route": "/team/13",
+    "note": "Team page Senior",
+    "errors": []
+  },
+  {
+    "file": "16-mid-squad-team-view.png",
+    "full": "16-mid-squad-team-view-full.png",
+    "scenario": "mid",
+    "route": "/squad?department=1",
+    "note": "Squad › Youth › Team view: teams = the league allocation (starters/bench, training squad)",
+    "errors": []
+  },
+  {
+    "file": "05-mid-matchday-banner.png",
+    "full": "05-mid-matchday-banner-full.png",
+    "scenario": "mid-banner",
+    "route": "/",
+    "note": "One banner per matchday: W/D/L, headline, consequence, Senior money only",
+    "errors": []
+  },
+  {
+    "file": "10-walkover-department-youth.png",
+    "full": "10-walkover-department-youth-full.png",
+    "scenario": "walkover",
+    "route": "/squad?department=1",
+    "note": "Walkover risk card on Squad › Youth (Youth B 6/8)",
+    "errors": []
+  },
+  {
+    "file": "11-large-matchday-hub.png",
+    "full": "11-large-matchday-hub-full.png",
+    "scenario": "large",
+    "route": "/league",
+    "note": "Large club (53 youth teams playing, 41 in the Development League, + Senior): collapsed list <= 12 rows",
+    "errors": []
+  },
+  {
+    "file": "12-large-department-academy.png",
+    "full": "12-large-department-academy-full.png",
+    "scenario": "large",
+    "route": "/squad?department=3",
+    "note": "Department card with many teams + Development League section",
+    "errors": []
+  },
+  {
+    "file": "17-large-hub-academy-expanded.png",
+    "full": "17-large-hub-academy-expanded-full.png",
+    "scenario": "large",
+    "route": "/league",
+    "note": "Academy expanded (tap on its summary line), then its Development League row opened",
+    "errors": []
+  },
+  {
+    "file": "13-swap-team-page.png",
+    "full": "13-swap-team-page-full.png",
+    "scenario": "swap",
+    "route": "/team/3",
+    "note": "Team page right after B became A (same id, \"Was Youth B last season\")",
+    "errors": []
+  },
+  {
+    "file": "14-swap-team-history.png",
+    "full": "14-swap-team-history-full.png",
+    "scenario": "swap",
+    "route": "/team/3",
+    "note": "History tab: season changes listed with the reason",
+    "errors": []
+  },
+  {
+    "file": "15-career-player-rows.png",
+    "full": "15-career-player-rows-full.png",
+    "scenario": "career",
+    "route": "/squad?department=1",
+    "note": "Youth rows: HOMEGROWN chip + career trail (Children → Youth); older players say \"Tracked from Youth\"",
+    "errors": []
+  },
+  {
+    "file": "18-career-player-card.png",
+    "full": "18-career-player-card-full.png",
+    "scenario": "career",
+    "route": "/squad?department=1",
+    "note": "Selected player: career trail per department, this season's goals",
+    "errors": []
+  }
+]

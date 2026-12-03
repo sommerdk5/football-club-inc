@@ -52,6 +52,9 @@ export type InterstitialState = {
   canRequestAds: boolean;
   appActive: boolean;
   matchBannerVisible: boolean;
+  /** The matchday results (banner or League › Matchday) are on screen: no ad between results.
+   *  Only defers the interstitial; the senior-only match counter is unchanged. */
+  matchdaySummaryVisible?: boolean;
   purchaseInProgress: boolean;
   rewardedShowing: boolean;
   msSinceInteraction: number;
@@ -67,6 +70,7 @@ export function interstitialDecision(s: InterstitialState): InterstitialDecision
   if (
     !s.appActive ||
     s.matchBannerVisible ||
+    s.matchdaySummaryVisible ||
     s.purchaseInProgress ||
     s.rewardedShowing ||
     s.msSinceInteraction < INTERSTITIAL_IDLE_MS

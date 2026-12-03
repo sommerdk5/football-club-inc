@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import { advance, parseSave, type Game } from './engine';
+import {
+  discardQuarantinedLeague, LEAGUE_CONFIG, LS_REV, migrateLeagueOnLoad, migrateRevision, restoreQuarantinedLeague,
+  validateLeague, type LsMigration,
+} from './league';
+import { clone, clubWith, invariants, json, PERIOD, playActive, stripLeague } from './league/testSupport';
+import { LEAGUE_QUARANTINE_PREFIX, loadSave, PRE_LEAGUE_KEY, SAVE_KEY, type SaveStorage } from './savePersistence';
+
+// Defective league data (T3): validate -> field-level repair -> only if irreparable,
+// quarantine the defective copy (in the save and under its own storage key) and
+// re-initialise. Club, cash, players, purchases and offices are never touched, the save is
+// never rejected because of `ls`, and a quarantined copy can be restored.
+
+const cfg = LEAGUE_CONFIG;
+const base = playActive(clubWith(31, [50, 60, 30, 30, 12]), 23); // dept 0/1 have Development teams
+base.shopReceiptIds = ['receipt-1', 'receipt-2'];
+base.cashShopRateHistory = [{ activeSeconds: 1, netCashPerMinute: 3 }];
+base.claimed = ['first-level', 'league:first-match'];
+base.offices = { hr: true };
+const good = parseSave(json(base));
+assert.deepEqual(invariants(good), []);
+const outside = json(stripLeague(good));
+
+type Case = { label: string; mutate: (ls: any) => unknown; expect: 'repaired' | 'quarantined' };
+const firstTeam = (ls: any) => ls.teams.find((t: any) => t.d === 0);
+const cases: Case[] = [
+  { label: 'ls is a string', mutate: () => 'garbage', expect: 'quarantined' },
+  { label: 'ls is an array', mutate: () => [1, 2, 3], expect: 'quarantined' },
+  { label: 'ls is null', mutate: () => null, expect: 'quarantined' },
+  { label: 'rev 0', mutate: ls => ({ ...ls, rev: 0 }), expect: 'quarantined' },
+  { label: 'rev as string', mutate: ls => ({ ...ls, rev: '1' }), expect: 'quarantined' },
+  { label: 'teams missing', mutate: ls => ({ ...ls, teams: undefined }), expect: 'quarantined' },
+  { label: 'teams is an object', mutate: ls => ({ ...ls, teams: {} }), expect: 'quarantined' },
+  { label: 'NaN (null) in totals', mutate: ls => { firstTeam(ls).tot[3] = null; return ls; }, expect: 'repaired' },
+  { label: 'invalid form characters', mutate: ls => { firstTeam(ls).form = 'W?L'; return ls; }, expect: 'repaired' },
+  { label: 'history over the cap', mutate: ls => { const t = firstTeam(ls); t.hist = Array.from({ length: cfg.histSeasons + 5 }, (_, i) => [i + 1, 5, 3, 1, 1, 1, 3, 3, 0]); return ls; }, expect: 'repaired' },
+  { label: 'division out of range', mutate: ls => { firstTeam(ls).div = 99; return ls; }, expect: 'repaired' },
+  { label: 'duplicate team id', mutate: ls => { ls.teams.push({ ...clone(firstTeam(ls)), s: 7 }); return ls; }, expect: 'repaired' },
+  { label: 'duplicate active slot', mutate: ls => { ls.teams.push({ ...clone(firstTeam(ls)), id: ls.nextTeamId++ }); return ls; }, expect: 'repaired' },
+  { label: 'group with unknown member', mutate: ls => { ls.divs[0].m[0] = 9999; return ls; }, expect: 'repaired' },
+  { label: 'group rows wrong length', mutate: ls => { ls.divs[1].r.pop(); return ls; }, expect: 'repaired' },
+  { label: 'calendar round past season', mutate: ls => { ls.cal.round = 99; return ls; }, expect: 'repaired' },
+  { label: 'calendar deadline NaN', mutate: ls => { ls.cal.next = null; return ls; }, expect: 'repaired' },
+  { label: 'nextTeamId too low', mutate: ls => { ls.nextTeamId = 1; return ls; }, expect: 'repaired' },
+  { label: 'seed invalid', mutate: ls => { ls.seed = -5; return ls; }, expect: 'repaired' },
+  { label: 'pool version unknown', mutate: ls => { ls.pv = 99; return ls; }, expect: 'repaired' },
+  { label: 'recent ring malformed', mutate: ls => { ls.recent = [[1, 2], 'x']; return ls; }, expect: 'repaired' },
+  { label: 'records malformed', mutate: ls => { ls.rec = 'none'; return ls; }, expect: 'repaired' },
+  { label: 'archive malformed', mutate: ls => { ls.arc.tro.push(['x']); ls.arc.best = 3; return ls; }, expect: 'repaired' },
+  { label: 'milestones malformed', mutate: ls => { ls.ms = { 'first-match': -1, ok: 3 }; return ls; }, expect: 'repaired' },
+  { label: 'senior mirror cursor invalid', mutate: ls => { ls.sen = 'x'; return ls; }, expect: 'repaired' },
+  { label: 'own teams sharing a division', mutate: ls => { const ds = ls.divs.filter((D: any) => D.d === 1); for (const D of ds) { D.div = 1; D.grp = ds.indexOf(D); delete D.ref; } for (const t of ls.teams) if (t.d === 1) { t.div = 1; delete t.t; } return ls; }, expect: 'repaired' },
+  { label: 'Development team outside division 0', mutate: ls => { const t = ls.teams.find((x: any) => x.t === 1); t.div = 4; return ls; }, expect: 'repaired' },
+  { label: 'Development group without reference strength', mutate: ls => { delete ls.divs.find((D: any) => D.div === 0).ref; return ls; }, expect: 'repaired' },
+  { label: 'ladder group with reference strength', mutate: ls => { ls.divs.find((D: any) => D.div > 0).ref = 5; return ls; }, expect: 'repaired' },
+  { label: 'tier flag on Senior', mutate: ls => { ls.teams.find((x: any) => x.d === 4).t = 1; return ls; }, expect: 'repaired' },
+  { label: 'group wins invalid', mutate: ls => { firstTeam(ls).dw = -1; return ls; }, expect: 'repaired' },
+  { label: 'careers malformed', mutate: ls => { ls.car[0].st = 'x'; ls.car.push(clone(ls.car[1])); return ls; }, expect: 'repaired' },
+  { label: 'alumni / top scorers / events malformed', mutate: ls => { ls.alu = [['x']]; ls.tsc = 5; ls.sev = [[1, 2]]; ls.alg = [-1]; return ls; }, expect: 'repaired' },
+  { label: 'development summaries malformed', mutate: ls => { ls.dsm = [[1, 9, 0, 0, 0, 0]]; return ls; }, expect: 'repaired' },
+];
+
+let quarantined = 0, repaired = 0;
+for (const c of cases) {
+  const raw = clone(good) as any;
+  raw.ls = c.mutate(clone(good.ls));
+  const defect = json(raw.ls);
+  let g: Game;
+  try { g = parseSave(json(raw)); } catch (e) { throw new Error(`${c.label}: save rejected (${(e as Error).message})`); }
+  assert.deepEqual(invariants(g), [], `${c.label}: valid after load`);
+  assert.equal(json(stripLeague(g)), outside, `${c.label}: club, cash, players, purchases and offices untouched`);
+  if (c.expect === 'quarantined') {
+    quarantined++;
+    assert.equal(g.lsq?.length, 1, `${c.label}: defective copy quarantined`);
+    assert.equal(json(g.lsq![0].ls), defect, `${c.label}: quarantined copy is the exact defective value`);
+    assert.equal(g.lsq![0].at, good.lastSeen, `${c.label}: quarantine time stamp`);
+    assert.ok(g.lsq![0].errors.length > 0, `${c.label}: reasons recorded`);
+    assert.equal(g.ls!.ms['first-match'] !== undefined, typeof raw.ls === 'object' && raw.ls?.ms?.['first-match'] !== undefined, `${c.label}: milestones salvaged when readable`);
+    const r = restoreQuarantinedLeague(g, PERIOD);
+    assert.equal(r.ok, false, `${c.label}: an irreparable copy cannot be restored`);
+    assert.equal(r.game, g, `${c.label}: failed restore changes nothing`);
+  } else {
+    repaired++;
+    assert.equal(g.lsq, undefined, `${c.label}: repaired in place, nothing quarantined`);
+    const kept = good.ls!.teams.filter(t => t.d === 4)[0];
+    if (kept) assert.deepEqual(g.ls!.teams.find(t => t.id === kept.id)?.hist, kept.hist, `${c.label}: unrelated history kept`);
+  }
+  assert.equal(json(parseSave(json(g))), json(g), `${c.label}: stable after the fix`);
+  assert.deepEqual(invariants(playActive(g, 12)), [], `${c.label}: plays on`);
+}
+
+// Restore: a valid copy in quarantine (e.g. a later build fixed a validator bug) comes back,
+// and the replaced state is quarantined in its place, so the restore can be undone.
+{
+  const g = clone(good);
+  const reinit = parseSave(json({ ...clone(good), ls: 'garbage' }));
+  const withValidCopy = { ...reinit, lsq: [{ at: 1, errors: ['test'], ls: clone(g.ls) }] } as Game;
+  const r = restoreQuarantinedLeague(withValidCopy, PERIOD);
+  assert.ok(r.ok, 'valid quarantined copy restores');
+  assert.equal(json(r.game.ls), json(g.ls), 'restored exactly');
+  assert.equal(json(r.game.lsq![0].ls), json(reinit.ls), 'replaced state kept for undo');
+  assert.equal(json(stripLeague(r.game)), json(stripLeague(withValidCopy)), 'restore touches only ls/lsq');
+  assert.equal(discardQuarantinedLeague(r.game).lsq, undefined);
+}
+
+// Newer revision: frozen, untouched (never quarantined, never "repaired" downwards).
+{
+  const raw = { ...clone(good), ls: { ...clone(good.ls), rev: LS_REV + 3, teams: 'new shape' } };
+  const g = parseSave(json(raw));
+  assert.equal(json(g.ls), json(raw.ls));
+  assert.equal(g.lsq, undefined);
+  assert.equal(json(advance(g, 1800).ls), json(raw.ls), 'frozen league is not played');
+}
+
+// Forward migrations run rev by rev; a missing step is irreparable (quarantine, never a crash).
+{
+  const migrations: LsMigration[] = [
+    { from: 1, to: 2, up: ls => ({ ...ls, added2: [] }) },
+    { from: 2, to: 3, up: ls => ({ ...ls, added3: (ls.added2 as unknown[]).length }) },
+  ];
+  const up = migrateRevision(clone(good.ls) as any, good, 3, migrations);
+  assert.equal(up.rev, 3); assert.deepEqual(up.added2, []); assert.equal(up.added3, 0);
+  assert.deepEqual(migrateRevision(clone(good.ls) as any, good, 3, migrations), up, 'deterministic');
+  assert.throws(() => migrateRevision(clone(good.ls) as any, good, 3, migrations.slice(1)), /no league migration/);
+  const g = clone(good);
+  (g.ls as any).rev = 0;
+  assert.equal(migrateLeagueOnLoad(g, PERIOD), 'quarantined');
+}
+
+// Storage: the loader keeps quarantined copies under their own keys (idempotent) and the
+// first league load keeps the raw pre-league save once.
+class FakeStorage implements SaveStorage {
+  data = new Map<string, string>();
+  writes: string[] = [];
+  async getItem(key: string) { return this.data.get(key) ?? null; }
+  async setItem(key: string, value: string) { this.writes.push(key); this.data.set(key, value); }
+}
+async function storage() {
+  const s = new FakeStorage();
+  const broken = json({ ...clone(good), ls: 'garbage' });
+  s.data.set(SAVE_KEY, broken);
+  const r = await loadSave(s, 0);
+  assert.equal(r.kind, 'loaded');
+  const key = `${LEAGUE_QUARANTINE_PREFIX}${good.lastSeen}`;
+  assert.ok(s.data.has(key), 'quarantine copy written to its own key');
+  assert.equal(JSON.parse(s.data.get(key)!).ls, 'garbage');
+  const writes = s.writes.filter(k => k === key).length;
+  await loadSave(s, 0);
+  assert.equal(s.writes.filter(k => k === key).length, writes, 'quarantine copy written once');
+  assert.ok(!s.data.has(PRE_LEAGUE_KEY), 'a league save is not a pre-league save');
+
+  const p = new FakeStorage();
+  const pre = json(stripLeague(good));
+  p.data.set(SAVE_KEY, pre);
+  await loadSave(p, 0);
+  assert.equal(p.data.get(PRE_LEAGUE_KEY), pre, 'pre-league save kept');
+  p.data.set(SAVE_KEY, json(good));
+  await loadSave(p, 0);
+  assert.equal(p.data.get(PRE_LEAGUE_KEY), pre, 'pre-league copy never overwritten');
+}
+
+storage().then(() => {
+  assert.ok(validateLeague('x', good).length > 0 && validateLeague(good.ls, good).length === 0);
+  console.log(`league-corrupt: ${cases.length} corruptions (${repaired} repaired field by field, ${quarantined} quarantined), restore and storage checks passed`);
+}).catch(e => { console.error(e); process.exit(1); });

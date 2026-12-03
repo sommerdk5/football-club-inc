@@ -15,12 +15,14 @@ import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/a
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
 import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
+import { matchdayMoments, matchdayResults, matchdaySummary, usableLeague, type MatchdaySummary } from '@/game/league/views';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
 type Action = Parameters<typeof act>[1];
 type Status = 'loading' | 'ready' | 'error';
-export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' };
+/** 'matchday' (L1-b, U2): ONE banner for a whole shared matchday (youth + Senior). */
+export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' | 'matchday'; summary?: MatchdaySummary };
 
 /** Stable for the provider's lifetime: callbacks and the live game store. */
 interface GameActions {
@@ -122,6 +124,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const settling = useRef(false);
   const resumeGeneration = useRef(0);
   const seenRef = useRef(-1);
+  /** Last youth-league matchday counter seen (ls.cal.md); -1 = not initialised. */
+  const seenMdRef = useRef(-1);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissBanner = useCallback(() => { setBanner(null); if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
 
@@ -305,29 +309,41 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [status, save, commit, notify]);
 
-  // Matchday feedback: watch the event stream, surface the newest match/season once.
+  // Matchday feedback: watch the event stream and the league matchday counter, surface the
+  // newest matchday or season once. One banner per shared matchday (U2): youth results never
+  // become events (no ad counting), they arrive through ls.cal.md.
   useEffect(() => {
     if (!game) return;
+    const ls = usableLeague(game);
+    const md = ls ? ls.cal.md : -1;
+    const mdBefore = seenMdRef.current;
+    seenMdRef.current = md;
     if (seenRef.current < 0 || game.eventId < seenRef.current) { seenRef.current = game.eventId; return; }
-    if (game.eventId === seenRef.current) return;
+    const newMatchday = mdBefore >= 0 && md > mdBefore;
+    if (game.eventId === seenRef.current && !newMatchday) return;
     const fresh = game.events.filter((e) => e.id > seenRef.current);
     seenRef.current = game.eventId;
     const rev = [...fresh].reverse();
     const season = rev.find((e) => e.kind === 'season');
     const match = rev.find((e) => e.kind === 'match');
     const warns = fresh.filter((e) => e.kind === 'warning');
+    // A finished Senior season keeps its own banner variants; otherwise a matchday with more
+    // than the Senior match alone becomes the combined matchday banner.
+    const summary = newMatchday && !season ? matchdaySummary(matchdayResults(game), md, matchdayMoments(game)) : null;
+    const combined = summary && (summary.results > 1 || !match) ? summary : null;
     const main = season ?? match;
-    if (main) {
-      const kind: Banner['kind'] = !season ? 'match' : season.text.startsWith('Promoted') ? 'promoted' : season.text.startsWith('Relegated') ? 'relegated' : 'season';
-      setBanner({ key: main.id, event: main, match: season ? match : undefined, kind });
+    if (combined || main) {
+      const kind: Banner['kind'] = combined ? 'matchday' : !season ? 'match' : season.text.startsWith('Promoted') ? 'promoted' : season.text.startsWith('Relegated') ? 'relegated' : 'season';
+      const event: GameEvent = combined ? (match ?? { id: -md, kind: 'match', title: combined.headline, text: combined.consequence ?? '' }) : main!;
+      setBanner({ key: combined ? 1e9 + md : main!.id, event, match: season ? match : undefined, kind, summary: combined ?? undefined });
       if (Platform.OS !== 'web') {
-        const won = match?.title.startsWith('Win');
-        if (kind === 'promoted' || (kind === 'match' && won)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        const won = combined ? combined.w > combined.l : match?.title.startsWith('Win');
+        if (kind === 'promoted' || ((kind === 'match' || kind === 'matchday') && won)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         else if (kind === 'relegated') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       }
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
-      bannerTimer.current = setTimeout(() => setBanner(null), season ? 7000 : 4800);
+      bannerTimer.current = setTimeout(() => setBanner(null), season ? 7000 : combined ? 6000 : 4800);
     }
     if (warns.length) notify(warns[warns.length - 1].text + (warns.length > 1 ? ` (+${warns.length - 1} more)` : ''));
   }, [game, notify]);
