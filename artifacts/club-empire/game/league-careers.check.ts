@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { advance, parseSave, type Game } from './engine';
 import {
   careerTotals, createLeague, isHomegrown, LEAGUE_CONFIG, pathMask, playMatchdays, seasonTopScorer, teamAmbition, registeredIds, activeTeams,
-  clubFirsts, TROPHY_KIND,
+  clubFirsts, TROPHY_KIND, SEASON_FLAGS, SEASON_EVENT, seasonHonours, validateLeague, teamIdentityName, teamIdentityFullName, teamNameFingerprint,
 } from './league';
 import { clone, clubWith, json, PERIOD, playActive } from './league/testSupport';
 
@@ -12,6 +12,7 @@ import { clone, clubWith, json, PERIOD, playActive } from './league/testSupport'
 
 const cfg = LEAGUE_CONFIG;
 const R = 10;
+const TEAM_NAME_FINGERPRINT = 364099974;
 
 // 1. New club vs migrated save: nothing invented.
 {
@@ -117,31 +118,82 @@ const R = 10;
     assert.ok(a.text.length > 0);
   }
   const dev = activeTeams(ls, 0).find(t => t.t === 1 && reg.has(t.id))!;
-  assert.equal(teamAmbition(ls, dev, { ...cfg, ladderSwap: 'strongest' }, reg).key, 'earn-ladder-place');
+  assert.match(teamAmbition(ls, dev, cfg, reg).text, /Ladder Playoff/);
+  assert.equal(teamAmbition(ls, dev, { ...cfg, devSwap: 'none' }, reg).text, 'Win the Development group');
   const firsts = clubFirsts(ls);
   assert.ok(firsts.every(f => f.kind !== TROPHY_KIND.devGroup), 'group wins are not club-first trophies');
   for (let i = 1; i < firsts.length; i++) assert.ok(firsts[i - 1].season <= firsts[i].season);
 }
 
-// 7. Season-start ladder swap hook (owner study, default off): a Development team stronger
-//    than the weakest ladder team by more than the margin takes its place and division; no
-//    save change needed. (A negative margin forces the swap to test the mechanics.)
+// 7. Ladder Playoff (owner-approved): the best eligible Development group winner plays the
+//    lowest-placed ladder team once at season end; the winner holds the ladder place, a
+//    ladder team that loses drops to the Development League with a 2-season cooldown.
+//    (devMatch 0.4 makes Development group wins common, to exercise the mechanics.)
 {
-  const g = clubWith(7, [40, 0, 0, 0, 0], { level: () => 4 });
-  const swapCfg = { ...cfg, ladderSwap: 'strongest' as const, ladderSwapMargin: -0.5 };
-  g.ls = createLeague(g, PERIOD, swapCfg, false);
-  const ls = playMatchdays(g, R, swapCfg)!;
-  const toL = (ls.sev ?? []).filter(e => e[0] === ls.cal.season && e[1] === 4);
-  const toD = (ls.sev ?? []).filter(e => e[0] === ls.cal.season && e[1] === 5);
-  assert.equal(toL.length, 1, 'one swap per department and season');
-  assert.equal(toD.length, 1);
-  assert.equal(toL[0][5], toD[0][2], 'partners recorded');
-  const up = ls.teams.find(t => t.id === toL[0][2])!, down = ls.teams.find(t => t.id === toD[0][2])!;
-  assert.ok(up.t === undefined && up.div >= 1 && down.t === 1 && down.div === 0, 'tiers swapped');
-  assert.equal(toL[0][4], up.div, 'took over the division');
-  assert.ok(registeredIds(ls).has(up.id) && registeredIds(ls).has(down.id), 'both play');
-  const off = playMatchdays(g, R, cfg)!;
-  assert.equal((off.sev ?? []).filter(e => e[1] === 4 || e[1] === 5).length, 0, 'off (default): no swaps');
+  const pc = { ...cfg, devMatch: 0.4 };
+  let won: { g: Game; ls: NonNullable<Game['ls']> } | null = null, lost = 0;
+  for (let seed = 1; seed <= 30 && !won; seed++) {
+    const g = clubWith(700 + seed, [40, 0, 0, 0, 0], { level: () => 4 });
+    g.ls = createLeague(g, PERIOD, pc, false);
+    const s1 = playMatchdays(g, R, pc)!;
+    assert.equal((s1.po ?? []).length, 0, 'no playoff in a team\'s first season');
+    const s2 = playMatchdays({ ...g, ls: s1 }, R, pc)!;
+    for (const p of s2.po ?? []) {
+      assert.equal(p[0], 2);
+      assert.equal(p[6] === 1, p[4] === p[5], 'penalties only after a draw');
+      if (p[7] === p[3]) lost++;
+    }
+    if ((s2.po ?? []).some(p => p[7] === p[2])) won = { g, ls: s2 };
+  }
+  assert.ok(won, 'some challenger wins a playoff');
+  const { g, ls } = won!;
+  const p = ls.po!.find(x => x[7] === x[2])!;
+  const ch = ls.teams.find(t => t.id === p[2])!, ho = ls.teams.find(t => t.id === p[3])!;
+  assert.ok(ch.t === undefined && ch.div >= 1 && ch.s < cfg.maxLeagueTeamsPerDept, 'winner is a ladder team (letter A-C)');
+  assert.ok(ho.t === 1 && ho.div === 0 && ho.cd === 2 + cfg.devSwapCooldown, 'loser drops with a cooldown');
+  assert.ok(ch.hist.at(-1)![8] & SEASON_FLAGS.enteredLadder && ch.hist.at(-1)![8] & SEASON_FLAGS.devGroupWin, 'winner season flags');
+  assert.ok(ho.hist.at(-1)![8] & SEASON_FLAGS.droppedToDevelopment, 'loser season flag');
+  const ev = (ls.sev ?? []).filter(e => e[0] === 2);
+  assert.ok(ev.some(e => e[1] === SEASON_EVENT.playoff && e[2] === ch.id && e[4] === 1 && e[5] === ho.id), 'playoff event');
+  assert.ok(ev.some(e => e[1] === SEASON_EVENT.toLadder && e[2] === ch.id && e[4] === ch.div && e[5] === ho.id), 'toLadder event');
+  assert.ok(ev.some(e => e[1] === SEASON_EVENT.toDevelopment && e[2] === ho.id && e[5] === ch.id), 'toDevelopment event');
+  assert.ok(registeredIds(ls).has(ch.id) && registeredIds(ls).has(ho.id), 'both play next season');
+  assert.ok(seasonHonours(ch).some(h => h.key === 'playoff-won') && seasonHonours(ho).some(h => h.key === 'playoff-lost'));
+  assert.match(teamAmbition(ls, ho, cfg).text, /Ladder Playoff from season 5/);
+  // Cooldown: the dropped team cannot challenge at the end of seasons 3 and 4.
+  let x = ls;
+  for (let s = 3; s <= 4; s++) {
+    x = playMatchdays({ ...g, ls: x }, R, pc)!;
+    assert.ok(!(x.po ?? []).some(q => q[0] === s && q[2] === ho.id), `cooldown season ${s}`);
+  }
+  assert.ok(validateLeague(x, g, pc).length === 0);
+  // 'none': no playoffs at all.
+  const g2 = clubWith(701, [40, 0, 0, 0, 0], { level: () => 4 });
+  const none = { ...pc, devSwap: 'none' as const };
+  g2.ls = createLeague(g2, PERIOD, none, false);
+  assert.equal((playMatchdays(g2, 4 * R, none)!.po ?? []).length, 0, "'none': no playoffs");
+  console.log(`league-careers: playoff found, holder wins seen ${lost}`);
+}
+
+// 8. Permanent team names: derived from (seed, id), distinct within a club, independent of
+//    the letter, frozen word lists, no storage.
+{
+  assert.equal(teamNameFingerprint(), TEAM_NAME_FINGERPRINT, 'team name word lists are frozen');
+  const g = clubWith(8, [80, 120, 120, 160, 0]);
+  const ls = g.ls!;
+  const names = ls.teams.filter(t => t.d < 4).map(t => teamIdentityName(ls, t));
+  assert.equal(new Set(names).size, names.length, 'distinct within the club');
+  const all = Array.from({ length: 1200 }, (_, i) => teamIdentityName(ls, { id: i + 1, d: 0 }));
+  assert.equal(new Set(all).size, 1200, 'no repeat before 1200 team ids');
+  const t = ls.teams.find(x => x.d === 1)!;
+  const before = teamIdentityName(ls, t);
+  const moved = { ...t, s: t.s + 3, t: 1 as const, div: 0 };
+  assert.equal(teamIdentityName(ls, moved), before, 'the name does not depend on letter or tier');
+  assert.match(teamIdentityFullName(ls, t)!, / Youth /);
+  assert.equal(teamIdentityName(ls, { id: 1, d: 4 }), null, 'Senior is the club itself');
+  assert.ok(!json(ls).includes(before!), 'names are not stored');
+  for (const n of all) assert.ok(!/United|Rovers|City|Athletic|Wanderers/.test(n!), 'no pool-club or real-club suffixes');
+  console.log(`league-careers: names e.g. ${names.slice(0, 3).join(', ')}`);
 }
 
 console.log('league-careers checks passed');

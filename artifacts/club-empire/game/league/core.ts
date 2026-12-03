@@ -82,17 +82,18 @@ function setTier(ls: LeagueState, t: ClubTeam, ladder: boolean, cfg: LeagueConfi
 }
 
 /** Letters follow the standing (owner, A2): at every season start the department's teams are
- *  re-lettered: ladder teams by division, then last season's position (parallel groups),
- *  then waiting ladder teams, then Development teams. Slots stay a permutation of
- *  0..g.teams[d]-1, ids and histories never change. */
+ *  re-lettered: ladder teams by division (within one division they keep last season's
+ *  order, R3b: less letter flicker), then waiting ladder teams, then Development teams by
+ *  age (id). Slots stay a permutation of 0..g.teams[d]-1; ids, names and histories never
+ *  change. `prevPos` is kept for callers; the order no longer depends on it. */
 export function relabel(ls: LeagueState, d: number, cfg: LeagueConfig, prev: Set<number>, prevPos: Map<number, number>) {
+  void prevPos;
   const act = activeTeams(ls, d);
   const bySlot = (a: ClubTeam, b: ClubTeam) => a.s - b.s || a.id - b.id;
-  const pos = (t: ClubTeam) => prevPos.get(t.id) ?? 99;
   const order = [
-    ...act.filter(t => t.t !== 1 && prev.has(t.id)).sort((a, b) => a.div - b.div || pos(a) - pos(b) || a.id - b.id),
+    ...act.filter(t => t.t !== 1 && prev.has(t.id)).sort((a, b) => a.div - b.div || a.s - b.s || a.id - b.id),
     ...act.filter(t => t.t !== 1 && !prev.has(t.id)).sort(bySlot),
-    ...act.filter(t => t.t === 1).sort(bySlot),
+    ...act.filter(t => t.t === 1).sort((a, b) => a.id - b.id),
   ];
   order.forEach((t, i) => {
     if (t.s === i) return;
@@ -101,15 +102,15 @@ export function relabel(ls: LeagueState, d: number, cfg: LeagueConfig, prev: Set
   });
 }
 
-/** Season-start tiers of department d: the first maxLeagueTeamsPerDept teams are ladder
- *  teams, the rest Development teams. With ladderSwap 'off' "first" means by slot (A-C);
- *  otherwise current ladder teams keep their place (a swap persists) and free places go to
- *  the lowest slots. Never limits the number of teams. */
+/** Season-start tiers of department d: maxLeagueTeamsPerDept ladder teams, the rest
+ *  Development teams. Current ladder teams keep their place (a Ladder Playoff result
+ *  persists); free places go to the lowest slots (after relabel: the oldest Development
+ *  teams). Never limits the number of teams. */
 export function assignTiers(ls: LeagueState, d: number, cfg: LeagueConfig) {
   const act = activeTeams(ls, d).sort((a, b) => a.s - b.s || a.id - b.id);
   const cap = cfg.maxLeagueTeamsPerDept;
   const ladder = new Set<ClubTeam>();
-  if (cfg.ladderSwap !== 'off') for (const t of act) if (t.t !== 1 && ladder.size < cap) ladder.add(t);
+  for (const t of act) if (t.t !== 1 && ladder.size < cap) ladder.add(t);
   for (const t of act) if (ladder.size < cap) ladder.add(t);
   for (const t of act) setTier(ls, t, ladder.has(t), cfg);
 }
@@ -280,7 +281,7 @@ function buildGroup(ls: LeagueState, cfg: LeagueConfig, d: number, div: number, 
  *    full format.
  *  - Development teams register (again) every season with full format: each gets its own
  *    6-team group with opponents matched to its strength now (DivState.ref).
- *  - Optional ladderSwap: a much stronger Development team takes the weakest ladder team's place.
+ *  Development teams reach the ladder through the Ladder Playoff at season end (endSeason).
  */
 export function startSeason(g: Game, ls: LeagueState, cfg: LeagueConfig, prev: Set<number>, carry: Carry, allowNew = true, prevPos: Map<number, number> = new Map()) {
   const groups: DivState[] = [];
@@ -321,20 +322,6 @@ export function startSeason(g: Game, ls: LeagueState, cfg: LeagueConfig, prev: S
       const rosters = allocate(g, d, [...regs, ...devs], cfg.allocation, F);
       return (t: ClubTeam) => teamStrength(cfg, inputs, d, (rosters.get(t.id) ?? []).map(p => p.level)) ?? 0;
     };
-    if (cfg.ladderSwap === 'strongest' && regs.length && devs.length) {
-      const st = strengths();
-      const weakest = [...regs].sort((a, b) => st(a) - st(b) || b.id - a.id)[0];
-      const best = [...devs].sort((a, b) => st(b) - st(a) || a.id - b.id)[0];
-      if (st(best) > st(weakest) * (1 + cfg.ladderSwapMargin)) {
-        const div = weakest.div;
-        setTier(ls, best, true, cfg, weakest.id); best.div = div;
-        setTier(ls, weakest, false, cfg, best.id);
-        ls.sev![ls.sev!.length - 2][4] = div; // toLadder: the division it takes over
-        regs = regs.map(t => (t === weakest ? best : t));
-        devs = [...devs.filter(t => t !== best), weakest].sort(bySlot);
-        dropShortDevs();
-      }
-    }
     // Own teams never meet: at most divisionCap own teams per division (parallel groups);
     // the bottom division is unlimited.
     regs.sort((a, b) => a.div - b.div || a.id - b.id);
@@ -520,14 +507,20 @@ function playFriendlies(ls: LeagueState, cfg: LeagueConfig, ctx: MatchdayContext
 type Outcome = { t: ClubTeam; D: DivState; pos: number; row: Row5; origDir: number; dir: number; flags: number; mi: number; by?: number; earned?: number };
 
 /** Own teams never meet; above the bottom division a club has at most divisionCap()
- *  teams per division (config: Division 1 / other divisions). Teams that kept their division come first,
- *  then teams that came down, then teams that came up (lowest id breaks ties). A promoted
- *  team that does not fit stays down ("blocked"); anyone else moves one division further down. */
+ *  teams per division (config: Division 1 / other divisions). Who holds a capped place:
+ *   - capPriority 'merit' (default, owner): teams that came UP first (they earned it), then
+ *     teams that kept the division, then teams that came down; ties by league position,
+ *     points, letter, id. The sibling that only stayed yields and moves one division down.
+ *   - 'letter': kept first, then came down, then came up (lowest id breaks ties).
+ *  A promoted team that does not fit stays down ("blocked": only when two own teams both
+ *  earn the same place under 'merit'); anyone else moves one division further down. */
 function resolveDivisionCaps(cfg: LeagueConfig, d: number, outs: Outcome[]) {
   const bottom = cfg.divisions[d];
-  const rank = (o: Outcome) => (o.dir === 0 ? 0 : o.dir > 0 ? 1 : 2);
+  const merit = cfg.capPriority === 'merit';
+  const rank = (o: Outcome) => (merit ? (o.dir < 0 ? 0 : o.dir === 0 ? 1 : 2) : (o.dir === 0 ? 0 : o.dir > 0 ? 1 : 2));
+  const tie = (a: Outcome, b: Outcome) => (merit ? a.pos - b.pos || points(b.row) - points(a.row) || a.t.s - b.t.s : 0) || a.t.id - b.t.id;
   for (let div = 1; div < bottom; div++) {
-    const here = outs.filter(o => o.t.div === div).sort((a, b) => rank(a) - rank(b) || a.t.id - b.t.id);
+    const here = outs.filter(o => o.t.div === div).sort((a, b) => rank(a) - rank(b) || tie(a, b));
     const cap = divisionCap(cfg, d, div);
     for (const o of here.slice(cap)) {
       o.by = here[0].t.id; o.earned = div;
@@ -544,8 +537,13 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
   const outs: Outcome[] = [];
   const poolNext = new Map<DivState, Map<number, number>>(); // group -> pool idx -> next division
   const prev = new Set<number>();
+  const devWinners: DevWinner[] = [];
   for (const D of ls.divs) {
-    if (D.div === 0) { endDevelopmentGroup(ls, D, teams, clubName, season, cfg, prev); continue; }
+    if (D.div === 0) {
+      const w = endDevelopmentGroup(ls, D, teams, clubName, season, cfg, prev);
+      if (w) devWinners.push(w);
+      continue;
+    }
     const n = D.m.length, bottom = cfg.divisions[D.d];
     const up = D.div === bottom ? cfg.promoteFromBottom : cfg.promote;
     const next = new Map<number, number>();
@@ -592,6 +590,9 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
   }
   for (const o of outs) prev.add(o.t.id);
   const prevPos = new Map(outs.map(o => [o.t.id, o.pos]));
+  if (cfg.devSwap === 'playoff') {
+    for (let d = 0; d < YOUTH_DEPTS; d++) ladderPlayoff(g, ls, cfg, d, outs.filter(o => o.t.d === d), devWinners.filter(w => w.t.d === d), carry, prevPos);
+  }
   for (let d = 0; d < YOUTH_DEPTS; d++) closeScorerSeason(ls, d, season, cfg);
   ls.arc.seasons++;
   ls.cal.season++;
@@ -599,9 +600,13 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
   startSeason(g, ls, cfg, prev, carry, true, prevPos);
 }
 
+type DevWinner = { t: ClubTeam; row: Row5; ref: number };
+
 /** Development group: no promotion/relegation, no trophy cabinet, no records, no
- *  milestones. The winner gets a group win (team counter, season flag, archive line). */
-function endDevelopmentGroup(ls: LeagueState, D: DivState, teams: Map<number, ClubTeam>, clubName: string, season: number, cfg: LeagueConfig, prev: Set<number>) {
+ *  milestones. The winner gets a group win (team counter, season flag, archive line) and is
+ *  returned (Ladder Playoff candidate). */
+function endDevelopmentGroup(ls: LeagueState, D: DivState, teams: Map<number, ClubTeam>, clubName: string, season: number, cfg: LeagueConfig, prev: Set<number>): DevWinner | undefined {
+  let winner: DevWinner | undefined;
   standings(ls, D, clubName).forEach((i, k) => {
     const t = D.m[i] > 0 ? teams.get(D.m[i]) : undefined;
     if (!t) return;
@@ -611,10 +616,67 @@ function endDevelopmentGroup(ls: LeagueState, D: DivState, teams: Map<number, Cl
       flags |= SEASON_FLAGS.devGroupWin;
       t.dw = (t.dw ?? 0) + 1;
       addTrophy(ls.arc, t.id, TROPHY_KIND.devGroup, t.d, 0, season);
+      winner = { t, row, ref: D.ref ?? 0 };
     }
     pushSeason(t, [season, 0, pos, row[0], row[1], row[2], row[3], row[4], flags] as TeamSeason, cfg);
     prev.add(t.id);
   });
+  return winner;
+}
+
+/** Whether a Development team may play the Ladder Playoff at the end of `season`: not in its
+ *  first season (created this season) and not in cooldown after losing its ladder place. */
+export const playoffEligible = (t: ClubTeam, season: number) => t.t === 1 && t.c < season && (t.cd ?? 0) < season;
+
+/** Marks the newest history line of `t` for `season` with extra season flags. */
+function flagSeason(t: ClubTeam, season: number, flags: number) {
+  const h = t.hist[t.hist.length - 1];
+  if (h && h[0] === season) h[8] |= flags;
+}
+
+/**
+ * Ladder Playoff (owner-approved, R3b): at season end the best eligible Development group
+ * winner of department d plays the club's lowest-placed ladder team once, on neutral ground.
+ * A draw is decided on penalties (50 %). Only when every ladder place is taken (otherwise
+ * assignTiers fills a free place anyway). The winner holds the ladder place next season
+ * (devSwapPlace 'keep': in the division the ladder team earned); a ladder team that loses
+ * drops to the Development League with a `devSwapCooldown`-season cooldown. The result is
+ * stored in ls.po and as season events; it does not count in tables, totals or records.
+ */
+function ladderPlayoff(g: Game, ls: LeagueState, cfg: LeagueConfig, d: number, outs: Outcome[], winners: DevWinner[], carry: Carry, prevPos: Map<number, number>) {
+  const season = ls.cal.season;
+  const pool = winners.filter(w => playoffEligible(w.t, season) && w.t.x === undefined);
+  if (!pool.length || !outs.length) return;
+  if (activeTeams(ls, d).filter(t => t.t !== 1).length < cfg.maxLeagueTeamsPerDept) return;
+  const pts = (r: Row5) => r[0] * 3 + r[1];
+  const ch = pool.sort((a, b) => pts(b.row) - pts(a.row) || (b.row[3] - b.row[4]) - (a.row[3] - a.row[4]) || b.row[3] - a.row[3] || b.ref - a.ref || a.t.id - b.t.id)[0].t;
+  const hold = [...outs].sort((a, b) => b.t.div - a.t.div || b.pos - a.pos || b.t.id - a.t.id)[0];
+  const ho = hold.t;
+  const ctx = matchdayContext(g, ls, cfg);
+  const cs = ctx.strengthOf.get(ch.id) ?? null, hs = ctx.strengthOf.get(ho.id) ?? null;
+  let cg: number, hg: number;
+  if (cs === null || hs === null) {
+    cg = cs === null ? 0 : cfg.forfeitGoals; hg = hs === null ? 0 : cfg.forfeitGoals;
+  } else {
+    const rng = stream(hashInts(ls.seed, RNG.playoff, d, season, 0));
+    cg = poisson(rng, expectedGoals(cfg.goalBase[d], cs, hs));
+    hg = poisson(rng, expectedGoals(cfg.goalBase[d], hs, cs));
+  }
+  const pens = cg === hg ? 1 : 0;
+  const chWins = cg > hg || (pens === 1 && (cs !== null || hs !== null) && unit(hashInts(ls.seed, RNG.playoff, d, season, 1)) < 0.5);
+  pushRing(ls.po ?? (ls.po = []), [season, d, ch.id, ho.id, cg, hg, pens, chWins ? ch.id : ho.id], cfg.playoffs);
+  seasonEvent(ls, cfg, SEASON_EVENT.playoff, ch, chWins ? 1 : 0, ho.id, season);
+  if (!chWins) return;
+  const div = cfg.devSwapPlace === 'keep' ? ho.div : cfg.divisions[d];
+  delete ch.t; ch.div = div; ch.best = Math.min(ch.best, div);
+  seasonEvent(ls, cfg, SEASON_EVENT.toLadder, ch, div, ho.id, season);
+  ho.t = 1; ho.div = 0; ho.cd = season + cfg.devSwapCooldown;
+  seasonEvent(ls, cfg, SEASON_EVENT.toDevelopment, ho, 0, ch.id, season);
+  flagSeason(ch, season, SEASON_FLAGS.enteredLadder);
+  flagSeason(ho, season, SEASON_FLAGS.droppedToDevelopment);
+  carry.set(ch.id, cfg.devSwapPlace === 'keep' ? carry.get(ho.id) ?? [] : []);
+  carry.delete(ho.id);
+  prevPos.set(ch.id, hold.pos);
 }
 
 // ---------------------------------------------------------------------------
@@ -634,9 +696,11 @@ export function teamAmbition(ls: LeagueState, t: ClubTeam, cfg: LeagueConfig, re
     return { key: 'field-a-side', text: t.t === 1 ? 'Field a full side to join the Development League next season' : 'Field a full side to join the league next season' };
   }
   if (t.t === 1) {
-    return cfg.ladderSwap !== 'off'
-      ? { key: 'earn-ladder-place', text: 'Earn a place in the league teams' }
-      : { key: 'win-dev-group', text: 'Win the Development group' };
+    if (cfg.devSwap !== 'playoff') return { key: 'win-dev-group', text: 'Win the Development group' };
+    const season = ls.cal.season;
+    return playoffEligible(t, season)
+      ? { key: 'win-dev-group', text: 'Win the Development group to reach the Ladder Playoff' }
+      : { key: 'win-dev-group', text: `Win the Development group (Ladder Playoff from season ${Math.max(t.c, t.cd ?? 0) + 1})` };
   }
   if (t.div <= 1) return { key: 'win-title', text: 'Win Division 1' };
   const up = t.div === cfg.divisions[t.d] ? cfg.promoteFromBottom : cfg.promote;

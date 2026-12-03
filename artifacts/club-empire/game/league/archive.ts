@@ -58,8 +58,8 @@ const better = (cur: RecordSlot, value: number) => cur.length === 0 || value > c
 /** Applies one league result to a club team. Walkovers count in the table and totals but
  *  never in records or streaks; a conceded walkover resets the loser's streaks.
  *  Development teams (t === 1) keep their own totals, form and streaks, but never touch the
- *  department records, and their results go to the per-department summary ls.dsm instead of
- *  the `recent` ring. */
+ *  department records, and their results go to the per-department summary ls.dsm and the
+ *  Development results ring ls.dr (with the score) instead of the `recent` ring. */
 export function applyResult(ls: LeagueState, t: ClubTeam, gf: number, ga: number, opp: number, flags: number, cfg: LeagueConfig) {
   const forfeit = (flags & RESULT_FLAGS.forfeitLoss) !== 0;
   const walkover = (flags & RESULT_FLAGS.walkoverWin) !== 0;
@@ -87,17 +87,20 @@ export function applyResult(ls: LeagueState, t: ClubTeam, gf: number, ga: number
     if (ga === 0) reachMilestone(ls, 'first-clean-sheet');
   }
   reachMilestone(ls, 'first-match');
-  if (t.t === 1) addDevSummary(ls, t.d, gf, ga, forfeit, cfg);
-  else pushRing(ls.recent, [ls.cal.md, t.id, gf, ga, opp, flags], cfg.recentResults);
+  if (t.t === 1) {
+    addDevSummary(ls, t.d, gf, ga, forfeit, cfg);
+    pushRing(ls.dr ?? (ls.dr = []), [ls.cal.md, t.id, gf, ga, opp, flags], cfg.devResults);
+  } else pushRing(ls.recent, [ls.cal.md, t.id, gf, ga, opp, flags], cfg.recentResults);
 }
 
 /** One Development result into this matchday's summary of department d. */
 export function addDevSummary(ls: LeagueState, d: number, gf: number, ga: number, forfeit: boolean, cfg: LeagueConfig) {
   const dsm = ls.dsm ?? (ls.dsm = []);
   let e = dsm.find(x => x[0] === ls.cal.md && x[1] === d);
-  if (!e) { e = [ls.cal.md, d, 0, 0, 0, 0]; pushRing(dsm, e, cfg.devSummaries); }
+  if (!e) { e = [ls.cal.md, d, 0, 0, 0, 0, 0, 0]; pushRing(dsm, e, cfg.devSummaries); }
   e[gf > ga ? 2 : gf === ga ? 3 : 4]++;
   if (forfeit) e[5]++;
+  if (e.length === 8) { e[6] += gf; e[7] += ga; }
 }
 
 /** Season-end records of one finished team row. */

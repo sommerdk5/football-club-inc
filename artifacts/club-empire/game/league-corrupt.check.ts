@@ -4,8 +4,8 @@ import {
   discardQuarantinedLeague, LEAGUE_CONFIG, LS_REV, migrateLeagueOnLoad, migrateRevision, restoreQuarantinedLeague,
   validateLeague, type LsMigration,
 } from './league';
-import { clone, clubWith, invariants, json, PERIOD, playActive, stripLeague } from './league/testSupport';
-import { LEAGUE_QUARANTINE_PREFIX, loadSave, PRE_LEAGUE_KEY, SAVE_KEY, type SaveStorage } from './savePersistence';
+import { clone, clubWith, invariants, json, oldBuild, PERIOD, playActive, stripLeague } from './league/testSupport';
+import { BACKUP_KEY, LEAGUE_QUARANTINE_PREFIX, loadSave, PRE_LEAGUE_KEY, SAVE_KEY, type SaveStorage } from './savePersistence';
 
 // Defective league data (T3): validate -> field-level repair -> only if irreparable,
 // quarantine the defective copy (in the save and under its own storage key) and
@@ -59,6 +59,8 @@ const cases: Case[] = [
   { label: 'careers malformed', mutate: ls => { ls.car[0].st = 'x'; ls.car.push(clone(ls.car[1])); return ls; }, expect: 'repaired' },
   { label: 'alumni / top scorers / events malformed', mutate: ls => { ls.alu = [['x']]; ls.tsc = 5; ls.sev = [[1, 2]]; ls.alg = [-1]; return ls; }, expect: 'repaired' },
   { label: 'development summaries malformed', mutate: ls => { ls.dsm = [[1, 9, 0, 0, 0, 0]]; return ls; }, expect: 'repaired' },
+  { label: 'playoff cooldown invalid', mutate: ls => { firstTeam(ls).cd = 'soon'; return ls; }, expect: 'repaired' },
+  { label: 'playoffs / development results malformed', mutate: ls => { ls.po = [[1, 0, 1, 2, 0, 0, 5, 1], 'x']; ls.dr = [[1, 2]]; return ls; }, expect: 'repaired' },
 ];
 
 let quarantined = 0, repaired = 0;
@@ -158,6 +160,38 @@ async function storage() {
   p.data.set(SAVE_KEY, json(good));
   await loadSave(p, 0);
   assert.equal(p.data.get(PRE_LEAGUE_KEY), pre, 'pre-league copy never overwritten');
+
+  // An OLDER build (the base before the league: same SAVE_KEY / BACKUP_KEY, no PRE_LEAGUE_KEY)
+  // opens the league save, writes its backup, plays 3 h and saves. Nothing may lose league
+  // data: ls/lsq and the 'ls.*' claimed flags stay byte-identical in the primary and in the
+  // backup, the pre-league copy is untouched, and this build then catches up once.
+  // (The real 1.0.1 / 1.1.0 / base engines were run on the same scenario: 09 §4.1.)
+  {
+    const o = new FakeStorage();
+    const leagueSave = json(advance(playActive(clubWith(31, [30, 45, 45, 60, 20], { senior: true }), 12), 1));
+    o.data.set(SAVE_KEY, leagueSave);
+    o.data.set(PRE_LEAGUE_KEY, pre);
+    o.data.set(BACKUP_KEY, leagueSave);
+    const raw = o.data.get(SAVE_KEY)!;
+    const oldGame = oldBuild.parse(raw);
+    o.data.set(BACKUP_KEY, raw); // the old build's loadSave: backup = the raw primary
+    o.data.set(SAVE_KEY, json(oldBuild.advance(oldGame, 3 * 3600)));
+    const before = JSON.parse(leagueSave) as Game, after = JSON.parse(o.data.get(SAVE_KEY)!) as Game;
+    assert.equal(json(after.ls), json(before.ls), 'old build: ls byte-identical in the primary');
+    assert.equal(json(after.lsq), json(before.lsq), 'old build: lsq byte-identical');
+    assert.deepEqual(after.claimed.filter(k => k.startsWith('ls.')), before.claimed.filter(k => k.startsWith('ls.')), 'old build: league milestone flags kept');
+    assert.equal(json((JSON.parse(o.data.get(BACKUP_KEY)!) as Game).ls), json(before.ls), 'old build: backup still holds ls');
+    assert.equal(o.data.get(PRE_LEAGUE_KEY), pre, 'old build: pre-league copy untouched');
+    const r = await loadSave(o, 0);
+    assert.equal(r.kind, 'loaded');
+    const back = (r as { game: Game }).game;
+    assert.deepEqual(invariants(back), [], 'new build catches up after the old build');
+    assert.ok(back.ls!.sen >= before.ls!.sen && back.ls!.nextTeamId >= before.ls!.nextTeamId, 'Senior seasons mirrored, ids never re-used');
+    assert.equal(o.data.get(PRE_LEAGUE_KEY), pre, 'pre-league copy still untouched');
+    assert.equal(json((JSON.parse(o.data.get(BACKUP_KEY)!) as Game).ls), json(after.ls), 'new backup holds the league data');
+    const again = parseSave(json(back));
+    assert.equal(json(again.ls), json(back.ls), 'catch-up happens once (next load is a no-op)');
+  }
 }
 
 storage().then(() => {
