@@ -125,3 +125,6 @@ Bundlet med samme esbuild-opsætning som `scripts/run-checks.mjs` og kørt med N
 | `node scripts/check-migrations.mjs` | PASS (1 up, 1 down, up er idempotent) |
 
 **Ikke genkørt i runde 2:** `expo export`, `expo config introspect` og de ekstra prober fra runde 1. Ingen af rettelserne berører konfiguration eller save-format.
+
+## Runde 3 – #7 med sessioner pr. domæne (`238e840`)
+`pnpm test --require-db` på `cea7d5b` (port 5434): **24 PASS, 0 FAIL, 1 SKIP**. Den nye `shopSession`-check er med.
