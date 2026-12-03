@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction B – sprite bake pipeline demo (three.js offscreen → layered iso sprites)</title>
+<style>
+  body { margin: 0; background: #e9dcc5; font-family: system-ui, sans-serif; color: #3a281c; }
+  h1 { font-size: 18px; margin: 14px 16px 2px; } p { margin: 2px 16px 10px; font-size: 12px; opacity: .8; }
+  #grid { display: grid; grid-template-columns: 150px repeat(4, 1fr); gap: 6px; padding: 0 16px 16px; align-items: center; }
+  #grid canvas { width: 100%; background: radial-gradient(#f6ecd9, #dcc7a4); border-radius: 10px; }
+  .lbl { font-size: 12px; font-weight: 700; } .hd { font-size: 11px; font-weight: 700; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Sprite-bake pipeline demo – clubhouse levels 1–4, rendered by three.js into layered isometric sprites</h1>
+<p>Each sprite is rendered in 3 passes (base lit colour with soft shadows/AO · team-colour mask · emissive windows). Bottom rows: the SAME pre-rendered base recoloured at runtime with 3 club palettes, plus an evening composite (multiply + emissive add). Models are built in code (no third-party assets).</p>
+<div id="grid"></div>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+const SZ = 384, LEVELS = [1, 2, 3, 4];
+const PALS = [{ n: 'Harbour Red', p: '#c8352e' }, { n: 'Royal Blue', p: '#2a5fb0' }, { n: 'Forest & Gold', p: '#2f7a4a' }];
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.setSize(SZ, SZ); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+
+// ---------- procedural textures (CanvasTexture)
+function canvasTex(w, h, draw, rep = [1, 1]) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const brickTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#b4603f'; g.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let c = 0; c < 5; c++) { const x = c * 28 + (r % 2) * 14, y = r * 8; g.fillStyle = `hsl(${14 + Math.random() * 8},${45 + Math.random() * 15}%,${40 + Math.random() * 10}%)`; g.fillRect(x + 1, y + 1, 26, 6); g.fillRect(x + 1 - 140, y + 1, 26, 6); } }, [2, 2]);
+const plankTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ece0c6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,60,30,.25)'; for (let y = 0; y < h; y += 10) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, [2, 2]);
+const slateTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#5a616c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 12) { g.fillStyle = `rgba(0,0,0,${Math.random() * .18})`; g.fillRect(x + (y / 8 % 2) * 6, y, 11, 7); } }, [3, 3]);
+const grassTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#7fae4e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = Math.random() < .5 ? '#93c25a' : '#6a9a40'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 2.5); } }, [4, 4]);
+const timberTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#b98352'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(60,30,10,.3)'; for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, [3, 1]);
+
+// ---------- materials. "team" parts are rendered in neutral light grey so they can be tinted later.
+const M = {
+  team: new THREE.MeshStandardMaterial({ color: '#e6e6e6', roughness: .7 }), plank: new THREE.MeshStandardMaterial({ map: plankTex, roughness: .9 }), brick: new THREE.MeshStandardMaterial({ map: brickTex, roughness: .95 }),
+  slate: new THREE.MeshStandardMaterial({ map: slateTex, roughness: .8 }), render: new THREE.MeshStandardMaterial({ color: '#f1ebe0', roughness: .85 }), timber: new THREE.MeshStandardMaterial({ map: timberTex, roughness: .8 }),
+  glass: new THREE.MeshStandardMaterial({ color: '#8fb1bc', roughness: .15, metalness: .3 }), frame: new THREE.MeshStandardMaterial({ color: '#f6eddc', roughness: .6 }), dark: new THREE.MeshStandardMaterial({ color: '#3a3d42', roughness: .6 }),
+  stone: new THREE.MeshStandardMaterial({ color: '#e7dcc7', roughness: .9 }), wood: new THREE.MeshStandardMaterial({ color: '#a87a4c', roughness: .9 }), grass: new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 }), roofG: new THREE.MeshStandardMaterial({ color: '#7aa155', roughness: 1 }),
+};
+const TEAM = new Set([M.team]), WIN = new Set([M.glass]);
+function bx(grp, w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; grp.add(m); return m; }
+function gable(grp, w, d, h, mat, x, y, z, ov = .18) { const s = new THREE.Shape(); s.moveTo(-d / 2 - ov, 0); s.lineTo(0, h); s.lineTo(d / 2 + ov, 0); s.lineTo(-d / 2 - ov, 0); const g = new THREE.ExtrudeGeometry(s, { depth: w + ov * 2, bevelEnabled: false }); g.translate(0, 0, -(w + ov * 2) / 2); g.rotateY(Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; grp.add(m); }
+// windows on the +z face (front-left in iso) and +x face (front-right)
+function winRow(grp, x0, x1, y, z, n, w, h, face) { for (let i = 0; i < n; i++) { const t = (i + .5) / n, cx = x0 + (x1 - x0) * t; if (face === 'z') { bx(grp, w + .06, h + .06, .03, M.frame, cx, y - .03, z + .01); bx(grp, w, h, .04, M.glass, cx, y, z + .02); } else { bx(grp, .03, h + .06, w + .06, M.frame, z + .01, y - .03, cx); bx(grp, .04, h, w, M.glass, z + .02, y, cx); } } }
+
+function clubhouse(lvl) {
+  const g = new THREE.Group(); const W = 3.6, D = 2.8;
+  bx(g, W + 1.2, .05, D + 1.2, M.grass, 0, -.05, 0);
+  if (lvl === 1) {
+    bx(g, W - .4, .95, D - .9, M.plank, 0, 0, -.3); gable(g, W - .4, D - .9, .62, M.team, 0, .95, -.3);
+    bx(g, W, .08, .6, M.wood, 0, 0, .45); for (const px of [-W / 2 + .1, W / 2 - .1]) bx(g, .07, .8, .07, M.frame, px, .08, .7); bx(g, W + .1, .05, .7, M.team, 0, .86, .45);
+    winRow(g, -1.3, 1.3, .35, D / 2 - .45 - .3 + .0, 3, .4, .36, 'z'); winRow(g, -1.0, .3, .35, (W - .4) / 2, 2, .4, .36, 'x');
+    bx(g, .28, .62, .04, M.team, 0, 0, (D - .9) / 2 - .3 + .02);
+  } else if (lvl === 2) {
+    bx(g, W, 1.55, D - .3, M.brick, 0, 0, 0); gable(g, W, D - .3, .85, M.slate, 0, 1.55, 0); bx(g, .25, .75, .25, M.brick, 1.1, 1.75, -.4);
+    for (const y of [.25, .95]) { winRow(g, -1.7, 1.7, y, (D - .3) / 2, 5, .32, .4, 'z'); winRow(g, -1.1, 1.1, y, W / 2, 3, .32, .4, 'x'); }
+    bx(g, .34, .68, .05, M.team, 0, 0, (D - .3) / 2 + .02); bx(g, 1.0, .06, .35, M.team, 0, .74, (D - .3) / 2 + .17);
+  } else if (lvl === 3) {
+    bx(g, W, 1.0, D, M.render, 0, 0, 0); winRow(g, -1.6, 1.6, .15, D / 2, 6, .46, .72, 'z'); winRow(g, -1.2, 1.2, .15, W / 2, 4, .46, .72, 'x');
+    bx(g, W + .02, .12, D + .02, M.team, 0, 1.0, 0); bx(g, W - .9, .85, D - .2, M.timber, -.35, 1.12, -.1); winRow(g, -1.6, .8, 1.3, D / 2 - .2, 3, .6, .5, 'z');
+    bx(g, W - .7, .08, D - .1, M.stone, -.25, 1.97, -.05);
+  } else {
+    bx(g, W + .6, .9, D + .4, M.stone, 0, 0, 0); winRow(g, -2, 2, .1, (D + .4) / 2, 8, .44, .65, 'z'); winRow(g, -1.5, 1.5, .1, (W + .6) / 2, 6, .44, .65, 'x');
+    bx(g, W * .62, 2.5, D - .6, M.glass, -.5, .9, -.2); for (let i = 0; i < 5; i++) bx(g, .08, 2.55, .08, M.team, -.5 - W * .31 + .25 + i * .5, .9, (D - .6) / 2 - .2 + .04);
+    bx(g, W * .62 + .1, .14, D - .5, M.team, -.5, 3.4, -.2); bx(g, W * .62 - .2, .04, D - .8, M.roofG, -.5, 3.54, -.2);
+    bx(g, 1.2, 1.2, 1.4, M.render, 1.5, .9, -.6); winRow(g, 1.0, 2.0, 1.2, .1, 2, .35, .45, 'z');
+  }
+  return g;
+}
+
+// ---------- scene, iso camera (2:1 dimetric = 30° elevation, 45° azimuth), warm afternoon lighting
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-3.4, 3.4, 3.4, -3.4, .1, 100); const el = Math.PI / 6, az = Math.PI / 4, dist = 30;
+cam.position.set(Math.cos(el) * Math.sin(az) * dist, Math.sin(el) * dist + 1.2, Math.cos(el) * Math.cos(az) * dist); cam.lookAt(0, 1.2, 0);
+const hemi = new THREE.HemisphereLight('#fff1d6', '#6b5a3a', 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#ffd9a0', 2.6); sun.position.set(-6, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -.0008; Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
+
+function renderPass(group, mode) {
+  const saved = [];
+  group.traverse(o => { if (!o.isMesh) return; saved.push([o, o.material]);
+    if (mode === 'mask') o.material = new THREE.MeshBasicMaterial({ color: TEAM.has(o.material) ? '#ffffff' : '#000000' });
+    if (mode === 'emissive') o.material = new THREE.MeshBasicMaterial({ color: WIN.has(o.material) ? '#ffd27a' : '#000000' }); });
+  if (mode !== 'base') { scene.remove(hemi); scene.remove(sun); renderer.toneMapping = THREE.NoToneMapping; }
+  renderer.setClearColor(0x000000, 0); renderer.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = c.height = SZ; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  for (const [o, m] of saved) o.material = m; if (mode !== 'base') { scene.add(hemi); scene.add(sun); renderer.toneMapping = THREE.ACESFilmicToneMapping; }
+  return c;
+}
+const sprites = {};
+for (const lvl of LEVELS) { const g = clubhouse(lvl); scene.add(g); sprites[lvl] = { base: renderPass(g, 'base'), mask: renderPass(g, 'mask'), emissive: renderPass(g, 'emissive') }; scene.remove(g); }
+
+// ---------- atlas: rows = level, cols = base | mask | emissive
+const atlas = document.createElement('canvas'); atlas.width = SZ * 3; atlas.height = SZ * LEVELS.length; const ag = atlas.getContext('2d'); const frames = {};
+LEVELS.forEach((lvl, r) => ['base', 'mask', 'emissive'].forEach((k, c) => { ag.drawImage(sprites[lvl][k], c * SZ, r * SZ); frames[`clubhouse_l${lvl}_${k}`] = { x: c * SZ, y: r * SZ, w: SZ, h: SZ, anchor: [SZ / 2, SZ * 0.78] }; }));
+
+// ---------- runtime recolouring: tint = base × team colour where mask is white
+function recolour(lvl, hex, night) {
+  const { base, mask, emissive } = sprites[lvl], c = document.createElement('canvas'); c.width = c.height = SZ; const g = c.getContext('2d');
+  const m = document.createElement('canvas'); m.width = m.height = SZ; const mg = m.getContext('2d'); mg.drawImage(mask, 0, 0); const id = mg.getImageData(0, 0, SZ, SZ); for (let i = 0; i < id.data.length; i += 4) { id.data[i + 3] = id.data[i + 3] * id.data[i] / 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = 255; } mg.putImageData(id, 0, 0);
+  const t = document.createElement('canvas'); t.width = t.height = SZ; const tg = t.getContext('2d'); tg.drawImage(base, 0, 0); tg.globalCompositeOperation = 'multiply'; tg.fillStyle = hex; tg.fillRect(0, 0, SZ, SZ); tg.globalCompositeOperation = 'destination-in'; tg.drawImage(m, 0, 0);
+  g.drawImage(base, 0, 0); g.drawImage(t, 0, 0);
+  if (night) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#5a6098'; g.globalCompositeOperation = 'multiply'; g.fillRect(0, 0, SZ, SZ); g.globalCompositeOperation = 'destination-in'; g.drawImage(base, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(emissive, 0, 0); g.filter = 'blur(6px)'; g.globalAlpha = .6; g.drawImage(emissive, 0, 0); }
+  return c;
+}
+const grid = document.getElementById('grid');
+const addRow = (label, fn) => { const l = document.createElement('div'); l.className = 'lbl'; l.textContent = label; grid.append(l); for (const lvl of LEVELS) grid.append(fn(lvl)); };
+grid.append(Object.assign(document.createElement('div'), { className: 'hd', textContent: '' })); for (const lvl of LEVELS) grid.append(Object.assign(document.createElement('div'), { className: 'hd', textContent: ['Club pavilion', 'Brick clubhouse', 'Modern clubhouse', 'Flagship club centre'][lvl - 1] }));
+addRow('Pass 1 · base (team parts neutral)', l => sprites[l].base); addRow('Pass 2 · team-colour mask', l => { const c = document.createElement('canvas'); c.width = c.height = SZ; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ); g.drawImage(sprites[l].mask, 0, 0); return c; });
+for (const p of PALS) addRow('Runtime tint · ' + p.n, l => recolour(l, p.p, false));
+addRow('Evening (multiply + emissive)', l => recolour(l, PALS[0].p, true));
+window.__atlas = atlas.toDataURL('image/png'); window.__frames = frames; window.__ready = true;
+</script>
+</body>
+</html>
