@@ -38,6 +38,9 @@ export type SeasonRecord = { season: number; division: number; position: number;
 export type League = {
   division: number; season: number; round: number; matchTimer: number; growth: number;
   opponents: Opponent[]; table: Row[]; reports: MatchReport[]; history: SeasonRecord[]; best: number;
+  /** Season whose opponent field has been set (by newSeason or the one-time legacy lift).
+   *  Absent in saves written before 1.1.1; loading never lifts the same season twice. */
+  liftedSeason?: number;
 };
 export type GameEvent = { id: number; kind: 'match' | 'season' | 'warning' | 'reward'; title: string; text: string; amount?: number };
 export type CashShopRateSample = { activeSeconds: number; netCashPerMinute: number };
@@ -110,11 +113,16 @@ export const divisionStrength = (g: Game, division = g.league.division) =>
   g.config.divisionBase * Math.pow(g.config.divisionSteepness, Math.max(0, g.config.divisions - division)) * g.league.growth;
 /** Base strength for a season's opponents: the division ladder, lifted toward a club that has outgrown it. */
 export const seasonStrength = (g: Game) => Math.max(divisionStrength(g), clubStrength(g) * g.config.opponentMatch);
-/** Older saves can hold opponents generated before the lift; raise a grossly outmatched field once, keeping names and table. */
+/** Older saves can hold opponents generated before the lift; raise a grossly outmatched field once, keeping names and table.
+ *  Runs at most once per season: newSeason marks its own field as set, so a reload (or an
+ *  app restart after training mid-season) can never lift the same season again. */
 function liftOpponents(g: Game) {
-  const o = g.league.opponents;
+  const L = g.league;
+  if (L.liftedSeason === L.season) return;
+  const o = L.opponents;
   const avg = o.reduce((n, x) => n + x.strength, 0) / o.length, target = seasonStrength(g);
   if (avg > 0 && avg < target * 0.5) for (const x of o) x.strength *= target / avg;
+  L.liftedSeason = L.season;
 }
 export function clubStrength(g: Game) {
   const levels = g.players.filter(p => p.department === 4).map(p => p.level).sort((a, b) => b - a).slice(0, 11);
@@ -160,6 +168,7 @@ function newSeason(g: Game) {
   g.league.opponents = makeOpponents(g);
   g.league.table = [emptyRow(g.club.name, g.club.primary, true), ...g.league.opponents.map(o => emptyRow(o.name, o.color, false))];
   g.league.round = 0;
+  g.league.liftedSeason = g.league.season;
 }
 function record(row: Row, gf: number, ga: number) {
   row.p++; row.gf += gf; row.ga += ga;
@@ -952,7 +961,7 @@ export function parseSave(raw: string): Game {
     || (g.offices.headquarters && OFFICES.some(o => o.key !== 'headquarters' && !ownsOffice(g, o.key)))) bad('Office ownership is inconsistent.');
   if (typeof g.stadiumOwned !== 'boolean' || !g.stadium || !STADIUM_KEYS.every(k => natural(g.stadium[k])) || !natural(g.fans) || typeof g.campaign !== 'boolean' || !Number.isFinite(g.sponsorReadyAt) || !natural(g.problemStreak) || !natural(g.eventId) || !natural(g.rng) || !Array.isArray(g.events)) bad('Stadium data is invalid.');
   const L = g.league;
-  if (!L || !natural(L.division) || L.division < 1 || !natural(L.season) || L.season < 1 || !natural(L.round) || !Number.isFinite(L.matchTimer) || L.matchTimer < 0 || !Number.isFinite(L.growth) || L.growth < 1 || !Array.isArray(L.opponents) || L.opponents.length < 2 || !L.opponents.every(o => typeof o.name === 'string' && Number.isFinite(o.strength) && o.strength > 0) || !Array.isArray(L.table) || L.table.length !== L.opponents.length + 1 || L.table.filter(r => r.club).length !== 1 || !Array.isArray(L.reports) || !Array.isArray(L.history) || !natural(L.best)) bad('League data is invalid.');
+  if (!L || !natural(L.division) || L.division < 1 || !natural(L.season) || L.season < 1 || !natural(L.round) || !Number.isFinite(L.matchTimer) || L.matchTimer < 0 || !Number.isFinite(L.growth) || L.growth < 1 || !Array.isArray(L.opponents) || L.opponents.length < 2 || !L.opponents.every(o => typeof o.name === 'string' && Number.isFinite(o.strength) && o.strength > 0) || !Array.isArray(L.table) || L.table.length !== L.opponents.length + 1 || L.table.filter(r => r.club).length !== 1 || !Array.isArray(L.reports) || !Array.isArray(L.history) || !natural(L.best) || (L.liftedSeason !== undefined && !natural(L.liftedSeason))) bad('League data is invalid.');
   if (!Array.isArray(g.players) || !g.players.every(p => natural(p.id) && typeof p.name === 'string' && natural(p.department) && p.department < 5 && g.unlocked[p.department] && natural(p.team) && p.team < g.teams[p.department] && natural(p.level) && p.level >= 1) || new Set(g.players.map(p => p.id)).size !== g.players.length || g.players.some(p => p.id >= g.nextId)) bad('Player data is invalid.');
   if ((g.identitySeed !== undefined && !natural(g.identitySeed)) || g.players.some(p => p.nationality !== undefined && !validNationality(p.nationality))) bad('Player identity is invalid.');
   if (count(g, 4) > 25) bad('Senior roster exceeds 25 players.');

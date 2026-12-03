@@ -24,7 +24,11 @@ for (const row of baselines) {
   for (const [k, value] of Object.entries(row.economy)) close(economy(g)[k as keyof ReturnType<typeof economy>], value, `${row.label}.${k}`);
   assert.deepEqual(restore(g), g);
   const old = JSON.parse(row.save);
-  for (const k of ['cash', 'players', 'stock', 'shopReceiptIds', 'league', 'lastSeen', 'testAdClaimedAt', 'cashShopRateHistory', 'facilities']) assert.deepEqual(g[k], old[k], k);
+  for (const k of ['cash', 'players', 'stock', 'shopReceiptIds', 'lastSeen', 'testAdClaimedAt', 'cashShopRateHistory', 'facilities']) assert.deepEqual(g[k], old[k], k);
+  // Loading only marks the current season's field as set (no lift was needed for these fixtures).
+  const { liftedSeason, ...league } = g.league;
+  assert.deepEqual(league, old.league, 'league');
+  assert.equal(liftedSeason, g.league.season);
 }
 const fresh = createGame(123);
 assert.equal(Object.keys(fresh.offices).length, 0);

@@ -156,6 +156,8 @@ for (const seed of [0, 1, 2]) {
 // A club with high-level seniors meets a field lifted toward its strength, not division-20 minnows.
 {
   const strong = supported(40);
+  // Saves written before 1.1.1 carry no liftedSeason marker.
+  delete strong.league.liftedSeason;
   strong.stadiumOwned = true;
   roster(strong, 4, 11, 105);
   const S = clubStrength(strong);
@@ -166,6 +168,28 @@ for (const seed of [0, 1, 2]) {
   assert.deepEqual(lifted.league.opponents.map(o => o.name), strong.league.opponents.map(o => o.name), 'names and table survive the lift');
   assert.ok(Math.max(...lifted.league.opponents.map(o => o.strength)) < S, 'the strong club stays the favourite');
   assert.deepEqual(parseSave(JSON.stringify(lifted)).league.opponents, lifted.league.opponents, 'lift is one-time, not on every load');
+  assert.equal(lifted.league.liftedSeason, lifted.league.season, 'the lifted season is recorded in the save');
+}
+// Opponent strength is set once per season: training seniors mid-season and then
+// restarting the app (= parseSave) must not lift the current field again.
+{
+  const club = supported(41);
+  club.stadiumOwned = true;
+  roster(club, 4, 11, 20);
+  const avg = (g: Game) => g.league.opponents.reduce((n, o) => n + o.strength, 0) / g.league.opponents.length;
+  let g = parseSave(JSON.stringify(club));
+  const field = structuredClone(g.league.opponents);
+  g = advance(g, matchSeconds(g) * 3);
+  assert.ok(g.league.round >= 1 && g.league.round < g.config.matchesPerSeason, 'fixture: mid-season');
+  for (const p of g.players) if (p.department === 4) p.level = 105;
+  assert.ok(avg(g) < clubStrength(g) * g.config.opponentMatch * 0.5, 'fixture: the trained club now far outclasses the field');
+  for (let reload = 0; reload < 5; reload++) g = parseSave(JSON.stringify(g));
+  assert.deepEqual(g.league.opponents, field, 'mid-season reloads never lift the current season');
+  // The next season is generated from the trained club as before (newSeason uses seasonStrength).
+  g = advance(g, matchSeconds(g) * (g.config.matchesPerSeason - g.league.round));
+  assert.equal(g.league.liftedSeason, g.league.season);
+  assert.ok(avg(g) > avg({ ...g, league: { ...g.league, opponents: field } }), 'next season meets a stronger field');
+  assert.deepEqual(parseSave(JSON.stringify(g)).league.opponents, g.league.opponents);
 }
 console.log('capacity, free teams, senior-only league and save checks passed');
 
