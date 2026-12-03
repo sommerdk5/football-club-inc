@@ -104,3 +104,24 @@ Bundlet med samme esbuild-opsætning som `scripts/run-checks.mjs` og kørt med N
 ## Gentjek af #7
 
 `git fetch origin claude/payments-production-integrity` kørt igen efter alle tests (07:47 UTC): head er stadig `ed01e13aa4bd52fa6bbfdf5ea16aa22d94c23862`, dvs. uændret i forhold til den testede version. Ingen ny merge eller gentest nødvendig. Hvis #7 får flere commits efter dette tidspunkt, er de **ikke** dækket af denne rapport.
+
+---
+
+## Runde 2 – genkørsel efter rettelser (teamleder)
+
+**Nye PR-heads:**
+- #9 `8735041`: rettelse, så rescue-knappen virker i gæld.
+- #8 `fa810a5`: `affordable()` er sand for handlinger, der koster 0.
+- #10 `900cd34`: #9 er merget ind.
+- #7 `d4ab2fa`: løsning C og filteret på `cancel_reason`.
+
+**Merge af #9's rettelse:** Den gav igen en konflikt i `index.tsx` mod integrationsløsningen. Den blev løst ved at beholde integrationsversionen (`CostBtn` med `disabled={full}`), fordi #8's rettede `affordable()` nu dækker en rescue til 0 i gæld.
+
+**Kørt på `a92ee1d` mod den isolerede Postgres (port 5434):**
+
+| Kommando | Resultat |
+|---|---|
+| `pnpm test --require-db` | **23 PASS, 0 FAIL, 1 SKIP** (`capture-office-baseline`, bevidst udeladt) |
+| `node scripts/check-migrations.mjs` | PASS (1 up, 1 down, up er idempotent) |
+
+**Ikke genkørt i runde 2:** `expo export`, `expo config introspect` og de ekstra prober fra runde 1. Ingen af rettelserne berører konfiguration eller save-format.
