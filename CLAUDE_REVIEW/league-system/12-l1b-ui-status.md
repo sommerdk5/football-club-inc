@@ -15,7 +15,7 @@ Intet er merget, ingen PR, ingen produktions-/config-ændringer, annoncefrekvens
 | 6 | Promote-advarsel | "Youth B will have 6/8 players – next match is a walkover" ved promote-all og enkeltspiller | `app/(tabs)/squad.tsx` |
 | 7 | Tidligt spil | Kun Children A: ingen chips/gruppering, enkelt resultat, minitabel + "Grow the matchday" | `app/(tabs)/league.tsx` |
 | 8 | Tilgængelighed | Én VoiceOver-sætning pr. resultatrække, form-chips som ét element, 44 pt touch (chips 36 pt + hitSlop), kontrast AA (tabel nedenfor) | alle nye komponenter |
-| 9 | Annoncer | Matchday-oversigt tæller som banner-synlig (udsætter interstitial, `matchdaySummaryOpen` → 'wait'); kun Senior-resultater tæller; adPolicy-check udvidet ("1 Senior + ≥12 youth ⇒ +1; ingen Senior ⇒ +0") | `components/adState.ts`, `components/adPolicy.ts`, `InterstitialPacer.tsx`, `game/adPolicy.check.ts` |
+| 9 | Annoncer | **QA-rettelse:** kun det kortvarige matchday-banner (6 s) udsætter et interstitial, præcis som det gamle Senior-banner (4,8 s), derefter den normale ≥4 s-tomgangsregel. At kigge på League › Matchday påvirker ikke annoncer (`matchdaySummaryOpen` er fjernet; `adPolicy.ts`, `adState.ts`, `InterstitialPacer.tsx` er identiske med integrationsgrundlaget). Kun Senior-kampe tæller. Check: pacerens input er uændret, og en 10-timers session på League-fanen giver samme antal interstitials som før L1 (Senior hver 1./2./3. kampdag), hver højst 2 s senere | `app/(tabs)/league.tsx`, `game/adPolicy.check.ts` |
 
 Klubfølelse (C-features, godkendt af ejer), bag `UI_EXTRAS` i `game/league/views.ts` (alle slået til):
 - **C2 Next Ambition**: på hold-fliser og holdside (fx "Win the Youth League", "Promotion to Division 6").
@@ -64,7 +64,7 @@ Alle beregninger ligger i rene funktioner i `game/league/views.ts` (ingen skrivn
 
 ## Verifikation
 
-- `DATABASE_URL=postgres://postgres@localhost:5434/heliumdb pnpm test --require-db`: **34 PASS, 0 FAIL, 1 SKIP** (SKIP = `capture-office-baseline`, by design; core-merget tilføjede `league-careers`). `check:league-ui-data`: 942 assertions, ny sektion 9: 54 hold i spil inkl. Development League (rækker = `ls.dsm`, ingen opfundne scorer, hub ≤12 rækker, <15 ms), Squad-hold = ligaallokering, karrierer (tracked from / homegrown / spor), Top Scorer-tekst + kriterium, bogstavskift A↔B med "Was Youth B last season".
+- `DATABASE_URL=postgres://postgres@localhost:5434/heliumdb pnpm test --require-db`: **35 PASS, 0 FAIL, 1 SKIP** (SKIP = `capture-office-baseline`, by design; core-merget tilføjede `league-careers`, QA-rettelserne `money`). `check:league-ui-data`: 962 assertions (inkl. samme "Next ambition" på kort, holdside og core), ny sektion 9: 54 hold i spil inkl. Development League (rækker = `ls.dsm`, ingen opfundne scorer, hub ≤12 rækker, <15 ms), Squad-hold = ligaallokering, karrierer (tracked from / homegrown / spor), Top Scorer-tekst + kriterium, bogstavskift A↔B med "Was Youth B last season".
 - `npx expo export --platform ios` (CI=1, EXPO_OFFLINE=1): exit 0 (efter core-merge og C1/C4).
 - `npx expo export --platform web` (CI=1, EXPO_OFFLINE=1): exit 0. Screenshot-harness/saves findes ikke i nogen af bundlerne (grep).
 
@@ -105,7 +105,14 @@ Harness: `NODE_PATH=$(npm root -g) FCI_HARNESS_DIR=/tmp/claude-0 node artifacts/
 ## Åbne punkter
 
 1. Development-resultater har ingen score i core (kun `ls.dsm` + form). UI'en viser resultat og placering uden score; ønskes scorer, kræver det et core-felt.
-2. Quick-chip "+ Balls" viser absurd pris i den store syntetiske save – eksisterende motoradfærd ved syntetiske facilitetstal, ikke ligarelateret.
-3. "Next ambition" bruger stadig UI'ens egen tekst (placeringsbevidst: "Climb out of the drop zone …"); core har nu `teamAmbition`. Teksterne bør samles ét sted.
+2. Quick-chip "+ Balls" har en absurd pris i den store syntetiske save (motorens prisformel; ikke nåbart i normal økonomi ifølge QA). Teksten er nu læsbar ("$5.94e+21") via ny `game/money.ts` (T/Qa, derefter videnskabelig notation; uændret under 1T).
+3. (Løst) "Next ambition" har nu én kilde: core `teamAmbition(…, { pos, n } | { senior })`, placeringsbevidst (drop zone, forsvar førstepladsen); views bruger den overalt.
 4. Squad › Team view for en klub med 40+ hold viser alle hold som kort (lang liste); kan samles/foldes som i hubben, hvis ejeren ønsker det.
 5. Karrierer starter først ved næste kampdag efter merge/load (core-regel); eksisterende spillere vises altid som "Tracked from …", aldrig homegrown.
+
+## QA-rettelser (claude/l1-qa-candidate, l1-qa.md)
+
+1. MEDIUM annoncefrekvens: rettet som beskrevet under punkt 9.
+2. LOW `lsq`-junk: `migrateLeagueOnLoad` beholder kun objekter i `lsq`; `preserveLeagueCopies` springer ugyldige elementer over og kopierer hvert element for sig (en fejl stopper ikke de næste). Nye cases i `league-corrupt.check.ts`.
+3. LOW "Next ambition": én kilde (core `teamAmbition`), se åbne punkter 3.
+4. LOW `money()`: ren hjælper `game/money.ts` + `money.check.ts`.
