@@ -7,7 +7,8 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { economy, leagueEligibility, matchSeconds, suggestions } from '@/game/engine';
-import { clock, money, useGame, type Banner } from '@/context/GameContext';
+import { clock, money, useGameActions, useGameSelector, useGameSnapshot, useGameUi, type Banner } from '@/context/GameContext';
+import { affordable } from '@/game/gameViews';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -76,10 +77,16 @@ function CashTicker({ cash }: { cash: number }) {
   );
 }
 
+/** Cash readout for the header: the only header part that follows the tick. */
+function HeaderCash() {
+  return <CashTicker cash={useGameSelector((g) => g.cash)} />;
+}
+
+/** Per-second HUD (net, kick-off clock, quick actions). Deliberately follows the tick. */
 function Hud() {
   const c = useColors();
-  const { game, dispatch } = useGame();
-  if (!game) return null;
+  const { dispatch } = useGameActions();
+  const game = useGameSelector((g) => g);
   const eco = economy(game);
   const el = leagueEligibility(game);
   const left = matchSeconds(game) - game.league.matchTimer;
@@ -123,7 +130,7 @@ function Hud() {
 
 export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const c = useColors();
-  const { dismissBanner } = useGame();
+  const { dismissBanner } = useGameActions();
   const e = banner.event;
   const big = banner.kind !== 'match';
   const m = (banner.match ?? (banner.kind === 'match' ? e : undefined));
@@ -171,19 +178,21 @@ export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number
 export function Screen({ title, children, scroll = true, scrollEnabled = true }: { title: string; children: React.ReactNode; scroll?: boolean; scrollEnabled?: boolean }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { game, message, banner } = useGame();
+  const { message, banner } = useGameUi();
+  const club = useGameSelector((g) => g.club);
+  const division = useGameSelector((g) => g.league.division);
   const top = Platform.OS === 'web' ? 67 : insets.top;
   const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
   useAnnounce('toast', message);
   const header = (
     <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
       <View style={s.row}>
-        {game && <Crest crest={game.club.crest} primary={game.club.primary} secondary={game.club.secondary} label={game.club.shortName} size={40} />}
+        <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={40} />
         <View style={{ flex: 1, marginLeft: 6 }}>
-          <Text style={[s.kicker, { color: c.accent }]}>{title.toUpperCase()}{game ? `  ·  DIV ${game.league.division}` : ''}</Text>
-          <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{game?.club.name ?? 'Football Club Inc'}</Text>
+          <Text style={[s.kicker, { color: c.accent }]}>{title.toUpperCase()}{`  ·  DIV ${division}`}</Text>
+          <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
         </View>
-        <CashTicker cash={game?.cash ?? 0} />
+        <HeaderCash />
       </View>
       <Hud />
     </View>
@@ -224,11 +233,15 @@ export function Card({ children, style, title, right, kicker }: { children?: Rea
   );
 }
 
-export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', small, testID }: {
-  label: string; sub?: string; onPress: () => void; disabled?: boolean; reason?: string; kind?: 'primary' | 'dark' | 'ghost' | 'danger' | 'gold'; small?: boolean; testID?: string;
-}) {
+type BtnProps = {
+  /** A function is evaluated when needed (press / accessibility), so it can read live values such as cash. */
+  label: string; sub?: string; onPress: () => void; disabled?: boolean; reason?: string | (() => string); kind?: 'primary' | 'dark' | 'ghost' | 'danger' | 'gold'; small?: boolean; testID?: string;
+};
+
+export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 'primary', small, testID }: BtnProps) {
   const c = useColors();
-  const { notify } = useGame();
+  const { notify } = useGameActions();
+  const reason = typeof reasonProp === 'function' ? reasonProp : () => reasonProp;
   // Unavailable actions are neutral grey (not faded red/green) so price and label stay readable.
   const bg = disabled ? c.unavailable : { primary: c.primary, dark: c.secondary, ghost: c.muted, danger: c.destructive, gold: c.accent }[kind];
   const edge = disabled ? c.unavailableEdge : { primary: c.primaryEdge, dark: '#0A1428', ghost: c.border, danger: '#7E1A14', gold: '#C99A12' }[kind];
@@ -239,9 +252,9 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityLabel={sub ? `${label}, ${sub}` : label}
-      accessibilityHint={disabled ? reason : undefined}
+      accessibilityHint={disabled ? reason() : undefined}
       hitSlop={small || !sub ? SLOP : undefined}
-      onPress={() => { if (disabled) { if (reason) notify(reason); return; } tap(); onPress(); }}
+      onPress={() => { if (disabled) { const r = reason(); if (r) notify(r); return; } tap(); onPress(); }}
       style={({ pressed }) => [{
         backgroundColor: bg, borderRadius: 999, paddingVertical: small ? 7 : 11, paddingHorizontal: small ? 12 : 16,
         borderBottomWidth: pressed && !disabled ? 0 : 3, borderBottomColor: edge, marginTop: pressed && !disabled ? 3 : 0,
@@ -252,6 +265,21 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
       {sub ? <Text style={{ color: fg, fontFamily: F.m, fontSize: 11, opacity: disabled ? 1 : 0.85 }}>{sub}</Text> : null}
     </Pressable>
   );
+}
+
+/**
+ * A Btn whose only cash dependency is "can I afford `cost`?". It subscribes to
+ * that boolean itself, so the screen around it does not need to follow cash
+ * every second. `disabled`/`reason` cover the non-cash conditions and win;
+ * `short` words the shortfall (exact live amount at press time).
+ */
+export function CostBtn({ cost, disabled, reason, short = (n) => `Need ${money(n)} more`, ...rest }: Omit<BtnProps, 'reason'> & {
+  cost: number; reason?: string; short?: (shortfall: number) => string;
+}) {
+  const canAfford = useGameSelector((g) => affordable(g, cost));
+  const live = useGameSnapshot();
+  return <Btn {...rest} disabled={disabled || !canAfford}
+    reason={disabled ? reason : () => short(cost - live().cash)} />;
 }
 
 export function Seg<T extends string | number>({ options, value, onChange, labels, testID }: { options: readonly T[]; value: T; onChange: (v: T) => void; labels?: string[]; testID?: string }) {
@@ -299,7 +327,8 @@ export function Muted({ children }: { children: React.ReactNode }) {
 
 export function Gate({ children }: { children: React.ReactNode }) {
   const c = useColors();
-  const { status, error, retry, canStartNewClub, startNewClub, recoveryNotice, dismissRecoveryNotice } = useGame();
+  const { status, error, canStartNewClub, recoveryNotice } = useGameUi();
+  const { retry, startNewClub, dismissRecoveryNotice } = useGameActions();
   const [confirmNew, setConfirmNew] = React.useState(false);
   React.useEffect(() => { if (status !== 'error') setConfirmNew(false); }, [status]);
   if (status === 'ready' && !recoveryNotice) return <>{children}</>;

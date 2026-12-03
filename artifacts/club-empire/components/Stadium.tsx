@@ -4,9 +4,11 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { officeBoost, ownsOffice } from '@/game/offices';
 import { STANDS, campaignPrice, positiveFanGain, economy, matchdayForecast, moneyMult, sponsorReady, sponsorUnlocked, stadiumPrice, standLevels, type Game, type StadiumKey } from '@/game/engine';
 import { StockCard } from '@/components/StockCard';
-import { fmtDuration, money, useGame } from '@/context/GameContext';
+import { fmtDuration, money, useGameActions, useGameSelector } from '@/context/GameContext';
+import { sameIgnoringTick } from '@/game/gameViews';
+import { shallowEqual } from '@/game/gameStore';
 import { useColors } from '@/hooks/useColors';
-import { Bar, Btn, Card, F, Muted } from '@/components/ui';
+import { Bar, Btn, Card, CostBtn, F, Muted } from '@/components/ui';
 import { confirmDestructive } from '@/components/confirm';
 
 type Cover = 'toilets' | 'food' | 'parking' | 'staff';
@@ -17,20 +19,20 @@ function coverTone(v: number, c: ReturnType<typeof useColors>) {
 }
 
 function BuyBtn({ g, k }: { g: Game; k: StadiumKey }) {
-  const { dispatch } = useGame();
+  const { dispatch } = useGameActions();
   const p = stadiumPrice(g, k);
   const vipLocked = k === 'vip' && standLevels(g) < 4;
   const needsGround = !g.stadiumOwned && ((STANDS as readonly string[]).includes(k) || k === 'vip');
   return (
-    <Btn small testID={`stadium-${k}`} label={vipLocked ? 'Locked' : 'Build'} sub={money(p)}
-      disabled={needsGround || vipLocked || g.cash < p} reason={needsGround ? 'Build your Senior stadium first.' : vipLocked ? 'VIP boxes need at least 4 stand levels.' : `Need ${money(p - g.cash)} more`}
+    <CostBtn small testID={`stadium-${k}`} label={vipLocked ? 'Locked' : 'Build'} sub={money(p)} cost={p}
+      disabled={needsGround || vipLocked} reason={needsGround ? 'Build your Senior stadium first.' : 'VIP boxes need at least 4 stand levels.'}
       onPress={() => dispatch({ type: 'stadium', key: k })} />
   );
 }
 
 function ItemRow({ g, k, name, effect, cover, downsize, i }: { g: Game; k: StadiumKey; name: string; effect: string; cover?: number; downsize?: 'staff' | 'marketing'; i: number }) {
   const c = useColors();
-  const { dispatch } = useGame();
+  const { dispatch } = useGameActions();
   return (
     <Animated.View entering={FadeInDown.delay(i * 50).duration(260)} style={{ gap: 6, paddingTop: 10, borderTopWidth: i ? 1 : 0, borderColor: c.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -62,14 +64,33 @@ function ItemRow({ g, k, name, effect, cover, downsize, i }: { g: Game; k: Stadi
   );
 }
 
+/** Sponsor bonus: its cooldown follows active play time, so this card follows the tick on its own. */
+function SponsorCard() {
+  const c = useColors();
+  const { dispatch } = useGameActions();
+  const cfg = useGameSelector((g) => g.config);
+  const { sUnl, sRdy, wait } = useGameSelector((g) => {
+    const sUnl = sponsorUnlocked(g), sRdy = sponsorReady(g);
+    return { sUnl, sRdy, wait: sUnl && !sRdy ? fmtDuration(g.sponsorReadyAt - g.activeSeconds) : '' };
+  }, shallowEqual);
+  return (
+    <Card style={{ flex: 1, backgroundColor: c.goldSoft, borderColor: c.accent }} kicker="Sponsor" title={sRdy ? 'Bonus ready' : sUnl ? 'Cooling down' : 'Locked'}>
+      <Muted>{money(cfg.rewardMin)} to {money(cfg.rewardMax)} from a local sponsor, capped at {cfg.rewardNetMinutes} minutes of your net income.</Muted>
+      <Btn testID="sponsor" small kind="gold" label={sRdy ? 'Collect' : sUnl ? wait : 'After season 1'}
+        disabled={!sRdy} reason={!sUnl ? 'Sponsor bonus opens after your first full season.' : 'Sponsor bonus is cooling down.'}
+        onPress={() => dispatch({ type: 'sponsor' })} />
+    </Card>
+  );
+}
+
 export function StadiumPanel() {
   const c = useColors();
-  const { game, dispatch } = useGame();
-  if (!game) return null;
-  const g = game, cfg = g.config, f = matchdayForecast(g), mm = moneyMult(g);
+  const { dispatch } = useGameActions();
+  // Cash and the sponsor cooldown are followed by CostBtn / SponsorCard, not by the whole panel.
+  const g = useGameSelector((x) => x, sameIgnoringTick);
+  const cfg = g.config, f = matchdayForecast(g), mm = moneyMult(g);
   const fill = f.capacity ? f.attendance / f.capacity : 0;
   const camp = campaignPrice(g);
-  const sUnl = sponsorUnlocked(g), sRdy = sponsorReady(g);
   const eco = economy(g);
   const svc: { k: StadiumKey; name: string; effect: string; cover?: Cover; down?: 'staff' | 'marketing' }[] = [
     { k: 'toilets', name: 'Toilets', effect: `Each block serves ${cfg.serviceCapacity} fans.`, cover: 'toilets' },
@@ -86,8 +107,8 @@ export function StadiumPanel() {
     <>
       {!g.stadiumOwned && <Card kicker="Senior ground" title="Build your stadium">
         <Muted>A separate one-time purchase using game cash. League football requires this stadium, at least 11 Senior players and sufficient shared resources. Stands and VIP boxes are separate upgrades.</Muted>
-        <Btn testID="build-stadium" label="Build Senior stadium" sub={`${money(cfg.prices.stadium)} game cash`}
-          disabled={g.cash < cfg.prices.stadium} reason={`Need ${money(cfg.prices.stadium - g.cash)} more game cash`}
+        <CostBtn testID="build-stadium" label="Build Senior stadium" sub={`${money(cfg.prices.stadium)} game cash`}
+          cost={cfg.prices.stadium} short={(n) => `Need ${money(n)} more game cash`}
           onPress={() => dispatch({ type: 'build-stadium' })} />
       </Card>}
       <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
@@ -116,16 +137,11 @@ export function StadiumPanel() {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Card style={{ flex: 1, backgroundColor: c.primarySoft, borderColor: c.primary }} kicker="Campaign" title={g.campaign ? 'Booked' : 'Fill the ground'}>
           <Muted>+{Math.round(cfg.campaignBoost * 100)}% crowd and extra new fans next match.</Muted>
-          <Btn testID="campaign" small label={g.campaign ? 'Running' : 'Book'} sub={g.campaign ? 'next match' : money(camp)}
-            disabled={g.campaign || g.cash < camp} reason={g.campaign ? 'Already booked for the next match.' : `Need ${money(camp - g.cash)} more`}
+          <CostBtn testID="campaign" small label={g.campaign ? 'Running' : 'Book'} sub={g.campaign ? 'next match' : money(camp)}
+            cost={camp} disabled={g.campaign} reason="Already booked for the next match."
             onPress={() => dispatch({ type: 'campaign' })} />
         </Card>
-        <Card style={{ flex: 1, backgroundColor: c.goldSoft, borderColor: c.accent }} kicker="Sponsor" title={sRdy ? 'Bonus ready' : sUnl ? 'Cooling down' : 'Locked'}>
-          <Muted>{money(cfg.rewardMin)} to {money(cfg.rewardMax)} from a local sponsor, capped at {cfg.rewardNetMinutes} minutes of your net income.</Muted>
-          <Btn testID="sponsor" small kind="gold" label={sRdy ? 'Collect' : sUnl ? fmtDuration(g.sponsorReadyAt - g.activeSeconds) : 'After season 1'}
-            disabled={!sRdy} reason={!sUnl ? 'Sponsor bonus opens after your first full season.' : 'Sponsor bonus is cooling down.'}
-            onPress={() => dispatch({ type: 'sponsor' })} />
-        </Card>
+        <SponsorCard />
       </View>
 
       <Card kicker="Seats" title="The four stands" right={<Text style={{ fontFamily: F.b, color: c.primary }}>{f.capacity} seats</Text>}>

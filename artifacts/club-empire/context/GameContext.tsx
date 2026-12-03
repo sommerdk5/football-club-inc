@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useIsFocused } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   TEST_AD_REWARD_CASH,
@@ -13,12 +14,45 @@ import { applyShopCredit } from '@/game/shopCredit';
 import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
+import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
 type Action = Parameters<typeof act>[1];
 type Status = 'loading' | 'ready' | 'error';
 export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' };
+
+/** Stable for the provider's lifetime: callbacks and the live game store. */
+interface GameActions {
+  store: Store<Game | null>;
+  startNewClub: () => void;
+  dismissRecoveryNotice: () => void;
+  setSpeed: (s: number) => void;
+  dispatch: (a: Action) => string;
+  setOnboarded: () => void;
+  devAdvance: (seconds: number) => void;
+  reset: () => void;
+  retry: () => void;
+  notify: (m: string) => void;
+  applyVerifiedShopCredit: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>;
+  claimSponsorMessage: (source: 'test_sdk_earned') => Promise<boolean>;
+  dismissBanner: () => void;
+  dismissOfflineSummary: () => void;
+}
+
+/** App state that changes on user-visible events, never on the 1 s tick. */
+interface GameUiState {
+  status: Status;
+  error: string | null;
+  canStartNewClub: boolean;
+  recoveryNotice: string | null;
+  onboarded: boolean;
+  message: string | null;
+  speed: number;
+  banner: Banner | null;
+  offlineSummary: OfflineSummary | null;
+  offlineTimeSource: 'server' | 'device';
+}
 
 interface GameCtx {
   status: Status;
@@ -52,7 +86,10 @@ interface GameCtx {
   offlineTimeSource: 'server' | 'device';
 }
 
-const Ctx = createContext<GameCtx | null>(null);
+const ActionsCtx = createContext<GameActions | null>(null);
+const UiStateCtx = createContext<GameUiState | null>(null);
+/** True while the enclosing tab is not focused: selectors hold their last value instead of following the tick. */
+const PausedCtx = createContext(false);
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
@@ -62,7 +99,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const dismissRecoveryNotice = useCallback(() => setRecoveryNotice(null), []);
   const freshClubRequested = useRef(false);
   const saveFailures = useRef(0);
-  const [game, setGame] = useState<Game | null>(null);
+  // The live game lives in an external store so the 1 s tick only re-renders
+  // components whose selected slice changed (see useGameSelector).
+  const [store] = useState(() => createStore<Game | null>(null));
+  const game = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const [onboarded, setOnb] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
@@ -129,10 +169,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const commit = useCallback((g: Game, persist: boolean) => {
-    gameRef.current = g;
-    setGame(g);
+    // Reuse unchanged subtrees of the published game (same values, so saves are
+    // byte-identical) so selectors can detect "unchanged" by reference.
+    const shared = shareStructure(store.getState(), g) as Game;
+    gameRef.current = shared;
+    store.setState(shared);
     if (persist) save();
-  }, [save]);
+  }, [save, store]);
 
   // Load
   useEffect(() => {
@@ -361,21 +404,93 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setLoadNonce((n) => n + 1);
   }, []);
 
-  const value = useMemo<GameCtx>(() => ({
-    status, error, canStartNewClub, startNewClub, recoveryNotice, dismissRecoveryNotice, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
-    applyVerifiedShopCredit, claimSponsorMessage,
-    sponsorMessageClaimedAt: game?.testAdClaimedAt ?? 0,
-    banner, dismissBanner, offlineSummary, dismissOfflineSummary, offlineTimeSource,
-  }), [status, error, canStartNewClub, startNewClub, recoveryNotice, dismissRecoveryNotice, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, banner, dismissBanner, offlineSummary, dismissOfflineSummary, offlineTimeSource]);
+  // Neither value depends on `game`: the per-second tick re-renders this provider
+  // (for the matchday effect above) but not its consumers.
+  const actions = useMemo<GameActions>(() => ({
+    store, startNewClub, dismissRecoveryNotice, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
+    applyVerifiedShopCredit, claimSponsorMessage, dismissBanner, dismissOfflineSummary,
+  }), [store, startNewClub, dismissRecoveryNotice, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, dismissBanner, dismissOfflineSummary]);
+  const ui = useMemo<GameUiState>(() => ({
+    status, error, canStartNewClub, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource,
+  }), [status, error, canStartNewClub, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <ActionsCtx.Provider value={actions}>
+      <UiStateCtx.Provider value={ui}>{children}</UiStateCtx.Provider>
+    </ActionsCtx.Provider>
+  );
 }
 
-export function useGame() {
-  const c = useContext(Ctx);
-  if (!c) throw new Error('useGame must be inside GameProvider');
+/** Stable callbacks (dispatch, notify, ...). Never re-renders on the tick. */
+export function useGameActions(): GameActions {
+  const c = useContext(ActionsCtx);
+  if (!c) throw new Error('useGameActions must be inside GameProvider');
   return c;
 }
+
+/** Load status, toasts, banners, offline summary, speed. Never re-renders on the tick. */
+export function useGameUi(): GameUiState {
+  const c = useContext(UiStateCtx);
+  if (!c) throw new Error('useGameUi must be inside GameProvider');
+  return c;
+}
+
+const noSubscription = () => () => {};
+
+function useStoreSelector<T>(selector: (g: Game | null) => T, isEqual?: Equality<T>): T {
+  const { store } = useGameActions();
+  const paused = useContext(PausedCtx);
+  const [selection] = useState(() => createSelection<Game | null, T>(isEqual));
+  // While paused (tab in the background) keep rendering from the last state seen.
+  const getSnapshot = () => selection.get(paused ? (selection.lastState() ?? store.getState()) : store.getState(), selector);
+  return useSyncExternalStore(paused ? noSubscription : store.subscribe, getSnapshot, getSnapshot);
+}
+
+/**
+ * Subscribe to a slice of the live game. The component re-renders only when the
+ * selected value changes (`isEqual`, default Object.is). Unchanged parts of the
+ * game keep their identity across ticks, so selecting e.g. `g => g.players` is
+ * stable until the roster really changes. Only use below the loading Gate.
+ */
+export function useGameSelector<T>(selector: (g: Game) => T, isEqual?: Equality<T>): T {
+  return useStoreSelector((g) => {
+    if (!g) throw new Error('useGameSelector used before the game was loaded');
+    return selector(g);
+  }, isEqual);
+}
+
+/** Read the live game outside render (event handlers), e.g. the exact cash at press time. */
+export function useGameSnapshot(): () => Game {
+  const { store } = useGameActions();
+  return useCallback(() => {
+    const g = store.getState();
+    if (!g) throw new Error('Game is not loaded');
+    return g;
+  }, [store]);
+}
+
+/**
+ * Holds game selectors in this subtree still while its tab is not focused, so
+ * hidden tabs do not re-render every second. They catch up on focus.
+ */
+export function PauseWhenBlurred({ children }: { children: React.ReactNode }) {
+  const focused = useIsFocused();
+  return <PausedCtx.Provider value={!focused}>{children}</PausedCtx.Provider>;
+}
+
+/**
+ * Compatibility API: everything in one object. Re-renders on every tick (it
+ * returns the whole game), so prefer useGameSelector + useGameActions in views.
+ */
+export function useGame(): GameCtx {
+  const actions = useGameActions();
+  const ui = useGameUi();
+  const game = useStoreSelector(identity);
+  return useMemo(() => ({
+    ...actions, ...ui, game, sponsorMessageClaimedAt: game?.testAdClaimedAt ?? 0,
+  }), [actions, ui, game]);
+}
+const identity = <T,>(g: T) => g;
 
 export function money(n: number): string {
   const s = n < 0 ? '-' : '';
