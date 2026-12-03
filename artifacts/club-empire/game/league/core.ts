@@ -531,6 +531,33 @@ function resolveDivisionCaps(cfg: LeagueConfig, d: number, outs: Outcome[]) {
   }
 }
 
+/** Season-end move of table position `pos` in ladder group D: -1 promoted, +1 relegated,
+ *  0 stays (before divisionCap resolution). */
+function seasonDir(cfg: LeagueConfig, D: DivState, pos: number): number {
+  const n = D.m.length, bottom = cfg.divisions[D.d];
+  const up = D.div === bottom ? cfg.promoteFromBottom : cfg.promote;
+  return pos <= up && D.div > 1 ? -1 : pos > n - cfg.relegate && D.div < bottom ? 1 : 0;
+}
+
+/** Own ladder teams of department d with the division they will hold after this season's
+ *  promotion, relegation and divisionCap resolution if the season ended on the current
+ *  tables (pure: endSeason's own rules on copies, nothing in `ls` changes). */
+export function projectedLadder(ls: LeagueState, cfg: LeagueConfig, d: number, clubName: string): PlayoffHolder[] {
+  const teams = new Map(ls.teams.map(t => [t.id, t]));
+  const outs: Outcome[] = [];
+  for (const D of ls.divs) {
+    if (D.d !== d || D.div === 0) continue;
+    standings(ls, D, clubName).forEach((i, k) => {
+      const t = D.m[i] > 0 ? teams.get(D.m[i]) : undefined;
+      if (!t) return;
+      const pos = k + 1, dir = seasonDir(cfg, D, pos);
+      outs.push({ t: { ...t, div: D.div + dir }, D, pos, row: rowOf(D, i), origDir: dir, dir, flags: 0, mi: i });
+    });
+  }
+  resolveDivisionCaps(cfg, d, outs);
+  return outs.map(o => ({ t: o.t, pos: o.pos }));
+}
+
 export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
   const season = ls.cal.season, clubName = g.club.name;
   const teams = new Map(ls.teams.map(t => [t.id, t]));
@@ -544,12 +571,10 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
       if (w) devWinners.push(w);
       continue;
     }
-    const n = D.m.length, bottom = cfg.divisions[D.d];
-    const up = D.div === bottom ? cfg.promoteFromBottom : cfg.promote;
     const next = new Map<number, number>();
     standings(ls, D, clubName).forEach((i, k) => {
       const pos = k + 1, id = D.m[i];
-      const dir = pos <= up && D.div > 1 ? -1 : pos > n - cfg.relegate && D.div < bottom ? 1 : 0;
+      const dir = seasonDir(cfg, D, pos);
       if (id < 0) { next.set(-id - 1, D.div + dir); return; }
       const t = teams.get(id);
       if (!t) return;
@@ -602,6 +627,25 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
 
 type DevWinner = { t: ClubTeam; row: Row5; ref: number };
 
+// Ladder Playoff selection: the ONE source of the rules, used by core ladderPlayoff at season
+// end and by the "if the season ended now" forecast (views.ladderPlayoffView).
+/** A Development group winner (its table row; ref = the group's strength reference). */
+export type PlayoffChallenger = { t: Pick<ClubTeam, 'id' | 't' | 'c' | 'cd' | 'x'>; row: Row5; ref: number };
+/** A ladder team; t.div = its division AFTER the season-end moves (see projectedLadder). */
+export type PlayoffHolder = { t: Pick<ClubTeam, 'id' | 'div'>; pos: number };
+/** Challenger: the best eligible Development group winner by points, goal difference, goals
+ *  for, strength reference, lowest id. */
+export function pickChallenger<W extends PlayoffChallenger>(winners: readonly W[], season: number): W | undefined {
+  const pts = (r: Row5) => r[0] * 3 + r[1];
+  return winners.filter(w => playoffEligible(w.t, season) && w.t.x === undefined)
+    .sort((a, b) => pts(b.row) - pts(a.row) || (b.row[3] - b.row[4]) - (a.row[3] - a.row[4]) || b.row[3] - a.row[3] || b.ref - a.ref || a.t.id - b.t.id)[0];
+}
+/** Holder: the lowest-placed ladder team, i.e. the lowest division after the season-end
+ *  moves, then the worst table position, then the highest id. */
+export function pickHolder<H extends PlayoffHolder>(outs: readonly H[]): H | undefined {
+  return [...outs].sort((a, b) => b.t.div - a.t.div || b.pos - a.pos || b.t.id - a.t.id)[0];
+}
+
 /** Development group: no promotion/relegation, no trophy cabinet, no records, no
  *  milestones. The winner gets a group win (team counter, season flag, archive line) and is
  *  returned (Ladder Playoff candidate). */
@@ -626,7 +670,7 @@ function endDevelopmentGroup(ls: LeagueState, D: DivState, teams: Map<number, Cl
 
 /** Whether a Development team may play the Ladder Playoff at the end of `season`: not in its
  *  first season (created this season) and not in cooldown after losing its ladder place. */
-export const playoffEligible = (t: ClubTeam, season: number) => t.t === 1 && t.c < season && (t.cd ?? 0) < season;
+export const playoffEligible = (t: Pick<ClubTeam, 't' | 'c' | 'cd'>, season: number) => t.t === 1 && t.c < season && (t.cd ?? 0) < season;
 
 /** Marks the newest history line of `t` for `season` with extra season flags. */
 function flagSeason(t: ClubTeam, season: number, flags: number) {
@@ -645,12 +689,11 @@ function flagSeason(t: ClubTeam, season: number, flags: number) {
  */
 function ladderPlayoff(g: Game, ls: LeagueState, cfg: LeagueConfig, d: number, outs: Outcome[], winners: DevWinner[], carry: Carry, prevPos: Map<number, number>) {
   const season = ls.cal.season;
-  const pool = winners.filter(w => playoffEligible(w.t, season) && w.t.x === undefined);
-  if (!pool.length || !outs.length) return;
+  const best = pickChallenger(winners, season);
+  if (!best || !outs.length) return;
   if (activeTeams(ls, d).filter(t => t.t !== 1).length < cfg.maxLeagueTeamsPerDept) return;
-  const pts = (r: Row5) => r[0] * 3 + r[1];
-  const ch = pool.sort((a, b) => pts(b.row) - pts(a.row) || (b.row[3] - b.row[4]) - (a.row[3] - a.row[4]) || b.row[3] - a.row[3] || b.ref - a.ref || a.t.id - b.t.id)[0].t;
-  const hold = [...outs].sort((a, b) => b.t.div - a.t.div || b.pos - a.pos || b.t.id - a.t.id)[0];
+  const ch = best.t;
+  const hold = pickHolder(outs)!;
   const ho = hold.t;
   const ctx = matchdayContext(g, ls, cfg);
   const cs = ctx.strengthOf.get(ch.id) ?? null, hs = ctx.strengthOf.get(ho.id) ?? null;
