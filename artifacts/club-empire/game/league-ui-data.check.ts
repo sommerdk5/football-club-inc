@@ -160,7 +160,7 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   eq(s.w + s.d + s.l, rows.filter(r => !r.friendly).length, 'W/D/L counts ladder teams and Senior');
   eq(s.seniorAmount, senior!.amount, 'banner money = Senior income');
   ok(s.a11y.startsWith(`Matchday ${g.ls!.cal.md} full time.`), 'banner sentence');
-  eq(headerKicker(g), `SENIOR DIV ${g.league.division}`, 'kicker = Senior division (U6)');
+  eq(headerKicker(g), `DIV ${g.league.division}`, 'kicker = Senior division (U6)');
   // Without Senior, the kicker is the best-placed team.
   const y = playActive(clubWith(32, [20, 20, 0, 0, 0]), 2);
   ok(/^YOUTH [A-Z] · DIV \d+$/.test(headerKicker(y)), `kicker = best team (${headerKicker(y)})`);

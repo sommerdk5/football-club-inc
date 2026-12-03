@@ -620,7 +620,7 @@ export function hudMatchday(g: Game): HudMatchday {
 
 /** Header kicker team (U6): Senior's division if Senior exists, else the best-placed team. */
 export function headerKicker(g: Game): string {
-  if (g.unlocked[4] && (g.teams[4] ?? 0) > 0) return `SENIOR DIV ${g.league.division}`;
+  if (g.unlocked[4] && (g.teams[4] ?? 0) > 0) return `DIV ${g.league.division}`;
   const ls = usableLeague(g);
   if (!ls) return `DIV ${g.league.division}`;
   let best: { t: ClubTeam; div: number; pos: number } | null = null;
