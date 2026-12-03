@@ -1,0 +1,720 @@
+{
+ "strategy": "elite",
+ "variant": "base",
+ "seed": 0,
+ "hours": 100,
+ "packs": "none",
+ "ms": 44762,
+ "checks": [
+  {
+   "minute": 60,
+   "hours": 1,
+   "cash": 339.3875,
+   "grossTotal": 2716.3875,
+   "incomePerHour": 2691.3875,
+   "seniorDivision": null,
+   "reputation": 29.53,
+   "magnet": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 0,
+   "aTitles": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "youthTitlesA": 1,
+   "aDivisions": [
+    4,
+    10,
+    10,
+    10
+   ],
+   "dept": [
+    35,
+    7,
+    5,
+    3,
+    0
+   ],
+   "players": 50,
+   "capacity": 50,
+   "forfeits": 20,
+   "refRate": 44.3375,
+   "passiveNet": 62.6875,
+   "offers": 0,
+   "sold": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "saleCash": 0,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 0,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 0,
+   "continentalEligible": 0,
+   "seasons": 1,
+   "repSponsorCash": 0,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 0,
+    "SS": 0,
+    "FA": 18,
+    "FS": 73,
+    "FE": 3,
+    "CH": 4
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "graduatesReleased": 0,
+   "teams": [
+    4,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "minute": 300,
+   "hours": 5,
+   "cash": 286.48981552488004,
+   "grossTotal": 17163.889815524883,
+   "incomePerHour": 3407.914815524882,
+   "seniorDivision": 20,
+   "reputation": 29.4134287648,
+   "magnet": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 0,
+   "aTitles": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "youthTitlesA": 1,
+   "aDivisions": [
+    4,
+    10,
+    10,
+    10
+   ],
+   "dept": [
+    39,
+    5,
+    6,
+    4,
+    11
+   ],
+   "players": 65,
+   "capacity": 65,
+   "forfeits": 185,
+   "refRate": 56.2725,
+   "passiveNet": 55.7125,
+   "offers": 0,
+   "sold": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "saleCash": 0,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 11,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 0,
+   "continentalEligible": 0,
+   "seasons": 5,
+   "repSponsorCash": 0.014815524880000002,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 25,
+    "SS": 0,
+    "FA": 22,
+    "FS": 66,
+    "FE": 4,
+    "CH": 4
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "graduatesReleased": 0,
+   "teams": [
+    4,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "minute": 600,
+   "hours": 10,
+   "cash": 1266.3603950570284,
+   "grossTotal": 56964.12439505701,
+   "incomePerHour": 14480.862831280036,
+   "seniorDivision": 17,
+   "reputation": 223.5949137758735,
+   "magnet": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 3,
+   "aTitles": [
+    2,
+    1,
+    0,
+    0
+   ],
+   "youthTitlesA": 3,
+   "aDivisions": [
+    3,
+    9,
+    10,
+    10
+   ],
+   "dept": [
+    48,
+    8,
+    9,
+    4,
+    11
+   ],
+   "players": 80,
+   "capacity": 80,
+   "forfeits": 362,
+   "refRate": 73.252456375,
+   "passiveNet": 75.63614535625,
+   "offers": 0,
+   "sold": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "saleCash": 0,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 11,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 0,
+   "continentalEligible": 0,
+   "seasons": 10,
+   "repSponsorCash": 7.562940900781653,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 0,
+    "SS": 33,
+    "FA": 29,
+    "FS": 100,
+    "FE": 31,
+    "CH": 37
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "graduatesReleased": 0,
+   "teams": [
+    5,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "minute": 1500,
+   "hours": 25,
+   "cash": 505209.5221590019,
+   "grossTotal": 18049360.21252966,
+   "incomePerHour": 4676346.323354064,
+   "seniorDivision": 6,
+   "reputation": 748.9035087719299,
+   "magnet": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 14,
+   "aTitles": [
+    2,
+    2,
+    9,
+    8
+   ],
+   "youthTitlesA": 21,
+   "aDivisions": [
+    5,
+    10,
+    1,
+    2
+   ],
+   "dept": [
+    0,
+    5,
+    11,
+    119,
+    25
+   ],
+   "players": 160,
+   "capacity": 160,
+   "forfeits": 749,
+   "refRate": 445.5760819142178,
+   "passiveNet": 675.7384105550079,
+   "offers": 0,
+   "sold": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "saleCash": 0,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 36,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 12,
+   "continentalEligible": 0,
+   "seasons": 25,
+   "repSponsorCash": 4351.44551328991,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 25,
+    "SS": 84,
+    "FA": 78,
+    "FS": 100,
+    "FE": 23,
+    "CH": 100
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "graduatesReleased": 0,
+   "teams": [
+    1,
+    1,
+    1,
+    6
+   ]
+  },
+  {
+   "minute": 3000,
+   "hours": 50,
+   "cash": 3381586.892142294,
+   "grossTotal": 762105007.8356464,
+   "incomePerHour": 40576357.27142155,
+   "seniorDivision": 1,
+   "reputation": 855.0747866666666,
+   "magnet": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 22,
+   "aTitles": [
+    2,
+    2,
+    18,
+    18
+   ],
+   "youthTitlesA": 40,
+   "aDivisions": [
+    5,
+    10,
+    1,
+    1
+   ],
+   "dept": [
+    0,
+    0,
+    11,
+    149,
+    25
+   ],
+   "players": 185,
+   "capacity": 185,
+   "forfeits": 1614,
+   "refRate": 5942.17518613301,
+   "passiveNet": 6278.028267207884,
+   "offers": 0,
+   "sold": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "saleCash": 0,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 69,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 37,
+   "continentalEligible": 10,
+   "seasons": 50,
+   "repSponsorCash": 284509.4836714374,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 25,
+    "SS": 84,
+    "FA": 78,
+    "FS": 100,
+    "FE": 50,
+    "CH": 96
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "graduatesReleased": 0,
+   "teams": [
+    1,
+    1,
+    1,
+    8
+   ]
+  },
+  {
+   "minute": 6000,
+   "hours": 100,
+   "cash": 3400595.646774272,
+   "grossTotal": 2522064611.1221967,
+   "incomePerHour": 40845444.60666323,
+   "seniorDivision": 1,
+   "reputation": 738.2464319355973,
+   "magnet": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "seniorTitles": 28,
+   "aTitles": [
+    2,
+    2,
+    31,
+    32
+   ],
+   "youthTitlesA": 67,
+   "aDivisions": [
+    5,
+    10,
+    1,
+    1
+   ],
+   "dept": [
+    0,
+    0,
+    11,
+    149,
+    25
+   ],
+   "players": 185,
+   "capacity": 185,
+   "forfeits": 3414,
+   "refRate": 9859.47305365383,
+   "passiveNet": 9859.941631218697,
+   "offers": 0,
+   "sold": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "saleCash": 0,
+   "sellOnCash": 0,
+   "sellOnPaid": 0,
+   "sellOnLapsed": 0,
+   "invitations": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "homegrownDebuts": 136,
+   "scoutedDebuts": 0,
+   "homegrownXI": 1,
+   "cupsWon": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupsPlayed": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "cupEligibleSeasons": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "nationalEligible": 87,
+   "continentalEligible": 37,
+   "seasons": 100,
+   "repSponsorCash": 1436339.0455128427,
+   "packCash": 0,
+   "minCash": 25,
+   "dims": {
+    "YD": 22,
+    "SS": 61,
+    "FA": 78,
+    "FS": 100,
+    "FE": 61,
+    "CH": 57
+   },
+   "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "identity": "Emerging Club",
+   "idSwitches": 0,
+   "idSeasons": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "graduatesReleased": 0,
+   "teams": [
+    1,
+    1,
+    1,
+    8
+   ]
+  }
+ ],
+ "offerSample": [],
+ "idLog": []
+}
