@@ -3,6 +3,8 @@
 **Til:** ejeren. **Status:** forberedt, **intet er bygget, uploadet eller publiceret**. Ingen EAS-kørsel, ingen Launch, ingen App Store Connect-ændring.
 **Branch:** `claude/release-candidate-1.2.0` (RC). Build A = intern TestFlight-build til din egen iPhone, mod **staging**-serveren, med "Load test save".
 
+> **Opdateret 2026-12-03:** Før builden skal repoet kobles til dit Expo-projekt, og `slug` i `app.json` (`club-empire`) passer ikke med Expo-projektet `football-club-inc`. Se **`16-expo-eas-forbindelse.md`** (trin, config-diff og hvad du ikke må). Byg fra din egen computer, ikke fra Replit-Shell'en (16 §3). Staging-serverens opsætning, pris og kreditrisikoen: **`17-staging-server-plan.md`**.
+
 ---
 
 ## 1. Hvad er klar
