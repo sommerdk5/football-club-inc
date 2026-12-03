@@ -82,3 +82,11 @@ Spilmekaniske og økonomiske beslutninger fremlægges til godkendelse før den f
 - Ingen betalinger eller live-reklamer og ingen økonomisk bindende handlinger.
 - Bevar funktioner og køb, og dokumentér alt.
 - Brug isolerede testmiljøer, og angiv præcist, hvilke tests der er kørt.
+
+## Tillæg fra ejeren (3. december 2026)
+- **Kampformater:**
+  - Children spiller 5 mod 5.
+  - Youth spiller 8 mod 8.
+  - Talent, Academy og Senior spiller 11 mod 11.
+- **Afbud:** Et hold uden nok spillere til formatet taber kampen på walkover. Kampen springes ikke over.
+- **Afdelingssider:** Hver afdeling skal føles som sin egen enhed, og afdelingens stillinger skal kunne ses direkte på dens egen side (fx Youth-siden).
