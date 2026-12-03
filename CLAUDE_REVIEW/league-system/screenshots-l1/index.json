@@ -1,0 +1,405 @@
+[
+  {
+    "file": "01-early-matchday-hub.png",
+    "full": "01-early-matchday-hub-full.png",
+    "scenario": "early",
+    "route": "/league",
+    "note": "Early game: only Children A, no chips/grouping, Grow the matchday",
+    "errors": []
+  },
+  {
+    "file": "02-early-club-hud.png",
+    "full": "02-early-club-hud-full.png",
+    "scenario": "early",
+    "route": "/",
+    "note": "Club tab: HUD pill MATCHDAY n · m:ss, kicker CHILDREN A · DIV 5",
+    "errors": []
+  },
+  {
+    "file": "03-early-banner.png",
+    "full": "03-early-banner-full.png",
+    "scenario": "early-banner",
+    "route": "/",
+    "note": "Matchday banner with a single result",
+    "errors": []
+  },
+  {
+    "file": "04-mid-matchday-hub.png",
+    "full": "04-mid-matchday-hub-full.png",
+    "scenario": "mid",
+    "route": "/league",
+    "note": "Mid game (~10 h): all results, collapsed per department",
+    "errors": []
+  },
+  {
+    "file": "06-mid-trophies.png",
+    "full": "06-mid-trophies-full.png",
+    "scenario": "mid",
+    "route": "/league?view=trophies",
+    "note": "Trophy cabinet + record book",
+    "errors": []
+  },
+  {
+    "file": "07-mid-department-youth.png",
+    "full": "07-mid-department-youth-full.png",
+    "scenario": "mid",
+    "route": "/squad?department=1",
+    "note": "Squad › Youth: League card, tables, next match",
+    "errors": []
+  },
+  {
+    "file": "08-mid-team-youth-a.png",
+    "full": "08-mid-team-youth-a-full.png",
+    "scenario": "mid",
+    "route": "/team/4",
+    "note": "Team page Youth A",
+    "errors": []
+  },
+  {
+    "file": "09-mid-team-senior.png",
+    "full": "09-mid-team-senior-full.png",
+    "scenario": "mid",
+    "route": "/team/13",
+    "note": "Team page Senior",
+    "errors": []
+  },
+  {
+    "file": "22-mid-team-view-player-card.png",
+    "full": "22-mid-team-view-player-card-full.png",
+    "scenario": "mid",
+    "route": "/squad?department=1&view=team",
+    "note": "Team view: Talent opened from Youth, Talent A expanded, a player tapped: the card opens under the row (department follows)",
+    "errors": []
+  },
+  {
+    "file": "16-mid-squad-team-view.png",
+    "full": "16-mid-squad-team-view-full.png",
+    "scenario": "mid",
+    "route": "/squad?department=1&view=team",
+    "note": "Squad › Team view: overview, Youth A opened = the league allocation (starter/bench) with career lines",
+    "errors": []
+  },
+  {
+    "file": "05-mid-matchday-banner.png",
+    "full": "05-mid-matchday-banner-full.png",
+    "scenario": "mid-banner",
+    "route": "/",
+    "note": "One banner per matchday: W/D/L, headline, consequence, Senior money only",
+    "errors": []
+  },
+  {
+    "file": "10-walkover-department-youth.png",
+    "full": "10-walkover-department-youth-full.png",
+    "scenario": "walkover",
+    "route": "/squad?department=1",
+    "note": "Walkover risk card on Squad › Youth (Youth B 6/8)",
+    "errors": []
+  },
+  {
+    "file": "11-large-matchday-hub.png",
+    "full": "11-large-matchday-hub-full.png",
+    "scenario": "large",
+    "route": "/league",
+    "note": "Large club (53 youth teams playing, 41 in the Development League, + Senior): collapsed list <= 12 rows",
+    "errors": []
+  },
+  {
+    "file": "12-large-department-academy.png",
+    "full": "12-large-department-academy-full.png",
+    "scenario": "large",
+    "route": "/squad?department=3",
+    "note": "Department card with many teams + Development League section",
+    "errors": []
+  },
+  {
+    "file": "17-large-hub-academy-expanded.png",
+    "full": "17-large-hub-academy-expanded-full.png",
+    "scenario": "large",
+    "route": "/league",
+    "note": "Academy expanded (tap on its summary line), then its Development League row opened",
+    "errors": []
+  },
+  {
+    "file": "13-swap-team-page.png",
+    "full": "13-swap-team-page-full.png",
+    "scenario": "swap",
+    "route": "/team/3",
+    "note": "Team page right after B became A (same id, \"Was Youth B last season\")",
+    "errors": []
+  },
+  {
+    "file": "14-swap-team-history.png",
+    "full": "14-swap-team-history-full.png",
+    "scenario": "swap",
+    "route": "/team/3",
+    "note": "History tab: season changes listed with the reason",
+    "errors": []
+  },
+  {
+    "file": "15-career-player-rows.png",
+    "full": "15-career-player-rows-full.png",
+    "scenario": "career",
+    "route": "/squad?department=1",
+    "note": "Youth rows: HOMEGROWN chip + career trail (Children → Youth); older players say \"Tracked from Youth\"",
+    "errors": []
+  },
+  {
+    "file": "18-career-player-card.png",
+    "full": "18-career-player-card-full.png",
+    "scenario": "career",
+    "route": "/squad?department=1",
+    "note": "Selected player: career trail per department, this season's goals",
+    "errors": []
+  },
+  {
+    "file": "20-overview-005-teams.png",
+    "full": "20-overview-005-teams-full.png",
+    "scenario": "overview-5",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 5 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 13
+      },
+      "after5s": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 13
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-020-teams.png",
+    "full": "20-overview-020-teams-full.png",
+    "scenario": "overview-20",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 20 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 14,
+        "dept-1-open": 14,
+        "dept-2": 14,
+        "dept-3": 14,
+        "dept-4": 14
+      },
+      "after5s": {
+        "dept-0": 14,
+        "dept-1-open": 14,
+        "dept-2": 14,
+        "dept-3": 14,
+        "dept-4": 14
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-040-teams.png",
+    "full": "20-overview-040-teams-full.png",
+    "scenario": "overview-40",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 40 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
+      },
+      "after5s": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-060-teams.png",
+    "full": "20-overview-060-teams-full.png",
+    "scenario": "overview-60",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 60 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 14,
+        "dept-1-open": 14,
+        "dept-2": 14,
+        "dept-3": 14,
+        "dept-4": 14
+      },
+      "after5s": {
+        "dept-0": 14,
+        "dept-1-open": 14,
+        "dept-2": 14,
+        "dept-3": 14,
+        "dept-4": 14
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "20-overview-100-teams.png",
+    "full": "20-overview-100-teams-full.png",
+    "scenario": "overview-100",
+    "route": "/squad?department=1&view=team",
+    "note": "Team overview, 100 teams: departments collapsed except Youth (A–C + collapsed Development League)",
+    "errors": [],
+    "renders": {
+      "initial": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 13
+      },
+      "after5s": {
+        "dept-0": 13,
+        "dept-1-open": 13,
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 13
+      },
+      "extraPerSection": {
+        "dept-0": 0,
+        "dept-1-open": 0,
+        "dept-2": 0,
+        "dept-3": 0,
+        "dept-4": 0
+      }
+    }
+  },
+  {
+    "file": "21-overview-100-dev-open.png",
+    "full": "21-overview-100-dev-open-full.png",
+    "scenario": "overview-100",
+    "route": "/squad?department=1&view=team",
+    "note": "100 teams: Youth Development League opened (first 20, then \"Show more\")",
+    "errors": []
+  },
+  {
+    "file": "23-names-longest-team-page.png",
+    "full": "23-names-longest-team-page-full.png",
+    "scenario": "names",
+    "route": "/team/3",
+    "note": "Permanent names: longest full name in this club (\"Gorsefield Children Greens\") on the team page at 390 pt, role chip + slot below",
+    "errors": []
+  },
+  {
+    "file": "23-names-department-tiles.png",
+    "full": "23-names-department-tiles-full.png",
+    "scenario": "names",
+    "route": "/squad?department=0",
+    "note": "Permanent names on the department tiles (role chip + division above the name)",
+    "errors": []
+  },
+  {
+    "file": "24-dev-results-department.png",
+    "full": "24-dev-results-department-full.png",
+    "scenario": "dev-scores",
+    "route": "/squad?department=3",
+    "note": "Academy › Development League opened: every team with its latest score (core ls.dr), Dev chip",
+    "errors": []
+  },
+  {
+    "file": "25-dev-team-results.png",
+    "full": "25-dev-team-results-full.png",
+    "scenario": "dev-scores",
+    "route": "/team/43",
+    "note": "Development team page › Results: scores instead of form-only rows",
+    "errors": []
+  },
+  {
+    "file": "26-playoff-hub-season-end.png",
+    "full": "26-playoff-hub-season-end-full.png",
+    "scenario": "playoff-end",
+    "route": "/league",
+    "note": "Matchday hub on the matchday that ended Season 2: Ladder Playoff result card (challenger won 3–1)",
+    "errors": []
+  },
+  {
+    "file": "27-playoff-department.png",
+    "full": "27-playoff-department-full.png",
+    "scenario": "playoff-mid",
+    "route": "/squad?department=0",
+    "note": "Children department card: Ladder Playoff fixture (if the season ended now), Season 2 result, cooldown \"can challenge again in 2 seasons\"",
+    "errors": []
+  },
+  {
+    "file": "28-playoff-team-winner.png",
+    "full": "28-playoff-team-winner-full.png",
+    "scenario": "playoff-mid",
+    "route": "/team/5",
+    "note": "Team page of the playoff winner (now a ladder team): result card, fixture if it is the lowest ladder team",
+    "errors": []
+  },
+  {
+    "file": "29-playoff-team-cooldown.png",
+    "full": "29-playoff-team-cooldown-full.png",
+    "scenario": "playoff-mid",
+    "route": "/team/3",
+    "note": "Team page of the team that lost its ladder place: cooldown line in the header, playoff result",
+    "errors": []
+  },
+  {
+    "file": "29b-playoff-team-cooldown-history.png",
+    "full": "29b-playoff-team-cooldown-history-full.png",
+    "scenario": "playoff-mid",
+    "route": "/team/3",
+    "note": "Same team, History: honour \"Lost the Ladder Playoff\", season change with the reason",
+    "errors": []
+  },
+  {
+    "file": "30-blocked-honour-history.png",
+    "full": "30-blocked-honour-history-full.png",
+    "scenario": "blocked",
+    "route": "/team/1",
+    "note": "History tab: honour \"Champions – promotion blocked\" + the season change naming the team that took the place",
+    "errors": []
+  },
+  {
+    "file": "31-milestone-toast.png",
+    "full": "31-milestone-toast-full.png",
+    "scenario": "milestone",
+    "route": "/",
+    "note": "First matchday: one-time milestone toast (+$5) above the matchday banner; non-blocking, no ad, banner timing unchanged",
+    "errors": []
+  }
+]

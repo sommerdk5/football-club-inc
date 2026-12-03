@@ -1,15 +1,25 @@
-import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+// League tab = the club's matchday hub (L1-b, 04-ux-ui.md §4.1–4.2, §4.6).
+// Thin screen: every number comes from game/league/views.ts. The screen re-renders only on
+// structural game changes (sameIgnoringTick); the countdown ring follows the tick on its own.
+import React, { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { capacities, clubStrength, count, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type MatchReport } from '@/game/engine';
-import { clock, money, PauseWhenBlurred, useGameSelector } from '@/context/GameContext';
+import { router, useLocalSearchParams } from 'expo-router';
+import { leagueEligibility, ordinal } from '@/game/engine';
+import { money, PauseWhenBlurred, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
 import { shallowEqual } from '@/game/gameStore';
 import { useColors } from '@/hooks/useColors';
-import { Bar, Btn, Card, F, Muted, Screen, tap } from '@/components/ui';
+import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
+import { DeptChips, GroupHeader, LeagueTable, ResultRow, SummaryRow, WdlCounts } from '@/components/league';
+import { DEPT_COLORS } from '@/components/Grounds';
 import { leagueHold } from '@/game/leagueStatus';
-import { router } from 'expo-router';
+import {
+  DEV_LABEL, departmentLeague, devKey, growTheMatchday, matchdayMoments, hubForGame, hudMatchday, tableWindow, teamIdOf, trophyCabinet, usableLeague, walkoverRisks,
+  topScorers,
+} from '@/game/league/views';
+import { LEAGUE_CONFIG, rounds } from '@/game/league/config';
 
 function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }) {
   const c = useColors();
@@ -27,238 +37,290 @@ function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }
   );
 }
 
-function ReportRow({ r, open, onToggle }: { r: MatchReport; open: boolean; onToggle: () => void }) {
-  const c = useColors();
-  const res = r.gf > r.ga ? 'W' : r.gf === r.ga ? 'D' : 'L';
-  const tone = res === 'W' ? c.turf : res === 'L' ? c.alert : c.mutedForeground;
-  const lines: [string, number][] = [['Tickets', r.tickets], ['Food stalls', r.food], ['Fan shop', r.shop], ['TV money', r.tv], ...(r.stock ? [['Stock bought', -r.stock] as [string, number]] : []), ['Cleaning', -r.cleaning]];
+/** Kick-off ring: the only part of the hub that follows the tick. */
+function MatchdayRing() {
+  const { frac, value, waiting, a11y } = useGameSelector(hudMatchday, shallowEqual);
   return (
-    <View style={{ borderTopWidth: 1, borderColor: c.border, paddingTop: 10 }}>
-      <Pressable testID={`report-${r.id}`} onPress={() => { tap(); onToggle(); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>
-        <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: tone, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: F.b, color: '#FFF8EC' }}>{res}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }} numberOfLines={1}>{r.gf}–{r.ga} vs {r.opponent}</Text>
-          <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>S{r.season} R{r.round} · {r.attendance}/{r.capacity} crowd</Text>
-        </View>
-        <Text style={{ fontFamily: F.b, color: r.net >= 0 ? c.positive : c.destructive }}>{r.net >= 0 ? '+' : ''}{money(r.net)}</Text>
-      </Pressable>
-      {open && (
-        <Animated.View entering={FadeInDown.duration(220)} style={{ marginTop: 10, padding: 12, borderRadius: 12, backgroundColor: c.background, gap: 5 }}>
-          {lines.filter(([, v]) => Math.abs(v) > 0.004).map(([l, v]) => (
-            <View key={l} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Muted>{l}</Muted>
-              <Text style={{ fontFamily: F.s, color: v >= 0 ? c.foreground : c.destructive }}>{v >= 0 ? '' : '-'}{money(Math.abs(v))}</Text>
-            </View>
-          ))}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.border, paddingTop: 5 }}>
-            <Text style={{ fontFamily: F.b, color: c.foreground }}>Matchday net</Text>
-            <Text style={{ fontFamily: F.b, color: r.net >= 0 ? c.positive : c.destructive }}>{money(r.net)}</Text>
-          </View>
-          <Muted>Satisfaction {Math.round(r.satisfaction * 100)}% · Fans {r.fansDelta >= 0 ? '+' : ''}{r.fansDelta} · Strength {r.strength.toFixed(1)} vs {r.opponentStrength.toFixed(1)}</Muted>
-          {r.warnings.map((w) => <Text key={w} style={{ fontFamily: F.m, fontSize: 12, color: c.alert }}>{w}</Text>)}
-        </Animated.View>
-      )}
+    <View accessible accessibilityLabel={a11y}>
+      <Ring frac={frac} label={value} sub={waiting ? 'PLAYERS' : 'KICK-OFF'} />
     </View>
   );
+}
+function ClockText() {
+  return <>{useGameSelector((g) => hudMatchday(g).value)}</>;
 }
 
 export default function LeagueRoute() {
   return <PauseWhenBlurred><LeagueScreen /></PauseWhenBlurred>;
 }
 
-/** Kick-off ring: the only part of the League screen that follows the tick. */
-function KickoffRing() {
-  const { frac, label } = useGameSelector((g) => ({
-    frac: Math.min(1, g.league.matchTimer / matchSeconds(g)),
-    label: clock(matchSeconds(g) - g.league.matchTimer),
-  }), shallowEqual);
-  return <Ring frac={frac} label={label} sub="KICK-OFF" />;
-}
-
-function KickoffText() {
-  return <>{useGameSelector((g) => clock(matchSeconds(g) - g.league.matchTimer))}</>;
-}
+type HubTab = 'matchday' | 'trophies';
 
 function LeagueScreen() {
-  const c = useColors();
-  const game = useGameSelector((g) => g, sameIgnoringTick);
-  const [open, setOpen] = useState<number | null>(null);
-  const L = game.league, cfg = game.config;
-  const opp = nextOpponent(game);
-  const me = clubStrength(game);
-  const wc = winChance(game);
-  const table = sortTable(L.table);
-  const myPos = table.findIndex((r) => r.club) + 1;
-  const maxS = Math.max(me, opp.strength);
-  const el = leagueEligibility(game);
-  if (!el.eligible) return <FrozenLeague />;
+  const params = useLocalSearchParams<{ view?: string; md?: string }>();
+  const [view, setView] = useState<HubTab>(params.view === 'trophies' ? 'trophies' : 'matchday');
+  // The banner's "All results" opens this tab on Matchday.
+  useEffect(() => { if (params.view === 'matchday' || params.view === 'trophies') setView(params.view); }, [params.view, params.md]);
+  // Ads: browsing the hub never touches ad pacing. Only the transient matchday banner defers
+  // an interstitial (InterstitialPacer reads `banner`, exactly like the Senior match banner).
   return (
     <Screen title="League">
-      <Animated.View entering={FadeInDown.duration(300)}>
-        <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>DIVISION {L.division} · SEASON {L.season} · ROUND {L.round + 1}/{cfg.matchesPerSeason}</Text>
-              <Text style={{ fontFamily: F.b, fontSize: 22, color: c.secondaryForeground }} numberOfLines={2}>vs {opp.name}</Text>
-              <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.75 }}>You sit {ordinal(myPos)} of {table.length}</Text>
-            </View>
-            <KickoffRing />
-          </View>
-          <View style={{ gap: 6 }}>
-            {[[game.club.shortName, me, game.club.primary], [opp.name.split(' ')[0], opp.strength, opp.color]].map(([n, v, col]) => (
-              <View key={String(n)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ width: 82, fontFamily: F.s, fontSize: 12, color: c.secondaryForeground }} numberOfLines={1}>{String(n)}</Text>
-                <View style={{ flex: 1 }}><Bar value={(v as number) / maxS} color={String(col)} track="#ffffff1c" /></View>
-                <Text style={{ width: 40, textAlign: 'right', fontFamily: F.b, fontSize: 12, color: c.secondaryForeground }}>{(v as number).toFixed(1)}</Text>
-              </View>
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: c.navySoft, borderRadius: 12, padding: 10 }}>
-            <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground }}>Win chance</Text>
-            <Text style={{ fontFamily: F.b, fontSize: 20, color: wc >= 0.5 ? '#9BE5AE' : wc >= 0.3 ? c.accent : '#FFA594' }}>{Math.round(wc * 100)}%</Text>
-          </View>
-          <Text style={{ fontFamily: F.r, fontSize: 12, lineHeight: 17, color: c.secondaryForeground, opacity: 0.7 }}>
-            Strength comes from your Senior team only. Train them in Squad to tip the odds.
-          </Text>
-        </Card>
-      </Animated.View>
-
-      <Card kicker={`Division ${L.division}`} title="League table" right={<Text style={{ fontFamily: F.b, color: c.mutedForeground }}>Best: Div {L.best}</Text>}>
-        <View style={{ flexDirection: 'row', paddingHorizontal: 8 }}>
-          {['#', 'Club', 'P', 'W', 'D', 'L', 'GD', 'Pts'].map((h, i) => (
-            <Text key={h} style={{ fontFamily: F.b, fontSize: 10, color: c.mutedForeground, width: i === 1 ? undefined : i === 0 ? 20 : 26, flex: i === 1 ? 1 : undefined, textAlign: i > 1 ? 'center' : 'left' }}>{h}</Text>
-          ))}
-        </View>
-        {table.map((r, i) => {
-          const up = i === 0 && L.division > 1, down = i === table.length - 1 && L.division < cfg.divisions;
-          return (
-            <Animated.View key={r.name} entering={FadeInDown.delay(i * 40).duration(260)}
-              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8, borderRadius: 10, backgroundColor: r.club ? c.goldSoft : 'transparent', borderLeftWidth: 3, borderLeftColor: up ? c.turf : down ? c.alert : 'transparent' }}>
-              <Text style={{ width: 20, fontFamily: F.b, fontSize: 13, color: c.foreground }}>{i + 1}</Text>
-              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: r.color }} />
-                <Text style={{ flex: 1, fontFamily: r.club ? F.b : F.m, fontSize: 13, color: c.foreground }} numberOfLines={1}>{r.name}</Text>
-              </View>
-              {[r.p, r.w, r.d, r.l, r.gf - r.ga, r.pts].map((v, k) => (
-                <Text key={k} style={{ width: 26, textAlign: 'center', fontFamily: k === 5 ? F.b : F.m, fontSize: 12, color: c.foreground, fontVariant: ['tabular-nums'] }}>{v}</Text>
-              ))}
-            </Animated.View>
-          );
-        })}
-        <View style={{ flexDirection: 'row', gap: 14 }}>
-          <Legend color={c.turf} label="Champion goes up" />
-          <Legend color={c.alert} label="Last place goes down" />
-        </View>
-      </Card>
-
-      <Card kicker="How it works" title="Matchdays">
-        <Muted>A match is played every {cfg.matchMinutes} minutes while the app is open. Matches never play while you are away, so you never miss one. A season has {cfg.matchesPerSeason} rounds. Finish first to go up a division, finish last and you go down. Higher divisions pay far more per fan.</Muted>
-      </Card>
-
-      <Card kicker="Matchday reports" title="Recent results">
-        {L.reports.length === 0 ? <Muted>No matches yet. Your first kick-off is in <KickoffText />.</Muted> :
-          [...L.reports].reverse().map((r) => <ReportRow key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />)}
-      </Card>
-
-      <Card kicker="The long climb" title="Season history">
-        {L.history.length === 0 ? <Muted>Your first season is under way. Every finished season lands here.</Muted> :
-          [...L.history].reverse().slice(0, 20).map((h) => (
-            <View key={h.season} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ width: 70, fontFamily: F.s, color: c.foreground }}>Season {h.season}</Text>
-              <Text style={{ flex: 1, fontFamily: F.m, color: c.mutedForeground }}>Div {h.division} · {ordinal(h.position)}</Text>
-              {(h.promoted || h.relegated) && (
-                <View style={{ backgroundColor: h.promoted ? c.turfSoft : c.coralSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                  <Text style={{ fontFamily: F.b, fontSize: 11, color: h.promoted ? c.positive : c.alert }}>{h.promoted ? 'UP' : 'DOWN'}</Text>
-                </View>
-              )}
-              <Text style={{ fontFamily: F.b, color: c.positive }}>{money(h.prize)}</Text>
-            </View>
-          ))}
-      </Card>
+      <Seg testID="league-view" options={['matchday', 'trophies'] as const} value={view} onChange={setView} labels={['Matchday', 'Trophies']} />
+      {view === 'matchday' ? <MatchdayHub /> : <Trophies />}
     </Screen>
   );
 }
 
-function Legend({ color, label }: { color: string; label: string }) {
-  const c = useColors();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={{ width: 4, height: 12, backgroundColor: color, borderRadius: 2 }} />
-      <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{label}</Text>
-    </View>
-  );
-}
-
-function FrozenLeague() {
+function MatchdayHub() {
   const c = useColors();
   const game = useGameSelector((g) => g, sameIgnoringTick);
-  const [open, setOpen] = useState<number | null>(null);
-  const L = game.league;
+  const [filter, setFilter] = useState<number | 'all'>('all');
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
+  const ls = usableLeague(game);
+  const { view, results } = hubForGame(game, filter, expanded);
+  const moments = matchdayMoments(game);
+  const risks = walkoverRisks(game);
   const el = leagueEligibility(game);
-  const hold = leagueHold(game);
-  const frac = el.seniorCount / Math.max(1, el.minimum);
-  const table = sortTable(L.table);
-  const played = table.some((r) => r.p > 0);
+  const seniorId = teamIdOf(game, 4, 0);
+  const nextMd = (ls?.cal.md ?? 0) + 1;
+  const total = rounds(LEAGUE_CONFIG);
+  const children = view.early ? departmentLeague(game, 0) : null;
+  const mini = children?.tables[0];
+  const miniDiv = mini ? children!.teams.find((t) => t.id === mini.teamId)?.div : undefined;
+  const grow = view.early ? growTheMatchday(game) : [];
+
+  // "What matters" in at most two lines (04 §6): leaders and walkover risk, never a list.
+  const lines: string[] = [];
+  const leader = results.find((r) => !r.friendly && r.pos === 1 && r.news !== 'final');
+  // C5/C3: a CLUB FIRST or a broken record of the latest matchday leads the hero.
+  if (moments.firsts[0]) lines.push(`CLUB FIRST: ${moments.firsts[0]}`);
+  else if (moments.records[0]) lines.push(moments.records[0]);
+  if (leader) lines.push(`${leader.name} ${leader.senior ? 'lead' : 'top of'} Division ${leader.div}`);
+  if (risks[0]) {
+    const n = risks[0].need - risks[0].have;
+    lines.push(`${risks[0].name} needs ${n} more ${n === 1 ? 'player' : 'players'} to avoid a walkover`);
+  }
+  const first = results[0];
+  if (!lines.length && first) {
+    lines.push(first.friendly ? `${first.name} plays friendlies until next season starts`
+      : first.pos ? `${first.name} ${first.news === 'final' ? 'finished' : 'sits'} ${ordinal(first.pos)} in Division ${first.div}` : first.name);
+  }
+  const toggle = (d: number) => setExpanded((cur) => { const n = new Set(cur); if (n.has(d)) n.delete(d); else n.add(d); return n; });
+  const grouped = !view.early && (view.groups.length > 1 || filter !== 'all');
+
   return (
-    <Screen title="League">
+    <>
       <Animated.View entering={FadeInDown.duration(300)}>
         <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>{hold.kicker}</Text>
-              <Text style={{ fontFamily: F.b, fontSize: 22, color: c.secondaryForeground }}>{hold.title}</Text>
-              <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.8 }}>{hold.detail}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>
+                MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}
+              </Text>
+              <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, lineHeight: 25, color: c.secondaryForeground }}>
+                {lines[0] ?? 'Sign Children players to enter the Local League'}
+              </Text>
+              {lines[1] && <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.85 }}>{lines[1]}</Text>}
             </View>
-            <Ring frac={Math.min(1, frac)} label={`${el.seniorCount}/${el.minimum}`} sub="SENIOR" />
+            <MatchdayRing />
           </View>
-          {hold.paused && <Text style={{ fontFamily: F.s, fontSize: 13, color: c.secondaryForeground }}>To resume: {hold.fix}</Text>}
-          <Btn kind="gold" testID="frozen-squad" label={hold.action} onPress={() => router.push('/squad')} />
+          <Text style={{ fontFamily: F.r, fontSize: 12, lineHeight: 17, color: c.secondaryForeground, opacity: 0.8 }}>
+            All your teams play on the same matchday, every {game.config.matchMinutes} active minutes. Matches never play while you are away.
+          </Text>
+          {seniorId !== null && (
+            <Btn small kind="gold" testID="hub-senior" label={el.eligible ? `Senior · Division ${game.league.division} table ›` : 'Senior · matches paused ›'}
+              onPress={() => router.push({ pathname: '/team/[id]', params: { id: String(seniorId) } })} />
+          )}
         </Card>
       </Animated.View>
-      <Card kicker="Progression" title={hold.paused ? 'What the league needs' : 'How to enter the league'}>
-        {[
-          [`Register ${el.minimum} Senior players`, `${el.seniorCount} so far${el.shortfall > 0 ? `, ${el.shortfall} to go` : ''}`, el.seniorCount >= el.minimum],
-          ['Promote players up through the departments', 'Children, Youth, Talent, Academy, then Senior', game.players.some((p) => p.department >= 1)],
-          ['Keep the training ground big enough', `${count(game)}/${capacities(game).total} places used`, count(game) <= capacities(game).total],
-          ['Build your Senior stadium', game.stadiumOwned ? 'Stadium built' : `${money(game.config.prices.stadium)} game cash · one-time construction`, game.stadiumOwned],
-        ].map(([t, d, done]) => (
-          <View key={String(t)} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-            <View style={{ width: 10, height: 10, marginTop: 5, borderRadius: 3, backgroundColor: done ? c.turf : c.accent }} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{String(t)}</Text>
-              <Muted>{String(d)}</Muted>
-            </View>
+
+      {game.unlocked[4] && !el.eligible && <SeniorHold />}
+
+      {view.showChips && <DeptChips chips={view.chips} value={filter} onChange={setFilter} />}
+
+      <Card kicker={view.md > 0 ? `Matchday ${view.md} · full time` : 'Matchday'} title="Results"
+        right={results.length > 1 ? <WdlCounts {...view.counts} /> : undefined}>
+        {results.length === 0 ? (
+          <Muted>No results yet. Matchday {nextMd} kicks off in <ClockText />.</Muted>
+        ) : view.groups.map((gr) => (
+          <View key={gr.d}>
+            {grouped && <GroupHeader d={gr.d} label={gr.label} />}
+            {gr.rows.map((r) => <ResultRow key={r.key} r={r} showStripe={!view.early} />)}
+            {gr.summary && <SummaryRow d={gr.d} label={gr.label} s={gr.summary} onPress={() => toggle(gr.d)} />}
+            {view.collapsed && expanded.has(gr.d) && (
+              <Btn small kind="ghost" testID={`collapse-${gr.d}`} label={`Fold ${gr.label}`} onPress={() => toggle(gr.d)} />
+            )}
+            {gr.dev && (gr.dev.expanded
+              ? <>
+                  {gr.dev.rows.map((r) => <ResultRow key={r.key} r={r} showStripe={!view.early} />)}
+                  <Btn small kind="ghost" testID={`collapse-dev-${gr.d}`} label={`Fold ${DEV_LABEL}`} onPress={() => toggle(devKey(gr.d))} />
+                </>
+              : <SummaryRow d={gr.d} label={`${gr.label} ${DEV_LABEL}`} title={DEV_LABEL} s={gr.dev} onPress={() => toggle(devKey(gr.d))} />)}
           </View>
         ))}
-        <Btn small kind="ghost" testID="frozen-grounds" label="Expand training ground" onPress={() => router.push({ pathname: '/business', params: { tab: 'club' } })} />
-        {!game.stadiumOwned && <Btn small kind="primary" testID="frozen-build-stadium" label="Build Senior stadium" sub={`${money(game.config.prices.stadium)} game cash`}
-          onPress={() => router.push({ pathname: '/business', params: { tab: 'stadium' } })} />}
-        <Muted>{hold.paused
-          ? 'Only the Senior team plays league matches. While matches are paused nothing is played or lost; the clubs keep their points.'
-          : 'Only the Senior team plays league matches. Other departments recruit, pay fees and develop talent. No fixtures run until registration.'}</Muted>
+        {results.length > 0 && (
+          <Muted>{view.seniorAmount !== null ? `Senior matchday ${view.seniorAmount >= 0 ? '+' : ''}${money(view.seniorAmount)} · ` : ''}Youth matches earn no cash: they bring titles, history and promotions.</Muted>
+        )}
       </Card>
-      {hold.paused && (
-        <Card kicker="Current season · paused" title={`Season ${L.season} · Division ${L.division}`} style={{ opacity: 0.92 }}>
-          <Muted>{played ? `Standings after round ${L.round}. The season continues from round ${L.round + 1} when matches resume.` : 'No matches played this season yet. It starts as soon as matches resume.'}</Muted>
-          {played && table.slice(0, 6).map((r, i) => (
-            <View key={r.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}>
-              <Text style={{ width: 20, fontFamily: F.b, fontSize: 12, color: c.mutedForeground }}>{i + 1}</Text>
-              <Text style={{ flex: 1, fontFamily: r.club ? F.b : F.m, fontSize: 13, color: c.foreground }} numberOfLines={1}>{r.name}</Text>
-              <Text style={{ fontFamily: F.s, fontSize: 12, color: c.mutedForeground, fontVariant: ['tabular-nums'] }}>{r.p}P {r.pts}pts</Text>
+
+      {(moments.playoffs?.length ?? 0) > 0 && (
+        <Card kicker={`Season ${(ls?.cal.season ?? 1) - 1} · season end`} title="Ladder Playoff">
+          {moments.playoffs!.map((p, i) => (
+            <View key={i} testID={`hub-playoff-${i}`} accessible accessibilityLabel={p} style={{ minHeight: 36, justifyContent: 'center', borderTopWidth: i ? 1 : 0, borderColor: c.border }}>
+              <Text style={{ fontFamily: F.s, fontSize: 14, lineHeight: 19, color: c.foreground }}>{p.replace(/^Ladder Playoff: /, '')}</Text>
             </View>
           ))}
-          {[...L.reports].reverse().slice(0, 10).map((r) => <ReportRow key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />)}
+          <Muted>The best Development group winner plays the club's lowest ladder team once. The winner holds the ladder place next season.</Muted>
         </Card>
       )}
-      {hold.paused && L.history.length > 0 && (
-        <Card kicker="The long climb" title="Season history" style={{ opacity: 0.92 }}>
-          {[...L.history].reverse().slice(0, 10).map((h) => (
-            <Text key={h.season} style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>Season {h.season} · Div {h.division} · {ordinal(h.position)}{h.promoted ? ' · Up' : h.relegated ? ' · Down' : ''}</Text>
+
+      {mini && (
+        <Card kicker={`${children!.league} · Division ${miniDiv ?? ''}`} title="Table"
+          right={<Btn small kind="ghost" testID="mini-full-table" label="Full table ›" onPress={() => router.push({ pathname: '/team/[id]', params: { id: String(mini.teamId) } })} />}>
+          <LeagueTable rows={tableWindow(mini.rows, 5)} legend={mini.legend} compact />
+        </Card>
+      )}
+
+      {view.early && grow.length > 0 && (
+        <View style={{ backgroundColor: c.card, borderRadius: c.radius + 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.unavailableEdge, padding: 14, gap: 10 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.primary }}>GROW THE MATCHDAY</Text>
+          {grow.map((s) => (
+            <View key={s.key} accessible accessibilityLabel={`${s.title}. ${s.available ? s.detail : `Not available yet. ${s.detail}`}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: s.available ? DEPT_COLORS[0] : c.unavailable }} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 14, color: s.available ? c.foreground : c.unavailableForeground }}>{s.title}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{s.detail}</Text>
+                {s.available && <Bar value={s.have / Math.max(1, s.need)} color={c.primary} height={6} />}
+              </View>
+            </View>
+          ))}
+          <Btn kind="primary" testID="grow-sign" label="Sign players on the Club tab" onPress={() => router.push('/')} />
+        </View>
+      )}
+    </>
+  );
+}
+
+function SeniorHold() {
+  const c = useColors();
+  const game = useGameSelector((g) => g, sameIgnoringTick);
+  const hold = leagueHold(game);
+  return (
+    <Card kicker={hold.kicker} title={hold.title}>
+      <Muted>{hold.paused ? `To resume: ${hold.fix}` : hold.detail}</Muted>
+      <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>Your youth teams keep playing on every matchday.</Text>
+      <Btn small kind="primary" testID="senior-hold-squad" label={hold.action} onPress={() => router.push({ pathname: '/squad', params: { department: '4' } })} />
+    </Card>
+  );
+}
+
+/** Trophy cabinet + record book from the permanent archive (U8: no future tournaments). */
+function Trophies() {
+  const c = useColors();
+  const game = useGameSelector((g) => g, sameIgnoringTick);
+  const t = trophyCabinet(game);
+  const scorers = topScorers(game);
+  if (!t) return <Card><Muted>Trophies appear here once your teams play in a league.</Muted></Card>;
+  return (
+    <>
+      <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {([['TITLES', t.titles], ['PROMOTIONS', t.promotions], ['MATCHES', t.matches]] as const).map(([k, v]) => (
+            <View key={k} accessible accessibilityLabel={`${v} ${k.toLowerCase()}`} style={{ alignItems: 'center', flex: 1 }}>
+              <Text style={{ fontFamily: F.b, fontSize: 24, color: c.accent, fontVariant: ['tabular-nums'] }}>{v}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 1.2, color: c.secondaryForeground }}>{k}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.85 }}>
+          {t.latest ? `Latest: ${t.latest}` : 'Win your first league to start the cabinet.'}
+        </Text>
+      </Card>
+      {t.shelves.map((s) => (
+        <Card key={s.d} kicker={`${s.label} shelf`}
+          title={`${s.items.reduce((n, i) => n + (i.kind === 'title' ? i.count : 0), 0)} titles · ${s.items.reduce((n, i) => n + (i.kind === 'promotion' ? i.count : 0), 0)} promotions`}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {s.items.slice(0, 6).map((i) => (
+              <View key={i.key} accessible accessibilityLabel={`${i.title}${i.reserve ? ', reserve title' : ''}. ${i.sub}`}
+                style={{ width: '31%', minWidth: 96, flexGrow: 1, backgroundColor: i.kind === 'title' ? c.goldSoft : c.muted, borderRadius: 12, padding: 8, gap: 2 }}>
+                <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 1, color: c.mutedForeground }}>{i.kind === 'title' ? 'TITLE' : 'PROMOTION'}</Text>
+                <Text style={{ fontFamily: F.b, fontSize: 12, color: c.foreground }} numberOfLines={2}>{i.title}{i.reserve ? ' (reserve)' : ''}</Text>
+                <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }} numberOfLines={2}>{i.sub}</Text>
+              </View>
+            ))}
+          </View>
+          {s.items.length > 6 && <Muted>+{s.items.length - 6} more on the team pages.</Muted>}
+        </Card>
+      ))}
+      {t.goals.length > 0 && (
+        <Card kicker="Club goals" title="Junior Double · Treble · Crown">
+          {t.goals.map((g) => (
+            <View key={g.key} accessible accessibilityLabel={`${g.title}${g.done ? ', achieved' : ', locked'}. ${g.detail}. ${g.progress}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
+              <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: g.done ? c.accent : c.unavailable }}>
+                <Text style={{ fontFamily: F.b, fontSize: 13, color: g.done ? c.foreground : c.unavailableForeground }}>{g.done ? '★' : '🔒'}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 14, color: g.done ? c.foreground : c.unavailableForeground }}>{g.title}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{g.detail}</Text>
+              </View>
+              <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground, maxWidth: 110, textAlign: 'right' }}>{g.progress}</Text>
+            </View>
           ))}
         </Card>
       )}
-    </Screen>
+      {t.badges.length > 0 && (
+        <Card kicker="Badges" title="Club milestones">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {t.badges.map((b) => (
+              <View key={b.key} accessible accessibilityLabel={`${b.title}: level ${b.tier} of ${b.tiers}${b.next ? `, next at ${b.next}` : ', complete'}`}
+                style={{ width: '48%', flexGrow: 1, backgroundColor: b.tier > 0 ? c.goldSoft : c.muted, borderRadius: 12, padding: 10, gap: 4 }}>
+                <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{b.title}</Text>
+                <Text style={{ fontFamily: F.b, fontSize: 12, color: c.foreground }}>{'★'.repeat(b.tier)}<Text style={{ color: c.unavailableEdge }}>{'☆'.repeat(b.tiers - b.tier)}</Text></Text>
+                <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{b.next ? `Next: ${b.next}` : 'All levels reached'}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>Badges are for pride only: no cash, no ads.</Text>
+        </Card>
+      )}
+      {scorers && (scorers.races.length > 0 || scorers.winners.length > 0) && (
+        <Card kicker="Top Scorer of the Season" title="Goals decide it">
+          {scorers.races.map((r) => (
+            <View key={r.key} accessible accessibilityLabel={r.a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
+              <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: DEPT_COLORS[r.d] }} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{r.name}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · leading Season {r.season} so far</Text>
+              </View>
+              <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground, maxWidth: 140, textAlign: 'right' }}>{r.text}</Text>
+            </View>
+          ))}
+          {scorers.winners.map((r) => (
+            <View key={r.key} accessible accessibilityLabel={r.a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
+              <Text style={{ fontFamily: F.b, fontSize: 16, color: c.primaryEdge }}>★</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{r.name}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · Season {r.season}</Text>
+              </View>
+              <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground, maxWidth: 140, textAlign: 'right' }}>{r.text}</Text>
+            </View>
+          ))}
+          <Muted>{scorers.rule} League matches only: walkovers and friendlies never count.</Muted>
+        </Card>
+      )}
+      <Card kicker="Record book" title="Club records">
+        {t.records.length === 0 ? <Muted>Records are set as your teams play. Walkovers and friendlies never count.</Muted> : t.records.map((r) => (
+          <View key={r.key} accessible accessibilityLabel={`${r.label}: ${r.value}. ${r.sub}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{r.label}</Text>
+              <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.sub}</Text>
+            </View>
+            <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground }}>{r.value}</Text>
+          </View>
+        ))}
+        <Muted>{t.seasons} youth {t.seasons === 1 ? 'season' : 'seasons'} completed.</Muted>
+      </Card>
+    </>
   );
 }

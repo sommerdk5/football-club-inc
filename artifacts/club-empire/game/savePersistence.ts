@@ -15,6 +15,12 @@ export const BACKUP_KEY = 'club-empire/save/v1:backup';
 export const UNREADABLE_PREFIX = 'club-empire/save/v1:unreadable:';
 /** Name of the most recently preserved unreadable save, to avoid duplicate copies on retries. */
 export const UNREADABLE_LATEST_KEY = 'club-empire/save/v1:unreadable-latest';
+/** League (L1, T3): defective league data the loader re-initialised is also kept under
+ *  `${LEAGUE_QUARANTINE_PREFIX}${at}` (at = the save's lastSeen when it was quarantined). */
+export const LEAGUE_QUARANTINE_PREFIX = 'club-empire/save/v1:league-quarantine:';
+/** League (L1): the raw save as it was before its first load by a league build. Written once,
+ *  never overwritten (05 §3.4), so both an older and this build can always fall back to it. */
+export const PRE_LEAGUE_KEY = 'club-empire/save/v1:pre-league';
 
 export interface SaveStorage {
   getItem(key: string): Promise<string | null>;
@@ -37,6 +43,35 @@ export class UnreadableSaveError extends Error {
 /** Only a missing key or a zero-length value counts as "no save". */
 const isEmpty = (raw: string | null): raw is null | '' => raw === null || raw === '';
 const message = (error: unknown) => error instanceof Error ? error.message : 'Save could not be read.';
+
+/**
+ * League (L1) safety copies, best effort (a failure never blocks loading; the quarantined
+ * copy is also inside the save itself, g.lsq):
+ *  - every quarantined `ls` copy gets its own storage key (idempotent);
+ *  - the first time a pre-league save is loaded, its raw text is kept under PRE_LEAGUE_KEY.
+ */
+export async function preserveLeagueCopies(storage: SaveStorage, raw: string, game: Game, warn: (message: string, error: unknown) => void = () => {}) {
+  // One entry at a time: an invalid entry (not an object) is skipped and a failing copy never
+  // stops the copies of later entries.
+  for (const q of Array.isArray(game.lsq) ? (game.lsq as unknown[]) : []) {
+    if (!q || typeof q !== 'object' || Array.isArray(q)) continue;
+    try {
+      const key = `${LEAGUE_QUARANTINE_PREFIX}${Math.floor(Number((q as { at?: unknown }).at) || 0)}`;
+      const value = JSON.stringify(q);
+      if ((await storage.getItem(key)) !== value) await storage.setItem(key, value);
+    } catch (error) {
+      warn('Quarantined league data could not be copied', error);
+    }
+  }
+  try {
+    if (isEmpty(await storage.getItem(PRE_LEAGUE_KEY))) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object' && !('ls' in parsed)) await storage.setItem(PRE_LEAGUE_KEY, raw);
+    }
+  } catch (error) {
+    warn('Pre-league save copy could not be written', error);
+  }
+}
 
 /** Copies an unreadable save to its own key and returns that key. Throws if it could not be stored. */
 export async function preserveUnreadable(storage: SaveStorage, raw: string, now: number): Promise<string> {
@@ -65,6 +100,7 @@ export async function loadSave(
       } catch (error) {
         warn('Save backup could not be written', error);
       }
+      await preserveLeagueCopies(storage, raw, game, warn);
       return { kind: 'loaded', game, source: 'primary' };
     } catch (error) {
       primaryError = message(error);
@@ -81,7 +117,9 @@ export async function loadSave(
   const backup = await storage.getItem(BACKUP_KEY);
   if (!isEmpty(backup) && backup !== raw) {
     try {
-      return { kind: 'loaded', game: parseSave(backup), source: 'backup', preservedKey, primaryError };
+      const game = parseSave(backup);
+      await preserveLeagueCopies(storage, backup, game, warn);
+      return { kind: 'loaded', game, source: 'backup', preservedKey, primaryError };
     } catch (error) {
       warn('Save backup could not be read', error);
     }

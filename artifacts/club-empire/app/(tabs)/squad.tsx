@@ -1,8 +1,8 @@
-import React, { memo, useCallback, useState } from 'react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DEPARTMENTS } from '@/game/config';
-import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, teamCount, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
+import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
 import { money, PauseWhenBlurred, useGameActions, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
@@ -11,6 +11,9 @@ import { DEPT_COLORS } from '@/components/Grounds';
 import { PlayerNationality } from '@/components/PlayerNationality';
 import { confirmDestructive } from '@/components/confirm';
 import { COUNTRY_LABELS } from '@/game/playerNames';
+import { DepartmentLeague } from '@/components/DepartmentLeague';
+import { TeamOverview } from '@/components/TeamOverview';
+import { careerLine, careerOf, formatLabel, leagueName, promotionWarning, squadTeams, topScorerRace } from '@/game/league/views';
 
 type Amt = 1 | 5 | 10 | 'max';
 const AMTS: readonly Amt[] = [1, 5, 10, 'max'];
@@ -29,6 +32,8 @@ function costFor(g: Game, ps: Player[], amt: Amt): number | null {
 type RowProps = {
   id: number; name: string; nationality?: string; department: number; level: number;
   detail: string; retiring: boolean; veteranNote: string | null; ready: boolean; on: boolean;
+  /** C1: league-tracked path from Children (never assumed). */
+  homegrown: boolean; career: string | null;
   onToggle: (id: number) => void;
 };
 
@@ -36,11 +41,11 @@ type RowProps = {
  * One squad row. Memoised on primitive props so the per-second game tick only
  * re-renders rows whose visible content changed (the game object is cloned every tick).
  */
-const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, level, detail, retiring, veteranNote, ready, on, onToggle }: RowProps) {
+const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, level, detail, retiring, veteranNote, ready, on, homegrown, career, onToggle }: RowProps) {
   const c = useColors();
   return (
     <Pressable testID={`player-${id}`} accessibilityRole="button"
-      accessibilityLabel={`${name}, ${COUNTRY_LABELS[nationality ?? 'ZZ']}, level ${level}`}
+      accessibilityLabel={`${name}, ${COUNTRY_LABELS[nationality ?? 'ZZ']}, level ${level}${homegrown ? ', homegrown' : ''}. ${detail}.${career ? ` ${career}.` : ''}`}
       accessibilityState={{ expanded: on }} onPress={() => { tap(); onToggle(id); }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: on ? c.muted : 'transparent' }}>
       <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: DEPT_COLORS[department], alignItems: 'center', justifyContent: 'center' }}>
@@ -49,9 +54,15 @@ const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, l
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.s, fontSize: 15, color: c.foreground }}>{name}</Text>
+          {homegrown && (
+            <View style={{ backgroundColor: c.turfSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+              <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 0.8, color: c.primaryEdge }}>HOMEGROWN</Text>
+            </View>
+          )}
           <PlayerNationality nationality={nationality} />
         </View>
         <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{detail}</Text>
+        {career && <Text numberOfLines={2} style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{career}</Text>}
         {retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.destructive }}>Retires after this season</Text>}
         {veteranNote !== null && <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{veteranNote}</Text>}
       </View>
@@ -69,11 +80,11 @@ function SquadScreen() {
   const { dispatch } = useGameActions();
   // Cash is only read by the CostBtns, which follow it themselves.
   const game = useGameSelector((g) => g, sameIgnoringTick);
-  const params = useLocalSearchParams<{ department?: string }>();
+  const params = useLocalSearchParams<{ department?: string; view?: string }>();
   const requestedDepartment = Number(params.department ?? 0);
   const dept = Number.isInteger(requestedDepartment) && requestedDepartment >= 0 && requestedDepartment < DEPARTMENTS.length ? requestedDepartment : 0;
   const setDept = (value: number) => router.setParams({ department: String(value) });
-  const [view, setView] = useState<'department' | 'team'>('department');
+  const [view, setView] = useState<'department' | 'team'>(params.view === 'team' ? 'team' : 'department');
   const [amt, setAmt] = useState<Amt>(1);
   const [sel, setSel] = useState<number | null>(null);
   const toggleSel = useCallback((id: number) => setSel((cur) => (cur === id ? null : id)), []);
@@ -86,6 +97,12 @@ function SquadScreen() {
   const nextUnlocked = !isLast && g.unlocked[dept + 1];
   const eligible = isLast ? [] : players.filter((p) => p.level >= (cfg.promotion[dept] ?? Infinity));
   const teams = g.teams[dept] ?? 0;
+  // 07 §3.5: warn before a promotion takes a registered team below its format (no hard lock).
+  const allWarning = eligible.length && nextUnlocked ? promotionWarning(g, eligible.map((p) => p.id)) : null;
+  const oneWarning = selected && nextUnlocked && eligible.some((p) => p.id === selected.id) ? promotionWarning(g, [selected.id]) : null;
+  const warnText = (w: string | null) => w && (
+    <Text accessibilityRole="alert" style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>⚠ {w}</Text>
+  );
 
   const upgradeBtn = (ps: Player[], label: string, id: string) => {
     const cost = costFor(g, ps, amt);
@@ -102,31 +119,32 @@ function SquadScreen() {
 
   const promoReason = isLast ? 'Senior is the top department' : !nextUnlocked ? `Unlock ${DEPARTMENTS[dept + 1]} first` : `Reach level ${cfg.promotion[dept]} to promote`;
 
-  const row = (p: Player) => (
+  // Open point 5: league teams come from the league's own allocation (who actually plays).
+  const leagueTeams = squadTeams(g);
+  const row = (p: Player) => {
+    const cl = careerLine(g, p.id);
+    return (
     <PlayerRow key={p.id} id={p.id} name={p.name} nationality={p.nationality} department={p.department} level={p.level}
-      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `Team ${p.team + 1} · next level ${money(upgradeCost(g, p))}`}
+      homegrown={!!cl?.homegrown} career={cl?.text ?? null}
+      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `${leagueTeams.get(p.department)?.label.get(p.id) ?? `Team ${p.team + 1}`} · next level ${money(upgradeCost(g, p))}`}
       retiring={p.department === 4 && !!p.retiring}
       veteranNote={p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 ? `Veteran · may retire from ${cfg.retirementFromAge}, by 38 at the latest` : null}
       ready={!isLast && p.level >= cfg.promotion[dept]} on={p.id === sel} onToggle={toggleSel} />
-  );
+    );
+  };
+  const playersOf = (ids: number[]) => ids.map((id) => g.players.find((p) => p.id === id)).filter((p): p is Player => !!p);
+  // Per-team training (pre-L1 "Train Team n"): same CostBtn, cost and dispatch as before.
+  const renderTrain = (ids: number[], label: string, testID: string) => upgradeBtn(playersOf(ids), label, testID);
+  // Team view: the selected player's card opens right under its row (in context).
+  const renderRoster = (ids: number[]) => playersOf(ids).map((p) => (p.id === sel
+    ? <React.Fragment key={p.id}>{row(p)}{selectedCard ?? <View key="card-wait" />}</React.Fragment>
+    : row(p)));
+  // Team view lists every department: selecting a player elsewhere switches the department.
+  useEffect(() => { if (view === 'team' && selected && selected.department !== dept) setDept(selected.department); }, [view, selected, dept]);
+  const selCareer = selected ? careerOf(g, selected.id) : null;
+  const race = topScorerRace(g, dept);
 
-  return (
-    <Screen title="Squad">
-      <Seg options={[0, 1, 2, 3, 4] as const} value={dept as 0 | 1 | 2 | 3 | 4} onChange={(d) => { setDept(d); setSel(null); }} labels={[...DEPARTMENTS]} />
-      {!unlocked ? (
-        <Card title={`${DEPARTMENTS[dept]} is locked`}>
-          <Muted>Open this department to promote players into it.</Muted>
-          <Muted>Requires a level {cfg.promotion[dept - 1]} {DEPARTMENTS[dept - 1]} player and clubhouse, changing rooms and pitch level {dept + 1}.</Muted>
-          <CostBtn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(unlockPrice(g, dept))}
-            cost={unlockPrice(g, dept)}
-            onPress={() => dispatch({ type: 'unlock', department: dept })} />
-        </Card>
-      ) : (
-        <>
-          <Seg options={['department', 'team'] as const} value={view} onChange={setView} labels={['Department view', 'Team view']} />
-          <Card title="Upgrade amount"><Seg options={AMTS} value={amt} onChange={setAmt} labels={['x1', 'x5', 'x10', 'Max']} /></Card>
-
-          {selected && selected.department === dept && (
+  const selectedCard = selected && selected.department === dept ? (<>
             <Card title={selected.name} right={<Text style={{ fontFamily: F.b, color: c.primary }}>Lv {selected.level}</Text>}>
               <PlayerNationality nationality={selected.nationality} showLabel />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -146,17 +164,59 @@ function SquadScreen() {
                       );
                     }} />); })()}
               </View>
+              {warnText(oneWarning)}
+              {selCareer ? (
+                <View testID="player-career" accessible accessibilityLabel={selCareer.a11y} style={{ gap: 4, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
+                  <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.2, color: c.primaryEdge }}>{selCareer.homegrown ? 'HOMEGROWN · CAREER' : 'CAREER'}</Text>
+                  <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{selCareer.trail}</Text>
+                  {selCareer.stints.map((st) => (
+                    <Text key={st.key} style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
+                      {st.dept}{st.team ? ` (${st.team})` : ''} · from Season {st.from} · {st.apps} {st.apps === 1 ? 'match' : 'matches'}, {st.goals} {st.goals === 1 ? 'goal' : 'goals'}
+                    </Text>
+                  ))}
+                  {selCareer.season && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.foreground }}>{selCareer.season}</Text>}
+                  {!selCareer.fullPath && <Muted>Tracked since the league first saw this player; earlier steps are not recorded.</Muted>}
+                </View>
+              ) : <Muted>Career tracking starts at the next matchday.</Muted>}
             </Card>
-          )}
+</>) : null;
+  return (
+    <Screen title="Squad">
+      <Seg options={[0, 1, 2, 3, 4] as const} value={dept as 0 | 1 | 2 | 3 | 4} onChange={(d) => { setDept(d); setSel(null); }} labels={[...DEPARTMENTS]} />
+      {!unlocked ? (
+        <Card title={`${DEPARTMENTS[dept]} is locked`}>
+          <Muted>Open this department to promote players into it.</Muted>
+          <Muted>Requires a level {cfg.promotion[dept - 1]} {DEPARTMENTS[dept - 1]} player and clubhouse, changing rooms and pitch level {dept + 1}.</Muted>
+          <CostBtn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(unlockPrice(g, dept))}
+            cost={unlockPrice(g, dept)}
+            onPress={() => dispatch({ type: 'unlock', department: dept })} />
+        </Card>
+      ) : (
+        <>
+          {!isLast && view === 'department' && <DepartmentLeague game={g} d={dept} />}
+          <Seg testID="squad-view" options={['department', 'team'] as const} value={view} onChange={setView} labels={['Department view', 'Team view']} />
+          {view === 'team' && <TeamOverview game={g} openDept={dept} renderRoster={renderRoster} renderTrain={renderTrain} />}
+          <Card title="Upgrade amount"><Seg options={AMTS} value={amt} onChange={setAmt} labels={['x1', 'x5', 'x10', 'Max']} /></Card>
 
-          <Card title={`${DEPARTMENTS[dept]} · ${players.length} players`}>
+          {view === 'department' && selectedCard}
+
+          {view === 'department' && <Card title={`${DEPARTMENTS[dept]} · ${players.length} players`}>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {upgradeBtn(players, 'Train all', 'upgrade-dept')}
               <Btn small testID="promote-all" label={`Promote eligible (${eligible.length})`}
                 disabled={eligible.length === 0 || !nextUnlocked} reason={eligible.length ? promoReason : isLast ? promoReason : `No one has reached level ${cfg.promotion[dept]} yet`}
                 onPress={() => dispatch({ type: 'promote', ids: eligible.map((p) => p.id) })} />
             </View>
-            {!isLast && <Muted>Free promotion at level {cfg.promotion[dept]}. Membership income: {money(cfg.fees[dept])} per player/min. Development only — no league matches.</Muted>}
+            {warnText(allWarning)}
+            {race && (
+              <View accessible accessibilityLabel={race.a11y} style={{ gap: 2 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 13, color: c.foreground }}>
+                  <Text style={{ fontFamily: F.b, color: c.primaryEdge }}>TOP SCORER SO FAR </Text>{race.name} · {race.text}
+                </Text>
+                <Muted>Top Scorer of the Season: most league goals; ties go to fewer matches.</Muted>
+              </View>
+            )}
+            {!isLast && <Muted>Free promotion at level {cfg.promotion[dept]}. Membership income: {money(cfg.fees[dept])} per player/min. Plays in the {leagueName(dept)} ({formatLabel(dept)}); the best players play automatically.</Muted>}
             {isLast && <Muted>Your only league squad. Maximum 25 seniors; your best 11 determine match strength.</Muted>}
             {isLast && players.length > 0 && (() => {
               const out = retiringPlayers(g);
@@ -166,25 +226,12 @@ function SquadScreen() {
               </>);
             })()}
             <Muted>{teams} {teams === 1 ? 'team' : 'teams'} · up to {cfg.teamSize[dept]} players each. Teams form automatically for free when resources allow.</Muted>
-          </Card>
+          </Card>}
 
-          {view === 'department' ? (
+          {view === 'department' && (
             <Card>
               {players.length === 0 ? <Muted>{dept === 0 ? 'No children yet. Sign one from the Club tab.' : `Promote ${DEPARTMENTS[dept - 1]} players to fill this department.`}</Muted> : players.map(row)}
             </Card>
-          ) : (
-            <>
-              {Array.from({ length: teams }).map((_, t) => {
-                const tp = players.filter((p) => p.team === t);
-                return (
-                  <Card key={t} title={`Team ${t + 1}`} right={<Text style={{ fontFamily: F.s, color: c.mutedForeground }}>{teamCount(g, dept, t)}/{cfg.teamSize[dept]}</Text>}>
-                    {upgradeBtn(tp, `Train Team ${t + 1}`, `upgrade-team-${t}`)}
-                    {tp.length === 0 ? <Muted>Empty team.</Muted> : tp.map(row)}
-                  </Card>
-                );
-              })}
-              <Muted>{isLast ? 'Senior has one team only.' : 'The next team is organized automatically, at no extra cost, as players join.'}</Muted>
-            </>
           )}
         </>
       )}

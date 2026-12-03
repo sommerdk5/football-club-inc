@@ -94,7 +94,7 @@ function ClubScreen() {
             onPress={() => { tap(); router.push('/squad'); }}
             style={({ pressed }) => ({ backgroundColor: c.goldSoft, borderRadius: 16, borderWidth: 1.5, borderColor: c.accent, padding: 12, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.navySoft }}>LEAGUE LOCKED · DIV {game.league.division}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.navySoft }}>SENIOR LEAGUE LOCKED · DIV {game.league.division}</Text>
               <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{el.seniorCount}/{el.minimum} Senior</Text>
             </View>
             <Bar value={el.seniorCount / Math.max(1, el.minimum)} color={c.primary} track="#14213D18" />

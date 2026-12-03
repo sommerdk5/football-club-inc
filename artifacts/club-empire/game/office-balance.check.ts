@@ -3,9 +3,15 @@ import { act, advance, createGame, economy, expectedDemand, GOODS, goodBuyPrice,
 import { OFFICES, officePrice, officeReason } from './offices';
 import { autopilot } from './sim';
 import baselines from './office-baseline.json';
+import { LEAGUE_CONFIG } from './league/config';
 
 // Engaged play with exactly the existing manager policy, optionally buying
 // affordable offices after normal gameplay actions. No IAP, ads or free cash.
+// The youth league's one-time milestone cash ($60 once, ON in the shipped config) is
+// switched off here: this check compares office purchases against the base economy, and
+// one seed reacts chaotically to any extra dollar (with payouts on, the same seed reaches
+// Division 1 in season 35 without offices and 46 with offices; 14-milepaele-oekonomi.md).
+(LEAGUE_CONFIG as { milestonePayouts: boolean }).milestonePayouts = false;
 for (const investing of [false, true]) {
   let g = createGame(1_700_000_000_000);
   let topFlight: number | null = null;
