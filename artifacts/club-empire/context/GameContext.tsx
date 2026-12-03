@@ -9,7 +9,8 @@ import {
 import { act, advance, createGame, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
 import { formatMoney } from '@/game/money';
 import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
-import { loadSave, SAVE_KEY, startNewClub as startNewClubSlot, UnreadableSaveError } from '@/game/savePersistence';
+import { loadSave, SAVE_KEY, startNewClub as startNewClubSlot, UnreadableSaveError, type SaveStorage } from '@/game/savePersistence';
+import { gameSaveStorage } from '@/game/testSaveGate';
 import { gameNow, refreshGameClock } from '@/components/gameClock';
 import { applyShopClawback, applyShopCredit, applyShopRestore, type ShopLedgerKind } from '@/game/shopCredit';
 import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
@@ -113,6 +114,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [speed, setSpeed] = useState(1);
   const gameRef = useRef<Game | null>(null);
   const writeChain = useRef<Promise<void>>(Promise.resolve());
+  /** Storage for the save keys: AsyncStorage, or the test slot in test builds (game/testSaveGate.ts). */
+  const saveStorage = useRef<SaveStorage>(AsyncStorage);
   const lastTick = useRef(0);
   const lastSave = useRef(0);
   const active = useRef(AppState.currentState === 'active');
@@ -149,7 +152,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       .then(async () => {
         const g = gameRef.current;
         if (!g) return;
-        await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(g));
+        await saveStorage.current.setItem(SAVE_KEY, JSON.stringify(g));
         saveFailures.current = 0;
       })
       .catch((cause) => {
@@ -167,7 +170,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const write = writeChain.current.then(async () => {
       const current = gameRef.current;
       if (!current) throw new Error('Game save is unavailable.');
-      await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(current));
+      await saveStorage.current.setItem(SAVE_KEY, JSON.stringify(current));
     });
     writeChain.current = write.catch(() => {});
     try {
@@ -198,10 +201,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         await writeChain.current;
+        saveStorage.current = await gameSaveStorage(AsyncStorage);
         const fresh = freshClubRequested.current;
         freshClubRequested.current = false;
         const [loaded, onb, timeSource] = await Promise.all([
-          fresh ? null : loadSave(AsyncStorage, Date.now(), warn), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
+          fresh ? null : loadSave(saveStorage.current, Date.now(), warn), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
         ]);
         let g: Game;
         let summary: OfflineSummary | null = null;
@@ -218,14 +222,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           }
         } else if (fresh) {
           // Explicit choice on the error screen: the unreadable save is preserved first.
-          const started = await startNewClubSlot(AsyncStorage, gameNow());
+          const started = await startNewClubSlot(saveStorage.current, gameNow());
           g = started.game;
           if (started.preservedKey) notice = 'A new club was started. Your unreadable save is kept on this device and was not deleted.';
         } else {
           g = createGame(gameNow());
         }
         if (cancelled) return;
-        await persistSettlement(g, (snapshot) => AsyncStorage.setItem(SAVE_KEY, snapshot));
+        await persistSettlement(g, (snapshot) => saveStorage.current.setItem(SAVE_KEY, snapshot));
         if (cancelled) return;
         lastTick.current = performance.now();
         lastSave.current = performance.now();
@@ -288,7 +292,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             if (!g) return;
             const r = reconcile(g, gameNow());
             const write = writeChain.current.then(async () => {
-              await persistSettlement(r.game, (snapshot) => AsyncStorage.setItem(SAVE_KEY, snapshot));
+              await persistSettlement(r.game, (snapshot) => saveStorage.current.setItem(SAVE_KEY, snapshot));
               // Keep settlement and publication in the same serialized write.
               commit(r.game, false);
             });
