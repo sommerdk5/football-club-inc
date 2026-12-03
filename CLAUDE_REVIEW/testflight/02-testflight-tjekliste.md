@@ -4,7 +4,7 @@
 
 > **Opdateret 2026-12-03 (runde 2):** PR #7 `238e840` har nu shop-sessioner pr. domæne (1.8, 9.8, 12.1), `cancel_reason`-filter (ny §8.7) og refusionsmisbrugs-flag løsning C (§8.5). L1 berører opgradering (pre-league-backup), annoncer og ydeevne. Krydshenvisninger står ved de berørte punkter.
 >
-> **Opdateret 2026-12-03 (runde 3):** PR #7 `d57d005` (R11/D5) og `3b36889` (fase 2): kun produktions-origin `club-empire.replit.app` overtager v1-sessionen, og hver build har én session pr. store-miljø (TestFlight = sandbox-slot). 1.8, 9.8 og 12.1 er rettet efter `CLAUDE_REVIEW/testflight/08-betalinger-raekkefoelge.md` §10 (på `claude/payments-production-integrity`). Forventningen i §8.6 er ændret af fase 2 (se note der).
+> **Opdateret 2026-12-03 (runde 3):** PR #7 `d57d005` (R11/D5) og `3b36889` (fase 2): kun produktions-origin `club-empire.replit.app` overtager v1-sessionen, og hver build har én session pr. store-miljø (TestFlight = sandbox-slot). 1.8, 9.8 og 12.1 er rettet efter `CLAUDE_REVIEW/testflight/08-betalinger-raekkefoelge.md` §10 (på `claude/payments-production-integrity`). §8.6 er skrevet om efter fase 2 (08 B11).
 **Backend:** staging `https://________/api` (aldrig `club-empire.replit.app`). Se `03-testmiljoe-og-data.md`.
 **Tester / dato:** ________ · **Spillets UI er engelsk.** Knap- og teksthenvisninger nedenfor er derfor de engelske strenge.
 
@@ -198,16 +198,16 @@ Kun `CANCELLATION` med `cancel_reason = CUSTOMER_SUPPORT` er en refusion (`reven
 | 8.7.3 | `CANCELLATION` med `UNSUBSCRIBE` for Remove Ads | Ad-free bevares. Ingen `adFreeRevoked` | Ikke kørt | |
 | 8.7.4 | `customer_support` (små bogstaver) | Tolkes som refusion (store/små bogstaver ignoreres) | Ikke kørt | |
 
-### 8.6 Produktionsgaten: sandbox må **ikke** kreditere, når gaten er slået til (kun på **staging**)
+### 8.6 Gate-test på staging (fase 2): flaget styrer ikke sandbox; `PRODUCTION`-wallets beskyttes
 
-> **Forældet forventning efter PR #7 `3b36889` (fase 2):** flaget styrer ikke længere sandbox-kreditering. Sandbox leveres i testøkonomien til wallets uden miljø eller bundet til `SANDBOX`, og afvises kun for wallets bundet til `PRODUCTION` (log `sandbox_event_for_production_wallet`). Den nye forventning står i `08-betalinger-raekkefoelge.md` B11 (på `claude/payments-production-integrity`): med flaget `true` uden produktionshemmelighed **leveres** kreditten, og `/shop/status` viser `webhook_secret_missing`. Brug B11, indtil 8.6.1–8.6.4 er skrevet om (åbent punkt).
+Kilde: `08-betalinger-raekkefoelge.md` B11 og `artifacts/club-empire/docs/payments-app-review-and-activation.md` §1.1 og §3 (begge på `claude/payments-production-integrity` `3b36889`). Efter fase 2 afgør `ENABLE_APPLE_PRODUCTION_PURCHASES` ikke længere, om sandbox krediteres. Sandbox leveres i testøkonomien til wallets uden miljø eller bundet `SANDBOX` og afvises kun for wallets bundet `PRODUCTION`. Kun **staging**. Brug **aldrig** produktionens hemmeligheder.
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
-| 8.6.1 | Driftsansvarlig sætter `ENABLE_APPLE_PRODUCTION_PURCHASES=true` på **staging** og genstarter. `GET /shop/status` | `sandboxCreditsAccepted:false`. `appleProductionPurchasesEnabled:false` (der er ingen produktionshemmelighed). Appen på K er stadig i `apple_sandbox`, fordi klienten vælger efter StoreKit-miljø | Ikke kørt | |
-| 8.6.2 | Køb **Small** på K | Apple-sandbox-købet gennemføres. RevenueCat leverer. Staging svarer `200 {"received":true,"ignored":true}`, og loggen viser `reason: sandbox_event_on_production_server`. **Ingen kreditering.** Eventet gemmes ikke i DB. Appen viser "pending verification" | Ikke kørt | |
-| 8.6.3 | Syntetisk `CANCELLATION` for et tidligere køb | Også ignoreret. Ingen ny clawback | Ikke kørt | |
-| 8.6.4 | Sæt flaget tilbage (unset), og genstart. Nulstil den hængende quote i appen (reset-attempt) | `sandboxCreditsAccepted:true`. Det ignorerede køb **krediteres ikke** senere, fordi eventet ikke blev gemt. Det er forventet og dokumenteres | Ikke kørt | |
+| 8.6.1 | **[DRIFT]** Sæt `ENABLE_APPLE_PRODUCTION_PURCHASES=true` på **staging** (ingen `REVENUECAT_PRODUCTION_WEBHOOK_SECRET`), og genstart. `GET /shop/status` | `appleProductionPurchasesEnabled:false`, `productionPurchasesBlockedReason:"webhook_secret_missing"`, `sandboxTestEconomy:true`. Appen på K er stadig i `apple_sandbox` (klienten vælger efter StoreKit-miljø) | Ikke kørt | |
+| 8.6.2 | Køb **Small** på K (samme testwallet som §7) | Købet **leveres** præcis én gang (testøkonomi). Staging svarer 200 uden `ignored`. **[DRIFT]** wallet'en er `SANDBOX` (`SELECT environment FROM club_empire_shop_wallets WHERE app_user_id = …`) | Ikke kørt | Ikke "pending verification" |
+| 8.6.3 | **[DRIFT]** Bind en **anden**, købsfri staging-wallet til `PRODUCTION`: sæt en unik staging-dummy som `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` (aldrig produktionens værdi), genstart, og post et syntetisk produktionskøb for wallet'en til `/api/shop/webhook/revenuecat/production` (03 §4-scriptet). Post derefter et syntetisk **sandbox**-køb og en sandbox-`CANCELLATION` for samme wallet til `/api/shop/webhook/revenuecat` | Wallet'en er bundet `PRODUCTION`. Begge sandbox-events giver `200 {"received":true,"ignored":true}`, log `sandbox_event_for_production_wallet`. Ingen kredit, ingen clawback, intet gemt. K's `SANDBOX`-wallet er urørt | Ikke kørt | Svarer staging 503 på produktionskøbet (fx ingen låst quote), så notér det og markér N/A – dækket af `hardening` "wallet environment isolation" og `ownership` "F-01 …" |
+| 8.6.4 | **[DRIFT]** Unset `ENABLE_APPLE_PRODUCTION_PURCHASES` og dummy-hemmeligheden, og genstart. `GET /shop/status`. Åbn shoppen på K | `productionPurchasesBlockedReason:"flag_off"`, `sandboxTestEconomy:true`. K's Small fra 8.6.2 er krediteret præcis én gang (ingen dublet efter genstart). Shoppen virker som før | Ikke kørt | Testdata på staging må blive liggende |
 
 ## 9. ShopSync (PR #7)
 
@@ -249,7 +249,7 @@ Kun `CANCELLATION` med `cancel_reason = CUSTOMER_SUPPORT` er en refusion (`reven
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
 | 12.1 | Enheder, der har kørt build A: Det er ikke nødvendigt at slette appen (R8 løst), og der er ingen R11-konsekvens: build A rører ikke v1-sessionen. U kan senere bruges med build B, og produktions-wallet'en bevares ved en App Store-installation. På TestFlight bruger build B sandbox-slot'en (`origin#sandbox`, egen testøkonomi-wallet; 08 §10 fase 2) | Dokumenteret pr. enhed | Ikke kørt | R11 løst (08 §10) |
-| 12.2 | Staging-flag: `ENABLE_APPLE_PRODUCTION_PURCHASES` er unset igen (efter 8.6) | `/shop/status` som i 0.3 | Ikke kørt | |
+| 12.2 | Staging-flag: `ENABLE_APPLE_PRODUCTION_PURCHASES` og en evt. dummy-`REVENUECAT_PRODUCTION_WEBHOOK_SECRET` er unset igen (efter 8.6) | `/shop/status` som i 0.3 | Ikke kørt | |
 | 12.3 | RevenueCat-webhook: stillet tilbage, som ejeren har besluttet (03 §3) | Dokumenteret | Ikke kørt | |
 | 12.4 | Indsamlet webhook-log (redigeret) er afleveret til betalingsteamet | 03 §5 | Ikke kørt | |
 | 12.5 | Resultater og screenshots er arkiveret, og 04-go-no-go er udfyldt | | Ikke kørt | |

@@ -1,6 +1,6 @@
 # 04 – Go/No-go: release-kandidat (PR #6, #9, #8, #10, #7 + L1 ungdomsliga)
 
-> **Opdateret 2026-12-03 (betalinger fase 2):** PR #7 `d57d005` (R11/D5) og `3b36889` (F-01-testøkonomi, Remove Ads-ejerskab, fem aktiveringskontakter, migration 0002). §2.3 og §4 punkt 1, 3, 5, 7 og 8 er rettet efter `08-betalinger-raekkefoelge.md` §1, §7 og §10 (på `claude/payments-production-integrity`). B8 har fået ny forventning (08 B11).
+> **Opdateret 2026-12-03 (betalinger fase 2):** PR #7 `d57d005` (R11/D5) og `3b36889` (F-01-testøkonomi, Remove Ads-ejerskab, fem aktiveringskontakter, migration 0002). §2.3 og §4 punkt 1, 3, 5, 7 og 8 er rettet efter `08-betalinger-raekkefoelge.md` §1, §7 og §10 (på `claude/payments-production-integrity`). B8 har fået ny forventning (08 B11). 1.7 dækker nu test-save-flaget.
 >
 > **Opdateret 2026-12-03 (L1 færdig):** RC indeholder L1 via `claude/league-l1-ui` `f72b966` (inkl. core `878e031` og rettet playoff-prognose): Ladder Playoff, permanente holdnavne, Development-scorer, `capPriority: 'merit'` og milepæls-udbetalinger ($60). Nyheder for ejeren: `07-nyheder-siden-testflight.md`. Ventende ejerbeslutninger: `06` §9.
 >
@@ -30,7 +30,7 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 | 1.4 | `expo config --type introspect` på den sammenflettede branch viser **ingen** `NSLocation*`, `NSCamera*`, `NSMicrophone*`, `NSPhotoLibrary*` eller `NSMotion*` | Udskrift | Udvikler | ☐ |
 | 1.5 | Staging-API er oppe med egen DB, `ENABLE_APPLE_PRODUCTION_PURCHASES` er unset, der er en ny webhook-hemmelighed, og `/shop/status` giver `sandboxCreditsAccepted:true` (03 §1) | curl-output, `SELECT current_database()` ≠ produktion | Ejer/drift | ☐ |
 | 1.6 | RevenueCats sandbox-webhook leverer til staging med `cancellation`/`refund_reversed` (03 §3). "Send test event" giver `test:true` | Screenshot af svaret (uden hemmelighed) | Ejer | ☐ |
-| 1.7 | Build-env: `EXPO_PUBLIC_DOMAIN=<staging>`, `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=true`, `EXPO_PUBLIC_ADMOB_LIVE_ADS` unset (01 §4) | Ejerens bekræftelse fra Launch-env | Ejer | ☐ |
+| 1.7 | Build-env: `EXPO_PUBLIC_DOMAIN=<staging>` (aldrig `club-empire.replit.app`), `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=true` (må aldrig være `false`), `EXPO_PUBLIC_ADMOB_LIVE_ADS` unset (01 §4). `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT=true` **kun** i build A og kun sammen med en ikke-produktions-`EXPO_PUBLIC_DOMAIN`, sat i staging-Repl'ets build-env. Flaget skal være **unset** i den offentlige build (build B) og må aldrig stå i committed `.replit`/`app.json`/`eas.json` eller i produktions-Repl'et (`09-load-test-save.md` §3.1, §6, §7 på `claude/test-save-loader`; 13 §2.1, §2.3) | Ejerens bekræftelse fra Launch-env; kortet "Test build: load test save" ses i A (05 §18.1) | Ejer | ☐ |
 | 1.8 | Build-nummer er højere end det højeste uploadede (01 §1). `app.json` ændres kun af ejeren | ASC → TestFlight | Ejer | ☐ |
 | 1.9 | Launch-destinationen er den eksisterende app `6840331126` / `dk.asstudio.footballclubinc` ("Use existing") | Screenshot | Ejer | ☐ |
 | 1.10 | Kun **interne** TestFlight-testere. Ingen ekstern gruppe, intet indsendt til Beta App Review | ASC | Ejer | ☐ |
@@ -48,7 +48,7 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 | B5 | Ingen systemprompt om lokation, kamera, mikrofon eller fotos, og ingen sådanne rækker i Indstillinger | 2.1–2.3 |
 | B6 | Alle 5 consumables og Remove Ads kan købes i sandbox. Hvert køb krediteres **præcis én gang** med quote-beløbet. Restore bevarer Remove Ads | 7.1–7.7 |
 | B7 | Clawback trækker aldrig kassen under 0, anvendes præcis én gang (også efter genstart), og restore giver præcis det fratrukne beløb tilbage | 8.2, 8.3 |
-| B8 | Gate-test på staging (ny forventning efter PR #7 `3b36889`, 08 B11): med flaget `true` uden produktionshemmelighed **leveres** sandbox-kreditten i testøkonomien, og `/shop/status` viser `webhook_secret_missing`. Et syntetisk sandbox-event mod en wallet bundet `PRODUCTION` giver `ignored` (log `sandbox_event_for_production_wallet`) og krediterer ikke | 8.6 (se note dér) |
+| B8 | Gate-test på staging (ny forventning efter PR #7 `3b36889`, 08 B11): med flaget `true` uden produktionshemmelighed **leveres** sandbox-kreditten i testøkonomien, og `/shop/status` viser `webhook_secret_missing`. Et syntetisk sandbox-event mod en wallet bundet `PRODUCTION` giver `ignored` (log `sandbox_event_for_production_wallet`) og krediterer ikke | 8.6 (omskrevet efter fase 2) |
 | B9 | Ingen crash i hele testen (TestFlight → Crashes = 0 for build A) | Alle |
 | B10 | Redningsrekrut-knappen opdaterer sig selv, når cooldown udløber eller kassen falder (integration #8 × #9) | 4.4–4.6 |
 | B11 | Spillet kan spilles fuldt offline, og ShopSync fejler stille | 9.5, 11.1–11.3 |

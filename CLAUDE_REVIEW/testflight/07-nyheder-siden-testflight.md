@@ -2,7 +2,7 @@
 
 **Til:** ejeren. **Formål:** et samlet overblik over alt, der er nyt i release-kandidaten (forslag: 1.2.0) i forhold til den TestFlight-build, du har i dag. Kan bruges som grundlag for release notes og TestFlight "What to Test".
 **Status:** intet af dette er merget, bygget eller testet på en iPhone. Alt er på branches/PR'er (06 §1).
-**Opdateret 2026-12-03:** L1 RC-rettelser (`claude/league-l1-ui` `e15ee92`: D11/D12/D1/D2), betalinger fase 2 (PR #7 `d57d005` + `3b36889`) og "Load test save" (`claude/test-save-loader` `5d3431d`, kun build A).
+**Opdateret 2026-12-03:** L1 RC-rettelser (D11) plus D12/D1/D2 (`claude/league-l1-ui` `e15ee92`), betalinger fase 2 (PR #7 `d57d005` + `3b36889`) og "Load test save" (`claude/test-save-loader` `5d3431d`, kun build A).
 
 ## Baseline: hvad er "den nuværende TestFlight-version"?
 
@@ -31,7 +31,8 @@ Kilde: `claude/league-l1-core` `878e031` + `claude/league-l1-ui` `f72b966`, rett
 - **Walkover**: et hold med for få spillere taber 0–3, men får ingen bøde. Advarsel og "Promote N ready"-knap før det sker.
 - **Klubfølelse**: CLUB FIRST-øjeblikke, Next Ambition, pengefri badges, Record book, Top Scorer of the Season, HOMEGROWN-spillere med karrierespor.
 
-## L1 RC-rettelser til 1.2.0 (D11/D12/D1/D2)
+## L1 RC-rettelser til 1.2.0 (D11) og D12/D1/D2
+**D11** er ejerbeslutningen "alle fem små rettelser + robust perf-test uden at skjule rigtige problemer": L1 (perf-test måles relativt og med selvtest, så et rigtigt 2× langsommere matchday fejler), L2, L3, L6 og L8 nedenfor.
 Kilde: `CLAUDE_REVIEW/league-system/12-l1b-ui-status.md` afsnittet "1.2.0 RC-rettelser" (`claude/league-l1-ui` `e15ee92`). Ingen ny gameplay; annoncefrekvens, offline-regler og RevenueCat/AdMob/EAS-config er urørte.
 
 - **Omdøbte holdnavne (D12):** 24 ord i navnelisten er udskiftet, fordi de var varemærker, rigtige stednavne eller kendte klubbers kælenavne (fx "Elmstead" → "Hollyquay", "Stillwater" → "Starlingford", "Stags" → "Hedgehogs", "Greens" → "Rowans"). 42 % af navnene er uændrede; de øvrige ændres kun i det ene ord. Spillere fra en tidligere L1-testbuild vil se nye navne. Kilde: `names.ts` `REPLACED_WORDS`, check `league-names`.
@@ -104,4 +105,4 @@ Kilde: `CLAUDE_REVIEW/league-system/12-l1b-ui-status.md` afsnittet "1.2.0 RC-ret
 - Live-annoncer og aktivering af live-køb: separate ejerbeslutninger (Gate 3; aktivering først efter Apples godkendelse, 08 §8).
 
 ## Beslutninger, der påvirker indholdet
-Se `06-release-candidate-plan.md` §9: Division 1-regel (D1), balance-re-baseline (D2), tidlige $15 milepæle (D3), save-grænse 220 KB (D4), R11 (D5), R12 (D6), "Load test save" (D7), merge af PR #7 (D8), annoncetiming (D9), samt D11/D12 (L1 RC-rettelser, `e15ee92`). Ifølge `08-betalinger-raekkefoelge.md` §10 er D5 løst i koden og D6 løst af de fem kontakter og testøkonomien; 06 opdateres separat.
+Se `06-release-candidate-plan.md` §9: Division 1-regel (D1), balance-re-baseline (D2), tidlige $15 milepæle (D3), save-grænse 220 KB (D4), R11 (D5), R12 (D6), "Load test save" (D7), merge af PR #7 (D8), annoncetiming (D9), samt L1 RC-rettelser (D11 = ejerbeslutningen "alle fem små rettelser + robust perf-test uden at skjule rigtige problemer": L1 perf-test, L2 dobbelt walkover, L3 bogstav efter tilbagetrækning, L6 `lsq`-validering, L8 ét milepælsbudskab) og D12 (omdøbte navne), begge i `e15ee92`. Ifølge `08-betalinger-raekkefoelge.md` §10 er D5 løst i koden og D6 løst af de fem kontakter og testøkonomien; 06 opdateres separat.
