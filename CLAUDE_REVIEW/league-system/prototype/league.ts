@@ -43,6 +43,8 @@ export type LeagueConfig = {
   /** Max club teams per group, and per non-bottom division. 1/1 = recommended "reserve team rule". */
   maxClubPerGroup: number;
   maxClubPerDivision: number;
+  /** Only team indexes below this register for a league (A, B, C ...); higher teams are training squads. */
+  maxLeagueTeamsPerDept: number;
   /** Coach and facility boost (multiplicative, each capped). */
   coachPerSlack: number; coachCap: number;
   pitchPerLevel: number; clubhousePerLevel: number; equipmentPerSlack: number; facilityCap: number;
@@ -73,6 +75,7 @@ export const DEFAULT_LEAGUE_CONFIG: LeagueConfig = {
   spread: 0.25,
   maxClubPerGroup: 1,
   maxClubPerDivision: 1,
+  maxLeagueTeamsPerDept: 99,
   coachPerSlack: 0.2, coachCap: 0.15,
   pitchPerLevel: 0.02, clubhousePerLevel: 0.01, equipmentPerSlack: 0.1, facilityCap: 0.15,
   forfeitGoals: 3,
@@ -250,6 +253,7 @@ function ensureTeams(L: LeagueState, snap: ClubSnapshot) {
 function canRegister(L: LeagueState, t: TeamInput | undefined, snap: ClubSnapshot) {
   if (!t) return false;
   if (t.dept === 4 && !snap.seniorLeagueOpen) return false;
+  if (t.index >= L.cfg.maxLeagueTeamsPerDept) return false;
   return t.override !== undefined || t.levels.length >= L.cfg.format[t.dept];
 }
 
@@ -401,7 +405,7 @@ export function playMatchday(L: LeagueState, snap: ClubSnapshot): MatchLine[] {
   // Teams that are not (yet) registered: a friendly so every new side plays within one matchday.
   if (cfg.friendlies) for (const t of snap.teams) {
     const team = L.teams[teamId(t.dept, t.index)];
-    if (team.registered) continue;
+    if (team.registered || t.index >= cfg.maxLeagueTeamsPerDept) continue;
     const st = teamStrength(cfg, t.dept, t.levels, snap.factors);
     if (st === null || (t.dept === 4 && !snap.seniorLeagueOpen)) continue;
     const os = ladder(cfg, t.dept, cfg.divisions[t.dept]) * (0.85 + rand(L) * 0.3);

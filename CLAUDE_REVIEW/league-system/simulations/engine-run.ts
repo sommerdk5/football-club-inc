@@ -2,7 +2,7 @@
 // Usage (repo root):
 //   artifacts/api-server/node_modules/.bin/esbuild CLAUDE_REVIEW/league-system/simulations/engine-run.ts --bundle --platform=node --outfile=/var/tmp/er.cjs
 //   node /var/tmp/er.cjs <strategy> <active|sporadic> <seed> <maxMinutes> [rule]
-// rule: default | pause | updown2 | allow | cap2 | groups6 | lock (no promotion that leaves a registered team short)
+// rule: default | pause | updown2 | allow | cap2 | groups6 | tuned | tunedpause | match08 | match09 | lock (no promotion that leaves a registered team short)
 // Writes CLAUDE_REVIEW/league-system/simulations/engine-out/run-<strategy>-<profile>-s<seed>-<rule>.json
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { run, type StrategyKey, type Profile } from './engine-lib';
@@ -17,6 +17,12 @@ const RULES: Record<string, Partial<LeagueConfig>> = {
   cap2: { maxClubPerGroup: 2, maxClubPerDivision: 2 },
   groups6: { teamsPerGroup: 6 },
   lock: {},
+  // Recommended tuning: junior top divisions need capped players AND above-average coaching/facilities,
+  // and at most 3 league teams (A-C) per department; further teams are training squads.
+  tuned: { juniorTop: [3.6, 4.8, 6.0, 7.2], maxLeagueTeamsPerDept: 3 },
+  match08: { juniorTop: [3.6, 4.8, 6.0, 7.2], maxLeagueTeamsPerDept: 3, opponentMatch: 0.8 },
+  match09: { juniorTop: [3.6, 4.8, 6.0, 7.2], maxLeagueTeamsPerDept: 3, opponentMatch: 0.9 },
+  tunedpause: { juniorTop: [3.6, 4.8, 6.0, 7.2], maxLeagueTeamsPerDept: 3, seniorShortRule: 'pause' },
 };
 if (!RULES[rule]) throw new Error(`unknown rule ${rule}`);
 const cfg = { ...DEFAULT_LEAGUE_CONFIG, ...RULES[rule] };

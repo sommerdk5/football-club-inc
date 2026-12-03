@@ -43,7 +43,7 @@ export function snapshot(g: Game, L: LeagueState, seniorLatched: boolean): ClubS
 // ---------------------------------------------------------------------------
 // Strategies (autopilot policies)
 // ---------------------------------------------------------------------------
-export type StrategyKey = 'youth' | 'talent' | 'elite' | 'senior' | 'commercial' | 'balanced';
+export type StrategyKey = 'youth' | 'talent' | 'elite' | 'senior' | 'commercial' | 'balanced' | 'lean';
 type Strategy = {
   key: StrategyKey; label: string;
   /** Departments whose capped players are held until the next season starts (round 0). */
@@ -61,6 +61,8 @@ export const STRATEGIES: Record<StrategyKey, Strategy> = {
   elite:      { key: 'elite', label: 'Eliteakademi', hold: [2, 3], train: [3, 2, 4, 1, 0], coachRatio: 1.6, extraPitch: 3, commercial: false, sellSurplusSeniors: null, keepFormat: true },
   senior:     { key: 'senior', label: 'Seniorfokus (= eksisterende sim.ts-autopilot)', hold: [], train: [4, 3, 2, 1, 0], coachRatio: 1, extraPitch: 0, commercial: false, sellSurplusSeniors: null, keepFormat: false },
   commercial: { key: 'commercial', label: 'Kommerciel klub', hold: [], train: [4, 3, 2, 1, 0], coachRatio: 1, extraPitch: 0, commercial: true, sellSurplusSeniors: null, keepFormat: false },
+  // Stress case (not one of the six): keeps exactly 11 seniors, so every retirement leaves the XI short.
+  lean:       { key: 'lean', label: 'Stresstest: præcis 11 seniorer', hold: [], train: [4, 3, 2, 1, 0], coachRatio: 1, extraPitch: 0, commercial: false, sellSurplusSeniors: 11, keepFormat: false },
   balanced:   { key: 'balanced', label: 'Balanceret klub', hold: [0, 1, 2, 3], train: [4, 3, 2, 1, 0], coachRatio: 1.25, extraPitch: 1, commercial: false, sellSurplusSeniors: null, keepFormat: true },
 };
 

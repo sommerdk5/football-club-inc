@@ -44,7 +44,7 @@ for (const p of ['active', 'sporadic']) {
 
 // 3. Promotions, relegations, titles, senior
 md.push('## 3. Op/nedrykninger, mesterskaber og Senior (seed 0)', '', '| Strategi | Profil | Tid | Sæsoner | Mesterskaber | Oprykninger | Nedrykninger | Blokeret (søskenderegel) | Senior: sæsoner / op / ned / mester | Senior op pr. sæson | Senior div (proto / eng / bedste proto) | Kasse |', '|---|---|---|---:|---:|---:|---:|---:|---|---:|---|---:|');
-for (const s of S) for (const p of ['active', 'sporadic']) for (const m of [600, 6000, 60000]) {
+for (const s of S) for (const p of ['active', 'sporadic']) for (const m of [600, 1500, 3000, 6000, 60000]) {
   const c = at(get(s, p, 0, 'default'), m); if (!c) continue;
   md.push(`| ${s} | ${p} | ${label(m)} | ${c.counters.seasons} | ${c.counters.titles} | ${c.counters.promotions} | ${c.counters.relegations} | ${c.counters.blocked} | ${c.seniorSeasons} / ${c.seniorPromotions} / ${c.seniorRelegations} / ${c.seniorTitles} | ${c.seniorSeasons ? (c.seniorPromotions / c.seniorSeasons).toFixed(2) : '–'} | ${c.seniorDivision ?? '–'} / ${c.engineEligible ? c.engineDivision : '–'} / ${c.seniorBest ?? '–'} | ${c.cash.toLocaleString('da-DK')} |`);
 }
@@ -69,12 +69,38 @@ for (const s of S) for (const p of ['active', 'sporadic']) for (const m of [600,
 md.push('');
 
 // 6. Rule variants at 100 h
-md.push('## 6. Regelvarianter efter 100 aktive timer (seed 0)', '', 'default = 8 hold/gruppe, 1 op/1 ned, maks. 1 klubhold pr. division (undtagen nederste), Senior forfeit. pause = Senior-kamp udsættes under 11 (nuværende regel). updown2 = 2 op/2 ned. allow = op til 4 klubhold pr. gruppe, ingen divisionsgrænse. cap2 = maks. 2. groups6 = 6 hold/gruppe (10 kampdage/sæson). lock = ingen oprykning af spiller midt i sæsonen, hvis et tilmeldt hold så kommer under format.', '',
+md.push('## 6. Regelvarianter efter 100 aktive timer (seed 0)', '', 'default = 8 hold/gruppe, 1 op/1 ned, maks. 1 klubhold pr. division (undtagen nederste), Senior forfeit. pause = Senior-kamp udsættes under 11 (nuværende regel). updown2 = 2 op/2 ned. allow = op til 4 klubhold pr. gruppe, ingen divisionsgrænse. cap2 = maks. 2. groups6 = 6 hold/gruppe (10 kampdage/sæson). lock = ingen oprykning af spiller midt i sæsonen, hvis et tilmeldt hold så kommer under format. tuned = anbefalet: juniorTop 3,6/4,8/6,0/7,2 og maks. 3 ligahold (A–C) pr. afdeling.', '',
   '| Strategi | Regel | Sæsoner | Titler | Op | Ned | Blokeret | Derbys | Walkovers (andel) | Senior udsat | Senior op/sæson | Divisioner |', '|---|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---|');
-for (const s of S) for (const rule of ['default', 'pause', 'updown2', 'allow', 'cap2', 'groups6', 'lock']) {
+for (const s of S) for (const rule of ['default', 'pause', 'updown2', 'allow', 'cap2', 'groups6', 'lock', 'tuned']) {
   const c = at(get(s, 'active', 0, rule), 6000); if (!c) continue;
   const tot = c.forfeitsByDept.reduce((a, b) => a + b, 0), all = c.matchesByDept.reduce((a, b) => a + b, 0);
   md.push(`| ${s} | ${rule} | ${c.counters.seasons} | ${c.counters.titles} | ${c.counters.promotions} | ${c.counters.relegations} | ${c.counters.blocked} | ${c.counters.derbies} | ${tot} (${pct(tot, all)}) | ${c.postponed} | ${c.seniorSeasons ? (c.seniorPromotions / c.seniorSeasons).toFixed(2) : '–'} | ${divs(c)} |`);
+}
+md.push('');
+
+// 6b. Tuned vs default (both profiles), titles per registered team-season
+md.push('## 6b. Anbefalet tuning (tuned) mod default efter 100 t og 1.000 t', '', 'Titler pr. holdsæson = mesterskaber / (klubhold-sæsoner i ligaen). Blokeret = oprykningsplads uden oprykning pga. søskenderegel.', '', '| Strategi | Profil | Regel | Tid | Holdsæsoner | Titler | Titler pr. holdsæson | Op | Ned | Blokeret | Walkovers | Divisioner |', '|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|');
+for (const s of S) for (const p of ['active', 'sporadic']) for (const rule of ['default', 'tuned']) for (const m of [6000, 60000]) {
+  const c = at(get(s, p, 0, rule), m); if (!c) continue;
+  const ts = c.teams.reduce((n, t) => n + t.played, 0) / 14;
+  md.push(`| ${s} | ${p} | ${rule} | ${label(m)} | ${ts.toFixed(0)} | ${c.counters.titles} | ${(c.counters.titles / Math.max(1, ts)).toFixed(2)} | ${c.counters.promotions} | ${c.counters.relegations} | ${c.counters.blocked} | ${c.forfeitsByDept.reduce((a, b) => a + b, 0)} | ${divs(c)} |`);
+}
+md.push('');
+
+// 6d. Senior opponent lift (opponentMatch) – how often is the senior team promoted?
+md.push('## 6d. Senior-modstanderløft (opponentMatch) – oprykningsfrekvens for Senior (aktiv, seed 0, tuned juniorværdier)', '', '| Strategi | opponentMatch | Tid | Senior sæsoner / op / ned / mester | op pr. sæson | Senior div (proto / eng) |', '|---|---:|---|---|---:|---|');
+for (const s of ['senior', 'balanced', 'youth', 'commercial'] as const) for (const [rule, om] of [['tuned', 0.6], ['match08', 0.8], ['match09', 0.9]] as const) for (const m of [600, 1500, 3000, 6000]) {
+  const c = at(get(s, 'active', 0, rule), m); if (!c) continue;
+  md.push(`| ${s} | ${om} | ${label(m)} | ${c.seniorSeasons} / ${c.seniorPromotions} / ${c.seniorRelegations} / ${c.seniorTitles} | ${c.seniorSeasons ? (c.seniorPromotions / c.seniorSeasons).toFixed(2) : '–'} | ${c.seniorDivision ?? '–'} / ${c.engineEligible ? c.engineDivision : '–'} |`);
+}
+md.push('');
+
+// 6c. Senior short-handed: forfeit vs pause (stress strategy with exactly 11 seniors)
+md.push('## 6c. Senior under 11: forfeit mod pause (stresstest "lean": præcis 11 seniorer, sælger overskud)', '', '| Regel | Tid | Senior-kampe spillet | Senior walkovers | Senior udsatte kampe | Senior sæsoner / op / ned | Senior-division (proto / eng) | Walkovers i alt pr. afdeling |', '|---|---|---:|---:|---:|---|---|---|');
+for (const rule of ['default', 'pause', 'tuned', 'tunedpause']) for (const m of [600, 1500, 6000]) {
+  const c = at(get('lean', 'active', 0, rule), m); if (!c) continue;
+  const sen = c.teams.find(t => t.id === '4:0');
+  md.push(`| ${rule === 'default' ? 'forfeit' : rule === 'tuned' ? 'forfeit (tuned)' : rule === 'tunedpause' ? 'pause (tuned)' : rule} | ${label(m)} | ${sen?.played ?? 0} | ${c.forfeitsByDept[4]} | ${c.postponed} | ${c.seniorSeasons} / ${c.seniorPromotions} / ${c.seniorRelegations} | ${c.seniorDivision ?? '–'} / ${c.engineEligible ? c.engineDivision : '–'} | ${c.forfeitsByDept.join(' / ')} |`);
 }
 md.push('');
 

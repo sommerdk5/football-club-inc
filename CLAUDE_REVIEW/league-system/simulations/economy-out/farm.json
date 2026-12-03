@@ -1,0 +1,3656 @@
+[
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "none",
+  "hours": 10,
+  "cash": 1239.8400000000001,
+  "incomePerHour": 5208,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 0,
+  "repParts": {
+   "senior": 0,
+   "youth": 0,
+   "legacy": 0,
+   "total": 0
+  },
+  "teams": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "children": 100,
+  "youthTitles": 73,
+  "bTitles": 68,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 41554.84
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "none",
+  "hours": 50,
+  "cash": 49100.04,
+  "incomePerHour": 6813,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 0,
+  "repParts": {
+   "senior": 0,
+   "youth": 0,
+   "legacy": 0,
+   "total": 0
+  },
+  "teams": [
+   13,
+   0,
+   0,
+   0
+  ],
+  "children": 125,
+  "youthTitles": 488,
+  "bTitles": 475,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 292607.04
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "none",
+  "hours": 100,
+  "cash": 20015.040000000008,
+  "incomePerHour": 7344,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 0,
+  "repParts": {
+   "senior": 0,
+   "youth": 0,
+   "legacy": 0,
+   "total": 0
+  },
+  "teams": [
+   14,
+   0,
+   0,
+   0
+  ],
+  "children": 135,
+  "youthTitles": 1090,
+  "bTitles": 1059,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 649783.04
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "proposal",
+  "hours": 10,
+  "cash": 1554.2799999999997,
+  "incomePerHour": 5232,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 142.83133428932166,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 53.76883428932167,
+   "total": 142.83133428932166
+  },
+  "teams": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "children": 100,
+  "youthTitles": 74,
+  "bTitles": 68,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 41871.28
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "proposal",
+  "hours": 50,
+  "cash": 49516.28,
+  "incomePerHour": 6813,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 120.3732299577353,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 31.310729957735298,
+   "total": 120.3732299577353
+  },
+  "teams": [
+   13,
+   0,
+   0,
+   0
+  ],
+  "children": 125,
+  "youthTitles": 491,
+  "bTitles": 474,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 293035.28
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "proposal",
+  "hours": 100,
+  "cash": 20475.53,
+  "incomePerHour": 7344,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 109.3833206055051,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 20.3208206055051,
+   "total": 109.3833206055051
+  },
+  "teams": [
+   14,
+   0,
+   0,
+   0
+  ],
+  "children": 135,
+  "youthTitles": 1100,
+  "bTitles": 1069,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 650255.53
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "proposalGrant",
+  "hours": 10,
+  "cash": 5554.78,
+  "incomePerHour": 5448,
+  "leagueCash": 2877,
+  "milestoneCash": 40,
+  "reputation": 137.8878670863764,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 48.82536708637639,
+   "total": 137.8878670863764
+  },
+  "teams": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "children": 100,
+  "youthTitles": 75,
+  "bTitles": 70,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 45871.78
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "proposalGrant",
+  "hours": 50,
+  "cash": 10680.529999999999,
+  "incomePerHour": 6798,
+  "leagueCash": 17815,
+  "milestoneCash": 40,
+  "reputation": 120.392693148672,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 31.330193148672,
+   "total": 120.392693148672
+  },
+  "teams": [
+   13,
+   0,
+   0,
+   0
+  ],
+  "children": 125,
+  "youthTitles": 500,
+  "bTitles": 481,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 313892.53
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "proposalGrant",
+  "hours": 100,
+  "cash": 11799.779999999999,
+  "incomePerHour": 7344,
+  "leagueCash": 33433,
+  "milestoneCash": 40,
+  "reputation": 107.63903288813654,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 18.576532888136533,
+   "total": 107.63903288813654
+  },
+  "teams": [
+   14,
+   0,
+   0,
+   0
+  ],
+  "children": 135,
+  "youthTitles": 1099,
+  "bTitles": 1067,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 688644.78
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "repUncapped",
+  "hours": 10,
+  "cash": 1554.2799999999997,
+  "incomePerHour": 5232,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 1174.7422750735116,
+  "repParts": {
+   "senior": 0,
+   "youth": 731.25,
+   "legacy": 443.49227507351156,
+   "total": 1174.7422750735116
+  },
+  "teams": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "children": 100,
+  "youthTitles": 51,
+  "bTitles": 47,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 41871.28
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "repUncapped",
+  "hours": 50,
+  "cash": 49516.28,
+  "incomePerHour": 6813,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 1760.802976822745,
+  "repParts": {
+   "senior": 0,
+   "youth": 975,
+   "legacy": 785.802976822745,
+   "total": 1760.802976822745
+  },
+  "teams": [
+   13,
+   0,
+   0,
+   0
+  ],
+  "children": 125,
+  "youthTitles": 181,
+  "bTitles": 163,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 293035.28
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "repUncapped",
+  "hours": 100,
+  "cash": 20475.53,
+  "incomePerHour": 7344,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 2067.8700746766576,
+  "repParts": {
+   "senior": 0,
+   "youth": 1050,
+   "legacy": 1017.8700746766577,
+   "total": 2067.8700746766576
+  },
+  "teams": [
+   14,
+   0,
+   0,
+   0
+  ],
+  "children": 135,
+  "youthTitles": 373,
+  "bTitles": 344,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 650255.53
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naiveWin",
+  "hours": 10,
+  "cash": 2927.3530396928,
+  "incomePerHour": 5404,
+  "leagueCash": 1034,
+  "milestoneCash": 40,
+  "reputation": 1150.8103894381736,
+  "repParts": {
+   "senior": 0,
+   "youth": 712.5,
+   "legacy": 438.3103894381736,
+   "total": 1150.8103894381736
+  },
+  "teams": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "children": 100,
+  "youthTitles": 51,
+  "bTitles": 46,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 43234.353039692796
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naiveWin",
+  "hours": 50,
+  "cash": 56531.103039692796,
+  "incomePerHour": 6939,
+  "leagueCash": 5968,
+  "milestoneCash": 40,
+  "reputation": 1890.9345668832825,
+  "repParts": {
+   "senior": 0,
+   "youth": 975,
+   "legacy": 915.9345668832824,
+   "total": 1890.9345668832825
+  },
+  "teams": [
+   13,
+   0,
+   0,
+   0
+  ],
+  "children": 125,
+  "youthTitles": 217,
+  "bTitles": 197,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 300040.1030396928
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naiveWin",
+  "hours": 100,
+  "cash": 34867.853039692796,
+  "incomePerHour": 7472,
+  "leagueCash": 12664,
+  "milestoneCash": 40,
+  "reputation": 2154.700505503827,
+  "repParts": {
+   "senior": 0,
+   "youth": 1050,
+   "legacy": 1104.7005055038271,
+   "total": 2154.700505503827
+  },
+  "teams": [
+   14,
+   0,
+   0,
+   0
+  ],
+  "children": 135,
+  "youthTitles": 419,
+  "bTitles": 382,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 664637.8530396929
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naiveGate",
+  "hours": 10,
+  "cash": 1909.449999999999,
+  "incomePerHour": 5292,
+  "leagueCash": 286.1999999999998,
+  "milestoneCash": 40,
+  "reputation": 1150.7083707253728,
+  "repParts": {
+   "senior": 0,
+   "youth": 731.25,
+   "legacy": 419.4583707253729,
+   "total": 1150.7083707253728
+  },
+  "teams": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "children": 100,
+  "youthTitles": 47,
+  "bTitles": 41,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 42228.45
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naiveGate",
+  "hours": 50,
+  "cash": 51774.55,
+  "incomePerHour": 6859.799999999988,
+  "leagueCash": 1983.2999999999906,
+  "milestoneCash": 40,
+  "reputation": 1727.3241244178841,
+  "repParts": {
+   "senior": 0,
+   "youth": 975,
+   "legacy": 752.3241244178841,
+   "total": 1727.3241244178841
+  },
+  "teams": [
+   13,
+   0,
+   0,
+   0
+  ],
+  "children": 125,
+  "youthTitles": 170,
+  "bTitles": 152,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 295295.55
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naiveGate",
+  "hours": 100,
+  "cash": 25365.749999999614,
+  "incomePerHour": 7394.400000000023,
+  "leagueCash": 4396.499999999979,
+  "milestoneCash": 40,
+  "reputation": 2152.6704722256636,
+  "repParts": {
+   "senior": 0,
+   "youth": 1050,
+   "legacy": 1102.6704722256634,
+   "total": 2152.6704722256636
+  },
+  "teams": [
+   14,
+   0,
+   0,
+   0
+  ],
+  "children": 135,
+  "youthTitles": 378,
+  "bTitles": 351,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 655147.7499999997
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naivePrize",
+  "hours": 10,
+  "cash": 2452.7799999999997,
+  "incomePerHour": 5349,
+  "leagueCash": 714,
+  "milestoneCash": 40,
+  "reputation": 1127.5276361760098,
+  "repParts": {
+   "senior": 0,
+   "youth": 712.5,
+   "legacy": 415.0276361760098,
+   "total": 1127.5276361760098
+  },
+  "teams": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "children": 100,
+  "youthTitles": 47,
+  "bTitles": 40,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 42769.78
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naivePrize",
+  "hours": 50,
+  "cash": 54536.78,
+  "incomePerHour": 6906,
+  "leagueCash": 4333,
+  "milestoneCash": 40,
+  "reputation": 1805.7789518664586,
+  "repParts": {
+   "senior": 0,
+   "youth": 975,
+   "legacy": 830.7789518664587,
+   "total": 1805.7789518664586
+  },
+  "teams": [
+   13,
+   0,
+   0,
+   0
+  ],
+  "children": 125,
+  "youthTitles": 193,
+  "bTitles": 176,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 298055.78
+ },
+ {
+  "variant": "main",
+  "strategy": "farm",
+  "rule": "naivePrize",
+  "hours": 100,
+  "cash": 31124.03,
+  "incomePerHour": 7459,
+  "leagueCash": 9454,
+  "milestoneCash": 40,
+  "reputation": 2096.2895991738715,
+  "repParts": {
+   "senior": 0,
+   "youth": 1050,
+   "legacy": 1046.2895991738712,
+   "total": 2096.2895991738715
+  },
+  "teams": [
+   14,
+   0,
+   0,
+   0
+  ],
+  "children": 135,
+  "youthTitles": 381,
+  "bTitles": 352,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 660904.03
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "none",
+  "hours": 10,
+  "cash": 607.6300999999999,
+  "incomePerHour": 6038.963099999997,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 92.09506315789474,
+  "repParts": {
+   "senior": 42.10526315789474,
+   "youth": 0,
+   "legacy": 49.989799999999995,
+   "total": 92.09506315789474
+  },
+  "teams": [
+   4,
+   1,
+   1,
+   1
+  ],
+  "children": 39,
+  "youthTitles": 6,
+  "bTitles": 3,
+  "forfeits": 362,
+  "seniorDivision": 18,
+  "grossTotal": 30675.450099999995
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "none",
+  "hours": 50,
+  "cash": 3378298.87669239,
+  "incomePerHour": 40577915.70453274,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 650.7647100973422,
+  "repParts": {
+   "senior": 400,
+   "youth": 0,
+   "legacy": 250.7647100973423,
+   "total": 650.7647100973422
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 140,
+  "bTitles": 110,
+  "forfeits": 1546,
+  "seniorDivision": 1,
+  "grossTotal": 838732217.5820922
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "none",
+  "hours": 100,
+  "cash": 2426947.711167675,
+  "incomePerHour": 29139628.332083225,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 479.37930826554606,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 0,
+   "legacy": 100.43193984449339,
+   "total": 479.37930826554606
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 2,
+  "youthTitles": 381,
+  "bTitles": 345,
+  "forfeits": 3526,
+  "seniorDivision": 2,
+  "grossTotal": 2855926231.152025
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "proposal",
+  "hours": 10,
+  "cash": 8936.272205186597,
+  "incomePerHour": 77811.94899662364,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 398.3346229136606,
+  "repParts": {
+   "senior": 147.3684210526316,
+   "youth": 27.083333333333336,
+   "legacy": 223.88286852769565,
+   "total": 398.3346229136606
+  },
+  "teams": [
+   8,
+   1,
+   1,
+   1
+  ],
+  "children": 72,
+  "youthTitles": 7,
+  "bTitles": 5,
+  "forfeits": 354,
+  "seniorDivision": 13,
+  "grossTotal": 172092.2709059866
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "proposal",
+  "hours": 50,
+  "cash": 3381692.9729755633,
+  "incomePerHour": 40615515.35928738,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 881.5,
+  "repParts": {
+   "senior": 400,
+   "youth": 187.5,
+   "legacy": 294,
+   "total": 881.5
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   7
+  ],
+  "children": 9,
+  "youthTitles": 163,
+  "bTitles": 129,
+  "forfeits": 1611,
+  "seniorDivision": 1,
+  "grossTotal": 763833183.1631463
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "proposal",
+  "hours": 100,
+  "cash": 3402082.1733188177,
+  "incomePerHour": 40819918.128656864,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 725.3060689800819,
+  "repParts": {
+   "senior": 400,
+   "youth": 91.66666666666667,
+   "legacy": 233.63940231341525,
+   "total": 725.3060689800819
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 3,
+  "youthTitles": 419,
+  "bTitles": 371,
+  "forfeits": 3501,
+  "seniorDivision": 1,
+  "grossTotal": 2561986902.14586
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "proposalGrant",
+  "hours": 10,
+  "cash": 6194.43477447777,
+  "incomePerHour": 51883.033162992404,
+  "leagueCash": 912,
+  "milestoneCash": 60,
+  "reputation": 355.94794759328386,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 42.1875,
+   "legacy": 187.44465811959964,
+   "total": 355.94794759328386
+  },
+  "teams": [
+   7,
+   1,
+   1,
+   1
+  ],
+  "children": 70,
+  "youthTitles": 7,
+  "bTitles": 5,
+  "forfeits": 398,
+  "seniorDivision": 14,
+  "grossTotal": 133509.3701984778
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "proposalGrant",
+  "hours": 50,
+  "cash": 2460452.996588605,
+  "incomePerHour": 29057872.247083545,
+  "leagueCash": 1004926,
+  "milestoneCash": 60,
+  "reputation": 811.0055274610527,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 150,
+   "legacy": 282.05815903999996,
+   "total": 811.0055274610527
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   7
+  ],
+  "children": 1,
+  "youthTitles": 153,
+  "bTitles": 120,
+  "forfeits": 1775,
+  "seniorDivision": 2,
+  "grossTotal": 837088273.4262718
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "proposalGrant",
+  "hours": 100,
+  "cash": 2429883.576759865,
+  "incomePerHour": 29175199.116972446,
+  "leagueCash": 1398901,
+  "milestoneCash": 60,
+  "reputation": 631.4573015591851,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 91.66666666666667,
+   "legacy": 160.84326647146577,
+   "total": 631.4573015591851
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 383,
+  "bTitles": 343,
+  "forfeits": 3889,
+  "seniorDivision": 2,
+  "grossTotal": 2547645240.511496
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "repUncapped",
+  "hours": 10,
+  "cash": 5868.195882725113,
+  "incomePerHour": 49213.48440601185,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 370.0458715932839,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 37.5,
+   "legacy": 206.23008211959964,
+   "total": 370.0458715932839
+  },
+  "teams": [
+   7,
+   1,
+   1,
+   1
+  ],
+  "children": 69,
+  "youthTitles": 4,
+  "bTitles": 2,
+  "forfeits": 360,
+  "seniorDivision": 14,
+  "grossTotal": 128651.5198827251
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "repUncapped",
+  "hours": 50,
+  "cash": 3385245.406529836,
+  "incomePerHour": 40636548.084260225,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 2825.1040190675617,
+  "repParts": {
+   "senior": 400,
+   "youth": 533.3333333333334,
+   "legacy": 1891.7706857342284,
+   "total": 2825.1040190675617
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 134,
+  "bTitles": 100,
+  "forfeits": 1554,
+  "seniorDivision": 1,
+  "grossTotal": 910790428.5023601
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "repUncapped",
+  "hours": 100,
+  "cash": 3410172.1431245226,
+  "incomePerHour": 40943827.98280525,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 2788.244337875315,
+  "repParts": {
+   "senior": 400,
+   "youth": 583.3333333333334,
+   "legacy": 1804.9110045419818,
+   "total": 2788.244337875315
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 5,
+  "youthTitles": 248,
+  "bTitles": 202,
+  "forfeits": 3511,
+  "seniorDivision": 1,
+  "grossTotal": 2868674651.0513783
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naiveWin",
+  "hours": 10,
+  "cash": 6712.3571582855,
+  "incomePerHour": 71114.02647445892,
+  "leagueCash": 406,
+  "milestoneCash": 60,
+  "reputation": 459.1763381426248,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 83.33333333333333,
+   "legacy": 249.52721533560725,
+   "total": 459.1763381426248
+  },
+  "teams": [
+   8,
+   1,
+   1,
+   1
+  ],
+  "children": 71,
+  "youthTitles": 8,
+  "bTitles": 5,
+  "forfeits": 327,
+  "seniorDivision": 14,
+  "grossTotal": 166082.44295028548
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naiveWin",
+  "hours": 50,
+  "cash": 2417084.5511331814,
+  "incomePerHour": 29012476.322126865,
+  "leagueCash": 4282,
+  "milestoneCash": 60,
+  "reputation": 2305.111149209657,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 360.41666666666674,
+   "legacy": 1565.7471141219376,
+   "total": 2305.111149209657
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 113,
+  "bTitles": 78,
+  "forfeits": 1365,
+  "seniorDivision": 2,
+  "grossTotal": 991235924.8578409
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naiveWin",
+  "hours": 100,
+  "cash": 3409909.2953970167,
+  "incomePerHour": 40925646.107963085,
+  "leagueCash": 8444,
+  "milestoneCash": 60,
+  "reputation": 2729.2782469276,
+  "repParts": {
+   "senior": 400,
+   "youth": 566.6666666666666,
+   "legacy": 1762.6115802609334,
+   "total": 2729.2782469276
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 246,
+  "bTitles": 198,
+  "forfeits": 3261,
+  "seniorDivision": 1,
+  "grossTotal": 2959979042.404428
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naiveGate",
+  "hours": 10,
+  "cash": 1603.4538757362518,
+  "incomePerHour": 14197.64856790554,
+  "leagueCash": 1115.5649999999998,
+  "milestoneCash": 60,
+  "reputation": 340.21581337989267,
+  "repParts": {
+   "senior": 84.21052631578948,
+   "youth": 93.75,
+   "legacy": 162.25528706410321,
+   "total": 340.21581337989267
+  },
+  "teams": [
+   6,
+   1,
+   1,
+   1
+  ],
+  "children": 51,
+  "youthTitles": 6,
+  "bTitles": 3,
+  "forfeits": 399,
+  "seniorDivision": 16,
+  "grossTotal": 50789.553875736245
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naiveGate",
+  "hours": 50,
+  "cash": 2442859.9289606838,
+  "incomePerHour": 29296985.735645294,
+  "leagueCash": 5044233.3599999985,
+  "milestoneCash": 60,
+  "reputation": 2799.5244766402857,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 483.33333333333337,
+   "legacy": 1937.2437748859,
+   "total": 2799.5244766402857
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 121,
+  "bTitles": 91,
+  "forfeits": 1654,
+  "seniorDivision": 2,
+  "grossTotal": 800776402.7924454
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naiveGate",
+  "hours": 100,
+  "cash": 2460399.1468902454,
+  "incomePerHour": 29561268.19513178,
+  "leagueCash": 22156252.934999995,
+  "milestoneCash": 60,
+  "reputation": 2771.988911308585,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 591.6666666666666,
+   "legacy": 1801.3748762208659,
+   "total": 2771.988911308585
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 2,
+  "youthTitles": 246,
+  "bTitles": 196,
+  "forfeits": 3578,
+  "seniorDivision": 2,
+  "grossTotal": 2694069993.777398
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naivePrize",
+  "hours": 10,
+  "cash": 3218.912996608147,
+  "incomePerHour": 33285.95411542863,
+  "leagueCash": 970,
+  "milestoneCash": 60,
+  "reputation": 406.92397562563906,
+  "repParts": {
+   "senior": 84.21052631578948,
+   "youth": 131.25,
+   "legacy": 191.46344930984955,
+   "total": 406.92397562563906
+  },
+  "teams": [
+   6,
+   1,
+   1,
+   1
+  ],
+  "children": 58,
+  "youthTitles": 9,
+  "bTitles": 6,
+  "forfeits": 384,
+  "seniorDivision": 16,
+  "grossTotal": 120317.32339660812
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naivePrize",
+  "hours": 50,
+  "cash": 3427115.3118795124,
+  "incomePerHour": 40671870.20420325,
+  "leagueCash": 1076116,
+  "milestoneCash": 60,
+  "reputation": 2826.8787697869593,
+  "repParts": {
+   "senior": 400,
+   "youth": 566.6666666666666,
+   "legacy": 1860.2121031202926,
+   "total": 2826.8787697869593
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 134,
+  "bTitles": 104,
+  "forfeits": 1877,
+  "seniorDivision": 1,
+  "grossTotal": 987648502.9559925
+ },
+ {
+  "variant": "main",
+  "strategy": "senior",
+  "rule": "naivePrize",
+  "hours": 100,
+  "cash": 3444179.8967157817,
+  "incomePerHour": 40951975.60397816,
+  "leagueCash": 2859175,
+  "milestoneCash": 60,
+  "reputation": 2751.9302119822582,
+  "repParts": {
+   "senior": 400,
+   "youth": 583.3333333333334,
+   "legacy": 1768.5968786489248,
+   "total": 2751.9302119822582
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 252,
+  "bTitles": 212,
+  "forfeits": 3791,
+  "seniorDivision": 1,
+  "grossTotal": 2947417597.539043
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "none",
+  "hours": 10,
+  "cash": 1169.4348706249962,
+  "incomePerHour": 13406.591695625,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 139.4808827368421,
+  "repParts": {
+   "senior": 63.1578947368421,
+   "youth": 0,
+   "legacy": 76.322988,
+   "total": 139.4808827368421
+  },
+  "teams": [
+   4,
+   1,
+   1,
+   1
+  ],
+  "children": 34,
+  "youthTitles": 9,
+  "bTitles": 4,
+  "forfeits": 278,
+  "seniorDivision": 17,
+  "grossTotal": 52715.690870624996
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "none",
+  "hours": 50,
+  "cash": 2413062.7522618817,
+  "incomePerHour": 28964099.0639354,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 648.5140908132014,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 0,
+   "legacy": 269.5667223921487,
+   "total": 648.5140908132014
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 190,
+  "bTitles": 168,
+  "forfeits": 1710,
+  "seniorDivision": 2,
+  "grossTotal": 911131417.2179663
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "none",
+  "hours": 100,
+  "cash": 3397759.519936574,
+  "incomePerHour": 40779824.23187065,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 547.0829084028579,
+  "repParts": {
+   "senior": 400,
+   "youth": 0,
+   "legacy": 147.08290840285795,
+   "total": 547.0829084028579
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 474,
+  "bTitles": 431,
+  "forfeits": 3510,
+  "seniorDivision": 1,
+  "grossTotal": 2917989730.040722
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "proposal",
+  "hours": 10,
+  "cash": 4488.679994170387,
+  "incomePerHour": 47494.68238428174,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 364.6139003544729,
+  "repParts": {
+   "senior": 105.26315789473684,
+   "youth": 54.16666666666667,
+   "legacy": 205.18407579306938,
+   "total": 364.6139003544729
+  },
+  "teams": [
+   5,
+   1,
+   2,
+   1
+  ],
+  "children": 50,
+  "youthTitles": 9,
+  "bTitles": 3,
+  "forfeits": 350,
+  "seniorDivision": 15,
+  "grossTotal": 139912.93327417035
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "proposal",
+  "hours": 50,
+  "cash": 2415119.041626059,
+  "incomePerHour": 29950935.835811973,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 702.7358002222327,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 91.66666666666667,
+   "legacy": 232.12176513451328,
+   "total": 702.7358002222327
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 209,
+  "bTitles": 186,
+  "forfeits": 1801,
+  "seniorDivision": 2,
+  "grossTotal": 922857569.6440481
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "proposal",
+  "hours": 100,
+  "cash": 3401770.8876106627,
+  "incomePerHour": 40829958.41201496,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 649.209652716458,
+  "repParts": {
+   "senior": 400,
+   "youth": 91.66666666666667,
+   "legacy": 157.54298604979127,
+   "total": 649.209652716458
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 475,
+  "bTitles": 430,
+  "forfeits": 3601,
+  "seniorDivision": 1,
+  "grossTotal": 2922898467.619819
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "proposalGrant",
+  "hours": 10,
+  "cash": 8734.321965930692,
+  "incomePerHour": 82049.07751611699,
+  "leagueCash": 5763,
+  "milestoneCash": 60,
+  "reputation": 526.5350877192982,
+  "repParts": {
+   "senior": 147.3684210526316,
+   "youth": 79.16666666666667,
+   "legacy": 300,
+   "total": 526.5350877192982
+  },
+  "teams": [
+   5,
+   1,
+   1,
+   2
+  ],
+  "children": 42,
+  "youthTitles": 13,
+  "bTitles": 4,
+  "forfeits": 335,
+  "seniorDivision": 13,
+  "grossTotal": 214563.1571979307
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "proposalGrant",
+  "hours": 50,
+  "cash": 3454057.133560948,
+  "incomePerHour": 40648234.34840417,
+  "leagueCash": 441688,
+  "milestoneCash": 60,
+  "reputation": 776.9118170666667,
+  "repParts": {
+   "senior": 400,
+   "youth": 91.66666666666667,
+   "legacy": 285.2451504,
+   "total": 776.9118170666667
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 205,
+  "bTitles": 179,
+  "forfeits": 1857,
+  "seniorDivision": 1,
+  "grossTotal": 870868015.9183142
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "proposalGrant",
+  "hours": 100,
+  "cash": 2512095.766492617,
+  "incomePerHour": 29240009.45435953,
+  "leagueCash": 1658467,
+  "milestoneCash": 60,
+  "reputation": 626.1314786569642,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 91.66666666666667,
+   "legacy": 155.51744356924488,
+   "total": 626.1314786569642
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 475,
+  "bTitles": 433,
+  "forfeits": 3657,
+  "seniorDivision": 2,
+  "grossTotal": 2733419067.129362
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "repUncapped",
+  "hours": 10,
+  "cash": 7186.282657919431,
+  "incomePerHour": 74551.46210435007,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 528.1497440706008,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 108.33333333333333,
+   "legacy": 293.5006212635833,
+   "total": 528.1497440706008
+  },
+  "teams": [
+   5,
+   1,
+   1,
+   2
+  ],
+  "children": 45,
+  "youthTitles": 11,
+  "bTitles": 3,
+  "forfeits": 281,
+  "seniorDivision": 14,
+  "grossTotal": 180314.1471059194
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "repUncapped",
+  "hours": 50,
+  "cash": 3384930.012849281,
+  "incomePerHour": 40657627.077679396,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 2644.016853610209,
+  "repParts": {
+   "senior": 400,
+   "youth": 600,
+   "legacy": 1644.0168536102094,
+   "total": 2644.016853610209
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 131,
+  "bTitles": 106,
+  "forfeits": 1760,
+  "seniorDivision": 1,
+  "grossTotal": 1042252181.4689838
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "repUncapped",
+  "hours": 100,
+  "cash": 3409334.6313704983,
+  "incomePerHour": 40918450.63578653,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 2584.3904761479266,
+  "repParts": {
+   "senior": 400,
+   "youth": 591.6666666666667,
+   "legacy": 1592.7238094812599,
+   "total": 2584.3904761479266
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 243,
+  "bTitles": 201,
+  "forfeits": 3560,
+  "seniorDivision": 1,
+  "grossTotal": 3023631230.657187
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naiveWin",
+  "hours": 10,
+  "cash": 7390.440266048282,
+  "incomePerHour": 77229.93416295547,
+  "leagueCash": 416,
+  "milestoneCash": 60,
+  "reputation": 445.13661694292944,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 72.91666666666666,
+   "legacy": 245.90416080257856,
+   "total": 445.13661694292944
+  },
+  "teams": [
+   5,
+   1,
+   1,
+   1
+  ],
+  "children": 45,
+  "youthTitles": 7,
+  "bTitles": 1,
+  "forfeits": 283,
+  "seniorDivision": 14,
+  "grossTotal": 191910.1860260482
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naiveWin",
+  "hours": 50,
+  "cash": 2417818.6774888425,
+  "incomePerHour": 29038909.702953935,
+  "leagueCash": 3982,
+  "milestoneCash": 60,
+  "reputation": 2657.6372770040816,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 600,
+   "legacy": 1678.6899085830291,
+   "total": 2657.6372770040816
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 138,
+  "bTitles": 109,
+  "forfeits": 1739,
+  "seniorDivision": 2,
+  "grossTotal": 941747647.0852711
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naiveWin",
+  "hours": 100,
+  "cash": 3410034.2463603998,
+  "incomePerHour": 40925461.533489704,
+  "leagueCash": 8002,
+  "milestoneCash": 60,
+  "reputation": 2736.4485750088206,
+  "repParts": {
+   "senior": 400,
+   "youth": 600,
+   "legacy": 1736.4485750088206,
+   "total": 2736.4485750088206
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 253,
+  "bTitles": 210,
+  "forfeits": 3539,
+  "seniorDivision": 1,
+  "grossTotal": 2875465281.9576197
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naiveGate",
+  "hours": 10,
+  "cash": 6951.877556275006,
+  "incomePerHour": 71000.49270676577,
+  "leagueCash": 3503.985,
+  "milestoneCash": 60,
+  "reputation": 456.7342933375596,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 72.91666666666666,
+   "legacy": 257.5018371972088,
+   "total": 456.7342933375596
+  },
+  "teams": [
+   5,
+   1,
+   1,
+   1
+  ],
+  "children": 44,
+  "youthTitles": 8,
+  "bTitles": 3,
+  "forfeits": 273,
+  "seniorDivision": 14,
+  "grossTotal": 175310.29883627492
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naiveGate",
+  "hours": 50,
+  "cash": 3416107.9248042973,
+  "incomePerHour": 41004475.78704131,
+  "leagueCash": 6175398.99,
+  "milestoneCash": 60,
+  "reputation": 2839.8119078704276,
+  "repParts": {
+   "senior": 400,
+   "youth": 600,
+   "legacy": 1839.8119078704274,
+   "total": 2839.8119078704276
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 140,
+  "bTitles": 118,
+  "forfeits": 1748,
+  "seniorDivision": 1,
+  "grossTotal": 1012611508.5422076
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naiveGate",
+  "hours": 100,
+  "cash": 3440693.981519733,
+  "incomePerHour": 41327665.36240196,
+  "leagueCash": 24623583.869999994,
+  "milestoneCash": 60,
+  "reputation": 2600.8086032800556,
+  "repParts": {
+   "senior": 400,
+   "youth": 600,
+   "legacy": 1600.8086032800559,
+   "total": 2600.8086032800556
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 237,
+  "bTitles": 203,
+  "forfeits": 3548,
+  "seniorDivision": 1,
+  "grossTotal": 2953948133.357667
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naivePrize",
+  "hours": 10,
+  "cash": 12663.016984444315,
+  "incomePerHour": 121632.78084268112,
+  "leagueCash": 1147,
+  "milestoneCash": 60,
+  "reputation": 521.8776504723076,
+  "repParts": {
+   "senior": 147.3684210526316,
+   "youth": 83.33333333333333,
+   "legacy": 291.1758960863426,
+   "total": 521.8776504723076
+  },
+  "teams": [
+   4,
+   1,
+   1,
+   2
+  ],
+  "children": 35,
+  "youthTitles": 8,
+  "bTitles": 2,
+  "forfeits": 282,
+  "seniorDivision": 13,
+  "grossTotal": 266218.6858548443
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naivePrize",
+  "hours": 50,
+  "cash": 2440319.05777423,
+  "incomePerHour": 29062813.21449721,
+  "leagueCash": 860142,
+  "milestoneCash": 60,
+  "reputation": 2615.8405388962155,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 600,
+   "legacy": 1636.8931704751626,
+   "total": 2615.8405388962155
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 126,
+  "bTitles": 104,
+  "forfeits": 1784,
+  "seniorDivision": 2,
+  "grossTotal": 894325967.4111904
+ },
+ {
+  "variant": "main",
+  "strategy": "talent",
+  "rule": "naivePrize",
+  "hours": 100,
+  "cash": 3443274.1471597473,
+  "incomePerHour": 40961279.885324955,
+  "leagueCash": 2719320,
+  "milestoneCash": 60,
+  "reputation": 2718.573886076075,
+  "repParts": {
+   "senior": 400,
+   "youth": 600,
+   "legacy": 1718.573886076075,
+   "total": 2718.573886076075
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   8
+  ],
+  "children": 0,
+  "youthTitles": 238,
+  "bTitles": 204,
+  "forfeits": 3584,
+  "seniorDivision": 1,
+  "grossTotal": 2899652328.418147
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "none",
+  "hours": 10,
+  "cash": 5751.02,
+  "incomePerHour": 6492,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 0,
+  "repParts": {
+   "senior": 0,
+   "youth": 0,
+   "legacy": 0,
+   "total": 0
+  },
+  "teams": [
+   12,
+   0,
+   0,
+   0
+  ],
+  "children": 120,
+  "youthTitles": 89,
+  "bTitles": 84,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 50537.020000000004
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "none",
+  "hours": 50,
+  "cash": 17686.36,
+  "incomePerHour": 8451,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 0,
+  "repParts": {
+   "senior": 0,
+   "youth": 0,
+   "legacy": 0,
+   "total": 0
+  },
+  "teams": [
+   16,
+   0,
+   0,
+   0
+  ],
+  "children": 155,
+  "youthTitles": 605,
+  "bTitles": 589,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 357986.36
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "none",
+  "hours": 100,
+  "cash": 20608.36,
+  "incomePerHour": 8982,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 0,
+  "repParts": {
+   "senior": 0,
+   "youth": 0,
+   "legacy": 0,
+   "total": 0
+  },
+  "teams": [
+   17,
+   0,
+   0,
+   0
+  ],
+  "children": 165,
+  "youthTitles": 1356,
+  "bTitles": 1324,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 796328.36
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "proposal",
+  "hours": 10,
+  "cash": 5830.0950682,
+  "incomePerHour": 6492,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 139.50128987244597,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 50.43878987244598,
+   "total": 139.50128987244597
+  },
+  "teams": [
+   12,
+   0,
+   0,
+   0
+  ],
+  "children": 120,
+  "youthTitles": 90,
+  "bTitles": 85,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 50616.0950682
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "proposal",
+  "hours": 50,
+  "cash": 17765.095068199997,
+  "incomePerHour": 8451,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 119.7282760873342,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 30.665776087334194,
+   "total": 119.7282760873342
+  },
+  "teams": [
+   16,
+   0,
+   0,
+   0
+  ],
+  "children": 155,
+  "youthTitles": 606,
+  "bTitles": 590,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 358069.0950682
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "proposal",
+  "hours": 100,
+  "cash": 20685.845068199997,
+  "incomePerHour": 8982,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 109.3895141762735,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 20.32701417627349,
+   "total": 109.3895141762735
+  },
+  "teams": [
+   17,
+   0,
+   0,
+   0
+  ],
+  "children": 165,
+  "youthTitles": 1357,
+  "bTitles": 1325,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 796409.8450682
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "proposalGrant",
+  "hours": 10,
+  "cash": 3558.75,
+  "incomePerHour": 7625,
+  "leagueCash": 4516,
+  "milestoneCash": 40,
+  "reputation": 141.0745430988404,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 52.01204309884039,
+   "total": 141.0745430988404
+  },
+  "teams": [
+   12,
+   0,
+   0,
+   0
+  ],
+  "children": 120,
+  "youthTitles": 91,
+  "bTitles": 85,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 56312.75
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "proposalGrant",
+  "hours": 50,
+  "cash": 43415.75,
+  "incomePerHour": 8451,
+  "leagueCash": 21323,
+  "milestoneCash": 40,
+  "reputation": 120.0944587091166,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 31.031958709116594,
+   "total": 120.0944587091166
+  },
+  "teams": [
+   16,
+   0,
+   0,
+   0
+  ],
+  "children": 155,
+  "youthTitles": 618,
+  "bTitles": 599,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 383729.75
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "proposalGrant",
+  "hours": 100,
+  "cash": 18998.75,
+  "incomePerHour": 9270,
+  "leagueCash": 36083,
+  "milestoneCash": 40,
+  "reputation": 106.80681486896238,
+  "repParts": {
+   "senior": 0,
+   "youth": 89.0625,
+   "legacy": 17.744314868962373,
+   "total": 106.80681486896238
+  },
+  "teams": [
+   17,
+   0,
+   0,
+   0
+  ],
+  "children": 170,
+  "youthTitles": 1364,
+  "bTitles": 1335,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 839210.75
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "repUncapped",
+  "hours": 10,
+  "cash": 5831.820985599999,
+  "incomePerHour": 6492,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 1431.762236745316,
+  "repParts": {
+   "senior": 0,
+   "youth": 881.25,
+   "legacy": 550.5122367453158,
+   "total": 1431.762236745316
+  },
+  "teams": [
+   12,
+   0,
+   0,
+   0
+  ],
+  "children": 120,
+  "youthTitles": 64,
+  "bTitles": 59,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 50617.8209856
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "repUncapped",
+  "hours": 50,
+  "cash": 17766.820985600003,
+  "incomePerHour": 8451,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 2172.595248669316,
+  "repParts": {
+   "senior": 0,
+   "youth": 1162.5,
+   "legacy": 1010.0952486693157,
+   "total": 2172.595248669316
+  },
+  "teams": [
+   16,
+   0,
+   0,
+   0
+  ],
+  "children": 155,
+  "youthTitles": 240,
+  "bTitles": 219,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 358070.8209856
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "repUncapped",
+  "hours": 100,
+  "cash": 20687.570985600003,
+  "incomePerHour": 8982,
+  "leagueCash": 0,
+  "milestoneCash": 40,
+  "reputation": 2633.1040559360167,
+  "repParts": {
+   "senior": 0,
+   "youth": 1275,
+   "legacy": 1358.1040559360167,
+   "total": 2633.1040559360167
+  },
+  "teams": [
+   17,
+   0,
+   0,
+   0
+  ],
+  "children": 165,
+  "youthTitles": 492,
+  "bTitles": 455,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 796411.5709856
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naiveWin",
+  "hours": 10,
+  "cash": 7654.1,
+  "incomePerHour": 6660,
+  "leagueCash": 1258,
+  "milestoneCash": 40,
+  "reputation": 1396.8975206130324,
+  "repParts": {
+   "senior": 0,
+   "youth": 862.5,
+   "legacy": 534.3975206130324,
+   "total": 1396.8975206130324
+  },
+  "teams": [
+   12,
+   0,
+   0,
+   0
+  ],
+  "children": 120,
+  "youthTitles": 62,
+  "bTitles": 56,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 52434.1
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naiveWin",
+  "hours": 50,
+  "cash": 26481.35,
+  "incomePerHour": 8639,
+  "leagueCash": 7124,
+  "milestoneCash": 40,
+  "reputation": 2207.962969121566,
+  "repParts": {
+   "senior": 0,
+   "youth": 1181.25,
+   "legacy": 1026.712969121566,
+   "total": 2207.962969121566
+  },
+  "teams": [
+   16,
+   0,
+   0,
+   0
+  ],
+  "children": 155,
+  "youthTitles": 239,
+  "bTitles": 220,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 366779.35
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naiveWin",
+  "hours": 100,
+  "cash": 38413.100000000006,
+  "incomePerHour": 9156,
+  "leagueCash": 15408,
+  "milestoneCash": 40,
+  "reputation": 2566.93560442283,
+  "repParts": {
+   "senior": 0,
+   "youth": 1275,
+   "legacy": 1291.9356044228298,
+   "total": 2566.93560442283
+  },
+  "teams": [
+   17,
+   0,
+   0,
+   0
+  ],
+  "children": 165,
+  "youthTitles": 477,
+  "bTitles": 446,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 814131.1
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naiveGate",
+  "hours": 10,
+  "cash": 6230.1500000000015,
+  "incomePerHour": 6559.199999999997,
+  "leagueCash": 342.9000000000009,
+  "milestoneCash": 40,
+  "reputation": 1368.1015807453157,
+  "repParts": {
+   "senior": 0,
+   "youth": 862.5,
+   "legacy": 505.60158074531574,
+   "total": 1368.1015807453157
+  },
+  "teams": [
+   12,
+   0,
+   0,
+   0
+  ],
+  "children": 120,
+  "youthTitles": 57,
+  "bTitles": 52,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 51026.15
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naiveGate",
+  "hours": 50,
+  "cash": 20576.250000000007,
+  "incomePerHour": 8508.599999999977,
+  "leagueCash": 2409.0000000000105,
+  "milestoneCash": 40,
+  "reputation": 2175.7065785429995,
+  "repParts": {
+   "senior": 0,
+   "youth": 1162.5,
+   "legacy": 1013.2065785429998,
+   "total": 2175.7065785429995
+  },
+  "teams": [
+   16,
+   0,
+   0,
+   0
+  ],
+  "children": 155,
+  "youthTitles": 237,
+  "bTitles": 221,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 360890.25
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naiveGate",
+  "hours": 100,
+  "cash": 26693.800000000498,
+  "incomePerHour": 9043.199999999953,
+  "leagueCash": 5364.300000000164,
+  "milestoneCash": 40,
+  "reputation": 2475.1829138816283,
+  "repParts": {
+   "senior": 0,
+   "youth": 1275,
+   "legacy": 1200.182913881628,
+   "total": 2475.1829138816283
+  },
+  "teams": [
+   17,
+   0,
+   0,
+   0
+  ],
+  "children": 165,
+  "youthTitles": 458,
+  "bTitles": 431,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 802427.8000000005
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naivePrize",
+  "hours": 10,
+  "cash": 6894,
+  "incomePerHour": 6634,
+  "leagueCash": 869,
+  "milestoneCash": 40,
+  "reputation": 1379.0315050805336,
+  "repParts": {
+   "senior": 0,
+   "youth": 881.25,
+   "legacy": 497.78150508053363,
+   "total": 1379.0315050805336
+  },
+  "teams": [
+   12,
+   0,
+   0,
+   0
+  ],
+  "children": 120,
+  "youthTitles": 55,
+  "bTitles": 50,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 51690
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naivePrize",
+  "hours": 50,
+  "cash": 23921.75,
+  "incomePerHour": 8585,
+  "leagueCash": 5278,
+  "milestoneCash": 40,
+  "reputation": 2233.5338073745284,
+  "repParts": {
+   "senior": 0,
+   "youth": 1181.25,
+   "legacy": 1052.2838073745284,
+   "total": 2233.5338073745284
+  },
+  "teams": [
+   16,
+   0,
+   0,
+   0
+  ],
+  "children": 155,
+  "youthTitles": 236,
+  "bTitles": 220,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 364235.75
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "farm",
+  "rule": "naivePrize",
+  "hours": 100,
+  "cash": 33524.25,
+  "incomePerHour": 9110,
+  "leagueCash": 11454,
+  "milestoneCash": 40,
+  "reputation": 2578.5744961560986,
+  "repParts": {
+   "senior": 0,
+   "youth": 1275,
+   "legacy": 1303.5744961560988,
+   "total": 2578.5744961560986
+  },
+  "teams": [
+   17,
+   0,
+   0,
+   0
+  ],
+  "children": 165,
+  "youthTitles": 474,
+  "bTitles": 435,
+  "forfeits": 0,
+  "seniorDivision": null,
+  "grossTotal": 809258.25
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "none",
+  "hours": 10,
+  "cash": 2212.506096657579,
+  "incomePerHour": 22710.246517287276,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 241.5008343795048,
+  "repParts": {
+   "senior": 105.26315789473684,
+   "youth": 0,
+   "legacy": 136.23767648476797,
+   "total": 241.5008343795048
+  },
+  "teams": [
+   8,
+   1,
+   1,
+   1
+  ],
+  "children": 74,
+  "youthTitles": 12,
+  "bTitles": 10,
+  "forfeits": 370,
+  "seniorDivision": 15,
+  "grossTotal": 86521.2646466576
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "none",
+  "hours": 50,
+  "cash": 686618.921671929,
+  "incomePerHour": 8158461.6415352225,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 591.7438982752464,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 0,
+   "legacy": 212.79652985419372,
+   "total": 591.7438982752464
+  },
+  "teams": [
+   10,
+   4,
+   1,
+   1
+  ],
+  "children": 99,
+  "youthTitles": 141,
+  "bTitles": 128,
+  "forfeits": 1573,
+  "seniorDivision": 2,
+  "grossTotal": 193058424.6061937
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "none",
+  "hours": 100,
+  "cash": 915649.0470086649,
+  "incomePerHour": 10949894.333430886,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 569.500793939883,
+  "repParts": {
+   "senior": 400,
+   "youth": 0,
+   "legacy": 169.50079393988298,
+   "total": 569.500793939883
+  },
+  "teams": [
+   4,
+   7,
+   2,
+   2
+  ],
+  "children": 36,
+  "youthTitles": 363,
+  "bTitles": 317,
+  "forfeits": 2812,
+  "seniorDivision": 1,
+  "grossTotal": 608278634.4429157
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "proposal",
+  "hours": 10,
+  "cash": 3373.24396035953,
+  "incomePerHour": 30092.948942242285,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 384.39784097995175,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 60.9375,
+   "legacy": 197.1445515062675,
+   "total": 384.39784097995175
+  },
+  "teams": [
+   8,
+   1,
+   1,
+   1
+  ],
+  "children": 78,
+  "youthTitles": 11,
+  "bTitles": 8,
+  "forfeits": 358,
+  "seniorDivision": 14,
+  "grossTotal": 90915.74276535954
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "proposal",
+  "hours": 50,
+  "cash": 908234.643954189,
+  "incomePerHour": 10900965.659992814,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 837.5,
+  "repParts": {
+   "senior": 400,
+   "youth": 137.5,
+   "legacy": 300,
+   "total": 837.5
+  },
+  "teams": [
+   1,
+   8,
+   1,
+   3
+  ],
+  "children": 1,
+  "youthTitles": 150,
+  "bTitles": 130,
+  "forfeits": 1618,
+  "seniorDivision": 1,
+  "grossTotal": 246990895.4954474
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "proposal",
+  "hours": 100,
+  "cash": 701367.2303584606,
+  "incomePerHour": 10730579.76223731,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 874.6246281251396,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 252.08333333333334,
+   "legacy": 243.59392637075362,
+   "total": 874.6246281251396
+  },
+  "teams": [
+   1,
+   1,
+   2,
+   7
+  ],
+  "children": 10,
+  "youthTitles": 379,
+  "bTitles": 324,
+  "forfeits": 3034,
+  "seniorDivision": 2,
+  "grossTotal": 717944197.3629303
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "proposalGrant",
+  "hours": 10,
+  "cash": 2467.7314696155195,
+  "incomePerHour": 27599.489860883346,
+  "leagueCash": 2472,
+  "milestoneCash": 60,
+  "reputation": 336.43589508570835,
+  "repParts": {
+   "senior": 105.26315789473684,
+   "youth": 60.9375,
+   "legacy": 170.2352371909715,
+   "total": 336.43589508570835
+  },
+  "teams": [
+   8,
+   1,
+   1,
+   1
+  ],
+  "children": 77,
+  "youthTitles": 11,
+  "bTitles": 7,
+  "forfeits": 378,
+  "seniorDivision": 15,
+  "grossTotal": 90142.35065461553
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "proposalGrant",
+  "hours": 50,
+  "cash": 548858.2457478346,
+  "incomePerHour": 6468948.370225489,
+  "leagueCash": 307139,
+  "milestoneCash": 60,
+  "reputation": 951.123903508772,
+  "repParts": {
+   "senior": 357.89473684210526,
+   "youth": 293.2291666666667,
+   "legacy": 300,
+   "total": 951.123903508772
+  },
+  "teams": [
+   6,
+   5,
+   2,
+   2
+  ],
+  "children": 53,
+  "youthTitles": 156,
+  "bTitles": 121,
+  "forfeits": 1477,
+  "seniorDivision": 3,
+  "grossTotal": 244390478.36426675
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "proposalGrant",
+  "hours": 100,
+  "cash": 540915.9181849656,
+  "incomePerHour": 6493936.227890968,
+  "leagueCash": 547635,
+  "milestoneCash": 60,
+  "reputation": 805.5685586848524,
+  "repParts": {
+   "senior": 357.89473684210526,
+   "youth": 222.39583333333334,
+   "legacy": 225.27798850941386,
+   "total": 805.5685586848524
+  },
+  "teams": [
+   7,
+   6,
+   2,
+   1
+  ],
+  "children": 67,
+  "youthTitles": 289,
+  "bTitles": 239,
+  "forfeits": 2536,
+  "seniorDivision": 3,
+  "grossTotal": 628353322.2431786
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "repUncapped",
+  "hours": 10,
+  "cash": 2460.259039329803,
+  "incomePerHour": 22996.900761385463,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 422.65444512999363,
+  "repParts": {
+   "senior": 105.26315789473684,
+   "youth": 91.66666666666667,
+   "legacy": 225.72462056859013,
+   "total": 422.65444512999363
+  },
+  "teams": [
+   8,
+   1,
+   1,
+   1
+  ],
+  "children": 72,
+  "youthTitles": 9,
+  "bTitles": 5,
+  "forfeits": 332,
+  "seniorDivision": 15,
+  "grossTotal": 83647.75916932982
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "repUncapped",
+  "hours": 50,
+  "cash": 679898.4097577845,
+  "incomePerHour": 8161753.347450465,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 2124.723147121558,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 593.75,
+   "legacy": 1152.0257787005057,
+   "total": 2124.723147121558
+  },
+  "teams": [
+   11,
+   3,
+   1,
+   1
+  ],
+  "children": 107,
+  "youthTitles": 75,
+  "bTitles": 56,
+  "forfeits": 1380,
+  "seniorDivision": 2,
+  "grossTotal": 153505293.05342162
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "repUncapped",
+  "hours": 100,
+  "cash": 541826.8807846963,
+  "incomePerHour": 6500517.686841071,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 1816.1332297864888,
+  "repParts": {
+   "senior": 357.89473684210526,
+   "youth": 452.0833333333333,
+   "legacy": 1006.1551596110502,
+   "total": 1816.1332297864888
+  },
+  "teams": [
+   5,
+   8,
+   2,
+   1
+  ],
+  "children": 47,
+  "youthTitles": 143,
+  "bTitles": 105,
+  "forfeits": 2609,
+  "seniorDivision": 3,
+  "grossTotal": 538800334.6423733
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naiveWin",
+  "hours": 10,
+  "cash": 2586.7519056044316,
+  "incomePerHour": 24983.706944037025,
+  "leagueCash": 484,
+  "milestoneCash": 60,
+  "reputation": 469.96159391395474,
+  "repParts": {
+   "senior": 105.26315789473684,
+   "youth": 150,
+   "legacy": 214.6984360192179,
+   "total": 469.96159391395474
+  },
+  "teams": [
+   8,
+   1,
+   1,
+   1
+  ],
+  "children": 75,
+  "youthTitles": 8,
+  "bTitles": 5,
+  "forfeits": 376,
+  "seniorDivision": 15,
+  "grossTotal": 91068.94589560444
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naiveWin",
+  "hours": 50,
+  "cash": 680145.2365806592,
+  "incomePerHour": 8168289.710892051,
+  "leagueCash": 4558,
+  "milestoneCash": 60,
+  "reputation": 1644.0697879030881,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 297.9166666666666,
+   "legacy": 967.2057528153689,
+   "total": 1644.0697879030881
+  },
+  "teams": [
+   8,
+   5,
+   1,
+   1
+  ],
+  "children": 78,
+  "youthTitles": 70,
+  "bTitles": 54,
+  "forfeits": 1612,
+  "seniorDivision": 2,
+  "grossTotal": 199668676.92532268
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naiveWin",
+  "hours": 100,
+  "cash": 703725.760351354,
+  "incomePerHour": 8447873.738912344,
+  "leagueCash": 9684,
+  "milestoneCash": 60,
+  "reputation": 2623.262157029355,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 583.3333333333334,
+   "legacy": 1660.9814552749692,
+   "total": 2623.262157029355
+  },
+  "teams": [
+   1,
+   4,
+   3,
+   4
+  ],
+  "children": 6,
+  "youthTitles": 184,
+  "bTitles": 137,
+  "forfeits": 2865,
+  "seniorDivision": 2,
+  "grossTotal": 649989322.0020566
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naiveGate",
+  "hours": 10,
+  "cash": 3607.6235121163377,
+  "incomePerHour": 33299.40682505492,
+  "leagueCash": 4066.23,
+  "milestoneCash": 60,
+  "reputation": 525.0049640795744,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 131.25,
+   "legacy": 267.4391746058902,
+   "total": 525.0049640795744
+  },
+  "teams": [
+   9,
+   1,
+   1,
+   1
+  ],
+  "children": 81,
+  "youthTitles": 10,
+  "bTitles": 7,
+  "forfeits": 373,
+  "seniorDivision": 14,
+  "grossTotal": 107133.16137511634
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naiveGate",
+  "hours": 50,
+  "cash": 689555.638667,
+  "incomePerHour": 8280216.302944154,
+  "leagueCash": 2567259.960000001,
+  "milestoneCash": 60,
+  "reputation": 1903.5480568449975,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 416.6666666666667,
+   "legacy": 1107.9340217572783,
+   "total": 1903.5480568449975
+  },
+  "teams": [
+   10,
+   3,
+   3,
+   1
+  ],
+  "children": 99,
+  "youthTitles": 84,
+  "bTitles": 67,
+  "forfeits": 1901,
+  "seniorDivision": 2,
+  "grossTotal": 192164320.42494828
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naiveGate",
+  "hours": 100,
+  "cash": 924648.7354564399,
+  "incomePerHour": 8995595.089606285,
+  "leagueCash": 9023578.200000001,
+  "milestoneCash": 60,
+  "reputation": 2163.0468767558295,
+  "repParts": {
+   "senior": 400,
+   "youth": 487.5,
+   "legacy": 1275.5468767558295,
+   "total": 2163.0468767558295
+  },
+  "teams": [
+   3,
+   6,
+   3,
+   2
+  ],
+  "children": 26,
+  "youthTitles": 160,
+  "bTitles": 118,
+  "forfeits": 3174,
+  "seniorDivision": 1,
+  "grossTotal": 655870922.537051
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naivePrize",
+  "hours": 10,
+  "cash": 1083.442209087977,
+  "incomePerHour": 9963.08730515396,
+  "leagueCash": 457,
+  "milestoneCash": 60,
+  "reputation": 284.2920163524326,
+  "repParts": {
+   "senior": 63.1578947368421,
+   "youth": 75,
+   "legacy": 146.1341216155905,
+   "total": 284.2920163524326
+  },
+  "teams": [
+   6,
+   1,
+   1,
+   1
+  ],
+  "children": 60,
+  "youthTitles": 7,
+  "bTitles": 4,
+  "forfeits": 393,
+  "seniorDivision": 17,
+  "grossTotal": 45129.832209087974
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naivePrize",
+  "hours": 50,
+  "cash": 708262.1649430128,
+  "incomePerHour": 9767839.253109425,
+  "leagueCash": 177941,
+  "milestoneCash": 60,
+  "reputation": 1991.862075258421,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 454.16666666666663,
+   "legacy": 1158.7480401707019,
+   "total": 1991.862075258421
+  },
+  "teams": [
+   14,
+   2,
+   1,
+   1
+  ],
+  "children": 132,
+  "youthTitles": 75,
+  "bTitles": 54,
+  "forfeits": 1591,
+  "seniorDivision": 2,
+  "grossTotal": 138480377.2968225
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "senior",
+  "rule": "naivePrize",
+  "hours": 100,
+  "cash": 547156.1908594412,
+  "incomePerHour": 7631680.618162334,
+  "leagueCash": 583265,
+  "milestoneCash": 60,
+  "reputation": 1763.5504597547765,
+  "repParts": {
+   "senior": 357.89473684210526,
+   "youth": 364.5833333333333,
+   "legacy": 1041.072389579338,
+   "total": 1763.5504597547765
+  },
+  "teams": [
+   9,
+   5,
+   1,
+   1
+  ],
+  "children": 87,
+  "youthTitles": 139,
+  "bTitles": 101,
+  "forfeits": 2877,
+  "seniorDivision": 3,
+  "grossTotal": 520484438.6077757
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "none",
+  "hours": 10,
+  "cash": 2671.7964544735178,
+  "incomePerHour": 27522.540928229762,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 238.6146956164328,
+  "repParts": {
+   "senior": 105.26315789473684,
+   "youth": 0,
+   "legacy": 133.351537721696,
+   "total": 238.6146956164328
+  },
+  "teams": [
+   5,
+   2,
+   1,
+   1
+  ],
+  "children": 47,
+  "youthTitles": 16,
+  "bTitles": 10,
+  "forfeits": 320,
+  "seniorDivision": 15,
+  "grossTotal": 102526.47839447351
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "none",
+  "hours": 50,
+  "cash": 678330.1002603897,
+  "incomePerHour": 8146566.537586331,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 626.8194845988014,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 0,
+   "legacy": 247.8721161777487,
+   "total": 626.8194845988014
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 213,
+  "bTitles": 187,
+  "forfeits": 1756,
+  "seniorDivision": 2,
+  "grossTotal": 193719836.82460427
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "none",
+  "hours": 100,
+  "cash": 700806.7347144592,
+  "incomePerHour": 8410685.603840232,
+  "leagueCash": 0,
+  "milestoneCash": 0,
+  "reputation": 525.6317481522517,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 0,
+   "legacy": 146.68437973119907,
+   "total": 525.6317481522517
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 531,
+  "bTitles": 484,
+  "forfeits": 3556,
+  "seniorDivision": 2,
+  "grossTotal": 624783037.8671902
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "proposal",
+  "hours": 10,
+  "cash": 5894.179491241665,
+  "incomePerHour": 60129.40388560771,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 479.8386155683395,
+  "repParts": {
+   "senior": 147.3684210526316,
+   "youth": 58.85416666666667,
+   "legacy": 273.61602784904125,
+   "total": 479.8386155683395
+  },
+  "teams": [
+   7,
+   1,
+   1,
+   1
+  ],
+  "children": 62,
+  "youthTitles": 10,
+  "bTitles": 4,
+  "forfeits": 323,
+  "seniorDivision": 13,
+  "grossTotal": 162766.84305849165
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "proposal",
+  "hours": 50,
+  "cash": 536410.1103692682,
+  "incomePerHour": 6438995.624219537,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 684.8116240077168,
+  "repParts": {
+   "senior": 357.89473684210526,
+   "youth": 91.66666666666667,
+   "legacy": 235.2502204989448,
+   "total": 684.8116240077168
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 245,
+  "bTitles": 216,
+  "forfeits": 1834,
+  "seniorDivision": 3,
+  "grossTotal": 217854246.28549913
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "proposal",
+  "hours": 100,
+  "cash": 701305.3023260159,
+  "incomePerHour": 8421999.316828966,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 692.2097690204766,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 91.66666666666667,
+   "legacy": 221.59573393275724,
+   "total": 692.2097690204766
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 575,
+  "bTitles": 525,
+  "forfeits": 3634,
+  "seniorDivision": 2,
+  "grossTotal": 684203633.1758634
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "proposalGrant",
+  "hours": 10,
+  "cash": 3080.8045017106047,
+  "incomePerHour": 34051.1486626362,
+  "leagueCash": 4677,
+  "milestoneCash": 60,
+  "reputation": 386.3088581016307,
+  "repParts": {
+   "senior": 105.26315789473684,
+   "youth": 75.52083333333334,
+   "legacy": 205.52486687356048,
+   "total": 386.3088581016307
+  },
+  "teams": [
+   6,
+   1,
+   1,
+   1
+  ],
+  "children": 56,
+  "youthTitles": 12,
+  "bTitles": 6,
+  "forfeits": 279,
+  "seniorDivision": 15,
+  "grossTotal": 138656.26197171057
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "proposalGrant",
+  "hours": 50,
+  "cash": 708610.2512372341,
+  "incomePerHour": 8381520.357250661,
+  "leagueCash": 116842,
+  "milestoneCash": 60,
+  "reputation": 702.650263695974,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 91.66666666666667,
+   "legacy": 232.03622860825465,
+   "total": 702.650263695974
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 238,
+  "bTitles": 209,
+  "forfeits": 1693,
+  "seniorDivision": 2,
+  "grossTotal": 226767905.44132346
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "proposalGrant",
+  "hours": 100,
+  "cash": 935717.1308926923,
+  "incomePerHour": 10964863.922276855,
+  "leagueCash": 399096,
+  "milestoneCash": 60,
+  "reputation": 666.7874850528514,
+  "repParts": {
+   "senior": 400,
+   "youth": 91.66666666666667,
+   "legacy": 175.12081838618465,
+   "total": 666.7874850528514
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 559,
+  "bTitles": 511,
+  "forfeits": 3493,
+  "seniorDivision": 1,
+  "grossTotal": 640856330.744015
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "repUncapped",
+  "hours": 10,
+  "cash": 5868.100451781944,
+  "incomePerHour": 60263.09127368375,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 537.8921290004465,
+  "repParts": {
+   "senior": 147.3684210526316,
+   "youth": 72.91666666666666,
+   "legacy": 317.60704128114827,
+   "total": 537.8921290004465
+  },
+  "teams": [
+   7,
+   1,
+   1,
+   1
+  ],
+  "children": 65,
+  "youthTitles": 10,
+  "bTitles": 4,
+  "forfeits": 310,
+  "seniorDivision": 13,
+  "grossTotal": 163408.8031787819
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "repUncapped",
+  "hours": 50,
+  "cash": 907590.5238907423,
+  "incomePerHour": 10900553.880099773,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 2892.254266633443,
+  "repParts": {
+   "senior": 400,
+   "youth": 675,
+   "legacy": 1817.2542666334432,
+   "total": 2892.254266633443
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 149,
+  "bTitles": 120,
+  "forfeits": 1765,
+  "seniorDivision": 1,
+  "grossTotal": 226391831.40036225
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "repUncapped",
+  "hours": 100,
+  "cash": 702906.155926107,
+  "incomePerHour": 8440661.694149494,
+  "leagueCash": 0,
+  "milestoneCash": 60,
+  "reputation": 2833.6854739624446,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 675,
+   "legacy": 1779.7381055413919,
+   "total": 2833.6854739624446
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 271,
+  "bTitles": 231,
+  "forfeits": 3565,
+  "seniorDivision": 2,
+  "grossTotal": 656241893.6320812
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naiveWin",
+  "hours": 10,
+  "cash": 3945.5290802707364,
+  "incomePerHour": 41806.09897152065,
+  "leagueCash": 490,
+  "milestoneCash": 60,
+  "reputation": 500.054659523373,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 93.75,
+   "legacy": 279.9888700496888,
+   "total": 500.054659523373
+  },
+  "teams": [
+   7,
+   1,
+   1,
+   1
+  ],
+  "children": 64,
+  "youthTitles": 10,
+  "bTitles": 4,
+  "forfeits": 350,
+  "seniorDivision": 14,
+  "grossTotal": 129493.30992127072
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naiveWin",
+  "hours": 50,
+  "cash": 679356.3214430048,
+  "incomePerHour": 8158938.077655375,
+  "leagueCash": 4286,
+  "milestoneCash": 60,
+  "reputation": 2797.991873758111,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 675,
+   "legacy": 1744.0445053370586,
+   "total": 2797.991873758111
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 144,
+  "bTitles": 119,
+  "forfeits": 1781,
+  "seniorDivision": 2,
+  "grossTotal": 205373423.98636255
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naiveWin",
+  "hours": 100,
+  "cash": 540706.9493785689,
+  "incomePerHour": 6489681.26357913,
+  "leagueCash": 8664,
+  "milestoneCash": 60,
+  "reputation": 2786.792316173118,
+  "repParts": {
+   "senior": 357.89473684210526,
+   "youth": 666.6666666666666,
+   "legacy": 1762.230912664346,
+   "total": 2786.792316173118
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 266,
+  "bTitles": 222,
+  "forfeits": 3582,
+  "seniorDivision": 3,
+  "grossTotal": 584356897.0626053
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naiveGate",
+  "hours": 10,
+  "cash": 3651.875120320287,
+  "incomePerHour": 38175.50091830701,
+  "leagueCash": 3577.2299999999996,
+  "milestoneCash": 60,
+  "reputation": 452.2145759353963,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 72.91666666666667,
+   "legacy": 252.98211979504538,
+   "total": 452.2145759353963
+  },
+  "teams": [
+   7,
+   1,
+   1,
+   1
+  ],
+  "children": 61,
+  "youthTitles": 7,
+  "bTitles": 2,
+  "forfeits": 281,
+  "seniorDivision": 14,
+  "grossTotal": 121361.23799982025
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naiveGate",
+  "hours": 50,
+  "cash": 705101.8495106188,
+  "incomePerHour": 8464592.353452235,
+  "leagueCash": 1773038.9249999993,
+  "milestoneCash": 60,
+  "reputation": 2900.2884144548298,
+  "repParts": {
+   "senior": 378.94736842105266,
+   "youth": 675,
+   "legacy": 1846.3410460337768,
+   "total": 2900.2884144548298
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 147,
+  "bTitles": 121,
+  "forfeits": 1754,
+  "seniorDivision": 2,
+  "grossTotal": 234894542.63038763
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naiveGate",
+  "hours": 100,
+  "cash": 922233.5660856582,
+  "incomePerHour": 11066642.781546474,
+  "leagueCash": 6062826.735,
+  "milestoneCash": 60,
+  "reputation": 2943.0231686950165,
+  "repParts": {
+   "senior": 400,
+   "youth": 675,
+   "legacy": 1868.0231686950167,
+   "total": 2943.0231686950165
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 271,
+  "bTitles": 235,
+  "forfeits": 3554,
+  "seniorDivision": 1,
+  "grossTotal": 686254005.6975577
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naivePrize",
+  "hours": 10,
+  "cash": 4304.89207898234,
+  "incomePerHour": 43240.25170558109,
+  "leagueCash": 968,
+  "milestoneCash": 60,
+  "reputation": 503.04148171676644,
+  "repParts": {
+   "senior": 126.3157894736842,
+   "youth": 108.33333333333334,
+   "legacy": 268.3923589097489,
+   "total": 503.04148171676644
+  },
+  "teams": [
+   7,
+   1,
+   1,
+   1
+  ],
+  "children": 64,
+  "youthTitles": 8,
+  "bTitles": 3,
+  "forfeits": 312,
+  "seniorDivision": 14,
+  "grossTotal": 137378.0114404823
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naivePrize",
+  "hours": 50,
+  "cash": 529024.8687638162,
+  "incomePerHour": 6279171.44161281,
+  "leagueCash": 200868,
+  "milestoneCash": 60,
+  "reputation": 2850.690263370656,
+  "repParts": {
+   "senior": 357.89473684210526,
+   "youth": 675,
+   "legacy": 1817.7955265285505,
+   "total": 2850.690263370656
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 141,
+  "bTitles": 114,
+  "forfeits": 1836,
+  "seniorDivision": 3,
+  "grossTotal": 190314614.15230244
+ },
+ {
+  "variant": "rebalance",
+  "strategy": "talent",
+  "rule": "naivePrize",
+  "hours": 100,
+  "cash": 924344.0154687259,
+  "incomePerHour": 10771610.494171381,
+  "leagueCash": 602776,
+  "milestoneCash": 60,
+  "reputation": 2819.4831841165424,
+  "repParts": {
+   "senior": 400,
+   "youth": 675,
+   "legacy": 1744.4831841165424,
+   "total": 2819.4831841165424
+  },
+  "teams": [
+   1,
+   1,
+   1,
+   9
+  ],
+  "children": 0,
+  "youthTitles": 269,
+  "bTitles": 229,
+  "forfeits": 3636,
+  "seniorDivision": 1,
+  "grossTotal": 613799522.6929907
+ }
+]

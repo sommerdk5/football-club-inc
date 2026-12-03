@@ -100,3 +100,20 @@ p('| Strategi | Nuværende regel (seniorkampe) | Hvis hvert resultat tæller | H
 for (const st of order) { const r = find(st, 'proposal', 'main', 'active'); if (!r) continue; const at = (m: number) => r.checks.find((x: any) => x.minute === m);
   p(`| ${STRATEGIES[st].label} | ${[60, 600, 6000].map(m => at(m).adsSeniorRule).join(' / ')} | ${[60, 600, 6000].map(m => at(m).adsPerResultRule).join(' / ')} | ${[60, 600, 6000].map(m => at(m).adsPerMatchdayRule).join(' / ')} | ${at(6000).adsBeforeSeniorPerResult} |`); }
 console.log(out.join('\n'));
+
+// Window averages (robust against the Division 1 <-> 2 oscillation in single-hour samples)
+{
+  const W: [number, number][] = [[0, 600], [600, 3000], [3000, 6000], [6000, 30000], [30000, 60000]];
+  const avg = (r: any, a: number, b: number) => { const ca = a === 0 ? { grossTotal: 25 } : r.checks.find((x: any) => x.minute === a); const cb = r.checks.find((x: any) => x.minute === b); return ca && cb ? (cb.grossTotal - ca.grossTotal) / ((b - a) / 60) : NaN; };
+  const o2: string[] = [];
+  o2.push('', '### Gennemsnitlig bruttoindtjening pr. aktiv time i vinduer (0–10, 10–50, 50–100, 100–500, 500–1.000 t), seed 0', '');
+  o2.push('| Variant | Profil | Strategi | I dag (uden ungdomsligaer) | Med ligasystem (forslag) | Forskel 500–1.000 t |', '|---|---|---|---|---|---:|');
+  for (const variant of ['main', 'rebalance']) for (const profile of ['active', 'sporadic']) for (const st of order) {
+    const b = find(st, 'proposal', variant, profile); if (!b) continue;
+    const a = find(st, 'none', variant, profile, 0, false);
+    const row = (r: any) => r ? W.map(([x, y]) => fmt(avg(r, x, y))).join(' · ') : '–';
+    const diff = a ? ((avg(b, 30000, 60000) / avg(a, 30000, 60000) - 1) * 100).toFixed(1) + ' %' : '–';
+    o2.push(`| ${variant} | ${profile} | ${STRATEGIES[st].label} | ${row(a)} | ${row(b)} | ${diff} |`);
+  }
+  console.log(o2.join('\n'));
+}

@@ -17,4 +17,11 @@ S="youth talent elite senior commercial balanced"
   for s in $S; do for r in pause updown2 allow cap2 groups6 lock; do echo "$s active 0 6000 $r"; done; done
 } | xargs -P 4 -L 1 sh -c 'node /var/tmp/fci-er.cjs $0 $1 $2 $3 $4'
 node /var/tmp/fci-perf.cjs
+# Recommended tuning, senior stress test (forfeit vs pause) and senior opponent lift.
+{
+  for s in $S; do for p in active sporadic; do echo "$s $p 0 6000 tuned"; done; done
+  for r in default pause tuned tunedpause; do echo "lean active 0 6000 $r"; done
+  echo "balanced active 0 60000 tuned"; echo "youth active 0 60000 tuned"
+  for s in senior balanced youth commercial; do for r in match08 match09; do echo "$s active 0 6000 $r"; done; done
+} | xargs -P 4 -L 1 sh -c 'node /var/tmp/fci-er.cjs $0 $1 $2 $3 $4'
 node /var/tmp/fci-rep.cjs
