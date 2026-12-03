@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
@@ -15,6 +15,22 @@ export const F = {
   s: 'Inter_600SemiBold',
   b: 'Inter_700Bold',
 };
+
+// Every mounted tab renders its own Screen (toast + banner), so remember what was last read
+// per channel and announce each toast/banner once instead of once per mounted tab.
+const lastAnnounced: Record<'toast' | 'banner', string | null> = { toast: null, banner: null };
+/** Reads transient feedback (toasts, incl. why a button is disabled, and match results) aloud for VoiceOver/TalkBack. */
+function useAnnounce(channel: 'toast' | 'banner', text: string | null | undefined, id: string | null | undefined = text) {
+  useEffect(() => {
+    if (!text || !id) { lastAnnounced[channel] = null; return; }
+    if (id === lastAnnounced[channel]) return;
+    lastAnnounced[channel] = id;
+    AccessibilityInfo.announceForAccessibility(text);
+  }, [channel, text, id]);
+}
+
+/** Expands small touch targets towards 44pt without changing their visual size. */
+const SLOP = { top: 6, bottom: 6, left: 0, right: 0 };
 
 export function tap() {
   if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
@@ -76,7 +92,7 @@ function Hud() {
           <Text style={[s.hudLabel, { color: c.accent }]}>NET</Text>
           <Text style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{money(eco.net)}/min</Text>
         </View>
-        <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button"
+        <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7 }}
           accessibilityLabel={el.eligible ? `Kick-off in ${clock(left)}` : `Senior squad ${el.seniorCount} of ${el.minimum}. League locked.`}
           style={({ pressed }) => [s.hudPill, { backgroundColor: c.navySoft, flex: 1, opacity: pressed ? 0.8 : 1 }]}>
           <Text style={[s.hudLabel, { color: el.eligible ? c.accent : '#FFF8ECB8' }]}>{el.eligible ? 'KICK-OFF' : 'SENIOR XI'}</Text>
@@ -118,12 +134,17 @@ export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number
   const pop = useSharedValue(0.6);
   useEffect(() => { pop.value = 0.6; pop.value = withSpring(1, { damping: 7, stiffness: 160 }); }, [banner.key, pop]);
   const popSt = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const heading = banner.kind === 'promoted' ? 'Promoted' : banner.kind === 'relegated' ? 'Season over' : big ? 'Season complete' : 'Full time';
+  const a11y = big
+    ? `${heading}. ${e.text}. ${e.title}${e.amount ? `, prize ${money(e.amount)}` : ''}`
+    : `${heading}. ${m?.title ?? ''}${m?.amount !== undefined ? `, ${m.amount >= 0 ? '+' : ''}${money(m.amount)}` : ''}`;
+  useAnnounce('banner', a11y, String(banner.key));
   return (
     <Animated.View key={banner.key} entering={FadeInDown.springify().damping(14)} exiting={FadeOutDown.duration(220)}
       style={[s.banner, { bottom, backgroundColor: bg, borderColor: banner.kind === 'promoted' ? c.primary : c.navySoft }]}>
-      <Pressable testID="banner-dismiss" onPress={dismissBanner} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Pressable testID="banner-dismiss" onPress={dismissBanner} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint="Dismisses this result" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {score && (
-          <Animated.View style={[popSt, s.scoreBox, { backgroundColor: result === 'Win' ? c.turf : result === 'Loss' ? c.alert : c.navySoft }]}>
+          <Animated.View style={[popSt, s.scoreBox, { backgroundColor: result === 'Win' ? c.turfDark : result === 'Loss' ? c.destructive : c.navySoft }]}>
             <Text style={s.score}>{score[1]}<Text style={{ opacity: 0.6 }}>–</Text>{score[2]}</Text>
             <Text style={s.scoreSub}>{result.toUpperCase()}</Text>
           </Animated.View>
@@ -153,6 +174,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
   const { game, message, banner } = useGame();
   const top = Platform.OS === 'web' ? 67 : insets.top;
   const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
+  useAnnounce('toast', message);
   const header = (
     <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
       <View style={s.row}>
@@ -192,7 +214,7 @@ export function Card({ children, style, title, right, kicker }: { children?: Rea
         <View style={s.row}>
           <View style={{ flex: 1 }}>
             {kicker && <Text style={[s.kicker, { color: c.primary }]}>{kicker.toUpperCase()}</Text>}
-            {title && <Text style={[s.h, { color: (style?.backgroundColor === c.secondary ? c.secondaryForeground : c.foreground) }]}>{title}</Text>}
+            {title && <Text accessibilityRole="header" style={[s.h, { color: (style?.backgroundColor === c.secondary ? c.secondaryForeground : c.foreground) }]}>{title}</Text>}
           </View>
           {right}
         </View>
@@ -214,6 +236,11 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
   return (
     <Pressable
       testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      accessibilityLabel={sub ? `${label}, ${sub}` : label}
+      accessibilityHint={disabled ? reason : undefined}
+      hitSlop={small || !sub ? SLOP : undefined}
       onPress={() => { if (disabled) { if (reason) notify(reason); return; } tap(); onPress(); }}
       style={({ pressed }) => [{
         backgroundColor: bg, borderRadius: 999, paddingVertical: small ? 7 : 11, paddingHorizontal: small ? 12 : 16,
@@ -222,7 +249,7 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
       }]}
     >
       <Text style={{ color: fg, fontFamily: F.b, fontSize: small ? 13 : 15 }}>{label}</Text>
-      {sub ? <Text style={{ color: fg, fontFamily: F.m, fontSize: 11, opacity: 0.85 }}>{sub}</Text> : null}
+      {sub ? <Text style={{ color: fg, fontFamily: F.m, fontSize: 11, opacity: disabled ? 1 : 0.85 }}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -230,9 +257,11 @@ export function Btn({ label, sub, onPress, disabled, reason, kind = 'primary', s
 export function Seg<T extends string | number>({ options, value, onChange, labels, testID }: { options: readonly T[]; value: T; onChange: (v: T) => void; labels?: string[]; testID?: string }) {
   const c = useColors();
   return (
-    <View style={[s.row, { backgroundColor: c.muted, borderRadius: 999, padding: 3 }]}>
+    <View accessibilityRole="tablist" style={[s.row, { backgroundColor: c.muted, borderRadius: 999, padding: 3 }]}>
       {options.map((o, i) => (
-        <Pressable key={String(o)} testID={testID ? `${testID}-${o}` : undefined} onPress={() => { tap(); onChange(o); }} style={{ flex: 1, paddingVertical: 8, borderRadius: 999, backgroundColor: o === value ? c.secondary : 'transparent', alignItems: 'center' }}>
+        <Pressable key={String(o)} testID={testID ? `${testID}-${o}` : undefined}
+          accessibilityRole="tab" accessibilityState={{ selected: o === value }} accessibilityLabel={labels?.[i] ?? String(o)}
+          hitSlop={SLOP} onPress={() => { tap(); onChange(o); }} style={{ flex: 1, paddingVertical: 8, borderRadius: 999, backgroundColor: o === value ? c.secondary : 'transparent', alignItems: 'center' }}>
           <Text style={{ fontFamily: F.s, fontSize: 12, color: o === value ? c.secondaryForeground : c.mutedForeground }} numberOfLines={1}>{labels?.[i] ?? String(o)}</Text>
         </Pressable>
       ))}
