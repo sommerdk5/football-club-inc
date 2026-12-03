@@ -39,8 +39,8 @@ function parseAndMigrate(raw: string) {
 let g: G = migrateLeague(createGame(1_700_000_000_000));
 const t0 = performance.now();
 let engineMs = 0, syncMs = 0, youthMs: number[] = [];
-console.log('\n| timer | sæson | hold (C/Y/T/A/S) | spillere | save KB | heraf ls KB | g.league KB | teams | careers | alumni | HoF | book | recent | parse+migrate+validate ms | stringify ms | tick ms (med ls) | tick ms (uden ls) | ungdomskampdag ms |');
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+console.log('\n| timer | sæson | hold (C/Y/T/A/S) | spillere | save KB | heraf ls KB | g.league KB | teams | careers | alumni | HoF | book | recent | parse+migrate+validate ms | stringify ms | tick ms (med ls) | tick ms (uden ls) | tick ms (ls delt, foreslået) | ungdomskampdag ms |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 for (let md = 1; md <= HOURS * MD_PER_HOUR; md++) {
   let t = performance.now();
   g = autopilot(g) as G;
@@ -60,8 +60,10 @@ for (let md = 1; md <= HOURS * MD_PER_HOUR; md++) {
     const strMs = time(() => JSON.stringify(g), 15);
     const tickWith = time(() => advance(g, 1), 30);
     const { ls: _x, ...plain } = g; const tickWithout = time(() => advance(plain as Game, 1), 30);
+    // Proposed: advance() clones everything except ls and re-attaches the same ls object (ls is only changed on matchdays).
+    const tickShared = time(() => { const { ls: keep, ...rest } = g; const n = advance(rest as Game, 1) as G; n.ls = keep; }, 30);
     const per = g.teams.join('/');
-    console.log(`| ${h} | ${g.league.season} | ${per} | ${g.players.length} | ${kb(raw.length)} | ${kb(bytes(ls))} | ${kb(bytes(g.league))} | ${kb(bytes(ls.teams))} | ${kb(bytes(ls.car))} | ${kb(bytes(ls.alu))} | ${kb(bytes(ls.hof))} | ${kb(bytes(ls.book))} | ${kb(bytes(ls.recent))} | ${parseMs.toFixed(2)} | ${strMs.toFixed(2)} | ${tickWith.toFixed(2)} | ${tickWithout.toFixed(2)} | ${med(youthMs).toFixed(3)} |`);
+    console.log(`| ${h} | ${g.league.season} | ${per} | ${g.players.length} | ${kb(raw.length)} | ${kb(bytes(ls))} | ${kb(bytes(g.league))} | ${kb(bytes(ls.teams))} | ${kb(bytes(ls.car))} | ${kb(bytes(ls.alu))} | ${kb(bytes(ls.hof))} | ${kb(bytes(ls.book))} | ${kb(bytes(ls.recent))} | ${parseMs.toFixed(2)} | ${strMs.toFixed(2)} | ${tickWith.toFixed(2)} | ${tickWithout.toFixed(2)} | ${tickShared.toFixed(2)} | ${med(youthMs).toFixed(3)} |`);
     youthMs = [];
   }
 }

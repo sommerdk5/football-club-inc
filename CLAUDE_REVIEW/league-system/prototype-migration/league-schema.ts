@@ -26,6 +26,7 @@ export const PROMOTED = 2, RELEGATED = 2;
 
 // Caps (all bounded independent of play time)
 export const CAP = {
+  // stintsPerPlayer: a stint starts only on a department change (max 5 in practice)
   teamSeasonsPerTeam: 20,   // per-team recent season ring (older seasons -> team totals/bests)
   recentResults: 80,        // club-wide result ring (≈ 2 matchdays at 40 teams)
   form: 5,                  // W/D/L/F string per team
@@ -120,7 +121,8 @@ export type LeagueSystem = {
   teams: ClubTeam[];
   divs: DivState[];
   recent: RecentResult[];
-  rec: Records;
+  /** Records per department (index = dept), so every department page has its own record book. */
+  rec: Records[];
   cab: Trophy[];
   car: Career[];
   alu: Alumnus[];

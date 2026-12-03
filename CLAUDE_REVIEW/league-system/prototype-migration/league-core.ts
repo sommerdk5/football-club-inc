@@ -74,6 +74,7 @@ export const teamLetter = (s: number): string => s < 26 ? String.fromCharCode(65
 // Init + sync (= migration)
 // ---------------------------------------------------------------------------
 const zero5 = (): Row5 => [0, 0, 0, 0, 0];
+const emptyRecords = (since: number): Records => ({ bigWin: null, bigLoss: null, winStreak: null, unbeaten: null, seasonPts: null, seasonGoals: null, topScorerSeason: null, since });
 const activeTeam = (ls: LeagueSystem, d: number, s: number) => ls.teams.find(t => t.d === d && t.s === s && t.x === undefined);
 
 function initLeague(g: G): LeagueSystem {
@@ -82,7 +83,7 @@ function initLeague(g: G): LeagueSystem {
     seed: identityHash(`league:${g.identitySeed}`),
     cal: { season: g.league.season, round: 0, md: 0 },
     nextTeamId: 1, teams: [], divs: [], recent: [],
-    rec: { bigWin: null, bigLoss: null, winStreak: null, unbeaten: null, seasonPts: null, seasonGoals: null, topScorerSeason: null, since: g.league.season },
+    rec: Array.from({ length: DEPTS }, () => emptyRecords(g.league.season)),
     cab: [], car: [], alu: [], aluAgg: [0, 0, 0], hof: [], book: [], sen: [0, 0, 0],
   };
 }
@@ -137,7 +138,7 @@ export function applyResult(ls: LeagueSystem, t: ClubTeam, gf: number, ga: numbe
     t.stk[0] = gf > ga ? t.stk[0] + 1 : 0;
     t.stk[1] = gf >= ga ? t.stk[1] + 1 : 0;
     t.stk[2] = Math.max(t.stk[2], t.stk[0]); t.stk[3] = Math.max(t.stk[3], t.stk[1]);
-    const R = ls.rec;
+    const R = ls.rec[t.d];
     if (gf > ga && better(R.bigWin, gf - ga)) R.bigWin = [gf - ga, t.id, season, round, gf * 100 + ga];
     if (ga > gf && better(R.bigLoss, ga - gf)) R.bigLoss = [ga - gf, t.id, season, round, gf * 100 + ga];
     if (better(R.winStreak, t.stk[0]) && t.stk[0] > 0) R.winStreak = [t.stk[0], t.id, season, round, 0];
@@ -193,7 +194,9 @@ function syncCareers(g: G, ls: LeagueSystem) {
     }
     c.n = p.name; c.na = p.nationality ?? c.na; c.pk = Math.max(c.pk, p.level);
     const last = c.st[c.st.length - 1];
-    if (last[0] !== p.department || last[1] !== teamId) {
+    // A new stint only on a department change. Positional re-sorting between A/B/C by organizeTeams
+    // is not a transfer; the stint keeps the team the player first played for in that department.
+    if (last[0] !== p.department) {
       c.st.push([p.department, teamId, ls.cal.season, 0, 0]);
       while (c.st.length > CAP.stintsPerPlayer) {
         // merge the oldest pair of same-department stints (keeps path order and totals)
@@ -335,8 +338,9 @@ function endYouthSeason(g: G) {
       pushSeason(t, [season, D.div, pos, D.r[o], D.r[o + 1], D.r[o + 2], D.r[o + 3], D.r[o + 4], flags]);
       const games = D.r[o] + D.r[o + 1] + D.r[o + 2];
       const p100 = games ? Math.round(pts(i) * 100 / games) : 0;
-      if (games && better(ls.rec.seasonPts, p100)) ls.rec.seasonPts = [p100, t.id, season, 0, pts(i)];
-      if (better(ls.rec.seasonGoals, D.r[o + 3])) ls.rec.seasonGoals = [D.r[o + 3], t.id, season, 0, 0];
+      const R = ls.rec[t.d];
+      if (games && better(R.seasonPts, p100)) R.seasonPts = [p100, t.id, season, 0, pts(i)];
+      if (better(R.seasonGoals, D.r[o + 3])) R.seasonGoals = [D.r[o + 3], t.id, season, 0, 0];
       if (champion && !D.partial) { t.ttl[0]++; addTrophy(ls, t.id, 0, D.div, season); }
       if (promoted) { t.ttl[1]++; addTrophy(ls, t.id, 1, D.div, season); t.div--; }
       if (relegated) { t.ttl[2]++; t.div++; }
@@ -347,7 +351,9 @@ function endYouthSeason(g: G) {
     });
   }
   for (const c of ls.car) {
-    if (better(ls.rec.topScorerSeason, c.sg) && c.sg > 0) ls.rec.topScorerSeason = [c.sg, c.id, season, 0, 0];
+    // youth top scorers; Senior goals are counted in c.sg too but reset with the youth season (prototype simplification)
+    const R = ls.rec[c.st[c.st.length - 1][0]];
+    if (better(R.topScorerSeason, c.sg) && c.sg > 0) R.topScorerSeason = [c.sg, c.id, season, 0, 0];
     c.sg = 0;
   }
   if (line.length) pushRing(ls.book, [season, line.join(';')], CAP.book);
@@ -388,6 +394,7 @@ export function validateLeague(g: G): string[] {
       || D.m.some(id => id > 0 && !ids.has(id)) || new Set(D.m).size !== D.m.length) e.push(`div ${D?.d}/${D?.div}`);
   }
   if (!Array.isArray(ls.recent) || ls.recent.length > CAP.recentResults) e.push('recent');
+  if (!Array.isArray(ls.rec) || ls.rec.length !== DEPTS || ls.rec.some(r => !r || typeof r !== 'object')) e.push('records');
   if (!Array.isArray(ls.car) || new Set(ls.car.map(c => c.id)).size !== ls.car.length || ls.car.some(c => !nat(c.id) || c.id >= g.nextId || !Array.isArray(c.st) || c.st.length < 1 || c.st.length > CAP.stintsPerPlayer)) e.push('careers');
   if (!Array.isArray(ls.alu) || ls.alu.length > CAP.alumni || !Array.isArray(ls.hof) || ls.hof.length > CAP.hallOfFame || !Array.isArray(ls.book) || ls.book.length > CAP.book) e.push('history caps');
   if (!Array.isArray(ls.sen) || ls.sen.length !== 3 || !ls.sen.every(nat)) e.push('sen');

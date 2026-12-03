@@ -140,7 +140,7 @@ for (const fx of fixtures) {
   for (let i = 0; i < 5; i++) playYouthMatchday(m);
   ok(youth && m.ls!.teams.find(t => t.id === youth.id)!.form === 'FFFFF', 'short-handed team forfeits (F)');
   ok(m.ls!.teams.find(t => t.id === youth.id)!.fo[0] === 5, 'forfeit counter');
-  const R = m.ls!.rec;
+  const R = m.ls!.rec[1];
   for (const r of [R.bigLoss, R.winStreak, R.unbeaten, R.bigWin]) ok(!r || r[1] !== youth.id || r === R.bigWin, 'forfeits never set records');
   ok(m.ls!.recent.filter(r => r[1] === youth.id).every(r => (r[5] & 1) === 1 && r[2] === 0 && r[3] === 3), 'forfeit stored as 0-3 with flag');
   void g; g = m;
@@ -164,6 +164,7 @@ for (const fx of fixtures) {
     ['career id >= nextId', g => { g.ls.car[0].id = g.nextId + 5; }],
     ['round out of range', g => { g.ls.cal.round = 99; }],
     ['sen wrong', g => { g.ls.sen = [1]; }],
+    ['records not per department', g => { g.ls.rec = g.ls.rec[0]; }],
   ];
   for (const [label, f] of bad) {
     const x = JSON.parse(stable(m)); f(x);
