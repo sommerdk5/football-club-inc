@@ -23,8 +23,16 @@ import {
   clubEmpireShopWebhookSecrets,
   db,
 } from '@workspace/db';
+import { createRateLimiter, shopRateLimitConfig } from '../middlewares/rate-limit';
 
 const router: IRouter = Router();
+// Generous per-client abuse brakes on the endpoints that create rows. The
+// RevenueCat and AdMob SSV webhooks are deliberately NOT rate limited.
+const rateLimitConfig = shopRateLimitConfig();
+export const shopRateLimiters = {
+  session: createRateLimiter({ name: 'shop-session', ...rateLimitConfig.session }),
+  quote: createRateLimiter({ name: 'shop-quote', ...rateLimitConfig.quote }),
+};
 const AD_REWARD_NONCE_TTL_MS = 30 * 60 * 1000;
 const REVENUECAT_APPLE_APP_ID = 'app70ace5ecfe';
 const REVENUECAT_TEST_STORE_APP_ID = 'appd12e54454b';
@@ -220,7 +228,7 @@ async function verifyAdMobCallback(
   );
 }
 
-router.post('/shop/session', async (_req, res) => {
+router.post('/shop/session', shopRateLimiters.session, async (_req, res) => {
   const appUserId = `ce_${randomUUID()}`;
   const token = randomBytes(32).toString('base64url');
   await db.insert(clubEmpireShopWallets).values({
@@ -265,7 +273,7 @@ router.get('/shop/status', async (_req, res) => {
   });
 });
 
-router.post('/shop/quotes', async (req, res) => {
+router.post('/shop/quotes', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
@@ -338,7 +346,7 @@ router.post('/shop/quotes', async (req, res) => {
   return res.json(racedQuote);
 });
 
-router.post('/shop/quotes/verify', async (req, res) => {
+router.post('/shop/quotes/verify', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
@@ -399,7 +407,7 @@ router.get('/shop/quotes/pending', async (req, res) => {
   });
 });
 
-router.post('/shop/quotes/cancel', async (req, res) => {
+router.post('/shop/quotes/cancel', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
@@ -421,7 +429,7 @@ router.post('/shop/quotes/cancel', async (req, res) => {
   return res.json({ cancelled: Boolean(cancelled) });
 });
 
-router.post('/shop/quotes/reset-attempt', async (req, res) => {
+router.post('/shop/quotes/reset-attempt', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
@@ -564,7 +572,7 @@ router.post('/shop/credits/ack', async (req, res) => {
   return res.json({ acknowledged: transactionIds.length });
 });
 
-router.post('/shop/ads/nonce', async (req, res) => {
+router.post('/shop/ads/nonce', shopRateLimiters.quote, async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 

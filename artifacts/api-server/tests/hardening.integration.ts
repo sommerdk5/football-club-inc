@@ -4,6 +4,8 @@ import express from 'express';
 import { pool } from '@workspace/db';
 import app from '../src/app';
 import { createShutdownHandler } from '../src/lib/shutdown';
+import { clientKey, createRateLimiter, shopRateLimitConfig } from '../src/middlewares/rate-limit';
+import { shopRateLimiters } from '../src/routes/shop';
 import { createJsonErrorHandler, describeErrorForLog, jsonNotFound } from '../src/middlewares/security';
 
 // Synthetic local tests for backend hardening. Never contacts RevenueCat, Apple or Google.
@@ -203,4 +205,93 @@ test('graceful shutdown: a stuck request cannot block exit beyond the timeout', 
   await done;
   assert.equal(codes[0], 1);
   assert.equal(await stuck, 'aborted');
+});
+
+test('rate limiter unit: per-client buckets, Retry-After, window reset, fail-open, disable, env', async () => {
+  let clock = 1_000_000;
+  const limiter = createRateLimiter({ name: 'unit', max: 3, windowMs: 60_000, maxKeys: 2, now: () => clock });
+  const mini = express().post('/x', limiter, (_req, res) => { res.json({ ok: true }); });
+  const { base, close } = await listenOn(mini);
+  const hit = (ip: string) => fetch(`${base}/x`, { method: 'POST', headers: { 'x-forwarded-for': `${ip}, 10.0.0.1` } });
+  try {
+    for (let i = 0; i < 3; i += 1) assert.equal((await hit('203.0.113.1')).status, 200);
+    const limited = await hit('203.0.113.1');
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get('retry-after'), '60');
+    assert.deepEqual(await limited.json(), { error: 'Too many requests. Please try again shortly.' });
+    assert.equal((await hit('203.0.113.2')).status, 200, 'another client has its own bucket');
+    assert.equal((await hit('203.0.113.3')).status, 200, 'key table full: fail open, never block');
+    assert.equal(limiter.size(), 2);
+    clock += 60_001;
+    assert.equal((await hit('203.0.113.1')).status, 200, 'window reset');
+    assert.equal((await hit('203.0.113.3')).status, 200, 'expired buckets are swept to make room');
+  } finally {
+    await close();
+  }
+  const disabled = createRateLimiter({ name: 'off', max: 0, windowMs: 60_000 });
+  let passed = 0;
+  for (let i = 0; i < 5; i += 1) disabled({ headers: {}, socket: {} } as never, {} as never, () => { passed += 1; });
+  assert.equal(passed, 5, 'max=0 disables the limiter');
+  assert.deepEqual(shopRateLimitConfig({}), {
+    session: { max: 120, windowMs: 600_000 },
+    quote: { max: 600, windowMs: 600_000 },
+  });
+  const custom = shopRateLimitConfig({ SHOP_RATE_LIMIT_SESSION_MAX: '5', SHOP_RATE_LIMIT_QUOTE_WINDOW_MS: 'junk' });
+  assert.equal(custom.session.max, 5);
+  assert.equal(custom.quote.windowMs, 600_000, 'invalid values fall back to safe defaults');
+  assert.equal(clientKey({ headers: {}, socket: { remoteAddress: '198.51.100.7' } } as never), '198.51.100.7');
+  assert.equal(clientKey({ headers: { 'x-forwarded-for': '198.51.100.9' }, socket: { remoteAddress: '10.0.0.1' } } as never, 'socket'), '10.0.0.1');
+});
+
+test('rate limiter wiring: session and quote endpoints limited, webhooks never limited', async () => {
+  shopRateLimiters.session.reset();
+  shopRateLimiters.quote.reset();
+  const { base, close } = await listenOn(app);
+  const createdUsers: string[] = [];
+  const post = (path: string, ip: string, body: unknown = {}, token?: string) => fetch(`${base}/api/shop${path}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-forwarded-for': ip,
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  try {
+    const { max: sessionMax } = shopRateLimitConfig().session;
+    for (let i = 0; i < sessionMax; i += 1) {
+      const response = await post('/session', '192.0.2.10');
+      assert.equal(response.status, 201);
+      createdUsers.push((await response.json()).appUserId);
+    }
+    assert.equal((await post('/session', '192.0.2.10')).status, 429, 'session creation is limited per client');
+    const other = await post('/session', '192.0.2.11');
+    assert.equal(other.status, 201, 'other players are unaffected');
+    createdUsers.push((await other.json()).appUserId);
+
+    const { max: quoteMax } = shopRateLimitConfig().quote;
+    const paths = ['/quotes', '/quotes/verify', '/quotes/cancel', '/quotes/reset-attempt', '/ads/nonce'];
+    for (let i = 0; i < quoteMax; i += 1) {
+      assert.equal((await post(paths[i % paths.length], '192.0.2.20', {}, 'synthetic-invalid')).status, 401);
+    }
+    for (const path of paths) {
+      assert.equal((await post(path, '192.0.2.20', {}, 'synthetic-invalid')).status, 429, `${path} shares the quote limit`);
+    }
+
+    // Provider deliveries are never rate limited, even far above every limit.
+    for (let i = 0; i < quoteMax + sessionMax + 10; i += 1) {
+      const rc = await post(i % 2 ? '/webhook/revenuecat' : '/webhook/revenuecat/production', '192.0.2.20',
+        { event: { type: 'TEST' } }, 'synthetic-wrong-secret');
+      assert.equal(rc.status, 401);
+    }
+    for (let i = 0; i < quoteMax + 10; i += 1) {
+      const ssv = await fetch(`${base}/api/shop/webhook/admob?ad_unit=x&user_id=y`, { headers: { 'x-forwarded-for': '192.0.2.20' } });
+      assert.equal(ssv.status, 401, 'unsigned SSV is rejected without contacting Google, never 429');
+    }
+  } finally {
+    await close();
+    shopRateLimiters.session.reset();
+    shopRateLimiters.quote.reset();
+    await pool.query('DELETE FROM club_empire_shop_wallets WHERE app_user_id = ANY($1::text[])', [createdUsers]);
+  }
 });
