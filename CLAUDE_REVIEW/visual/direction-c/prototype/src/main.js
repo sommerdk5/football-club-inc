@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTES, CRESTS, makeMaterials, applyPalette, personGeometry, carGeometry, peopleMaterial, flagMaterial } from './kit.js';
-import { STAGES, IDENTITIES, CATALOGUE, PLOTS, ROAD_Z, buildWorld, levelsFor, mulberry } from './world.js';
+import { STAGES, IDENTITIES, CATALOGUE, PLOTS, ROAD_Z, buildWorld, buildOne, levelsFor, stateLevels, mulberry } from './world.js';
+import { TIMELINE } from './timeline.js';
 
 const Q = new URLSearchParams(location.search);
 const num = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
@@ -12,6 +13,13 @@ const S = {
   stats: Q.get('stats') !== '0', batch: Q.get('batch') !== '0', rot: num('rot', 0), override: null, shadows: Q.get('shadows') !== '0',
 };
 if (Q.get('ui') === '0') document.body.classList.add('noui');
+if (Q.get('ui') === 'top') document.body.classList.add('topui'); // header + timeline only (for portrait timeline renders)
+// ?state=10min|1h|10h|100h -> the SAME club as produced by the real engine (src/timeline.js); ?closeup=<building>&lvl=1..4 -> one building.
+S.tl = null; const CU = Q.get('closeup') ? { key: Q.get('closeup'), lvl: num('lvl', 1) } : null;
+function setTimeline(k) { S.tl = k && TIMELINE[k] ? k : null; if (!S.tl) return; const ts = TIMELINE[S.tl]; S.stage = ts.stage; S.identity = 'balanced'; S.pal = 4; S.crest = 0; S.override = null; }
+setTimeline(Q.get('state'));
+if (CU) { document.body.classList.add('noui', 'closeup'); S.pal = Q.has('pal') ? S.pal : 4; }
+const curLevels = () => (S.tl ? stateLevels(TIMELINE[S.tl]) : null);
 
 // ---------- renderer / scene ----------
 const canvas = document.getElementById('c');
@@ -58,7 +66,7 @@ function rebuild() {
   dyn.children.slice().forEach(c => { dyn.remove(c); if (c.isInstancedMesh) c.dispose(); });
   const pal = PALETTES[S.pal];
   applyPalette(M, pal, CRESTS[S.crest], IDENTITIES[S.identity].slogan || pal.name.toUpperCase());
-  world = buildWorld(M, S.stage, S.identity, S.override);
+  world = CU ? buildOne(M, CU.key, CU.lvl) : buildWorld(M, S.stage, S.identity, S.override, curLevels());
   world.root.updateMatrixWorld(true);
   staticRoot = S.batch ? batchStatic(world.root) : world.root;
   if (!S.batch) world.root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
@@ -85,7 +93,7 @@ function batchStatic(root) {
   for (const [mat, geos] of groups) {
     const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose());
     if (!merged) continue;
-    const m = new THREE.Mesh(merged, mat); m.userData.own = true; m.castShadow = !mat.map; m.receiveShadow = true; out.add(m);
+    const m = new THREE.Mesh(merged, mat); m.userData.own = true; m.castShadow = !mat.userData.noCast; m.receiveShadow = true; out.add(m);
   }
   return out;
 }
@@ -314,7 +322,7 @@ function applyTime() {
   fitShadow();
 }
 function fitShadow() {
-  const [x0, x1, z0, z1] = PLOTS[S.stage - 1]; const c = new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  const [x0, x1, z0, z1] = CU && world ? [world.box.min.x, world.box.max.x, world.box.min.z, world.box.max.z] : PLOTS[S.stage - 1]; const c = new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
   const r = Math.hypot(x1 - x0, z1 - z0) / 2 + 10; const d = sun.userData.dir || new THREE.Vector3(-0.5, 1, 0.3);
   sun.target.position.copy(c); sun.position.copy(c).addScaledVector(d, 200);
   const sc = sun.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 10; sc.far = 450; sc.updateProjectionMatrix();
@@ -335,7 +343,18 @@ function computeFit() {
   fitZoom = Math.min(2 * HALF * a / (mxx - mnx), 2 * HALF / (mxy - mny));
   return new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2);
 }
+function frameCloseup() {
+  const b = world.box, c = b.getCenter(new THREE.Vector3()); cam.target.copy(c); cam.zoom = 1; placeCamera();
+  let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const v = new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse); mnx = Math.min(mnx, v.x); mxx = Math.max(mxx, v.x); mny = Math.min(mny, v.y); mxy = Math.max(mxy, v.y); }
+  const a = canvas.clientWidth / canvas.clientHeight, top = 70 / canvas.clientHeight;
+  fitZoom = Math.min(2 * HALF * a / (mxx - mnx), 2 * HALF * (1 - top) / (mxy - mny)) * 0.94;
+  const mid = new THREE.Vector3((mnx + mxx) / 2, (mny + mxy) / 2 + HALF * top / fitZoom, 0).applyMatrix4(camera.matrixWorld);
+  const back = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); cam.target.copy(mid).addScaledVector(back, -mid.clone().sub(c).dot(back));
+  cam.zoom = fitZoom; want.target.copy(cam.target); want.zoom = cam.zoom;
+}
 function frameStage(instant) {
+  if (CU) { frameCloseup(); return; }
   const c = computeFit(); const portrait = canvas.clientHeight > canvas.clientWidth;
   want.target.copy(c); want.zoom = fitZoom * num('zoom', portrait ? [1.9, 1.7, 1.6, 1.6][S.stage - 1] : 1.0);
   if (Q.has('tx')) want.target.set(num('tx', 0), 0, num('tz', 0));
@@ -379,7 +398,7 @@ function panel(p) {
   if (p.key === 'expansion') {
     el.innerHTML = `<div class="ph"><b>Next expansion plot</b><button id="pclose">✕</button></div><div class="lv">Under construction</div><p>Reach the next club stage to annex this land. New facilities will rise here.</p><button class="cta" id="pnext">Jump to stage ${Math.min(4, S.stage + 1)} →</button>`;
   } else {
-    const c = CATALOGUE[p.key], lv = p.level, base = levelsFor(S.stage, S.identity)[p.key];
+    const c = CATALOGUE[p.key], lv = p.level, base = (curLevels() || levelsFor(S.stage, S.identity))[p.key];
     const pips = [1, 2, 3, 4].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('');
     const pv = !!S.override;
     el.innerHTML = `<div class="ph"><b>${c.name}</b><button id="pclose">✕</button></div>
@@ -392,10 +411,13 @@ function panel(p) {
   if ($('ppre')) $('ppre').onclick = () => { const key = p.key, c = p.center.clone(); S.override = S.override ? null : { key, level: Math.min(4, p.level + 1) }; rebuild(); const np = world.ctx.pick.filter(q => q.key === key).sort((a, b) => a.center.distanceTo(c) - b.center.distanceTo(c))[0]; select(np, true); };
   if ($('pnext')) $('pnext').onclick = () => setStage(Math.min(4, S.stage + 1));
 }
-function setStage(s) { S.stage = s; S.override = null; select(null); rebuild(); frameStage(false); }
+function setStage(s) { S.tl = null; S.stage = s; S.override = null; select(null); rebuild(); frameStage(false); }
 function updateUI() {
   const pal = PALETTES[S.pal];
-  $('club').textContent = pal.name; $('stage').textContent = `Stage ${S.stage} · ${STAGES[S.stage - 1]}`;
+  const ts = S.tl && TIMELINE[S.tl];
+  $('club').textContent = pal.name; $('stage').textContent = ts ? `${ts.label.replace('min', ' min').replace(/(\d)h$/, '$1 h')} played · Stage ${S.stage} · Div ${ts.league.division} · ${ts.fans.toLocaleString('en-GB')} fans` : `Stage ${S.stage} · ${STAGES[S.stage - 1]}`;
+  document.querySelectorAll('[data-tl]').forEach(b => b.classList.toggle('on', (b.dataset.tl || null) === S.tl));
+  if (CU) { const c = CATALOGUE[CU.key]; $('cuT').textContent = c.name; $('cuL').textContent = `Level ${CU.lvl} · ${c.levels[CU.lvl - 1]}`; }
   document.documentElement.style.setProperty('--p', pal.primary); document.documentElement.style.setProperty('--s', pal.secondary);
   document.querySelectorAll('[data-stage]').forEach(b => b.classList.toggle('on', +b.dataset.stage === S.stage));
   $('bMatch').classList.toggle('on', S.match); $('bTime').textContent = { day: '☀ Day', dusk: '◐ Dusk', night: '☾ Night' }[S.time];
@@ -405,11 +427,12 @@ function updateUI() {
 }
 $('idSel').innerHTML = Object.entries(IDENTITIES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
 document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => setStage(+b.dataset.stage));
+document.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { setTimeline(b.dataset.tl || null); select(null); rebuild(); frameStage(false); });
 $('bMatch').onclick = () => { S.match = !S.match; if (S.match && S.time === 'day' && !Q.has('time')) S.time = 'dusk'; rebuild(); if (S.match) toast('MATCHDAY'); };
 $('bTime').onclick = () => { S.time = { day: 'dusk', dusk: 'night', night: 'day' }[S.time]; applyTime(); updateUI(); };
 $('bPal').onclick = () => { S.pal = (S.pal + 1) % PALETTES.length; rebuild(); };
 $('bCrest').onclick = () => { S.crest = (S.crest + 1) % CRESTS.length; rebuild(); };
-$('idSel').onchange = e => { S.identity = e.target.value; S.override = null; select(null); rebuild(); };
+$('idSel').onchange = e => { S.tl = null; S.identity = e.target.value; S.override = null; select(null); rebuild(); };
 $('bL').onclick = () => { want.az -= Math.PI / 2; if (S.reduced) cam.az = want.az; };
 $('bR').onclick = () => { want.az += Math.PI / 2; if (S.reduced) cam.az = want.az; };
 $('bMotion').onclick = () => { S.reduced = !S.reduced; updateUI(); };
@@ -437,9 +460,10 @@ function info() {
   return { calls: r.calls, tris: r.triangles, instances, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, shadows: S.shadows, batch: S.batch, stage: S.stage, match: S.match, fps };
 }
 window.__info = info;
+window.__picks = () => ({ keys: world.ctx.pick.map(p => p.key), L: world.ctx.L });
 window.__select = key => { const p = world.ctx.pick.find(q => q.key === key); select(p); };
 window.__preview = () => { const b = document.getElementById('ppre'); if (b) b.click(); };
-window.addEventListener('resize', () => { renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); computeFit(); });
+window.addEventListener('resize', () => { renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); if (CU) frameCloseup(); else computeFit(); });
 
 renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
 rebuild(); frameStage(true);

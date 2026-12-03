@@ -34,7 +34,24 @@ export const CATALOGUE = {
 };
 const TRAIN_SLOTS = [[44, -16], [44, 2], [44, 20], [66, -16], [66, 2], [66, 20], [88, -16], [88, 2], [88, 20]];
 const TRAIN_COUNT = [0, 2, 3, 5];
+const TRAIN_SLOTS_COMPACT2 = [[38, -22], [52, -22], [38, -10], [52, -10], [38, 2], [52, 2], [38, 14], [52, 14]];
 
+/**
+ * Maps one real-engine timeline state (src/timeline.js) to C's building levels. 0 = not built (not drawn).
+ * Rules follow CLAUDE_REVIEW/visual/harness/timeline/README.md §3; C-specific choices are documented in the README.
+ */
+export function stateLevels(ts) {
+  const v = ts.visualStages, f = ts.facilities, o = ts.offices, base = levelsFor(ts.stage, 'balanced');
+  const train = Math.max(0, f.pitch - 1), oc = o.count - (o.owned.includes('recruitment') ? 1 : 0);
+  return {
+    ...base,
+    stadium: ts.stadiumOwned ? Math.max(2, v.stadium) : 1, pitch: Math.max(1, v.pitch), flood: v.floodlights,
+    clubhouse: v.clubhouse, academy: v.academy, food: v.food, shop: v.shop, parking: Math.max(1, v.parking),
+    training: Math.max(1, Math.min(4, v.pitch)), trainingCount: train,
+    recruitment: o.owned.includes('recruitment') ? 1 : 0, hq: o.headquarters ? 4 : oc <= 0 ? 0 : oc <= 3 ? 1 : oc <= 6 ? 2 : 3,
+    performance: 0, hotel: 0, // nothing in the engine save drives these yet
+  };
+}
 export function levelsFor(stage, identity, override) {
   const b = IDENTITIES[identity].bonus, L = {};
   for (const k in CATALOGUE) {
@@ -49,10 +66,11 @@ export function levelsFor(stage, identity, override) {
 }
 
 /** Builds the whole world for (stage, identity). Returns static root + marker registry for dynamic layers. */
-export function buildWorld(M, stage, identity, override) {
+export function buildWorld(M, stage, identity, override, fixed = null) {
   const root = new THREE.Group();
   const ctx = { M, stage, identity, markers: [], drills: [], pick: [] };
-  const L = levelsFor(stage, identity, override);
+  const L = fixed ? { ...fixed } : levelsFor(stage, identity, override);
+  if (fixed && override) L[override.key] = override.level;
   ctx.L = L;
   const [x0, x1, z0, z1] = PLOTS[stage - 1];
 
@@ -72,12 +90,14 @@ export function buildWorld(M, stage, identity, override) {
 
   const add = (key, fn, pos = CATALOGUE[key].pos, lvl = L[key], extra = {}) => {
     if (!lvl) return;
-    const g = new THREE.Group(); g.position.set(pos[0], 0, pos[1]); root.add(g);
-    const bb = fn(g, M, lvl, ctx, extra) || [10, 6, 10];
+    const g = new THREE.Group(); g.position.set(pos[0], 0, pos[1]); if (extra.scale) g.scale.setScalar(extra.scale); root.add(g);
+    const bb = (fn(g, M, lvl, ctx, extra) || [10, 6, 10]).map(v => v * (extra.scale || 1));
     ctx.pick.push({ key, level: lvl, center: new THREE.Vector3(pos[0], bb[1] / 2, pos[1]), size: new THREE.Vector3(bb[0], Math.max(bb[1], 1.5), bb[2]), group: g });
   };
   add('stadium', buildStadium);
-  for (let i = 0; i < Math.min(L.trainingCount, TRAIN_SLOTS.length); i++) add('training', buildTraining, TRAIN_SLOTS[i], L.training, { i });
+  // timeline states can own more pitches than the stage-2 strip holds: use a compact 2-column campus (62 % scale) inside the plot
+  const compact = fixed && stage === 2 && L.trainingCount > 3, slots = compact ? TRAIN_SLOTS_COMPACT2 : TRAIN_SLOTS;
+  for (let i = 0; i < Math.min(L.trainingCount, slots.length); i++) add('training', buildTraining, slots[i], L.training, { i, scale: compact ? 0.62 : undefined });
   add('clubhouse', buildClubhouse); add('academy', buildAcademy); add('parking', buildParking);
   add('shop', buildShop); add('food', buildFood); add('hq', buildHQ); add('performance', buildPerformance);
   add('recruitment', buildRecruitment); add('hotel', buildHotel); add('community', buildCommunity); add('plaza', buildPlaza);
@@ -97,6 +117,16 @@ export function buildWorld(M, stage, identity, override) {
   return { root, ctx };
 }
 
+/** Close-up: one building at one level on a small diorama tile (same builder code as the map). */
+export function buildOne(M, key, lvl, identity = 'balanced') {
+  const root = new THREE.Group(), ctx = { M, stage: 4, identity, markers: [], drills: [], pick: [], trees: [], L: { pitch: lvl } };
+  const fn = { stadium: buildStadium, training: (g, M2, l, c) => buildTraining(g, M2, l, c, { i: 0 }), clubhouse: buildClubhouse, academy: buildAcademy, parking: buildParking, shop: buildShop, food: buildFood, hq: buildHQ, performance: buildPerformance, recruitment: buildRecruitment, hotel: buildHotel, community: buildCommunity, plaza: buildPlaza }[key];
+  const g = new THREE.Group(); root.add(g); const bb = fn(g, M, lvl, ctx) || [10, 6, 10];
+  const b3 = new THREE.Box3().setFromObject(g); const sx = b3.max.x - b3.min.x + 6, sz = b3.max.z - b3.min.z + 6, cx = (b3.max.x + b3.min.x) / 2, cz = (b3.max.z + b3.min.z) / 2;
+  box(root, sx, 1.2, sz, M.soil, cx, -1.26, cz); box(root, sx, 0.06, sz, M.grass, cx, -0.06, cz);
+  ctx.pick.push({ key, level: lvl, center: new THREE.Vector3(cx, bb[1] / 2, cz), size: new THREE.Vector3(bb[0], bb[1], bb[2]), group: g });
+  return { root, ctx, box: new THREE.Box3().setFromObject(root) };
+}
 function fields(root, M, stage) {
   const rnd = mulberry(7); const mats = [M.field1, M.field2, M.field3];
   for (let i = 0; i < 26; i++) {
@@ -114,6 +144,47 @@ function perimeter(root, M, stage, x0, x1, z0, z1) {
   // gate pillars
   for (const gx of [-0.5, 8.5]) { box(root, 1, 3, 1, M.primary, gx, 0, z1); box(root, 1.2, 0.3, 1.2, M.secondary, gx, 3, z1); }
 }
+
+// ---------------- detail kit (v2 close-up pass) ----------------
+// Framed windows with sills, doors, canopies, gutters, chimneys, roof plant, solar, planters, benches, bins.
+// All static boxes -> merged by batchStatic() into the existing per-material draw calls (no extra draw calls per prop).
+/** Row of framed windows on a wall whose outer face is local z = Z, centred on x (row group rotated by ry). */
+function winRow(g, M, { len, n, y, h, ww, Z, x = 0, z = 0, ry = 0, frame = M.white, mull = true, sill = true }) {
+  const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = ry; g.add(r);
+  const gap = len / n;
+  for (let i = 0; i < n; i++) {
+    const cx = -len / 2 + gap * (i + 0.5);
+    box(r, ww, h, 0.1, M.glass, cx, y, Z);
+    box(r, ww + 0.26, 0.13, 0.2, frame, cx, y - 0.13, Z); box(r, ww + 0.26, 0.13, 0.2, frame, cx, y + h, Z);
+    box(r, 0.13, h, 0.2, frame, cx - ww / 2 - 0.065, y, Z); box(r, 0.13, h, 0.2, frame, cx + ww / 2 + 0.065, y, Z);
+    if (mull) box(r, 0.08, h, 0.16, frame, cx, y, Z);
+    if (sill) box(r, ww + 0.4, 0.1, 0.36, M.sill, cx, y - 0.2, Z + 0.1);
+  }
+  return r;
+}
+/** Windows on all four walls of a W x D box (front/back n, sides ns). */
+function winsAround(g, M, W, D, rows, { n, ns, h = 1.3, ww = 1.3, frame = M.white, x = 0, z = 0, sides = true }) {
+  for (const y of rows) {
+    winRow(g, M, { len: W - 1.2, n, y, h, ww, Z: D / 2, x, z, frame }); winRow(g, M, { len: W - 1.2, n, y, h, ww, Z: D / 2, x, z, ry: Math.PI, frame });
+    if (sides && ns) { winRow(g, M, { len: D - 1.2, n: ns, y, h, ww, Z: W / 2, x, z, ry: Math.PI / 2, frame }); winRow(g, M, { len: D - 1.2, n: ns, y, h, ww, Z: W / 2, x, z, ry: -Math.PI / 2, frame }); }
+  }
+}
+function doorC(g, M, x, z, w, h, mat, ry = 0) { const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = ry; g.add(r); box(r, w + 0.3, h + 0.15, 0.16, M.frame, 0, 0, 0); box(r, w, h, 0.22, mat, 0, 0, 0); box(r, w * 0.6, h * 0.35, 0.26, M.glass, 0, h * 0.55, 0); box(r, w + 0.8, 0.18, 0.7, M.concrete, 0, 0, 0.35); return r; }
+function canopyC(g, M, x, z, w, d, y, mat, posts = true) { box(g, w, 0.22, d, mat, x, y, z); box(g, w + 0.1, 0.08, d + 0.1, M.white, x, y + 0.22, z); if (posts) for (const s of [-1, 1]) box(g, 0.14, y, 0.14, M.metal, x + s * (w / 2 - 0.2), 0, z + d / 2 - 0.2); }
+function gutterC(g, M, W, D, y, sidesX = false) { for (const s of [-1, 1]) { if (sidesX) box(g, 0.18, 0.18, D + 0.3, M.frame, s * (W / 2 + 0.05), y - 0.18, 0); else box(g, W + 0.3, 0.18, 0.18, M.frame, 0, y - 0.18, s * (D / 2 + 0.05)); } for (const [a, b] of [[1, 1], [-1, 1]]) box(g, 0.12, y - 0.2, 0.12, M.frame, a * (W / 2 - 0.15), 0, b * (D / 2 + 0.08)); }
+function chimneyC(g, M, x, y, z, h = 2) { box(g, 0.9, h, 0.9, M.brick, x, y, z); box(g, 1.1, 0.18, 1.1, M.concrete, x, y + h, z); for (const o of [-0.2, 0.2]) cyl(g, 0.12, 0.14, 0.45, 6, M.roofRed, x + o, y + h + 0.18, z); }
+function roofUnitC(g, M, x, y, z, s = 1) { box(g, 1.6 * s, 0.9 * s, 1.1 * s, M.metal, x, y, z); cyl(g, 0.38 * s, 0.38 * s, 0.08, 8, M.dark, x, y + 0.9 * s, z); box(g, 1.4 * s, 0.4 * s, 0.05, M.dark, x, y + 0.2 * s, z + 0.56 * s); }
+function ventC(g, M, x, y, z) { cyl(g, 0.15, 0.15, 0.7, 6, M.metal, x, y, z); cyl(g, 0.32, 0.32, 0.12, 6, M.metal, x, y + 0.7, z); }
+function solarC(g, M, x, y, z, w, d, n = 3) { for (let i = 0; i < n; i++) { const p = box(g, w / n - 0.15, 0.08, d, M.solar, x - w / 2 + (i + 0.5) * w / n, y + 0.35, z); p.rotation.x = -0.3; box(g, 0.08, 0.35, 0.08, M.metal, x - w / 2 + (i + 0.5) * w / n, y, z + d / 2 - 0.2); } }
+function planterC(g, M, x, z, w = 2, d = 0.8) { box(g, w, 0.6, d, M.concrete, x, 0, z); const n = Math.max(1, Math.round(w / 0.8)); for (let i = 0; i < n; i++) { const b = new THREE.Mesh(BUSH, i % 2 ? M.hedge : M.hedgeLight); b.position.set(x - w / 2 + (i + 0.5) * w / n, 0.85, z); b.scale.setScalar(0.5 + (i % 3) * 0.08); g.add(b); } }
+function benchC(g, M, x, z, ry = 0) { const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = ry; g.add(r); box(r, 1.8, 0.1, 0.5, M.wood, 0, 0.45, 0); box(r, 1.8, 0.45, 0.08, M.wood, 0, 0.55, -0.25); for (const s of [-0.75, 0.75]) box(r, 0.08, 0.45, 0.45, M.dark, s, 0, 0); }
+function binC(g, M, x, z) { cyl(g, 0.3, 0.26, 0.9, 8, M.primaryDark, x, 0, z); cyl(g, 0.33, 0.33, 0.08, 8, M.dark, x, 0.9, z); }
+function bikesC(g, M, x, z, n = 3) { for (let i = 0; i < n; i++) { const bx = x + i * 0.55; box(g, 0.06, 0.06, 1.5, [M.red, M.primary, M.dark, M.yellow][i % 4], bx, 0.62, z); for (const o of [-0.55, 0.55]) { const w = cyl(g, 0.34, 0.34, 0.05, 10, M.dark, bx, 0.34, z + o); w.rotation.z = Math.PI / 2; w.position.y = 0.34; } } box(g, n * 0.55 + 0.2, 0.08, 0.08, M.metal, x + (n - 1) * 0.275, 0.7, z + 0.9); }
+function lampC(g, M, ctx, x, z, h = 4) { cyl(g, 0.07, 0.1, h, 5, M.dark, x, 0, z); const hd = new THREE.Group(); hd.position.set(x, h, z); g.add(hd); box(hd, 0.7, 0.18, 0.35, M.lamp); ctx.markers.push({ kind: 'flood', obj: hd, street: true }); }
+function railC(g, M, x, y, z, len, ry = 0) { const r = new THREE.Group(); r.position.set(x, y, z); r.rotation.y = ry; g.add(r); box(r, len, 0.9, 0.06, M.glassRail); box(r, len + 0.1, 0.08, 0.14, M.metal, 0, 0.9, 0); }
+function signBoxC(g, M, x, y, z, w, h, ry = 0) { const r = new THREE.Group(); r.position.set(x, y, z); r.rotation.y = ry; g.add(r); box(r, w + 0.2, h + 0.2, 0.3, M.dark, 0, 0, 0); vplane(r, w, h, M.sign, 0, 0.1, 0.16); return r; }
+function crateC(g, M, x, z, s = 0.7) { box(g, s, s, s, M.wood, x, 0, z); }
+const BUSH = new THREE.IcosahedronGeometry(1, 0);
 
 // ---------------- stadium ----------------
 function stand(parent, M, ctx, { x, z, ry, len, rows, depth = 0.85, rise = 0.5, y0 = 0, roof = false, seats = true, roofMat }) {
@@ -154,7 +225,8 @@ function goals(p, M, half) {
   }
 }
 function buildStadium(g, M, lvl, ctx) {
-  plane(g, 30, 20, M.pitch[Math.min(lvl, 4) - 1], 0, 0.03, 0);
+  plane(g, 30, 20, M.pitch[Math.min(ctx.L && ctx.L.pitch || lvl, 4) - 1], 0, 0.03, 0);
+  const floodOn = !(ctx.L && ctx.L.flood === false);
   goals(g, M, 14.2);
   ctx.drills.push({ kind: 'main', obj: g, w: 28, d: 18 });
   ctx.markers.push({ kind: 'mainPitch', obj: g });
@@ -168,15 +240,18 @@ function buildStadium(g, M, lvl, ctx) {
     for (let r = 0; r < 2; r++) { box(bench, 9, 0.12, 0.5, M.wood, 0, 0.45 + r * 0.4, r * 0.9); for (const x of [-4.2, 0, 4.2]) box(bench, 0.12, 0.45 + r * 0.4, 0.12, M.woodDark, x, 0, r * 0.9); }
     ctx.markers.push({ kind: 'seats', obj: bench, slots: Array.from({ length: 26 }, (_, i) => [-4.1 + (i % 13) * 0.65, 0.5 + Math.floor(i / 13) * 0.4, Math.floor(i / 13) * 0.9]) });
     flags([[-17, 13, 6], [17, 13, 6]]);
-    return [34, 3, 28];
+    const hut = new THREE.Group(); hut.position.set(12, 0, -14.5); g.add(hut); box(hut, 3.4, 2.2, 2.4, M.wood); gable(hut, 3.8, 2.8, 1.0, M.roofTileP, 0, 2.2, 0); box(hut, 1.8, 0.8, 0.1, M.dark, -0.4, 1, 1.22); box(hut, 2.2, 0.1, 0.5, M.sill, -0.4, 0.95, 1.4); box(hut, 3.6, 0.5, 0.1, M.secondary, 0, 2.0, 1.3); box(hut, 0.7, 0.6, 0.5, M.primaryDark, 1.9, 0, 1.6);
+    const sb = new THREE.Group(); sb.position.set(-12, 0, -14.5); g.add(sb); for (const s2 of [-1.4, 1.4]) box(sb, 0.2, 3.2, 0.2, M.woodDark, s2, 0, 0); box(sb, 3.4, 1.6, 0.3, M.dark, 0, 2.4, 0); for (const s2 of [-0.8, 0.8]) box(sb, 1.1, 1.0, 0.1, M.white, s2, 2.7, 0.16);
+    return [34, 3, 30];
   }
   adBoards(g, M, 32, 23.5);
   if (lvl === 2) {
     stand(g, M, ctx, { x: 0, z: 12.8, ry: 0, len: 26, rows: 6, roof: true });
     stand(g, M, ctx, { x: 0, z: -12.8, ry: Math.PI, len: 22, rows: 4, seats: false });
-    for (const [x, z] of [[-17, -13], [17, -13], [-17, 13], [17, 13]]) mast(g, M, ctx, x, z, 13, false);
+    if (floodOn) for (const [x, z] of [[-17, -13], [17, -13], [-17, 13], [17, 13]]) mast(g, M, ctx, x, z, 13, false);
     flags([[-14, 19.5, 7], [14, 19.5, 7]]);
     vplane(g, 7, 1.3, M.sign, 0, 7.8, 11.4);
+    const tg = new THREE.Group(); tg.position.set(-17, 0, 17.5); g.add(tg); box(tg, 5, 2.8, 2.6, M.brick); box(tg, 5.3, 0.3, 2.9, M.primary, 0, 2.8, 0); for (const x of [-1.5, 0, 1.5]) { box(tg, 0.9, 2.1, 0.12, M.dark, x, 0, 1.31); box(tg, 0.5, 0.6, 0.5, M.metal, x, 0, 1.7); } vplane(tg, 4, 0.5, M.sign, 0, 2.2, 1.46);
     return [36, 9, 36];
   }
   if (lvl === 3) {
@@ -231,56 +306,112 @@ function buildTraining(g, M, q, ctx, { i }) {
   if (q >= 2) { for (const [w, d, x, z] of [[20, 0.1, 0, -7], [20, 0.1, 0, 7], [0.1, 14, -10, 0], [0.1, 14, 10, 0]]) box(g, w, 1.2, d, M.metal, x, 0, z); }
   if (q >= 3) for (const [x, z] of [[-10, -7], [10, -7], [-10, 7], [10, 7]]) { cyl(g, 0.12, 0.18, 7, 5, M.metal, x, 0, z); const h = new THREE.Group(); h.position.set(x, 7, z); h.rotation.y = Math.atan2(-x, -z); g.add(h); box(h, 1.2, 0.6, 0.25, M.lamp, 0, 0, 0); ctx.markers.push({ kind: 'flood', obj: h, small: true }); }
   if (q >= 4) { box(g, 4, 1.6, 1.2, M.primary, 0, 0, -8); box(g, 4.4, 0.15, 1.5, M.glass, 0, 1.6, -8.1); }
+  // v2 detail: kit container + dugout benches (q>=2), coaches' hut (q>=3), video tower (q>=4)
+  if (q >= 2) { box(g, 4.2, 2.4, 2.2, M.steel, -7, 0, -9.4); box(g, 4.25, 0.1, 2.25, M.primary, -7, 2.4, -9.4); for (const x of [3.5, 6.5]) { box(g, 2.4, 1.4, 0.9, M.wall, x, 0, -8.6); box(g, 2.6, 0.12, 1.2, M.primary, x, 1.4, -8.5); box(g, 2.2, 0.1, 0.4, M.wood, x, 0.45, -8.4); } }
+  if (q >= 3) { const h = new THREE.Group(); h.position.set(-2, 0, -9.6); g.add(h); box(h, 3.4, 2.4, 2.4, M.wood); gable(h, 3.8, 2.8, 1.0, M.roofTileP, 0, 2.4, 0); box(h, 1, 1.9, 0.1, M.primary, 0.6, 0, 1.22); box(h, 1, 0.8, 0.1, M.glass, -0.8, 1, 1.22); }
+  if (q >= 4) { for (const [a, b] of [[0, 0], [1.2, 0], [0, 1.2], [1.2, 1.2]]) box(g, 0.12, 5, 0.12, M.metal, 9 + a, 0, -9.8 + b); box(g, 1.6, 1.4, 1.6, M.dark, 9.6, 5, -9.2); box(g, 1.2, 0.5, 0.1, M.glass, 9.6, 5.6, -8.4); }
   ctx.drills.push({ kind: ['rondo', 'lines', 'pairs', 'shoot'][i % 4], obj: g, w: 16, d: 10, youth: ctx.identity === 'academy' && i % 2 === 1 });
   return [20, 2, 14];
 }
 
 // ---------------- clubhouse ----------------
 function buildClubhouse(g, M, lvl, ctx) {
-  if (lvl === 1) {
-    box(g, 10, 3, 7, M.wood); gable(g, 11, 8, 2.4, M.primary, 0, 3, 0);
-    box(g, 10, 0.2, 2.6, M.woodDark, 0, 0, 4.6); for (const x of [-4.8, -1.6, 1.6, 4.8]) box(g, 0.2, 2.8, 0.2, M.woodDark, x, 0, 5.7);
-    box(g, 10.4, 0.2, 2.8, M.secondary, 0, 2.8, 4.6);
-    box(g, 2, 1.3, 0.1, M.glass, -2.5, 1.2, 3.52); box(g, 2, 1.3, 0.1, M.glass, 2.5, 1.2, 3.52); box(g, 1.2, 2.2, 0.1, M.woodDark, 0, 0, 3.52);
+  if (lvl === 1) { // club pavilion: timber, tiled roof, veranda, clock gable, changing container
+    box(g, 10, 3, 7, M.wood); box(g, 10.1, 0.35, 7.1, M.woodDark, 0, 0, 0); gable(g, 11, 8, 2.4, M.roofTileP, 0, 3, 0);
+    box(g, 10, 0.2, 2.6, M.woodDark, 0, 0, 4.6); for (const x of [-4.8, -1.6, 1.6, 4.8]) box(g, 0.2, 2.8, 0.2, M.white, x, 0, 5.7);
+    box(g, 10.4, 0.2, 2.8, M.secondary, 0, 2.8, 4.6); for (let x = -4.9; x < 5; x += 0.8) box(g, 0.4, 0.25, 0.1, x % 1.6 < 0.8 ? M.primary : M.white, x, 2.55, 5.95);
+    winRow(g, M, { len: 9, n: 2, y: 1.1, h: 1.2, ww: 1.8, Z: 3.5 }); winRow(g, M, { len: 6, n: 2, y: 1.1, h: 1.1, ww: 1.3, Z: 5, ry: Math.PI / 2 }); winRow(g, M, { len: 6, n: 2, y: 1.1, h: 1.1, ww: 1.3, Z: 5, ry: -Math.PI / 2 });
+    doorC(g, M, 0, 3.5, 1.2, 2.2, M.primary);
+    box(g, 1.3, 1.3, 0.2, M.white, 5.1, 3.6, 0, Math.PI / 2); box(g, 1.0, 1.0, 0.25, M.sill, 5.12, 3.75, 0, Math.PI / 2); // gable clock
+    cyl(g, 0.12, 0.12, 2.2, 6, M.dark, -3, 4.4, -1.5); // stove pipe
     vplane(g, 5, 0.95, M.sign, 0, 3.15, 5.92);
+    for (const x of [-3.4, 3.4]) box(g, 1.6, 0.3, 0.35, M.roofRed, x, 0.85, 3.75); // flower boxes
+    benchC(g, M, -3, 5.1); benchC(g, M, 2.6, 5.1); binC(g, M, 6, 4.2);
+    const nb = new THREE.Group(); nb.position.set(-6.4, 0, 4.5); g.add(nb); for (const s of [-0.6, 0.6]) box(nb, 0.12, 1.6, 0.12, M.woodDark, s, 0, 0); box(nb, 1.6, 1.0, 0.15, M.primary, 0, 1.2, 0); box(nb, 1.3, 0.75, 0.18, M.white, 0, 1.32, 0);
     flagPole(g, M, ctx, 7, 5, 7);
-    box(g, 2.4, 2.3, 4, M.metal, 8, 0, -1); // changing-room container
+    box(g, 2.4, 2.3, 4, M.steel, 8, 0, -1); box(g, 0.9, 1.9, 0.1, M.primary, 9.25, 0, -1, Math.PI / 2); box(g, 2.5, 0.12, 4.1, M.metal, 8, 2.3, -1); // changing container
     return [14, 6, 12];
   }
-  if (lvl === 2) {
-    box(g, 14, 6, 9, M.brick); gable(g, 15, 10, 3, M.roofGrey, 0, 6, 0);
-    for (const y of [1, 4]) for (const x of [-5, -2, 2, 5]) box(g, 1.6, 1.4, 0.1, M.glass, x, y, 4.52);
-    box(g, 4, 0.3, 2.4, M.primary, 0, 2.7, 5.5); box(g, 0.2, 2.7, 0.2, M.dark, -1.8, 0, 6.5); box(g, 0.2, 2.7, 0.2, M.dark, 1.8, 0, 6.5);
-    vplane(g, 6, 1.1, M.sign, 0, 3.1, 6.72); vplane(g, 2.4, 2.4, M.crest, 0, 6.6, 4.6);
-    flagPole(g, M, ctx, 8.5, 5, 8); flagPole(g, M, ctx, -8.5, 5, 8);
+  if (lvl === 2) { // brick clubhouse: slate roof, chimneys, porch, sash windows
+    box(g, 14, 6, 9, M.brick); box(g, 14.2, 0.6, 9.2, M.concrete, 0, 0, 0); box(g, 14.2, 0.25, 9.2, M.sill, 0, 3, 0);
+    gable(g, 15, 10, 3, M.slate, 0, 6, 0); gutterC(g, M, 14.4, 9.4, 6.15);
+    chimneyC(g, M, -4.5, 6.5, -1.5, 2.6); chimneyC(g, M, 4.5, 6.5, -1.5, 2.6);
+    winRow(g, M, { len: 13, n: 4, y: 3.7, h: 1.6, ww: 1.4, Z: 4.5 }); winRow(g, M, { len: 13, n: 4, y: 0.9, h: 1.6, ww: 1.4, Z: 4.5 });
+    winRow(g, M, { len: 13, n: 4, y: 3.7, h: 1.6, ww: 1.4, Z: 4.5, ry: Math.PI }); winRow(g, M, { len: 13, n: 4, y: 0.9, h: 1.6, ww: 1.4, Z: 4.5, ry: Math.PI });
+    for (const ry of [Math.PI / 2, -Math.PI / 2]) { winRow(g, M, { len: 8, n: 2, y: 3.7, h: 1.6, ww: 1.4, Z: 7, ry }); winRow(g, M, { len: 8, n: 2, y: 0.9, h: 1.6, ww: 1.4, Z: 7, ry }); }
+    box(g, 4, 0.3, 2.4, M.primary, 0, 2.7, 5.5); box(g, 0.2, 2.7, 0.2, M.white, -1.8, 0, 6.5); box(g, 0.2, 2.7, 0.2, M.white, 1.8, 0, 6.5);
+    doorC(g, M, 0, 4.5, 1.6, 2.4, M.primary); box(g, 3.2, 0.2, 1.4, M.concrete, 0, 0, 5.4); box(g, 2.6, 0.2, 0.9, M.concrete, 0, 0.2, 5.2);
+    vplane(g, 6, 1.1, M.sign, 0, 3.1, 6.72); vplane(g, 2.4, 2.4, M.crest, 7.55, 6.4, 0, Math.PI / 2);
+    planterC(g, M, -3.4, 5.6, 2.4); planterC(g, M, 3.4, 5.6, 2.4);
+    lampC(g, M, ctx, -6.5, 6.5, 3.6); lampC(g, M, ctx, 6.5, 6.5, 3.6); benchC(g, M, 8.6, 1.5, -Math.PI / 2); bikesC(g, M, -7.6, 1.6, 3); binC(g, M, 8.4, 4.4);
+    flagPole(g, M, ctx, 8.5, 5.5, 8); flagPole(g, M, ctx, -8.5, 5.5, 8);
     return [17, 9, 13];
   }
-  if (lvl === 3) {
-    block(g, M, { w: 16, d: 9, floors: 2, fh: 3.4, wall: M.white, band: M.primary });
-    block(g, M, { x: 4, z: -3, w: 8, d: 6, floors: 3, fh: 3.4, wall: M.white, roof: M.dark });
-    box(g, 16.3, 0.6, 9.3, M.primary, 0, 6.8, 0);
-    for (let x = -6; x <= 0; x += 2) box(g, 1.6, 0.1, 2.4, M.solar, x, 7.4, 1);
-    vplane(g, 8, 1.4, M.sign, -2, 7.4, 4.75); vplane(g, 3, 3, M.crest, 4, 10.4, 0.1);
+  if (lvl === 3) { // modern clubhouse: glazed ground floor, timber upper box, roof terrace
+    box(g, 16, 3.6, 9, M.wall); box(g, 16.2, 0.5, 9.2, M.primary, 0, 3.6, 0);
+    winRow(g, M, { len: 15, n: 6, y: 0.5, h: 2.6, ww: 2.1, Z: 4.5, frame: M.frame, mull: false, sill: false }); winRow(g, M, { len: 8, n: 3, y: 0.5, h: 2.6, ww: 2.1, Z: 8, ry: Math.PI / 2, frame: M.frame, mull: false, sill: false });
+    winRow(g, M, { len: 15, n: 6, y: 0.5, h: 2.6, ww: 2.1, Z: 4.5, ry: Math.PI, frame: M.frame, mull: false, sill: false }); winRow(g, M, { len: 8, n: 3, y: 0.5, h: 2.6, ww: 2.1, Z: 8, ry: -Math.PI / 2, frame: M.frame, mull: false, sill: false });
+    const up = new THREE.Group(); up.position.set(-2, 4.1, -0.6); g.add(up);
+    box(up, 11, 3.2, 7.4, M.clad); box(up, 11.4, 0.4, 7.8, M.dark, 0, 3.2, 0);
+    winRow(up, M, { len: 10, n: 4, y: 0.6, h: 1.8, ww: 1.8, Z: 3.7, frame: M.frame }); winRow(up, M, { len: 6.6, n: 2, y: 0.6, h: 1.8, ww: 1.8, Z: 5.5, ry: Math.PI / 2, frame: M.frame });
+    winRow(up, M, { len: 10, n: 4, y: 0.6, h: 1.8, ww: 1.8, Z: 3.7, ry: Math.PI, frame: M.frame });
+    for (let x = -4; x <= 3; x += 1.7) box(up, 1.4, 0.08, 2.6, M.solar, x, 3.75, -1.5).rotation.x = -0.25;
+    roofUnitC(up, M, 3.8, 3.6, 1.8); ventC(up, M, -4.5, 3.6, 2);
+    railC(g, M, 5.2, 4.1, 4.45, 5.4); railC(g, M, 7.95, 4.1, 1, 6.9, Math.PI / 2); railC(g, M, -2, 4.1, 4.45, 11, 0);
+    for (const [x, z] of [[5.5, 2], [6.5, -1.5]]) { cyl(g, 0.05, 0.05, 2, 4, M.white, x, 4.1, z); pyramid(g, 1.3, 0.6, M.secondary, x, 6.1, z, 6); cyl(g, 0.5, 0.5, 0.08, 6, M.white, x, 4.8, z); }
+    vplane(g, 8, 1.4, M.sign, -2, 7.4, 3.15); vplane(g, 3, 3, M.crest, 8.05, 0.4, 1.5, Math.PI / 2);
+    canopyC(g, M, -4.5, 5.6, 4.5, 2.4, 3.0, M.primary);
+    doorC(g, M, -4.5, 4.5, 2, 2.6, M.glass);
+    planterC(g, M, 0.5, 5.8, 3.2); planterC(g, M, 4.5, 5.8, 3.2); bikesC(g, M, -8.5, 6.2, 4); benchC(g, M, 9.2, 4, -Math.PI / 2); binC(g, M, -1.6, 6.2);
     for (const x of [-9, -7, 9]) flagPole(g, M, ctx, x, 6.5, 9);
     return [18, 11, 12];
   }
-  block(g, M, { w: 20, d: 12, floors: 2, fh: 3.6, wall: M.white, band: M.secondary });
-  block(g, M, { x: 3, z: -1, w: 10, d: 8, floors: 7, fh: 3.4, y: 7.2, wall: M.glass, roof: M.dark, glass: M.glass, band: M.primary });
-  for (let i = -4; i <= 4; i += 2) box(g, 0.4, 24, 0.5, M.primary, 3 + i, 7.2, 3.2);
-  box(g, 6, 3.5, 0.3, M.dark, 3, 31.6, 3); vplane(g, 3.4, 3.4, M.crest, 3, 31.7, 3.2);
-  vplane(g, 12, 2, M.sign, -3, 7.6, 6.1);
+  // flagship club centre: podium + glass tower with fins, rooftop sign, plaza with planters
+  box(g, 20, 7.2, 12, M.render); box(g, 20.4, 0.5, 12.4, M.secondary, 0, 7.2, 0); box(g, 20.2, 0.5, 12.2, M.concreteDark, 0, 0, 0);
+  winRow(g, M, { len: 19, n: 7, y: 0.6, h: 2.8, ww: 2.2, Z: 6, frame: M.frame, mull: false, sill: false }); winRow(g, M, { len: 19, n: 7, y: 4.1, h: 2.2, ww: 2.2, Z: 6, frame: M.frame });
+  winRow(g, M, { len: 11, n: 4, y: 0.6, h: 2.8, ww: 2.2, Z: 10, ry: Math.PI / 2, frame: M.frame, mull: false, sill: false }); winRow(g, M, { len: 11, n: 4, y: 4.1, h: 2.2, ww: 2.2, Z: 10, ry: Math.PI / 2, frame: M.frame });
+  block(g, M, { x: 3, z: -1, w: 10, d: 8, floors: 7, fh: 3.4, y: 7.7, wall: M.glass, roof: M.dark, glass: M.glass, band: M.primary });
+  for (let i = -4; i <= 4; i += 2) box(g, 0.4, 24, 0.5, M.primary, 3 + i, 7.7, 3.2);
+  box(g, 6, 3.5, 0.3, M.dark, 3, 32.1, 3); vplane(g, 3.4, 3.4, M.crest, 3, 32.2, 3.2);
+  roofUnitC(g, M, 0.5, 31.9, -3); roofUnitC(g, M, 5.5, 31.9, -3); ventC(g, M, 6.5, 31.9, 0);
+  for (const [x, z] of [[-6, -3], [-6, 2], [-2.5, -3.5]]) { const b = new THREE.Mesh(BUSH, M.hedge); b.position.set(x, 8.3, z); b.scale.setScalar(0.9); g.add(b); } box(g, 6, 0.3, 9, M.grass, -5.6, 7.7, -0.5); // roof garden
+  vplane(g, 12, 2, M.sign, -3, 7.8, 6.25);
+  canopyC(g, M, -3, 7.4, 8, 2.8, 3.4, M.primary);
+  box(g, 22, 0.1, 5, M.plaza, 0, 0, 8.6); for (let i = 0; i < 4; i++) planterC(g, M, -8 + i * 5.3, 10.4, 2.6);
+  benchC(g, M, -5.4, 9); benchC(g, M, 5.4, 9); bikesC(g, M, 8, 8.2, 4); lampC(g, M, ctx, -10.5, 10.4, 4); lampC(g, M, ctx, 10.5, 10.4, 4);
   for (const x of [-12, -10, -8, 12]) flagPole(g, M, ctx, x, 7.5, 10);
   return [22, 35, 16];
 }
 
 // ---------------- academy ----------------
 function buildAcademy(g, M, lvl, ctx) {
-  if (lvl === 1) { box(g, 8, 3, 6, M.wallWarm); gable(g, 9, 7, 2.2, M.secondary, 0, 3, 0); box(g, 1.2, 2.2, 0.1, M.primary, 0, 0, 3.02); box(g, 1.5, 1.2, 0.1, M.glass, -2.5, 1.2, 3.02); box(g, 1.5, 1.2, 0.1, M.glass, 2.5, 1.2, 3.02); flagPole(g, M, ctx, 5.5, 3, 6); return [10, 5, 8]; }
-  if (lvl === 2) { box(g, 14, 6, 8, M.brick); box(g, 14.4, 0.4, 8.4, M.primary, 0, 6, 0); for (const y of [1, 4]) for (const x of [-5, -2, 1, 4]) box(g, 1.6, 1.3, 0.1, M.glass, x, y, 4.02); vplane(g, 2.4, 2.4, M.crest, 5.8, 6.5, 0); flagPole(g, M, ctx, 8.5, 3, 7); return [16, 7, 10]; }
+  if (lvl === 1) { // academy house: rendered cottage, tiled roof, shutters, kick-about goal
+    box(g, 8, 3, 6, M.wallWarm); box(g, 8.1, 0.35, 6.1, M.concreteDark); gable(g, 9, 7, 2.2, M.roofTileS, 0, 3, 0); gutterC(g, M, 8.2, 6.2, 3.1);
+    winRow(g, M, { len: 7, n: 2, y: 1.1, h: 1.2, ww: 1.3, Z: 3 }); winRow(g, M, { len: 5, n: 2, y: 1.1, h: 1.1, ww: 1.1, Z: 4, ry: Math.PI / 2 });
+    for (const x of [-2.5, 2.5]) for (const s of [-1, 1]) box(g, 0.45, 1.25, 0.1, M.primary, x + s * 0.95, 1.05, 3.08);
+    doorC(g, M, 0, 3, 1.2, 2.1, M.primary); chimneyC(g, M, 2.2, 3.8, -1.2, 1.8);
+    vplane(g, 3.4, 0.6, M.sign, 0, 2.35, 3.2);
+    const gl = new THREE.Group(); gl.position.set(-1, 0, 6.5); g.add(gl); for (const s of [-1, 1]) box(gl, 0.1, 1, 0.1, M.white, s * 1.2, 0, 0); box(gl, 2.5, 0.1, 0.1, M.white, 0, 1, 0);
+    bikesC(g, M, 4.3, 3.2, 2); benchC(g, M, -3.6, 4.1);
+    flagPole(g, M, ctx, 5.5, 3, 6); return [10, 5, 9];
+  }
+  if (lvl === 2) { // academy building: brick, parapet, entrance canopy, roof plant
+    box(g, 14, 6, 8, M.brick); box(g, 14.4, 0.4, 8.4, M.primary, 0, 6, 0); box(g, 14.2, 0.5, 8.2, M.concrete, 0, 0, 0);
+    winsAround(g, M, 14, 8, [0.9, 3.8], { n: 4, ns: 2, h: 1.5, ww: 1.4 });
+    doorC(g, M, 0, 4, 1.8, 2.5, M.primary); canopyC(g, M, 0, 5.1, 4.4, 2.2, 3.0, M.secondary);
+    roofUnitC(g, M, -3.5, 6.4, -1.5); roofUnitC(g, M, 3.5, 6.4, -1.5); ventC(g, M, 0, 6.4, -2.5);
+    vplane(g, 2.4, 2.4, M.crest, 7.05, 6.5, 0, Math.PI / 2); vplane(g, 6, 1, M.sign, 0, 6.5, 4.25);
+    planterC(g, M, -3.6, 5, 2.4); planterC(g, M, 3.6, 5, 2.4); bikesC(g, M, 7.8, 2.2, 4); binC(g, M, -6.4, 5);
+    flagPole(g, M, ctx, 8.5, 3, 7); return [16, 7, 11];
+  }
   block(g, M, { x: -3, w: 14, d: 9, floors: 3, fh: 3.2, wall: M.white, band: M.secondary });
   block(g, M, { x: 7, z: 1, w: 6, d: 12, floors: lvl === 4 ? 5 : 3, fh: 3, wall: M.wallWarm, band: M.primary });
   vplane(g, 3, 3, M.crest, -3, 9.8, 0);
-  if (lvl === 4) { halfCyl(g, 5, 14, M.glass, -13, 0, 0, Math.PI / 2); box(g, 10, 0.2, 14, M.concrete, -13, 0, 0); flagPole(g, M, ctx, 11, 7, 9); flagPole(g, M, ctx, 11, 9, 9); }
+  canopyC(g, M, -3, 5.9, 6, 2.4, 3.0, M.primary); doorC(g, M, -3, 4.55, 2.2, 2.6, M.glass);
+  roofUnitC(g, M, -7, 9.95, -2); roofUnitC(g, M, -4.6, 9.95, -2); ventC(g, M, 0.5, 9.95, -3);
+  if (lvl === 3) solarC(g, M, -4, 9.95, 2, 7, 2.2, 4);
+  planterC(g, M, -8, 6.2, 2.8); planterC(g, M, 2, 6.2, 2.8); bikesC(g, M, 5, 8.3, 4); benchC(g, M, -10.6, 3, Math.PI / 2);
+  if (lvl === 4) { halfCyl(g, 5, 14, M.glass, -13, 0, 0, Math.PI / 2); box(g, 10, 0.2, 14, M.concrete, -13, 0, 0); for (let z = -6; z <= 6; z += 3) { const r = new THREE.Group(); r.position.set(-13, 0, z); r.rotation.y = Math.PI / 2; g.add(r); halfCyl(r, 5.1, 0.3, M.primary, 0, 0, 0); } flagPole(g, M, ctx, 11, 7, 9); flagPole(g, M, ctx, 11, 9, 9); }
   flagPole(g, M, ctx, -11, 5, 8);
   return [lvl === 4 ? 32 : 22, lvl === 4 ? 15 : 10, 14];
 }
@@ -313,13 +444,37 @@ function buildParking(g, M, lvl, ctx) {
 
 // ---------------- shop / food ----------------
 function buildShop(g, M, lvl, ctx) {
-  if (lvl === 1) { box(g, 3, 1, 2, M.wood); for (const [x, z] of [[-1.5, -1], [1.5, -1], [-1.5, 1], [1.5, 1]]) box(g, 0.1, 2.4, 0.1, M.white, x, 0, z); pyramid(g, 2.4, 1.2, M.primary, 0, 2.4, 0); box(g, 3.2, 0.3, 0.05, M.secondary, 0, 2.3, 1.05); return [4, 4, 3]; }
-  if (lvl === 2) { box(g, 5, 3, 4, M.white); box(g, 5.4, 0.3, 4.4, M.primary, 0, 3, 0); box(g, 5, 0.2, 1.6, M.secondary, 0, 2.3, 2.6); box(g, 3, 1.2, 0.1, M.glass, 0, 1, 2.02); vplane(g, 4, 0.8, M.sign, 0, 3.3, 2.25); return [6, 4, 5]; }
-  if (lvl === 3) { block(g, M, { w: 9, d: 7, floors: 1, fh: 4.2, wall: M.primary, win: 0.6 }); box(g, 9.4, 0.8, 7.4, M.secondary, 0, 4.2, 0); vplane(g, 2.8, 2.8, M.crest, 0, 5, 0.1); vplane(g, 6, 1, M.sign, 0, 3.3, 3.6); return [10, 8, 8]; }
+  if (lvl === 1) { // merch stall: trestle, scarves, crates, A-board
+    box(g, 3, 1, 2, M.wood); for (const [x, z] of [[-1.5, -1], [1.5, -1], [-1.5, 1], [1.5, 1]]) box(g, 0.1, 2.4, 0.1, M.white, x, 0, z); pyramid(g, 2.4, 1.2, M.primary, 0, 2.4, 0); box(g, 3.2, 0.3, 0.05, M.secondary, 0, 2.3, 1.05);
+    for (let i = 0; i < 5; i++) box(g, 0.25, 0.9, 0.04, i % 2 ? M.secondary : M.primary, -1.2 + i * 0.6, 1.3, 1.08);
+    for (let i = 0; i < 3; i++) box(g, 0.7, 0.08, 0.5, i % 2 ? M.secondary : M.primary, -0.9 + i * 0.9, 1.0, 0.2);
+    crateC(g, M, 2.3, 0.4); crateC(g, M, 2.4, -0.5, 0.55); const ab = box(g, 0.8, 1.1, 0.08, M.dark, -2.2, 0, 1.6); ab.rotation.x = -0.15;
+    flagPole(g, M, ctx, 1.8, -1.5, 3.4); return [5, 4, 4];
+  }
+  if (lvl === 2) { // kiosk: serving hatch + counter, awning, roof sign, poster
+    box(g, 5, 3, 4, M.wall); box(g, 5.4, 0.3, 4.4, M.primary, 0, 3, 0); box(g, 5.1, 0.4, 4.1, M.concreteDark);
+    box(g, 3.2, 1.2, 0.1, M.dark, 0, 1.15, 2.02); box(g, 3.6, 0.12, 0.5, M.sill, 0, 1.05, 2.2); box(g, 5, 0.2, 1.6, M.secondary, 0, 2.3, 2.6);
+    for (let x = -2.3; x < 2.5; x += 0.6) box(g, 0.3, 0.3, 0.05, M.primary, x, 2.05, 3.42);
+    for (let i = 0; i < 4; i++) box(g, 0.45, 0.6, 0.05, i % 2 ? M.secondary : M.primary, -1.2 + i * 0.8, 1.5, 1.97);
+    signBoxC(g, M, 0, 3.3, 0.5, 4, 0.8); box(g, 0.9, 1.2, 0.08, M.primary, 2.53, 1, -0.6, Math.PI / 2);
+    binC(g, M, -2.9, 2.4); flagPole(g, M, ctx, 3.2, 2.4, 4); return [6, 4, 5];
+  }
+  if (lvl === 3) { // club store: framed shopfront, canopy, roof plant
+    box(g, 9, 4.2, 7, M.primary); box(g, 9.4, 0.8, 7.4, M.secondary, 0, 4.2, 0); box(g, 9.1, 0.4, 7.1, M.concreteDark);
+    winRow(g, M, { len: 8.2, n: 3, y: 0.5, h: 2.6, ww: 2.2, Z: 3.5, frame: M.dark, mull: false, sill: false }); winRow(g, M, { len: 6, n: 2, y: 0.8, h: 2.2, ww: 2.2, Z: 4.5, ry: Math.PI / 2, frame: M.dark, sill: false });
+    for (let i = 0; i < 3; i++) { box(g, 0.5, 1.1, 0.3, M.white, -2.8 + i * 2.8, 0.5, 3.1); box(g, 0.25, 0.25, 0.25, M.sill, -2.8 + i * 2.8, 1.6, 3.1); } // mannequins
+    canopyC(g, M, 0, 4.3, 9.2, 1.6, 3.2, M.secondary, false); vplane(g, 2.8, 2.8, M.crest, 0, 5, 0.1); vplane(g, 6, 1, M.sign, 0, 3.4, 3.6);
+    roofUnitC(g, M, -2.5, 5, -1.5); roofUnitC(g, M, 1, 5, -1.5); planterC(g, M, -3.5, 5.6, 1.8); planterC(g, M, 3.5, 5.6, 1.8); binC(g, M, 5.2, 3.5);
+    flagPole(g, M, ctx, 5.3, 1.5, 6); flagPole(g, M, ctx, 5.3, -1, 6); return [11, 8, 9];
+  }
   block(g, M, { w: 13, d: 10, floors: 2, fh: 4.4, wall: M.white, band: M.primary, win: 0.7 });
   box(g, 13.4, 1.2, 10.4, M.led, 0, 8.8, 0); vplane(g, 5, 5, M.crest, 0, 10, 0.1); vplane(g, 9, 1.4, M.sign, 0, 4.5, 5.1);
-  box(g, 6, 3.2, 0.2, M.glass, 0, 0, 5.1);
-  return [14, 15, 11];
+  box(g, 6, 3.2, 0.2, M.glass, 0, 0, 5.1); for (const s of [-1, 1]) box(g, 0.2, 3.2, 0.3, M.dark, s * 3, 0, 5.15);
+  canopyC(g, M, 0, 6.3, 8, 2.4, 3.5, M.dark); // glass entrance canopy
+  const shirt = new THREE.Group(); shirt.position.set(-3.5, 10, -2); g.add(shirt); box(shirt, 2.4, 2.6, 0.4, M.primary); box(shirt, 4.2, 1.0, 0.4, M.primary, 0, 1.6, 0); box(shirt, 2.4, 0.4, 0.45, M.secondary, 0, 1.1, 0); box(g, 0.2, 1, 0.2, M.metal, -3.5, 10, -2);
+  roofUnitC(g, M, 2.5, 10, -2.5); roofUnitC(g, M, 4.6, 10, -2.5);
+  for (let i = 0; i < 4; i++) flagPole(g, M, ctx, -6 + i * 4, 8, 7); planterC(g, M, -5, 7.6, 2.4); planterC(g, M, 5, 7.6, 2.4); benchC(g, M, 0, 8.4); binC(g, M, 7, 6.5);
+  return [14, 15, 13];
 }
 function umbrella(g, M, x, z, mat) { cyl(g, 0.05, 0.05, 2, 4, M.white, x, 0, z); pyramid(g, 1.2, 0.6, mat, x, 2, z, 6); cyl(g, 0.6, 0.6, 0.08, 6, M.white, x, 0.75, z); }
 function buildFood(g, M, lvl, ctx) {
@@ -333,13 +488,23 @@ function buildFood(g, M, lvl, ctx) {
 }
 // ---------------- offices ----------------
 function buildHQ(g, M, lvl, ctx) {
-  if (lvl === 1) { box(g, 7, 2.6, 3, M.wallWarm); box(g, 7.2, 0.15, 3.2, M.primary, 0, 2.6, 0); box(g, 4, 1, 0.1, M.glass, 0, 1.2, 1.52); return [8, 3, 4]; }
-  if (lvl === 2) { block(g, M, { w: 12, d: 8, floors: 2, fh: 3.2, wall: M.wallWarm, band: M.primary }); vplane(g, 2, 2, M.crest, 0, 6.8, 0); return [13, 8, 9]; }
-  if (lvl === 3) { block(g, M, { w: 14, d: 10, floors: 4, fh: 3.2, wall: M.white, band: M.primary }); vplane(g, 3, 3, M.crest, 0, 13.2, 0); vplane(g, 8, 1.2, M.sign, 0, 0.8, 5.1); return [15, 16, 11]; }
+  if (lvl === 1) { // portakabin office on blocks: ribbed steel, steps, AC unit
+    for (const x of [-2.8, 2.8]) box(g, 0.6, 0.4, 2.6, M.concreteDark, x, 0, 0);
+    box(g, 7, 2.6, 3, M.steel, 0, 0.4, 0); box(g, 7.2, 0.15, 3.2, M.primary, 0, 3.0, 0); box(g, 7.05, 0.25, 3.05, M.primary, 0, 0.4, 0);
+    winRow(g, M, { len: 4.4, n: 2, y: 1.5, h: 0.9, ww: 1.4, Z: 1.5, x: -1.2, frame: M.white, mull: false }); doorC(g, M, 2.4, 1.5, 0.9, 2.0, M.metal);
+    for (const yy of [0, 0.2]) box(g, 1.4, 0.2, 0.6 - yy, M.concreteDark, 2.4, yy, 1.85 - yy / 2);
+    roofUnitC(g, M, -2, 3.15, -0.4, 0.8); signBoxC(g, M, -1.2, 3.25, 1.2, 3.2, 0.6); binC(g, M, 3.9, 2.1);
+    return [8, 4, 5];
+  }
+  if (lvl === 2) { block(g, M, { w: 12, d: 8, floors: 2, fh: 3.2, wall: M.wallWarm, band: M.primary }); vplane(g, 2, 2, M.crest, 0, 6.8, 0); canopyC(g, M, 0, 5, 3.6, 2, 2.8, M.primary); doorC(g, M, 0, 4.05, 1.6, 2.4, M.glass); roofUnitC(g, M, -3, 6.75, -1.5); planterC(g, M, -3.6, 4.9, 2.2); planterC(g, M, 3.6, 4.9, 2.2); bikesC(g, M, 6.6, 2, 3); return [14, 8, 10]; }
+  if (lvl === 3) { block(g, M, { w: 14, d: 10, floors: 4, fh: 3.2, wall: M.white, band: M.primary }); vplane(g, 3, 3, M.crest, 0, 13.2, 0); vplane(g, 8, 1.2, M.sign, 0, 0.8, 5.1); canopyC(g, M, 0, 6.3, 6, 2.4, 3, M.primary); doorC(g, M, 0, 5.05, 2, 2.6, M.glass); roofUnitC(g, M, -4, 13.15, -2); roofUnitC(g, M, -1.5, 13.15, -2); solarC(g, M, 3.5, 13.15, -1.5, 5, 2.4, 3); planterC(g, M, -4.5, 6.3, 2.6); planterC(g, M, 4.5, 6.3, 2.6); flagPole(g, M, ctx, 7.6, 5.6, 8); flagPole(g, M, ctx, -7.6, 5.6, 8); return [16, 16, 13]; }
   block(g, M, { w: 16, d: 12, floors: 3, fh: 3.4, wall: M.white, band: M.secondary });
   block(g, M, { z: -1, w: 10, d: 9, floors: 9, fh: 3.2, y: 10.2, wall: M.primaryDark, glass: M.glass, band: M.secondary });
   pyramid(g, 4, 4, M.metal, 0, 39.3, -1); vplane(g, 4, 4, M.crest, 0, 33, 3.6);
-  return [17, 43, 13];
+  canopyC(g, M, 0, 7.4, 8, 2.8, 3.4, M.secondary); doorC(g, M, 0, 6.05, 2.4, 2.8, M.glass); roofUnitC(g, M, -6, 10.55, 3.8); roofUnitC(g, M, 6, 10.55, 3.8);
+  box(g, 18, 0.1, 4, M.plaza, 0, 0, 8.2); planterC(g, M, -6, 9.2, 3); planterC(g, M, 6, 9.2, 3); lampC(g, M, ctx, -8.5, 9.5, 4); lampC(g, M, ctx, 8.5, 9.5, 4);
+  for (const x of [-3, 0, 3]) flagPole(g, M, ctx, x, 9.8, 8);
+  return [18, 43, 15];
 }
 function buildPerformance(g, M, lvl, ctx) {
   if (lvl === 1) { box(g, 8, 3.5, 6, M.concrete); box(g, 8.2, 0.3, 6.2, M.dark, 0, 3.5, 0); box(g, 6, 1.4, 0.1, M.glass, 0, 1.4, 3.02); return [9, 4, 7]; }

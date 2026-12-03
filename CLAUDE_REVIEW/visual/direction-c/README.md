@@ -9,6 +9,58 @@ lys, tidspunkt og klubfarver er levende parametre i stedet for bagte billeder.
 > Alt er bygget i kode (procedural geometri + canvas-teksturer). Ingen tredjepartsmodeller, -teksturer eller rigtige
 > klubnavne/-logoer. three.js (MIT) er bundlet lokalt – ingen CDN. Se `LICENSES.md`.
 
+## Opdatering 2026-12-03 – færdiggørelse til sammenligning med A
+
+**Kort:** Bundlen er committet, og prototypen åbner direkte fra branchen. Ændringerne:
+- Samme klub vist efter 10 min, 1 t, 10 t og 100 t, beregnet af den rigtige motor.
+- Nærbilleder af hovedbygningerne i niveau 1–4.
+- Bygningerne har fået en markant detaljerunde med teksturer, vinduesrammer og rekvisitter.
+- Et fejl-sweep med 108 sidevisninger gav 0 fejl, og alle bygninger var til stede.
+
+### Hvad er ændret
+| Område | Ændring |
+|---|---|
+| **`dist/app.bundle.js` manglede** | Bundlen er committet, selvom `.gitignore` udelukker `dist`. Den er bygget igen efter denne runde: ca. 587 KB rå, 159 KB gzip. Den er verificeret ved at åbne `index.html` fra en ren `git archive`-udpakning af den pushede commit, uden server og uden build. |
+| **Tidslinje** | `?state=10min|1h|10h|100h` eller chip-rækken "Played" indlæser rigtige motor-states. De ligger i `src/timeline.js` og kommer fra `claude/visual-research` → `harness/timeline/state-*.json` (autopilot, seed 7, "Evergreen FC", Evergreen-palet nr. 5). `ui=top` viser kun klubkortet. |
+| **Nærbilleder** | `?closeup=<bygning>&lvl=1-4` viser én bygning på en jord- og græsflise. Den bygges med de samme `build*`-funktioner som kortet, og kameraet og skyggekortet tilpasses bygningen. |
+| **Materialer** | Canvas-teksturer i tern (mursten, brædder, tagsten, paneler, puds, samlinger) med UV'er i verdensenheder, så mønstret har samme skala på alle flader. Tagsten på gavle følger tagfoden. Nye materialer: skifer, stål, ramme, sålbænk, beklædning, glasværn, lys hæk og jord. |
+| **Detaljer på bygninger** | **Clubhouse L1–4, Academy L1–4, Shop L1–4 og HQ L1–4 er skrevet om** (HQ L1 er en portakabin). Nyt detalje-kit: vinduesrækker med sprosser og sålbænke, døre med baldakin, tagrender, skorstene, tag- og ventilationsaggregater, solceller, plantekasser, bænke, skraldespande, cykler, lamper, værn, skiltekasser og kasser. Alle `block()`-bygninger har fået sprosser, sokkel og murkrone. Træningsanlæg: container og bænke fra niveau 2, hytte fra niveau 3, videotårn i niveau 4. Stadion: niveau 1 har te- og billethytte og resultattavle, niveau 2 har tælleapparat-bygning. |
+| **Sweep** | `prototype/sweep.js` kører 4 stages × 6 identiteter × kampdag/nat + 4 states × kampdag + 13 bygninger × 4 niveauer i nærbillede, i alt 108 sidevisninger. For hver visning tjekkes konsolfejl, og at alle bygninger med niveau > 0 faktisk findes (pick-boks). **Resultat: 108 sidevisninger, 0 fejl.** |
+| **Screenshots** | Alle er renderet igen som JPEG (q88), og de gamle PNG'er er slettet. |
+
+### Sådan mappes den rigtige state til C (`world.js → stateLevels`)
+- **Direkte fra motoren:** clubhouse, academy, food og shop følger `visualStages`. Lysmaster tegnes kun, hvis `floodlights` er købt.
+- **Stadion:** `stadiumOwned` giver mindst niveau 2. Uden stadion vises niveau 1 (bane med rækværk).
+- **Træningsbaner:** antal = `facilities.pitch − 1`. På stage 2 med flere end 3 baner bruges et kompakt anlæg i 2 kolonner (skala 0,62), så banerne holder sig inden for grunden. Højst 9 baner tegnes, så 100 t (17 baner) vises som 9.
+- **Kontorer:** recruitment office tegnes som egen bygning. HQ-niveauet kommer fra antallet af øvrige kontorer, eller er 4 hvis der er HQ.
+- **Ikke styret af motoren endnu:** Performance centre og hotel er sat til 0. Community- og plaza-elementer følger stage-basen som verdenspynt.
+- **Identitet:** tidslinjen bruger altid "balanced".
+
+### Hvad er faktisk renderet (Playwright, headless Chromium + SwiftShader, ingen GPU)
+- `screenshots/timeline/`:
+  - `tl-{10min,1h,10h,100h}-portrait.jpg` (390×844 @2x)
+  - `tl-*-landscape.jpg` (1440×900)
+  - `tl-100h-matchday-portrait.jpg` (skumring)
+  - **kontaktark** `contact-timeline.jpg`
+- `screenshots/closeups/`:
+  - `clubhouse|stadium|academy|training|shop|hq-L1..L4.jpg` (600×600 @2x)
+  - **kontaktark** `contact-{clubhouse,stadium,academy,training,shop,offices}.jpg` (offices = HQ L1–4)
+- `screenshots/01–21`, `overview-*-1280.jpg`: de oprindelige visninger, renderet igen. `render-stats.json` har draw calls og trekanter for hvert billede.
+- **Ikke** renderet eller målt: ingen telefon eller GPU, ingen expo-gl-integration, ingen test af kontekst-tab. `perf-matrix.json` er fra første runde og er ikke målt igen.
+
+### Sammenligningstal (C)
+| | Værdi | Note |
+|---|---|---|
+| Udviklingstid, prototype | ca. 2 agent-dage i alt (første version + denne runde) | faktisk forbrug |
+| Udviklingstid, produktion | **estimat:** 6–10 uger for 1 udvikler med 3D-erfaring, + valgfri 3D-artist til hero-bygninger | se Vurdering |
+| Omkostninger, denne prototype | **0 kr.** | ingen køb, ingen betalte tjenester, ingen tredjeparts-assets |
+| Licensomkostninger, produktion | 0 kr. (three.js MIT, kun CC0) | valgfri bestilt 3D-kunst: **estimat** 30.000–250.000 kr. |
+| Tekniske risici | batteri og varme ved kontinuerlig 3D; expo-gl-modenhed (kontekst-tab, Android-drivere); canvas-teksturer findes ikke native; kunstnerisk loft for procedural geometri | se Risici |
+| Målt i SwiftShader (ikke en telefon) | Draw calls inkl. skygger: 78–115 for alle screenshots. Trekanter: 47k ved 10 min, 92k ved 100 h, 172k ved 100 h kampdag og 228k på stage 4 kampdag. Instanser: 1,0k uden kamp og 5,3k med kamp. | `render-stats.json` |
+| Forventet mobil-ydelse | **Estimat, ingen enhed målt:** 60 fps på iPhone 11 / A13 og nyere og på Android-mellemklasse fra 2021, med pixel ratio ≤ 2 og throttling til 30 fps i tomgang. Største risiko er fill-rate og varme, ikke draw calls. | FPS i SwiftShader (ca. 20) siger intet om en telefon. |
+| Downloadstørrelse | ca. 0,6 MB JS (159 KB gzip). 0 KB billedfiler. | |
+
+
 ## Indhold
 
 ```
@@ -17,20 +69,23 @@ CLAUDE_REVIEW/visual/direction-c/
 ├── LICENSES.md               ← licenser (three.js MIT), status for CC0-assets
 ├── prototype/
 │   ├── index.html            ← åbn direkte i en browser (file:// virker)
-│   ├── dist/app.bundle.js    ← minificeret bundle: three.js + prototype (566 KB, 155 KB gzip)
+│   ├── dist/app.bundle.js    ← minificeret bundle: three.js + prototype (~587 KB, 159 KB gzip) – committet
 │   ├── src/kit.js            ← materialer, procedurale teksturer (bane, emblem, skilte), geometri-hjælpere, shaders
 │   ├── src/world.js          ← stadier, identiteter, layout, bygningskatalog (4 niveauer pr. bygning)
 │   ├── src/main.js           ← renderer, static batching, "liv"-lag, kamera/input, UI, statistik
+│   ├── src/timeline.js       ← rigtige motor-states (10 min / 1 t / 10 t / 100 t)
 │   ├── shoot.js / perf.js    ← Playwright-screenshots og målematrix
+│   ├── sweep.js              ← fejl-sweep (108 visninger)
+│   ├── contact-sheets.py     ← kontaktark (Pillow)
 │   └── package.json          ← three@0.170.0 + esbuild (kun devDependencies)
-└── screenshots/              ← 23 PNG'er + render-stats.json + perf-matrix.json
+└── screenshots/              ← 23 JPEG + timeline/ + closeups/ (m. kontaktark) + render-stats.json + perf-matrix.json
 ```
 
 **Kør:** åbn `prototype/index.html`. **Genbyg:** `cd prototype && npm install && npm run build`.
 **Screenshots:** `node shoot.js` (kræver Playwright/Chromium). **Målinger:** `node perf.js`.
 URL-parametre til test: `stage=1..4`, `match=1`, `time=day|dusk|night`, `pal=0..3`, `crest=0..2`,
 `id=balanced|talent|academy|community|commercial|giant`, `sel=<bygning>`, `preview=1`, `rot=0..3`, `reduced=1`,
-`batch=0`, `shadows=0`, `zoom=<faktor>`, `ui=0`.
+`batch=0`, `shadows=0`, `zoom=<faktor>`, `ui=0|top`, `state=10min|1h|10h|100h`, `closeup=<bygning>&lvl=1..4`.
 
 ## Prototypens funktioner
 
@@ -217,7 +272,7 @@ fortsat være vores egne simple instanserede meshes (performance).
 
 ## Renderet vs. ikke renderet
 
-- **Renderet:** 23 PNG-screenshots i headless Chromium med SwiftShader (CPU-WebGL), deviceScaleFactor 2,
+- **Renderet (første runde, nu genrenderet som JPEG – se opdatering øverst):** 23 screenshots i headless Chromium med SwiftShader (CPU-WebGL), deviceScaleFactor 2,
   390×844 + to 1280×800-oversigter; render-statistik pr. screenshot (`render-stats.json`) og målematrix
   (`perf-matrix.json`). Animationstid er låst (`t=12`) for reproducerbare billeder.
 - **Ikke renderet/målt:** ingen iPhone/Android-måling, ingen RN/expo-gl-integration, ingen reel FPS på GPU, ingen
@@ -228,16 +283,16 @@ fortsat være vores egne simple instanserede meshes (performance).
 
 | Fil | Indhold |
 |---|---|
-| `01-stage1-grassroots.png` … `04-stage4-international-empire.png` | De fire stadier (dag) |
-| `05-stage3-matchday-day.png`, `06-stage3-matchday-night-floodlights.png` | Kampdag dag vs. nat (sammenlign med 03) |
-| `07-stage4-matchday-dusk.png`, `08-stage2-matchday-dusk.png` | Kampdag skumring |
-| `09`–`13-stage3-identity-*.png` | Talent Factory, Community Club, Commercial Powerhouse, Academy Powerhouse, Sporting Giant |
-| `14-stage3-colours-crimson-round.png`, `15-stage3-colours-violet-diamond.png` | Farve-/emblemvarianter |
-| `16-stage3-tap-clubhouse-info.png`, `17-…-upgrade-preview.png`, `18-stage4-tap-stadium-zoom-night.png` | Tap/zoom på bygning, infopanel, opgraderings-preview |
-| `19-stage4-rotated-view.png` | Kamera drejet 180° |
-| `20-stage1-closeup-training-life.png` | Nærbillede af træning (liv) |
-| `21-stage3-reduced-motion-forest.png` | Reduceret bevægelse + Forest-palette + Community |
-| `overview-stage4-matchday-dusk-1280.png`, `overview-stage3-day-1280.png` | Oversigter 1280×800 |
+| `01-stage1-grassroots.jpg` … `04-stage4-international-empire.jpg` | De fire stadier (dag) |
+| `05-stage3-matchday-day.jpg`, `06-stage3-matchday-night-floodlights.jpg` | Kampdag dag vs. nat (sammenlign med 03) |
+| `07-stage4-matchday-dusk.jpg`, `08-stage2-matchday-dusk.jpg` | Kampdag skumring |
+| `09`–`13-stage3-identity-*.jpg` | Talent Factory, Community Club, Commercial Powerhouse, Academy Powerhouse, Sporting Giant |
+| `14-stage3-colours-crimson-round.jpg`, `15-stage3-colours-violet-diamond.jpg` | Farve-/emblemvarianter |
+| `16-stage3-tap-clubhouse-info.jpg`, `17-…-upgrade-preview.jpg`, `18-stage4-tap-stadium-zoom-night.jpg` | Tap/zoom på bygning, infopanel, opgraderings-preview |
+| `19-stage4-rotated-view.jpg` | Kamera drejet 180° |
+| `20-stage1-closeup-training-life.jpg` | Nærbillede af træning (liv) |
+| `21-stage3-reduced-motion-forest.jpg` | Reduceret bevægelse + Forest-palette + Community |
+| `overview-stage4-matchday-dusk-1280.jpg`, `overview-stage3-day-1280.jpg` | Oversigter 1280×800 |
 
 ## Tilføjet af lead-researcher (2026-12-03)
 

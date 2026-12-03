@@ -7,18 +7,39 @@ export const PALETTES = [
   { name: 'Crimson Rovers', short: 'CRFC', primary: '#c8282e', secondary: '#ffffff' },
   { name: 'Forest Athletic', short: 'FAFC', primary: '#1d7a46', secondary: '#f4efe0' },
   { name: 'Violet United', short: 'VUFC', primary: '#6a3fb5', secondary: '#39d0c8' },
+  { name: 'Evergreen FC', short: 'EFC', primary: '#147D50', secondary: '#FFD466' }, // timeline club (real engine save, seed 7)
 ];
 export const CRESTS = ['shield', 'round', 'diamond'];
 
 const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
 
+// ---------- tiled surface textures (v2 detail pass) ----------
+// Near-white canvas patterns multiplied by the material colour; UVs are in world units / tile (see box(), gable()).
+function tileTex(draw, px = 128) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'); draw(c, px);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const rnd0 = (() => { let a = 99; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+const TEX = {
+  brick: () => tileTex((c, n) => { c.fillStyle = '#f4ece4'; c.fillRect(0, 0, n, n); const rows = 8, bh = n / rows; for (let r = 0; r < rows; r++) for (let i = -1; i < 4; i++) { const v = 0.8 + rnd0() * 0.14; c.fillStyle = `rgb(${255 * v | 0},${250 * v | 0},${246 * v | 0})`; c.fillRect(i * n / 4 + (r % 2) * n / 8 + 2, r * bh + 2, n / 4 - 4, bh - 4); } }),
+  planks: () => tileTex((c, n) => { for (let r = 0; r < 6; r++) { const v = 0.86 + rnd0() * 0.12; c.fillStyle = `rgb(${255 * v | 0},${250 * v | 0},${244 * v | 0})`; c.fillRect(0, r * n / 6, n, n / 6); c.fillStyle = 'rgba(60,35,15,0.45)'; c.fillRect(0, (r + 1) * n / 6 - 3, n, 3); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(0, r * n / 6, n, 2); } }),
+  tiles: () => tileTex((c, n) => { c.fillStyle = '#f2eee8'; c.fillRect(0, 0, n, n); for (let r = 0; r < 5; r++) { const y = r * n / 5; c.fillStyle = 'rgba(70,40,30,0.38)'; c.fillRect(0, y + n / 5 - 4, n, 4); for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(70,40,30,0.22)'; c.fillRect(i * n / 4 + (r % 2) * n / 8, y, 2, n / 5); c.fillStyle = `rgba(255,255,255,${0.1 + rnd0() * 0.15})`; c.fillRect(i * n / 4 + (r % 2) * n / 8 + 3, y + 2, n / 4 - 6, 5); } } }),
+  seam: () => tileTex((c, n) => { c.fillStyle = '#f0f0ee'; c.fillRect(0, 0, n, n); for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(40,45,55,0.35)'; c.fillRect(i * n / 4, 0, 3, n); c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(i * n / 4 + 3, 0, 2, n); } }),
+  panels: () => tileTex((c, n) => { c.fillStyle = '#f2f1ee'; c.fillRect(0, 0, n, n); c.fillStyle = 'rgba(40,40,45,0.28)'; c.fillRect(0, n - 3, n, 3); c.fillRect(n - 3, 0, 3, n); c.fillStyle = 'rgba(0,0,0,0.05)'; for (let i = 0; i < 40; i++) c.fillRect(rnd0() * n, rnd0() * n, 3, 3); }),
+  render: () => tileTex((c, n) => { c.fillStyle = '#f6f4f0'; c.fillRect(0, 0, n, n); for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${rnd0() < 0.5 ? '0,0,0' : '255,255,255'},0.06)`; c.fillRect(rnd0() * n, rnd0() * n, 2, 2); } }),
+};
+const tiled = (color, tex, tile) => { const m = lam(color, { map: TEX[tex]() }); m.userData.tile = tile; return m; };
+
 export function makeMaterials() {
   const M = {
     grass: lam('#6db24f'), grassOut: lam('#8cb85c'), field1: lam('#c9c46a'), field2: lam('#a6c766'), field3: lam('#d8b86a'),
     path: lam('#e4dccb'), plaza: lam('#d6cfc0'), asphalt: lam('#4b5059'), gravel: lam('#bfae8e'), line: lam('#f7f7f2'),
-    wood: lam('#a87443'), woodDark: lam('#6e4a2b'), brick: lam('#b35a3f'), wall: lam('#f1ece1'), wallWarm: lam('#e6d4b3'),
-    concrete: lam('#c7c3bb'), concreteDark: lam('#8f8c86'), glass: lam('#7fb3d5', { emissive: '#000000' }),
-    metal: lam('#a9b1ba'), dark: lam('#353a43'), roofGrey: lam('#6f747c'), roofRed: lam('#b9483a'), white: lam('#fbfbf8'),
+    wood: tiled('#b07a48', 'planks', 1.4), woodDark: tiled('#6e4a2b', 'planks', 1.2), brick: tiled('#b35a3f', 'brick', 1.6), wall: lam('#f1ece1'), wallWarm: tiled('#e6d4b3', 'render', 3),
+    concrete: tiled('#c7c3bb', 'panels', 3), concreteDark: lam('#8f8c86'), glass: lam('#7fb3d5', { emissive: '#000000' }),
+    metal: lam('#a9b1ba'), dark: lam('#353a43'), roofGrey: tiled('#6f747c', 'seam', 2), roofRed: tiled('#b9483a', 'tiles', 1.3), white: lam('#fbfbf8'),
+    slate: tiled('#5b616b', 'tiles', 1.1), roofTileP: tiled('#1f5fbf', 'tiles', 1.3), roofTileS: tiled('#f2c230', 'tiles', 1.3), frame: lam('#2f343c'), sill: lam('#e8e1d2'),
+    clad: tiled('#c48a55', 'planks', 1.0), steel: tiled('#d9dde2', 'seam', 1.5),
+    render: tiled('#efe9de', 'render', 3), glassRail: lam('#bfe3f0', { transparent: true, opacity: 0.45 }), hedgeLight: lam('#5aa54a'), soil: tiled('#7b5236', 'planks', 0.8),
     primary: lam('#1f5fbf'), secondary: lam('#f2c230'), primaryDark: lam('#123a75'),
     lamp: lam('#fffbe0', { emissive: '#000000' }), led: lam('#1f5fbf', { emissive: '#000000' }),
     orange: lam('#f08a24'), sand: lam('#e3cf98'), rubber: lam('#c55a3b'), gold: lam('#e3b33b', { emissive: '#2a1d00' }),
@@ -34,11 +55,13 @@ export function makeMaterials() {
   M.pitch = [1, 2, 3, 4].map(q => { const t = pitchTexture(q, 30, 20); return new THREE.MeshLambertMaterial({ map: t }); });
   M.mini = [1, 2, 3, 4].map(q => new THREE.MeshLambertMaterial({ map: pitchTexture(q, 18, 12, true) }));
   M.cage = new THREE.MeshLambertMaterial({ map: pitchTexture(4, 12, 8, true, '#3f9a5a') });
+  for (const m of [M.crest, M.sign, M.board, M.cage, ...M.pitch, ...M.mini]) m.userData.noCast = true; // flat decals: no shadow casting
   return M;
 }
 
 export function applyPalette(M, pal, crest, slogan) {
   M.primary.color.set(pal.primary); M.secondary.color.set(pal.secondary);
+  M.roofTileP.color.set(pal.primary).multiplyScalar(0.85); M.roofTileS.color.set(pal.secondary);
   M.primaryDark.color.set(pal.primary).multiplyScalar(0.6);
   M.led.color.set(pal.primary);
   drawCrest(M.crestTex.image, pal, crest); M.crestTex.needsUpdate = true;
@@ -105,8 +128,16 @@ function shade(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); re
 
 // ---------- geometry helpers (all add to a parent Object3D; y = base height) ----------
 const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+/** Unit box whose UVs are in world units / tile, so tiled materials (brick, planks, tiles) keep their scale on any box size. */
+function tiledBox(w, h, d, t) {
+  const g = unitBox.clone(), uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * dims[f][0] / t, uv.getY(i) * dims[f][1] / t); }
+  return g;
+}
 export function box(p, w, h, d, mat, x = 0, y = 0, z = 0, ry = 0) {
-  const m = new THREE.Mesh(unitBox, mat); m.scale.set(w, h, d); m.position.set(x, y, z); m.rotation.y = ry; p.add(m); return m;
+  const tile = mat.userData && mat.userData.tile;
+  const m = new THREE.Mesh(tile ? tiledBox(w, h, d, tile) : unitBox, mat); if (tile) m.userData.own = true;
+  m.scale.set(w, h, d); m.position.set(x, y, z); m.rotation.y = ry; p.add(m); return m;
 }
 const cylCache = new Map();
 export function cyl(p, rTop, rBot, h, seg, mat, x = 0, y = 0, z = 0) {
@@ -117,6 +148,7 @@ export function cyl(p, rTop, rBot, h, seg, mat, x = 0, y = 0, z = 0) {
 export function gable(p, w, d, h, mat, x, y, z, ry = 0) { // ridge along local x
   const s = new THREE.Shape(); s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(0, h); s.closePath();
   const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); g.translate(0, 0, -w / 2); g.rotateY(Math.PI / 2);
+  const tile = mat.userData && mat.userData.tile; if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) / tile, uv.getX(i) / tile); } // swap: tile rows run parallel to the eaves
   const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = ry; p.add(m); return m;
 }
 export function pyramid(p, r, h, mat, x, y, z, seg = 4) {
@@ -150,7 +182,15 @@ export function block(p, M, { x = 0, z = 0, w, d, floors = 1, fh = 3, y = 0, wal
     box(g, w + 0.08, wh, d * 0.92 - 0.6, glass, 0, wy, 0);
     box(g, w * 0.92 - 0.6, wh, d + 0.08, glass, 0, wy, 0);
     if (band && f < floors - 1) box(g, w + 0.12, 0.25, d + 0.12, band, 0, (f + 1) * fh - 0.15, 0);
+    // v2 detail: mullions + sills so window bands read as individual windows at close range
+    const fr = M.frame || M.dark, sill = M.sill || M.white;
+    for (let u = -w / 2 + 1.6; u < w / 2 - 0.5; u += 1.6) for (const s of [-1, 1]) box(g, 0.14, wh, 0.2, fr, u, wy, s * (d / 2 + 0.04));
+    for (let u = -d / 2 + 1.6; u < d / 2 - 0.5; u += 1.6) for (const s of [-1, 1]) box(g, 0.2, wh, 0.14, fr, s * (w / 2 + 0.04), wy, u);
+    box(g, w * 0.92 - 0.4, 0.1, d + 0.3, sill, 0, wy - 0.1, 0); box(g, w + 0.3, 0.1, d * 0.92 - 0.4, sill, 0, wy - 0.1, 0);
   }
+  // parapet + plinth
+  for (const s of [-1, 1]) { box(g, w + 0.3, 0.55, 0.22, wall, 0, H + 0.35, s * (d / 2 + 0.04)); box(g, 0.22, 0.55, d + 0.3, wall, s * (w / 2 + 0.04), H + 0.35, 0); }
+  box(g, w + 0.16, 0.45, d + 0.16, M.concreteDark || wall, 0, 0, 0);
   return g;
 }
 
