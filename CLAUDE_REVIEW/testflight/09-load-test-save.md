@@ -91,10 +91,20 @@ node artifacts/club-empire/scripts/test-saves/generate.mjs --check  # fejler, hv
 
 Shop-integrationstesten nægter (bevidst) andre databaser end `heliumdb`. `fci_testsave` på port 5434 blev oprettet, men afvist af testen. Den grønne kørsel brugte en **egen, isoleret** klynge (`/var/tmp/fci-pg-testsave`, port 5437, DB `heliumdb`, skema via `pnpm --filter db push`). Ingen produktions-DB er rørt.
 
-**Bundles (`expo export`, søgning efter feature-strenge `club-empire/test-slot`, `Load test save`, `Restore previous save`, `test-save-restore`, `Testbridge`, `early-10min`, `TestSavePanel`, `resolveGameStorage` m.fl.):** se tabellen i §5.1.
-
 ### 5.1 Resultat
-EXPORT_RESULTS
+Eksporteret med `npx expo export --platform <ios|web> --clear` fra `artifacts/club-empire` (miljø: `CI=1 EXPO_OFFLINE=1`). Søgningen dækker hele eksportmappen (`grep -rlaF`; iOS-bundlen er Hermes-bytecode `.hbc`).
+
+| Export | `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` | `EXPO_PUBLIC_DOMAIN` | Feature-strenge fundet | Bundle |
+|---|---|---|---|---|
+| **ios-B** (som build B) | unset | `club-empire.replit.app` | **0 af 10** | `entry-*.hbc` 8.351.491 B |
+| **ios-A** (som build A) | `true` | `fci-staging.example.app` | 10 af 10 (positiv kontrol) | `entry-*.hbc` 9.019.994 B (+0,67 MB = fixtures + loader) |
+| **web-B** | unset | `club-empire.replit.app` | **0 af 10** | – |
+| **web-A** | `true` | `fci-staging.example.app` | 10 af 10 | – |
+| **web, flag sat ved en fejl + produktionsvært** | `true` | `club-empire.replit.app` | **0 af 10** (gaten foldes væk) | – |
+
+Strengene var `club-empire/test-slot`, `Load test save`, `load test save`, `Restore previous save`, `test-save-restore`, `Testbridge`, `early-10min`, `backup/production-save`, `TestSavePanel` og `resolveGameStorage`. Flagnavnet selv findes aldrig i en bundle (det inlines). Alle exports gav exit 0.
+
+**Ikke udført:** UI'en er ikke klikket igennem på en enhed eller i en browser. Web-exporten viser kun landingssiden (`_layout.web.tsx`), og der er ingen iPhone her. Den første TestFlight-runde i build A bør derfor tjekke kortet på More: load fixture → restore → "previous save verified unchanged".
 
 ## 6. Ejer: sådan slås det til i build A
 
