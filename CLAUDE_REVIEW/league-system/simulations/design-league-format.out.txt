@@ -1,0 +1,42 @@
+A) P(1st) / P(top-2) / P(last) for own team, by format and strength vs division base (4000 seasons each)
+  6 teams, 10 matchdays (50 min): r0.8: 2/7/25%  r1: 9/28/7%  r1.1: 17/40/3%  r1.2: 26/55/1%  r1.3: 36/66/1%  r1.5: 57/84/0%
+  8 teams, 14 matchdays (70 min): r0.8: 1/3/19%  r1: 6/17/3%  r1.1: 13/30/1%  r1.2: 22/46/1%  r1.3: 32/59/0%  r1.5: 56/81/0%
+  10 teams, 18 matchdays (90 min): r0.8: 0/1/16%  r1: 4/11/2%  r1.1: 9/22/1%  r1.2: 20/39/0%  r1.3: 29/53/0%  r1.5: 56/78/0%
+
+B) Fixed-strength team on a ladder (6 teams/div, 1 up 1 down unless noted), 400 runs x 40 seasons
+  5 divs, step 1.15 (top base 1.75x bottom):
+    S=0.6xTop: end div 4.3, reach D1 0% (avg season -), promo/season 9%
+    S=0.8xTop: end div 2.4, reach D1 52% (avg season 23.5), promo/season 14%
+    S=1xTop: end div 1.2, reach D1 100% (avg season 10.0), promo/season 14%
+    S=1.2xTop: end div 1.0, reach D1 100% (avg season 5.9), promo/season 11%
+  5 divs, step 1.25 (top base 2.44x bottom):
+    S=0.6xTop: end div 3.2, reach D1 4% (avg season 24.1), promo/season 14%
+    S=0.8xTop: end div 1.9, reach D1 91% (avg season 16.1), promo/season 16%
+    S=1xTop: end div 1.2, reach D1 100% (avg season 7.0), promo/season 14%
+    S=1.2xTop: end div 1.0, reach D1 100% (avg season 5.0), promo/season 11%
+  10 divs, step 1.1 (top base 2.36x bottom):
+    S=0.6xTop: end div 6.1, reach D1 0% (avg season -), promo/season 16%
+    S=0.8xTop: end div 3.0, reach D1 13% (avg season 31.6), promo/season 22%
+    S=1xTop: end div 1.4, reach D1 97% (avg season 19.9), promo/season 25%
+    S=1.2xTop: end div 1.0, reach D1 100% (avg season 12.7), promo/season 23%
+  10 divs, step 1.15 (top base 3.52x bottom):
+    S=0.6xTop: end div 4.5, reach D1 0% (avg season -), promo/season 21%
+    S=0.8xTop: end div 2.4, reach D1 41% (avg season 27.4), promo/season 25%
+    S=1xTop: end div 1.2, reach D1 100% (avg season 15.6), promo/season 26%
+    S=1.2xTop: end div 1.0, reach D1 100% (avg season 11.1), promo/season 23%
+  8 divs, step 1.15 (top base 2.66x bottom):
+    S=0.6xTop: end div 4.5, reach D1 0% (avg season -), promo/season 16%
+    S=0.8xTop: end div 2.4, reach D1 51% (avg season 25.2), promo/season 20%
+    S=1xTop: end div 1.3, reach D1 100% (avg season 14.2), promo/season 21%
+    S=1.2xTop: end div 1.0, reach D1 100% (avg season 9.2), promo/season 19%
+  20 divs, step 1.25 (top base 69.39x bottom):
+    S=0.6xTop: end div 3.2, reach D1 1% (avg season 37.0), promo/season 47%
+    S=0.8xTop: end div 1.9, reach D1 81% (avg season 28.1), promo/season 50%
+    S=1xTop: end div 1.2, reach D1 100% (avg season 22.0), promo/season 50%
+    S=1.2xTop: end div 1.0, reach D1 100% (avg season 20.2), promo/season 48%
+
+C) Growing team: S0 = bottom base, +g/season, capped at 1.1x top base; 10 divisions step 1.15; 400 runs x 20 seasons
+  growth 5%/season: promoted 9 seasons in a row 0.0% · avg longest promotion streak 1.2
+  growth 10%/season: promoted 9 seasons in a row 0.0% · avg longest promotion streak 1.9
+  growth 20%/season: promoted 9 seasons in a row 0.0% · avg longest promotion streak 4.2
+  growth 35%/season: promoted 9 seasons in a row 0.3% · avg longest promotion streak 5.7

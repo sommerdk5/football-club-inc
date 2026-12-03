@@ -34,7 +34,7 @@ for (const [, rs] of groups) {
   const firstSenior = fs.length ? mean(fs) : NaN;
   // ads before the first senior match: take checkpoint just before
   const before = (f: (c: any) => number) => mean(rs.map(r => { const lim = r.firsts.seniorMatch ?? 1e9; const cs = r.checks.filter((c: any) => c.minute < lim); return cs.length ? f(cs[cs.length - 1]) : 0; }));
-  md.push(`| ${rs[0].variant} | ${rs[0].strategy} | ${rs[0].label} | ${gross} | ${fmt(at(360, c => c.gross - 25))} | ${fmt(at(60, c => c.leagueCash + c.milestoneCash))} | ${isNaN(firstSenior) ? '> 360' : firstSenior.toFixed(0)}${fs.length < rs.length ? ` (${fs.length}/${rs.length})` : ''} | ${before(c => c.youthResults).toFixed(0)} | ${before(c => c.adsSeniorRule).toFixed(0)} / ${before(c => c.adsPerResultRule).toFixed(0)} / ${before(c => c.adsPerMatchdayRule).toFixed(0)} |`);
+  md.push(`| ${rs[0].variant} | ${rs[0].strategy} | ${rs[0].label} | ${gross} | ${fmt(at(360, c => c.gross - 25))} | ${fmt(at(60, c => c.leagueCash + c.milestoneCash))} | ${isNaN(firstSenior) ? '> 360' : firstSenior.toFixed(0)}${fs.length < rs.length ? ` (${fs.length}/${rs.length})` : ''} | ${before(c => c.youthResults).toFixed(0)} | ${before(c => c.adsSeniorRule).toFixed(0)} / ${mean(rs.map(r => r.checks.at(-1).adsBeforeSeniorPerResult)).toFixed(0)} / ${before(c => c.adsPerMatchdayRule).toFixed(0)} |`);
 }
 writeFileSync(`${out}/early.md`, md.join('\n') + '\n');
 console.log(md.join('\n'));

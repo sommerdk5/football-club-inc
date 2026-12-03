@@ -1,0 +1,40 @@
+seed 1700000000000, horizon 300 active min, manager autopilot (promotes every ready player at once)
+t=  5m players 10/0/0/0/0 teams 1/0/0/0/0 cash $7
+t= 10m players 13/2/0/0/0 teams 2/1/0/0/0 cash $0
+t= 15m players 9/6/0/0/0 teams 2/1/0/0/0 cash $28
+t= 20m players 6/5/4/0/0 teams 2/1/1/0/0 cash $1
+t= 30m players 1/1/18/0/0 teams 2/1/2/0/0 cash $1
+t= 45m players 13/2/14/6/0 teams 2/1/2/1/0 cash $1
+t= 60m players 0/1/18/16/0 teams 2/1/2/1/0 cash $3
+t= 90m players 0/0/16/25/4 teams 2/1/2/2/1 cash $6
+t=120m players 0/0/15/20/10 teams 2/1/2/2/1 cash $2
+t=150m players 0/0/1/34/10 teams 2/1/2/2/1 cash $4
+t=180m players 0/0/0/34/11 teams 2/1/2/2/1 cash $90
+t=240m players 0/0/0/27/18 teams 2/1/2/2/1 cash $13
+t=300m players 0/0/0/23/22 teams 2/1/2/2/1 cash $11
+
+First time (active minutes):
+     0.0  Children opened
+     0.0  Children 1st player
+     0.0  Children can field 5
+     0.0  Children can field 2 teams
+    10.0  Youth opened
+    10.0  Youth 1st player
+    17.7  Talent opened
+    17.7  Talent 1st player
+    23.3  Talent can field 11
+    37.8  Academy opened
+    37.8  Academy 1st player
+    51.2  Academy can field 11
+    73.5  Senior opened
+    73.5  Senior 1st player
+    76.8  Academy can field 2 teams
+   170.3  Senior can field 11
+   261.5  Senior can field 2 teams
+
+Matchdays (every 5 min) after the department opened:
+  Children  open  12 · whole dept below format   4 · some non-empty team below format (current split)   6
+  Youth     open  14 · whole dept below format  14 · some non-empty team below format (current split)  14
+  Talent    open  27 · whole dept below format   6 · some non-empty team below format (current split)  19
+  Academy   open  53 · whole dept below format   3 · some non-empty team below format (current split)  30
+  Senior    open  46 · whole dept below format  20 · some non-empty team below format (current split)  20

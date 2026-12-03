@@ -263,10 +263,11 @@ function startSeason(L: LeagueState, snap: ClubSnapshot) {
     if (!team.registered && canRegister(L, t, snap)) {
       team.registered = true; team.division = cfg.divisions[team.dept];
       event(L, 'registered', `${team.name} registered for ${LEAGUE_NAMES[team.dept]} Division ${team.division}.`, team.id);
-    } else if (team.registered && (!t || (t.levels.length === 0 && t.override === undefined))) {
-      // An empty team withdraws (keeps history) and later re-enters at the bottom.
+    } else if (team.registered && team.dept < 4 && !canRegister(L, t, snap)) {
+      // A junior team that cannot field its format at season start sits the season out instead of
+      // losing every match by walkover. It keeps its history and re-enters at the bottom.
       team.registered = false;
-      event(L, 'withdrawn', `${team.name} withdrew: no players.`, team.id);
+      event(L, 'withdrawn', `${team.name} withdrew: fewer than ${cfg.format[team.dept]} players at season start.`, team.id);
     }
   }
   resolveDivisionCaps(L);

@@ -342,14 +342,15 @@ function endYouthSeason(g: G) {
       if (relegated) { t.ttl[2]++; t.div++; }
       t.best = Math.min(t.best, t.div);
       t.row = zero5();
-      line.push(`${t.id}:${D.div}:${pos}:${flags}`);
+      // Book keeps only events (title/promotion/relegation); full lines live in each team's 20-season ring.
+      if (flags & 7) line.push(`${t.id}:${D.div}:${pos}:${flags}`);
     });
   }
   for (const c of ls.car) {
     if (better(ls.rec.topScorerSeason, c.sg) && c.sg > 0) ls.rec.topScorerSeason = [c.sg, c.id, season, 0, 0];
     c.sg = 0;
   }
-  pushRing(ls.book, [season, line.join(';')], CAP.book);
+  if (line.length) pushRing(ls.book, [season, line.join(';')], CAP.book);
   for (const t of ls.teams) delete t.pend;
   ls.cal.season++; ls.cal.round = 0;
   buildDivs(g, ls);

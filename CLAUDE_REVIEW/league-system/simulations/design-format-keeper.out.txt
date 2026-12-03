@@ -1,0 +1,10 @@
+
+== autopilot (promote all) (360 active min, 72 matchdays) ==
+first able to field its format (min): Children 0.0 · Talent 23.3 · Academy 51.2 · Senior 170.3 · Senior registered 186.5
+matchdays with a full A team: Children 8 · Youth 0 · Talent 21 · Academy 62 · Senior 38
+end: players 0/0/0/23/22 teams 2/1/2/2/1 cash $-1
+
+== format-keeper (360 active min, 72 matchdays) ==
+first able to field its format (min): Children 0.0 · Youth 20.7 · Talent 39.8 · Academy 55.2 · Senior 98.2 · Senior registered 101.0
+matchdays with a full A team: Children 72 · Youth 68 · Talent 65 · Academy 61 · Senior 53
+end: players 14/8/11/11/11 teams 2/1/1/1/1 cash $30

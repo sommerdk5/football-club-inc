@@ -126,7 +126,7 @@ export type LeagueSystem = {
   alu: Alumnus[];
   aluAgg: [number, number, number]; // [count, apps, goals] of ex-players not kept individually
   hof: HallOfFame[];
-  /** Club-wide season book: [season, compact string "teamId:div:pos:flags;..."] ring, newest last. */
+  /** Club-wide season book of EVENTS only: [season, "teamId:div:pos:flags;..."] for titles/promotions/relegations, ring of CAP.book seasons. */
   book: [number, string][];
   /** Last Senior state mirrored from g.league: [report season, report round, last history season].
    *  Anything in g.league newer than this was played by an older build (or before migration) and is mirrored once. */

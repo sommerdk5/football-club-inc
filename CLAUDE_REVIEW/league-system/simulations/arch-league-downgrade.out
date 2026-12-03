@@ -1,0 +1,4 @@
+A additiv (version 2 + ls): loaded from primary; senior season 9 (new build was at 9, 0 seasons rolled back); ls kept=true; cash identical
+  backup now = v2 raw
+B versionsbump (version 3): loaded from backup; senior season 6 (new build was at 9, 3 seasons rolled back); ls kept=false; cash DIFFERENT; unreadable primary preserved as club-empire/save/v1:unreadable:1700000000001
+  backup now = v2 raw

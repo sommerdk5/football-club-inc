@@ -1,0 +1,44 @@
+fuzz: 300 sequences, 3600 migrations, all idempotent + valid
+292a67e fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4763 bytes(ls)=1001
+292a67e 10 min: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=5787 bytes(ls)=1001
+292a67e 5 seasons: teams=11 careers=80 seniorDiv=- trophies=0 bytes(save)=22254 bytes(ls)=9435
+292a67e 5 seasons + mid-season: teams=11 careers=80 seniorDiv=- trophies=0 bytes(save)=22315 bytes(ls)=9435
+292a67e 20 seasons: teams=14 careers=146 seniorDiv=2 trophies=36 bytes(save)=31655 bytes(ls)=17444
+ca5edd3 fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4759 bytes(ls)=1001
+ca5edd3 10 min: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4763 bytes(ls)=1001
+ca5edd3 5 seasons: teams=10 careers=80 seniorDiv=15 trophies=10 bytes(save)=21342 bytes(ls)=9917
+ca5edd3 5 seasons + mid-season: teams=10 careers=80 seniorDiv=15 trophies=10 bytes(save)=21409 bytes(ls)=9914
+c067dce fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4759 bytes(ls)=1001
+c067dce 10 min: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4763 bytes(ls)=1001
+c067dce 5 seasons: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22094 bytes(ls)=9464
+c067dce 5 seasons + mid-season: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22080 bytes(ls)=9465
+9f88976 fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4759 bytes(ls)=1001
+9f88976 10 min: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4763 bytes(ls)=1001
+9f88976 5 seasons: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22094 bytes(ls)=9464
+9f88976 5 seasons + mid-season: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22080 bytes(ls)=9465
+b775192 fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4759 bytes(ls)=1001
+b775192 10 min: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4808 bytes(ls)=1001
+b775192 5 seasons: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22864 bytes(ls)=9464
+b775192 5 seasons + mid-season: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22668 bytes(ls)=9465
+97927a4 fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4759 bytes(ls)=1001
+97927a4 10 min: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4808 bytes(ls)=1001
+97927a4 5 seasons: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22864 bytes(ls)=9464
+97927a4 5 seasons + mid-season: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22668 bytes(ls)=9465
+239267c fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4800 bytes(ls)=1042
+239267c 10 min: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4849 bytes(ls)=1042
+239267c 5 seasons: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22957 bytes(ls)=9557
+239267c 5 seasons + mid-season: teams=10 careers=75 seniorDiv=16 trophies=8 bytes(save)=22761 bytes(ls)=9558
+office-baseline fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4800 bytes(ls)=1042
+office-baseline middle: teams=12 careers=110 seniorDiv=13 trophies=14 bytes(save)=26940 bytes(ls)=13367
+office-baseline late: teams=18 careers=170 seniorDiv=2 trophies=36 bytes(save)=35367 bytes(ls)=20619
+office-baseline loss: teams=12 careers=110 seniorDiv=13 trophies=14 bytes(save)=26941 bytes(ls)=13367
+v1 20 seasons: teams=14 careers=146 seniorDiv=20 trophies=0 bytes(save)=17206 bytes(ls)=15895
+v1 fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4754 bytes(ls)=1001
+current fresh: teams=1 careers=5 seniorDiv=- trophies=0 bytes(save)=4800 bytes(ls)=1042
+current 30 seasons: teams=18 careers=178 seniorDiv=1 trophies=38 bytes(save)=36719 bytes(ls)=21386
+
+LEAGUE MIGRATION PROTOTYPE: 37 fixtures (29 historic + 4 office-baseline + 2 v1 + 2 current), 4470 assertions passed in 24.7 s
+
+real	0m24.884s
+user	0m23.681s
+sys	0m0.232s

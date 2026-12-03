@@ -389,6 +389,8 @@ export type Profile = 'active' | 'sporadic';
 export type RunOpts = {
   strategy: Strategy; rule: RewardRule; variant: Variant; profile: Profile; seed: number; minutes: number;
   checkpoints: number[]; safetyNet: boolean; youthLeagues?: boolean;
+  /** Empire cash packs: none, one at start, or one every active hour (whale). */
+  packs?: 'none' | 'start' | 'hourly';
 };
 export type Check = {
   minute: number; hours: number; cash: number; incomePerHour: number; spentTotal: number; seniorDivision: number | null; bestSenior: number;
@@ -413,8 +415,13 @@ export function runStrategy(o: RunOpts) {
   let firstSeniorAt: number | undefined;
   let seniorMatches = 0, ads = { senior: 0, perResult: 0, perMatchday: 0, beforeSeniorPerResult: 0 }, cnt = { senior: 0, perResult: 0, perMatchday: 0 };
   const total = Math.round(o.minutes * 60 / step);
+  let packCash = 0, packCount = 0;
   for (let s = 1; s <= total; s++) {
     const minute = s * step / 60;
+    if ((o.packs === 'start' && s === 1) || (o.packs === 'hourly' && (s - 1) % 12 === 0)) {
+      const rw = calculateCashShopReward(CASH_SHOP_PACKS[4].identifier, cashShopReferenceRate(g))!;
+      g = { ...g, cash: g.cash + rw.cashAmount }; packCash += rw.cashAmount; packCount++;
+    }
     g = strategyStep(g, o.strategy, L, book);
     // ---- advance one matchday window (senior engine unchanged)
     const repF = repFactor(L);
@@ -487,7 +494,7 @@ export function runStrategy(o: RunOpts) {
       });
     }
   }
-  return { game: g, league: L, checks, firsts: { seniorMatch: firstSeniorAt, youthMatch: L.firstYouthMatchAt, youthWin: L.firstYouthWinAt, trophy: L.firstTrophyAt } };
+  return { game: g, league: L, checks, packCash, packCount, firsts: { seniorMatch: firstSeniorAt, youthMatch: L.firstYouthMatchAt, youthWin: L.firstYouthWinAt, trophy: L.firstTrophyAt } };
 }
 
 export const CHECKPOINTS_MIN = [5, 15, 30, 60, 300, 600, 1500, 3000, 6000, 30000, 60000];

@@ -5,7 +5,7 @@
 set -euo pipefail
 B=/var/tmp/fci-econ; mkdir -p $B CLAUDE_REVIEW/league-system/simulations/economy-out
 E=artifacts/api-server/node_modules/.bin/esbuild
-for s in strategies farm early report; do
+for s in strategies farm early packs report; do
   $E CLAUDE_REVIEW/league-system/simulations/economy-$s.ts --bundle --platform=node --outfile=$B/$s.cjs --log-level=warning
 done
 P="node $B/strategies.cjs"
@@ -26,4 +26,5 @@ for st in balanced youth; do jobs_list+=("$st none main active 0 1000 0 1" "$st 
 printf '%s\n' "${jobs_list[@]}" | xargs -P 4 -I{} sh -c "$P {} > /dev/null && echo done {}"
 node $B/farm.cjs
 node $B/early.cjs
+node $B/packs.cjs
 node $B/report.cjs > CLAUDE_REVIEW/league-system/simulations/economy-out/tables.md
