@@ -1,0 +1,61 @@
+name: CI
+
+# Quality gate for every pull request and every push to main.
+# Uses only GitHub-hosted runners and a throw-away Postgres service container:
+# no secrets, no paid services, and no connection to RevenueCat, Apple, AdMob
+# or any production database.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          # The shop integration test refuses to run against any database
+          # other than the local development name "heliumdb".
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/heliumdb
+      # Make sure no production gate can be switched on by the environment.
+      ENABLE_APPLE_PRODUCTION_PURCHASES: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create schema in the throw-away CI database
+        run: pnpm --filter @workspace/db run push
+
+      - name: Typecheck, game checks and shop integration test
+        run: pnpm test --require-db

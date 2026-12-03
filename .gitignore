@@ -54,3 +54,9 @@ Thumbs.db
 .cache/
 .local/
 /generated-artifacts/
+
+# Local check bundles produced by scripts/run-checks.mjs
+.check-build/
+
+# Project export archives belong outside the repository
+/*.zip

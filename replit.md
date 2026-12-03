@@ -7,6 +7,8 @@ Native iOS-first Expo idle tycoon where the player grows a grassroots football c
 - Mobile app workflow: `artifacts/club-empire: expo`
 - `pnpm --filter @workspace/club-empire run typecheck` — typecheck the app
 - Engine checks: `artifacts/api-server/node_modules/.bin/esbuild artifacts/club-empire/game/engine.check.ts --bundle --platform=node --outfile=/tmp/engine-check.cjs && node /tmp/engine-check.cjs`
+- All tests: `pnpm test` — typecheck + every `game/*.check.ts` + shop integration test (scripts/run-checks.mjs). The shop test needs `DATABASE_URL` for an isolated local Postgres database named `heliumdb`; without it the test is reported as SKIPPED. `pnpm run test:checks` runs only the game checks; `node scripts/run-checks.mjs --only=engine` runs a single check.
+- CI: `.github/workflows/ci.yml` runs `pnpm test --require-db` on every pull request with a throw-away Postgres service container.
 
 ## Where things live
 
