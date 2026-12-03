@@ -1,12 +1,27 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import { getAppleStoreEnvironment } from '@workspace/apple-store-environment';
+import { SAVE_KEY } from '@/game/savePersistence';
+import {
+  clawbackAmountFromSaveJson,
+  syncAdjustmentsCore,
+  syncCreditsCore,
+  type ShopAdFreeSignal,
+  type ShopLedgerApply,
+  type ShopRequest,
+} from '@/game/shopSyncCore';
+import {
+  createShopSessionManager,
+  normalizeShopOrigin,
+  ShopHttpError,
+  shopSessionSlot,
+  walletBoundToOtherEnvironment,
+  type ShopSession,
+  type ShopSessionManager,
+  type ShopStoreEnvironment,
+} from '@/game/shopSessionCore';
 
-const SHOP_SESSION_KEY = 'club-empire/shop/session/v1';
-
-export type ShopSession = {
-  appUserId: string;
-  token: string;
-};
-
+export type { ShopSession } from '@/game/shopSessionCore';
 export type PendingShopCredit = {
   transactionId: string;
   productId: string;
@@ -35,12 +50,29 @@ export type ShopPurchaseStatus = {
   schemaReady: boolean;
   webhookConfigured: boolean;
   appleProductionPurchasesEnabled: boolean;
+  /** Why live purchases are off (e.g. 'update_required' for an app older than the minimum). */
+  productionPurchasesBlockedReason?: string | null;
+  minAppVersion?: string | null;
+  /** false when the owner paused the sandbox (TestFlight / App Review) test economy. */
+  sandboxTestEconomy?: boolean;
 };
 
+/**
+ * Sent on every shop request. The server only offers live purchases to app
+ * versions at or above the owner's activation minimum, and refuses quotes
+ * from older versions (1.1.0 sends no header) before the Apple sheet opens.
+ */
+export const SHOP_APP_VERSION_HEADER = 'x-club-empire-app-version';
+const appVersion = Constants.expoConfig?.version ?? null;
+
+function shopOrigin() {
+  const origin = normalizeShopOrigin(process.env.EXPO_PUBLIC_DOMAIN);
+  if (!origin) throw new Error('The shop service is not available in this build.');
+  return origin;
+}
+
 function shopBaseUrl() {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  if (!domain) throw new Error('The shop service is not available in this build.');
-  return `https://${domain}/api/shop`;
+  return `https://${shopOrigin()}/api/shop`;
 }
 
 export async function shopRequest<T>(
@@ -53,6 +85,7 @@ export async function shopRequest<T>(
     headers: {
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
+      ...(appVersion ? { [SHOP_APP_VERSION_HEADER]: appVersion } : {}),
       ...init.headers,
     },
   });
@@ -68,24 +101,12 @@ export async function shopRequest<T>(
       result && typeof result === 'object' && 'error' in result && typeof result.error === 'string'
         ? result.error
         : `Shop service returned ${response.status}.`;
-    throw new Error(message);
+    throw new ShopHttpError(response.status, message);
   }
   return result as T;
 }
 
-export async function getShopSession(): Promise<ShopSession> {
-  const saved = await AsyncStorage.getItem(SHOP_SESSION_KEY);
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved) as Partial<ShopSession>;
-      if (typeof parsed.appUserId === 'string' && typeof parsed.token === 'string') {
-        return { appUserId: parsed.appUserId, token: parsed.token };
-      }
-    } catch {
-      // Discard malformed local session data and create a new anonymous session.
-    }
-  }
-
+async function createRemoteShopSession(): Promise<ShopSession> {
   const created = await shopRequest<ShopSession>('/session', undefined, { method: 'POST' });
   if (
     typeof created?.appUserId !== 'string' ||
@@ -94,14 +115,85 @@ export async function getShopSession(): Promise<ShopSession> {
   ) {
     throw new Error('Shop service returned an invalid session.');
   }
-  await AsyncStorage.setItem(SHOP_SESSION_KEY, JSON.stringify(created));
   return created;
+}
+
+let storeEnvironmentPromise: Promise<ShopStoreEnvironment> | null = null;
+/**
+ * The build's store environment, read once from the native module. Anything
+ * but a verified sandbox receipt (unknown, Android, Expo Go) uses the
+ * production slot, exactly like before per-environment slots existed.
+ */
+export function shopStoreEnvironment(): Promise<ShopStoreEnvironment> {
+  storeEnvironmentPromise ??= getAppleStoreEnvironment()
+    .then((env): ShopStoreEnvironment => (env === 'sandbox' ? 'sandbox' : 'production'))
+    .catch((): ShopStoreEnvironment => 'production');
+  return storeEnvironmentPromise;
+}
+
+// One manager per API origin and store environment: sessions are stored per
+// slot (see game/shopSessionCore.ts). Only the production slot of the production
+// origin (LEGACY_SHOP_SESSION_ORIGINS) adopts the pre-origin v1 session; a
+// staging/dev build or a sandbox slot always starts its own wallet.
+const managers = new Map<string, ShopSessionManager>();
+export function shopSessionManagerFor(environment: ShopStoreEnvironment): ShopSessionManager {
+  const slot = shopSessionSlot(shopOrigin(), environment);
+  let manager = managers.get(slot);
+  if (!manager) {
+    manager = createShopSessionManager(AsyncStorage, slot, createRemoteShopSession);
+    managers.set(slot, manager);
+  }
+  return manager;
+}
+
+/** The session manager of the running build's store environment. */
+export async function shopSessionManager(): Promise<ShopSessionManager> {
+  return shopSessionManagerFor(await shopStoreEnvironment());
+}
+
+/** Every slot of this API origin (background sync drains all of them). */
+export function allShopSessionManagers(): ShopSessionManager[] {
+  return (['production', 'sandbox'] as const).map((environment) => shopSessionManagerFor(environment));
+}
+
+/** This build's saved anonymous shop session, without creating one. */
+export async function getExistingShopSession(): Promise<ShopSession | null> {
+  return (await shopSessionManager()).getExisting();
+}
+
+/** This build's session, created if missing (never validated: no extra request). */
+export async function getShopSession(): Promise<ShopSession> {
+  return (await shopSessionManager()).getOrCreate();
+}
+
+/**
+ * This build's session, confirmed by the server. If the server does not
+ * recognise it (401), it is retired (kept and still synced) and replaced once.
+ * If the server bound it to the other store environment (a TestFlight wallet
+ * on an App Store install, or the reverse), it is retired the same way, since
+ * the server would refuse its quotes. Call this BEFORE configuring RevenueCat
+ * or starting a purchase, so the RevenueCat App User ID always equals the
+ * wallet the quote is locked to.
+ */
+export async function getVerifiedShopSession(
+  storeEnvironment?: ShopStoreEnvironment,
+): Promise<ShopSession> {
+  const environment = storeEnvironment ?? await shopStoreEnvironment();
+  const manager = shopSessionManagerFor(environment);
+  const { session, value } = await manager.withSession((candidate) =>
+    shopRequest<{ walletEnvironment?: unknown }>('/quotes/pending', candidate));
+  if (!walletBoundToOtherEnvironment(value?.walletEnvironment, environment)) return session;
+  await manager.retire(session);
+  const { session: fresh } = await manager.withSession((candidate) =>
+    shopRequest<unknown>('/quotes/pending', candidate));
+  return fresh;
 }
 
 export async function getShopPurchaseStatus(): Promise<ShopPurchaseStatus> {
   const status = await shopRequest<ShopPurchaseStatus>('/status');
   if (
     !status ||
+    (status.sandboxTestEconomy !== undefined && typeof status.sandboxTestEconomy !== 'boolean') ||
     typeof status.schemaReady !== 'boolean' ||
     typeof status.webhookConfigured !== 'boolean' ||
     typeof status.appleProductionPurchasesEnabled !== 'boolean'
@@ -115,10 +207,15 @@ export async function createCashShopQuote(
   session: ShopSession,
   productId: string,
   referenceRate: number,
+  storeEnvironment?: ShopStoreEnvironment,
 ): Promise<CashShopQuote> {
   const quote = await shopRequest<CashShopQuote>('/quotes', session, {
     method: 'POST',
-    body: JSON.stringify({ productId, referenceRate }),
+    body: JSON.stringify({
+      productId,
+      referenceRate,
+      storeEnvironment: storeEnvironment ?? await shopStoreEnvironment(),
+    }),
   });
   if (
     !quote ||
@@ -138,10 +235,15 @@ export async function verifyCashShopQuote(
   session: ShopSession,
   quoteId: string,
   productId: string,
+  storeEnvironment?: ShopStoreEnvironment,
 ): Promise<CashShopQuote> {
   const quote = await shopRequest<CashShopQuote>('/quotes/verify', session, {
     method: 'POST',
-    body: JSON.stringify({ quoteId, productId }),
+    body: JSON.stringify({
+      quoteId,
+      productId,
+      storeEnvironment: storeEnvironment ?? await shopStoreEnvironment(),
+    }),
   });
   if (
     !quote ||
@@ -198,6 +300,12 @@ export async function getPendingCashShopAttempts(
   return response;
 }
 
+function sessionRequest(session: ShopSession): ShopRequest {
+  return <T,>(path: string, body?: unknown) => shopRequest<T>(path, session, body === undefined
+    ? {}
+    : { method: 'POST', body: JSON.stringify(body) });
+}
+
 /**
  * Pulls server-verified credits (store receipts and AdMob SSV rewards), applies each
  * one to the save and acknowledges only those that were saved. Returns the
@@ -208,22 +316,27 @@ export async function syncVerifiedCredits(
   apply: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>,
   isKnownProduct: (productId: string) => boolean,
 ): Promise<string[]> {
-  const response = await shopRequest<{ credits: PendingShopCredit[] }>('/credits', session);
-  const acknowledged: string[] = [];
-  const applied: string[] = [];
-  for (const credit of response.credits ?? []) {
-    if (!isKnownProduct(credit.productId)) continue;
-    if (!Number.isSafeInteger(credit.cashAmount) || credit.cashAmount < 1) continue;
-    if (await apply(credit.transactionId, credit.productId, credit.cashAmount)) {
-      acknowledged.push(credit.transactionId);
-      applied.push(credit.productId);
-    }
-  }
-  if (acknowledged.length) {
-    await shopRequest('/credits/ack', session, {
-      method: 'POST',
-      body: JSON.stringify({ transactionIds: acknowledged }),
-    });
-  }
-  return applied;
+  return syncCreditsCore(
+    sessionRequest(session),
+    (id, productId, cashAmount) => apply(id, productId, cashAmount),
+    isKnownProduct,
+  );
+}
+
+/** Reads how much an applied clawback removed, from the persisted save. */
+async function readSavedClawback(clawbackId: string) {
+  return clawbackAmountFromSaveJson(await AsyncStorage.getItem(SAVE_KEY), clawbackId);
+}
+
+/**
+ * Pulls refund clawbacks/restorations of credits this save already claimed,
+ * applies them in order (clawbacks clamped at 0, idempotent via the save's
+ * receipt history), acknowledges what was saved and reports the verified
+ * Remove Ads signal.
+ */
+export async function syncShopAdjustments(
+  session: ShopSession,
+  apply: ShopLedgerApply,
+): Promise<{ applied: number; adFree: ShopAdFreeSignal }> {
+  return syncAdjustmentsCore(sessionRequest(session), apply, readSavedClawback);
 }

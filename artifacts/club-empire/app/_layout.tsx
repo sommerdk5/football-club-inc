@@ -8,6 +8,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { GameProvider } from '@/context/GameContext';
 import { Gate } from '@/components/ui';
 import { InterstitialPacer } from '@/components/InterstitialPacer';
+import { ShopSync } from '@/components/ShopSync';
 import { getShopSession } from '@/components/shopApi';
 import {
   Inter_400Regular,
@@ -65,6 +66,7 @@ export default function RootLayout() {
             <KeyboardProvider>
               <GameProvider>
                 <InterstitialPacer />
+                <ShopSync />
                 <Gate>
                   <RootLayoutNav />
                 </Gate>
