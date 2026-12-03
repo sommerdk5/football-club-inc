@@ -18,7 +18,12 @@ try {
     });
     outputs.push(output);
   }
-  const result = spawnSync(process.execPath, ['--test', ...outputs], { stdio: 'inherit' });
+  const result = spawnSync(process.execPath, ['--test', ...outputs], {
+    stdio: 'inherit',
+    // The bundled app cannot resolve the pino-pretty worker transport, so use the
+    // production (plain JSON) logger and keep request logs out of the TAP output.
+    env: { ...process.env, NODE_ENV: 'production', LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent' },
+  });
   process.exitCode = result.status ?? 1;
 } finally {
   await rm(dir, { recursive: true, force: true });
