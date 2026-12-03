@@ -373,7 +373,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
       custom_data: nonce,
       reward_amount: '20',
       reward_item: 'club_cash',
-      timestamp: String(boundary.getTime()),
+      timestamp: String(ssvNow.getTime()),
       transaction_id: transactionId,
       user_id: adSession.appUserId,
     });
@@ -383,7 +383,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
       custom_data: nonceA,
       reward_amount: '20',
       reward_item: 'club_cash',
-      timestamp: String(boundary.getTime()),
+      timestamp: String(ssvNow.getTime()),
       transaction_id: randomUUID(),
       user_id: adSession.appUserId,
     }, generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey);

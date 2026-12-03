@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
+import { generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import express from 'express';
 import { pool } from '@workspace/db';
 import app from '../src/app';
 import { createShutdownHandler } from '../src/lib/shutdown';
 import { clientKey, createRateLimiter, shopRateLimitConfig } from '../src/middlewares/rate-limit';
-import { shopRateLimiters } from '../src/routes/shop';
+import {
+  ADMOB_SSV_MAX_AGE_MS,
+  ADMOB_SSV_MAX_FUTURE_SKEW_MS,
+  createAdMobKeyProvider,
+  createAdMobSsvHandler,
+  shopRateLimiters,
+} from '../src/routes/shop';
 import { createJsonErrorHandler, describeErrorForLog, jsonNotFound } from '../src/middlewares/security';
 
 // Synthetic local tests for backend hardening. Never contacts RevenueCat, Apple or Google.
@@ -293,5 +300,142 @@ test('rate limiter wiring: session and quote endpoints limited, webhooks never l
     shopRateLimiters.session.reset();
     shopRateLimiters.quote.reset();
     await pool.query('DELETE FROM club_empire_shop_wallets WHERE app_user_id = ANY($1::text[])', [createdUsers]);
+  }
+});
+
+test('AdMob key provider: cache, rate-limited forced refresh, stale fallback, de-duplication', async () => {
+  let clock = 0;
+  let fetches = 0;
+  let fail = false;
+  const provider = createAdMobKeyProvider(async () => {
+    fetches += 1;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    if (fail) throw new Error('synthetic key service outage');
+    return new Map([[fetches, `pem-${fetches}`]]);
+  }, { ttlMs: 3_600_000, refreshCooldownMs: 60_000, now: () => clock });
+
+  const [a, b] = await Promise.all([provider(), provider()]);
+  assert.equal(fetches, 1, 'concurrent loads share one fetch');
+  assert.equal(a, b);
+  await provider();
+  assert.equal(fetches, 1, 'cached within TTL');
+  assert.ok((await provider({ forceRefresh: true })).has(2), 'first forced refresh fetches rotated keys');
+  assert.equal(fetches, 2);
+  for (let i = 0; i < 20; i += 1) await provider({ forceRefresh: true });
+  assert.equal(fetches, 2, 'unknown key_id floods cannot hammer Google');
+  clock += 60_001;
+  assert.ok((await provider({ forceRefresh: true })).has(3), 'forced refresh allowed again after cooldown');
+  assert.equal(fetches, 3);
+  clock += 60_001;
+  assert.ok((await provider()).has(3), 'still cached within TTL');
+  assert.equal(fetches, 3);
+  fail = true;
+  clock += 60_001;
+  assert.ok((await provider({ forceRefresh: true })).has(3), 'failed refresh keeps previous keys');
+  assert.equal(fetches, 4);
+  await provider({ forceRefresh: true });
+  assert.equal(fetches, 4, 'failed attempts also respect the cooldown');
+  clock += 3_600_001;
+  assert.ok((await provider()).has(3), 'failed scheduled refresh falls back to stale keys');
+
+  const empty = createAdMobKeyProvider(async () => { throw new Error('down'); });
+  await assert.rejects(empty(), /down/, 'no keys at all still fails (503 upstream)');
+});
+
+test('AdMob SSV: key rotation refetch and timestamp window', async () => {
+  const oldPair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const newPair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const pem = (pair: typeof oldPair) => pair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  let fetches = 0;
+  const provider = createAdMobKeyProvider(async () => {
+    fetches += 1;
+    return fetches === 1
+      ? new Map([[111, pem(oldPair)]])
+      : new Map([[111, pem(oldPair)], [222, pem(newPair)]]);
+  });
+  const now = new Date();
+  const appUserId = `ce_hardening_${randomUUID()}`;
+  await pool.query('INSERT INTO club_empire_shop_wallets (app_user_id, token_hash) VALUES ($1, $2)',
+    [appUserId, randomBytes(32).toString('hex')]);
+  const makeNonce = async () => {
+    const nonce = randomBytes(32).toString('base64url');
+    await pool.query(
+      'INSERT INTO club_empire_shop_ad_nonces (nonce, app_user_id, expires_at, created_at) VALUES ($1, $2, $3, $4)',
+      [nonce, appUserId, new Date(now.getTime() + 30 * 60_000), now],
+    );
+    return nonce;
+  };
+  const signed = (values: Record<string, string>, keyId: number, pair = newPair) => {
+    const content = Object.entries(values)
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+      .join('&');
+    const signature = sign('sha256', Buffer.from(content), { key: pair.privateKey, dsaEncoding: 'der' })
+      .toString('base64url');
+    return `/ssv?${content}&signature=${signature}&key_id=${keyId}`;
+  };
+  const callback = (nonce: string, timestamp: string | null) => {
+    const values: Record<string, string> = {
+      ad_unit: 'ca-app-pub-9821583598062006/1942362858',
+      ad_network: 'synthetic-test',
+      custom_data: nonce,
+      reward_amount: '20',
+      reward_item: 'club_cash',
+    };
+    if (timestamp !== null) values.timestamp = timestamp;
+    values.transaction_id = randomUUID();
+    values.user_id = appUserId;
+    return values;
+  };
+  const mini = express().get('/ssv', createAdMobSsvHandler(provider, () => new Date(now)));
+  const { base, close } = await listenOn(mini);
+  const get = async (path: string) => {
+    const response = await fetch(base + path);
+    return { status: response.status, body: await response.json() };
+  };
+  const consumed = async (nonce: string) =>
+    (await pool.query('SELECT consumed_at FROM club_empire_shop_ad_nonces WHERE nonce = $1', [nonce])).rows[0].consumed_at !== null;
+  try {
+    // Old (cached) key verifies; slightly-future timestamp outside the skew is ignored (200, not 401).
+    assert.deepEqual(
+      await get(signed(callback(await makeNonce(), String(now.getTime() + ADMOB_SSV_MAX_FUTURE_SKEW_MS + 1)), 111, oldPair)),
+      { status: 200, body: { received: true, ignored: true } },
+    );
+    assert.equal(fetches, 1);
+    // From here on callbacks are signed with key 222, which Google "rotated in" after our cache was filled.
+
+    const tooOld = await makeNonce();
+    assert.deepEqual(
+      await get(signed(callback(tooOld, String(now.getTime() - ADMOB_SSV_MAX_AGE_MS - 1_000)), 222)),
+      { status: 200, body: { received: true, ignored: true } },
+      'validly signed but stale callback is acknowledged without credit',
+    );
+    assert.equal(fetches, 2, 'unknown key_id triggered exactly one refetch');
+    assert.equal(await consumed(tooOld), false, 'stale callback does not burn the nonce');
+
+    const future = await makeNonce();
+    assert.equal((await get(signed(callback(future, String(now.getTime() + ADMOB_SSV_MAX_FUTURE_SKEW_MS + 60_000)), 222))).body.ignored, true);
+    assert.equal(await consumed(future), false);
+
+    assert.equal((await get(signed(callback(await makeNonce(), null), 222))).status, 400, 'missing timestamp');
+    assert.equal((await get(signed(callback(await makeNonce(), 'abc'), 222))).status, 400, 'non-numeric timestamp');
+
+    const forged = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    assert.equal((await get(signed(callback(await makeNonce(), String(now.getTime())), 999, forged))).status, 401);
+    assert.equal((await get(signed(callback(await makeNonce(), String(now.getTime())), 998, forged))).status, 401);
+    assert.equal(fetches, 2, 'unknown key_ids within the cooldown do not refetch');
+
+    // 50 minutes old, rotated key: accepted and credited exactly once.
+    const fresh = await makeNonce();
+    const accepted = await get(signed(callback(fresh, String(now.getTime() - 50 * 60_000)), 222));
+    assert.deepEqual(accepted, { status: 200, body: { received: true, ignored: false } });
+    assert.equal(await consumed(fresh), true);
+    const claims = await pool.query('SELECT cash_amount FROM club_empire_shop_ad_claims WHERE app_user_id = $1', [appUserId]);
+    assert.equal(claims.rows.length, 1);
+    assert.equal(claims.rows[0].cash_amount, 20);
+  } finally {
+    await close();
+    for (const table of ['club_empire_shop_ad_claims', 'club_empire_shop_ad_nonces', 'club_empire_shop_wallets']) {
+      await pool.query(`DELETE FROM ${table} WHERE app_user_id = $1`, [appUserId]);
+    }
   }
 });

@@ -59,7 +59,68 @@ const REWARDED_AD_UNIT_IDS = new Set([
   `${ADMOB_PUBLISHER}/1942362858`,
 ]);
 const ADMOB_PUBLIC_KEYS_URL = 'https://www.gstatic.com/admob/reward/verifier-keys.json';
-let cachedAdMobKeys: { expiresAt: number; keys: Map<number, string> } | null = null;
+// Accepted age of a signed SSV callback's `timestamp` (ms since epoch, set by
+// Google when the reward was earned). One hour is far longer than the 30-minute
+// reward nonce TTL, so it never rejects a callback that could still credit; it
+// only closes the window for replaying old signed URLs. Ten minutes of future
+// skew tolerates server clock drift.
+export const ADMOB_SSV_MAX_AGE_MS = 60 * 60 * 1000;
+export const ADMOB_SSV_MAX_FUTURE_SKEW_MS = 10 * 60 * 1000;
+
+export type AdMobKeyLoader = (options?: { forceRefresh?: boolean }) => Promise<Map<number, string>>;
+
+/**
+ * Caches Google's AdMob SSV verifier keys (1 hour). When a callback names an
+ * unknown key_id (Google rotated keys), the verifier asks for a forced
+ * refresh; forced refreshes are limited to one fetch attempt per cooldown
+ * (successful or not), so forged key_ids cannot hammer Google. A failed
+ * scheduled refresh keeps using the previous keys if there are any.
+ */
+export function createAdMobKeyProvider(
+  fetchKeys: () => Promise<Map<number, string>>,
+  {
+    ttlMs = 60 * 60 * 1000,
+    refreshCooldownMs = 60 * 1000,
+    now = Date.now,
+  }: { ttlMs?: number; refreshCooldownMs?: number; now?: () => number } = {},
+): AdMobKeyLoader {
+  let cache: { expiresAt: number; keys: Map<number, string> } | null = null;
+  let lastForcedAt = -Infinity;
+  let inFlight: Promise<Map<number, string>> | null = null;
+
+  const load = () => {
+    if (!inFlight) {
+      inFlight = fetchKeys()
+        .then((keys) => {
+          cache = { expiresAt: now() + ttlMs, keys };
+          return keys;
+        })
+        .finally(() => { inFlight = null; });
+    }
+    return inFlight;
+  };
+
+  return async ({ forceRefresh = false } = {}) => {
+    if (forceRefresh) {
+      if (inFlight) return inFlight;
+      if (cache && now() - lastForcedAt < refreshCooldownMs) return cache.keys;
+      lastForcedAt = now();
+      try {
+        return await load();
+      } catch (error) {
+        if (cache) return cache.keys;
+        throw error;
+      }
+    }
+    if (cache && cache.expiresAt > now()) return cache.keys;
+    try {
+      return await load();
+    } catch (error) {
+      if (cache) return cache.keys;
+      throw error;
+    }
+  };
+}
 
 function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
@@ -183,10 +244,7 @@ async function getWalletFromRequest(req: Request) {
   return wallet ?? null;
 }
 
-async function getAdMobKeys() {
-  if (cachedAdMobKeys && cachedAdMobKeys.expiresAt > Date.now()) {
-    return cachedAdMobKeys.keys;
-  }
+async function fetchGoogleAdMobKeys() {
   const response = await fetch(ADMOB_PUBLIC_KEYS_URL, { signal: AbortSignal.timeout(5_000) });
   if (!response.ok) throw new Error(`AdMob key service returned ${response.status}.`);
   const data = (await response.json()) as {
@@ -199,13 +257,14 @@ async function getAdMobKeys() {
     }
   }
   if (!keys.size) throw new Error('AdMob returned no verification keys.');
-  cachedAdMobKeys = { expiresAt: Date.now() + 60 * 60 * 1000, keys };
   return keys;
 }
 
+const getAdMobKeys = createAdMobKeyProvider(fetchGoogleAdMobKeys);
+
 async function verifyAdMobCallback(
   req: Request,
-  getKeys: () => Promise<Map<number, string>> = getAdMobKeys,
+  getKeys: AdMobKeyLoader = getAdMobKeys,
 ) {
   const rawQuery = req.originalUrl.split('?', 2)[1] ?? '';
   const signatureIndex = rawQuery.lastIndexOf('&signature=');
@@ -218,7 +277,10 @@ async function verifyAdMobCallback(
   const keyIdValue = params.get('key_id');
   const keyId = keyIdValue ? Number(keyIdValue) : NaN;
   if (!signature || !Number.isSafeInteger(keyId)) return false;
-  const publicKey = (await getKeys()).get(keyId);
+  // Unknown key_id: Google may have rotated its keys, so refresh once
+  // (rate limited inside the provider) before rejecting.
+  const publicKey = (await getKeys()).get(keyId) ??
+    (await getKeys({ forceRefresh: true })).get(keyId);
   if (!publicKey) return false;
   return verifySignature(
     'sha256',
@@ -707,7 +769,7 @@ router.post('/shop/ads/ad-free-claim', async (req, res) => {
 });
 
 export function createAdMobSsvHandler(
-  getKeys: () => Promise<Map<number, string>> = getAdMobKeys,
+  getKeys: AdMobKeyLoader = getAdMobKeys,
   nowProvider: () => Date = () => new Date(),
 ) {
   return async (req: Request, res: Response) => {
@@ -729,6 +791,18 @@ export function createAdMobSsvHandler(
   if (!appUserId || !nonce || !transactionId || transactionId.length > 255) {
     return res.status(400).json({ error: 'AdMob reward callback is incomplete.' });
   }
+  const rewardedAtMs = Number(params.get('timestamp'));
+  if (!/^\d{1,16}$/.test(params.get('timestamp') ?? '') || !Number.isSafeInteger(rewardedAtMs)) {
+    return res.status(400).json({ error: 'AdMob reward callback is incomplete.' });
+  }
+
+  const now = nowProvider();
+  const callbackAgeMs = now.getTime() - rewardedAtMs;
+  if (callbackAgeMs > ADMOB_SSV_MAX_AGE_MS || callbackAgeMs < -ADMOB_SSV_MAX_FUTURE_SKEW_MS) {
+    // Validly signed but outside the accepted window (e.g. a replayed old URL):
+    // acknowledge without credit so the provider does not keep retrying.
+    return res.json({ received: true, ignored: true });
+  }
 
   const [wallet] = await db
     .select({ appUserId: clubEmpireShopWallets.appUserId })
@@ -737,7 +811,6 @@ export function createAdMobSsvHandler(
     .limit(1);
   if (!wallet) return res.json({ received: true, ignored: true });
 
-  const now = nowProvider();
   const result = await db.transaction(async (tx) => {
     const [lockedWallet] = await tx
       .select({ appUserId: clubEmpireShopWallets.appUserId })
