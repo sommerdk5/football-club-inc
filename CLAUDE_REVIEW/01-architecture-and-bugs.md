@@ -36,6 +36,8 @@ De reelle risici ligger **rundt om** motoren: hvad der sker, når en save *ikke*
 
 Alle kommandoer er kørt fra repo-roden `/home/user/football-club-inc`. TS bundles med `artifacts/api-server/node_modules/.bin/esbuild … --bundle --platform=node` og køres med Node 22.
 
+Rå output fra kørslerne ligger i `CLAUDE_REVIEW/simulations/arch-output/*.out`.
+
 | Script | Hvad det gør | Kørt | Tid |
 |---|---|---|---|
 | `simulations/arch-save-compat.ts` | `git archive` af `game/` for 8 historiske commits. Bundler en generator mod **den gamle** engine + sim (fresh, 10 min, 5 sæsoner, 20 sæsoner, midt i sæson). Kører alle saves og `office-baseline.json` gennem nuværende `parseSave → reconcile(+3 t) → advance(2 kampe) → parseSave ×2` og sammenligner felt for felt. Derefter syntetiske v1-saves, 17 korrupte/fremtidige saves og en downgrade (1.1.0-save åbnet af gammel kode) | ja | 9 s |
