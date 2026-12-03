@@ -54,6 +54,9 @@ export type Game = {
   fans: number; campaign: boolean; sponsorReadyAt: number; problemStreak: number;
   league: League; events: GameEvent[]; eventId: number; rng: number; identitySeed: number;
   claimed: string[]; activeSeconds: number; recruitProgress: number; lastSeen: number; nextId: number; config: Config;
+  /** Wall-clock seconds that must pass before offline time is paid again after the clock
+   *  was found moved backwards (see reconcile). Bounded by MAX_CLOCK_DEBT_SECONDS. */
+  clockDebtSeconds: number;
   shopReceiptIds: string[]; testAdClaimedAt: number; cashShopRateHistory: CashShopRateSample[];
   stock: Stock;
   offices: OfficeOwnership;
@@ -230,7 +233,7 @@ export function createGame(now = Date.now()): Game {
     fans: DEFAULT_CONFIG.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0,
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
     events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0, identitySeed,
-    claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, nextId: 6,
+    claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, clockDebtSeconds: 0, nextId: 6,
     shopReceiptIds: [], testAdClaimedAt: 0, cashShopRateHistory: [], stock: emptyStock(),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
   };
@@ -621,16 +624,37 @@ export function advance(input: Game, seconds: number, offline = false, accountin
   if (!offline && seconds > 0) recordCashShopRateSample(g);
   return g;
 }
+/** Server Date headers have one-second resolution and short interruptions
+ *  (Face ID, purchase sheets) re-read the clock within a second: a lastSeen up
+ *  to this far ahead of "now" is rounding, not a clock change. */
+export const CLOCK_TOLERANCE_MS = 2_000;
+/** After the clock is found moved backwards, at most this much wall-clock time
+ *  must be re-lived before offline time pays again. Any back-and-forth within a
+ *  day of the furthest time seen still cannot replay an interval, but a single
+ *  far-forward jump (a wrong device clock) no longer disables offline progress
+ *  until real time catches up with it. */
+export const MAX_CLOCK_DEBT_SECONDS = 24 * 3600;
 export function reconcile(g: Game, now: number) {
-  const clockChanged = !Number.isFinite(now) || now < g.lastSeen;
-  const safeNow = Number.isFinite(now) ? now : g.lastSeen;
+  const finite = Number.isFinite(now);
+  const clockChanged = !finite || now < g.lastSeen - CLOCK_TOLERANCE_MS;
+  const safeNow = finite ? now : g.lastSeen;
+  const debt = Math.max(0, g.clockDebtSeconds ?? 0);
   const elapsedSeconds = Math.max(0, (safeNow - g.lastSeen) / 1000);
-  const seconds = Math.min(elapsedSeconds, MAX_OFFLINE_SECONDS);
+  // Time owed after an earlier rollback is consumed first and never paid.
+  const seconds = Math.min(Math.max(0, elapsedSeconds - debt), MAX_OFFLINE_SECONDS);
   const accounting: OfflineAccounting = { income: 0, expenses: 0, recruitmentCost: 0, recruited: 0 };
   const game = advance(g, seconds, true, accounting);
-  // Never move the high-water mark backwards: winding the clock back and
-  // forward again cannot replay an already paid offline interval.
-  game.lastSeen = Math.max(g.lastSeen, safeNow);
+  if (clockChanged && finite) {
+    // Rebase to the current clock without paying anything, and remember (bounded)
+    // how far the clock went back so the same interval cannot be replayed by
+    // winding it forward again. The per-settlement offline cap is unchanged.
+    game.lastSeen = now;
+    game.clockDebtSeconds = Math.min(MAX_CLOCK_DEBT_SECONDS, debt + (g.lastSeen - now) / 1000);
+  } else {
+    // Never move lastSeen backwards for sub-tolerance rounding.
+    game.lastSeen = Math.max(g.lastSeen, safeNow);
+    game.clockDebtSeconds = Math.max(0, debt - elapsedSeconds);
+  }
   return {
     game, seconds, amount: game.cash - g.cash, clockChanged, ...accounting,
     elapsedSeconds, discardedSeconds: elapsedSeconds - seconds,
@@ -940,6 +964,7 @@ function migrate(raw: AnySave): Game {
   if (g && g.stadiumOwned === undefined) g.stadiumOwned = legacyStadiumOwned(g);
   if (g && g.offices === undefined) g.offices = {};
   if (g && g.recruitmentPaused === undefined) g.recruitmentPaused = false;
+  if (g && g.clockDebtSeconds === undefined) g.clockDebtSeconds = 0;
   return g;
 }
 export function parseSave(raw: string): Game {
@@ -950,7 +975,8 @@ export function parseSave(raw: string): Game {
   if (!g.offices || typeof g.offices !== 'object' || Array.isArray(g.offices)
     || Object.entries(g.offices).some(([k, v]) => !OFFICE_KEYS.includes(k as OfficeKey) || typeof v !== 'boolean')
     || typeof g.recruitmentPaused !== 'boolean') bad('Office ownership is invalid.');
-  if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0) bad('Save numbers are invalid.');
+  if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0
+    || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');
   if (!Array.isArray(g.cashShopRateHistory) || g.cashShopRateHistory.length > 60 || !g.cashShopRateHistory.every((sample) => sample && Number.isFinite(sample.activeSeconds) && sample.activeSeconds >= 0 && sample.activeSeconds <= g.activeSeconds && Number.isFinite(sample.netCashPerMinute))) bad('Shop rate history is invalid.');
   if (!g.config || !validConfig(g.config)) bad('Saved settings are invalid.');

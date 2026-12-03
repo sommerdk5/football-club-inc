@@ -128,8 +128,12 @@ baseline.testAdClaimedAt = start;
 const backwards = reconcile(baseline, start - 3600_000);
 assert.equal(backwards.clockChanged, true);
 assert.equal(backwards.amount, 0);
+// A rollback rebases lastSeen to the current clock and records the hour as owed,
+// so winding forward again over the same hour still pays nothing.
+assert.equal(backwards.game.lastSeen, start - 3600_000);
+assert.equal(backwards.game.clockDebtSeconds, 3600);
 const snapAfterRollback = saveCheckpoint(backwards.game, start - 3500_000);
-assert.equal(snapAfterRollback.lastSeen, start);
+assert.equal(snapAfterRollback.lastSeen, start - 3500_000);
 assert.equal(reconcile(parseSave(JSON.stringify(snapAfterRollback)), start).seconds, 0);
 const forward = reconcile(baseline, start + 86400_000);
 const restarted = parseSave(JSON.stringify(saveCheckpoint(forward.game, start)));
