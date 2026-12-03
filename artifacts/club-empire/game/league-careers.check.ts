@@ -12,7 +12,9 @@ import { clone, clubWith, json, PERIOD, playActive } from './league/testSupport'
 
 const cfg = LEAGUE_CONFIG;
 const R = 10;
-const TEAM_NAME_FINGERPRINT = 364099974;
+// D12 (1.2.0): 24 words replaced in place (names.ts REPLACED_WORDS, league-names.check.ts);
+// before: 364099974.
+const TEAM_NAME_FINGERPRINT = 3132487911;
 
 // 1. New club vs migrated save: nothing invented.
 {

@@ -19,4 +19,4 @@ export {
   careerTotals, closeScorerSeason, creditMatch, isHomegrown, pathMask, reconcileCareers, scorerKey, seasonTopScorer, seniorScorerKey, teamOfPlayers,
 } from './careers';
 export { clubFirsts, clubMilestones, seasonHonours, type ClubFirst, type SeasonHonour } from './view';
-export { teamIdentityFullName, teamIdentityName, teamNameFingerprint, teamNameParts } from './names';
+export { REPLACED_WORDS, teamIdentityFullName, teamIdentityName, teamNameFingerprint, teamNameParts } from './names';
