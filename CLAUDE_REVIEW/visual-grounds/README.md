@@ -94,6 +94,8 @@ Der er ingen ændringer i økonomi, saves, køb, reklamer eller app.json/eas.jso
 
 ## Expo Go-testvejledning (iPhone)
 
+> Enkel trin-for-trin-version for ikke-udviklere (separat Repl, ingen builds): [IPHONE-TEST.md](IPHONE-TEST.md).
+
 Formål: at måle FPS på trin 4 på kampdag, hukommelse, varme og pinch-følelse på en rigtig iPhone.
 
 ### 1. Start
@@ -104,7 +106,7 @@ cd artifacts/club-empire
 npx expo start --tunnel          # eller uden --tunnel, hvis iPhone og Mac er på samme Wi-Fi
 ```
 1. Scan QR-koden med iPhone-kameraet, så appen åbner i **Expo Go** (SDK 58).
-2. Åbn spiken på en af to måder:
+2. Åbn spiken. Er Metro startet med `EXPO_PUBLIC_GROUNDS_SPIKE=1` (dev-mode), åbner appen selv spiken ved start (`app/_layout.tsx`, kun `__DEV__`). Ellers:
    - Ryst telefonen og vælg Dev Menu. Kopiér serveradressen, og åbn `exp://<host>/--/dev/grounds-skia` i Safari.
    - Lav en QR-kode til det link.
 3. Skærmen hedder "Grounds V0 · Skia spike". Første indlæsning tager et par sekunder (dekodning og farvning); se "load" og "tint" i overlayet.

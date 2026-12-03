@@ -16,7 +16,7 @@ import {
   Inter_700Bold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { Stack } from 'expo-router';
+import { Stack, router, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -33,11 +33,30 @@ setAuthTokenGetter(async () => {
   }
 });
 
+// Branch claude/visual-grounds only (iPhone test in Expo Go, see CLAUDE_REVIEW/visual-grounds/IPHONE-TEST.md):
+// a development session started with EXPO_PUBLIC_GROUNDS_SPIKE=1 opens the V0 Skia spike instead of the club.
+// Release builds (TestFlight/App Store) have __DEV__ === false, so this is never active there.
+const OPEN_GROUNDS_SPIKE = __DEV__ && process.env.EXPO_PUBLIC_GROUNDS_SPIKE === '1';
+let groundsSpikeOpened = false;
+
+function OpenGroundsSpike() {
+  const navigationKey = useRootNavigationState()?.key;
+  useEffect(() => {
+    if (!navigationKey || groundsSpikeOpened) return;
+    groundsSpikeOpened = true;
+    router.replace('/dev/grounds-skia');
+  }, [navigationKey]);
+  return null;
+}
+
 function RootLayoutNav() {
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Back' }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      </Stack>
+      {OPEN_GROUNDS_SPIKE && <OpenGroundsSpike />}
+    </>
   );
 }
 
