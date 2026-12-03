@@ -3,6 +3,8 @@
 **Til:** ejeren. **Status:** vejledning. Der er ikke bygget, uploadet eller ændret `eas.json`/`app.json`/`.replit`. Alle værdier indtastes af ejeren. Her står kun **navne**.
 > **Opdateret 2026-12-03:** "Load test save" findes nu (`claude/test-save-loader` `5d3431d`, `09-load-test-save.md` dér), og flagnavnet er endeligt. PR #7 `3b36889` (betalinger fase 2) ændrer sandbox-standarden og staging-webhookens events. Nyt §2.3 (hvad der **ikke** må sættes) og §4.1 (build A er et separat staging-Repl/EAS-profil). **Intet build er startet, og intet må startes ud fra dette dokument alene.**
 
+> **Opdateret 2026-12-03 (RC-branch):** På `claude/release-candidate-1.2.0` `b0f4608` er `app.json` sat til `1.2.0` / build **7** (D10; build B = 8), og der er en ny `artifacts/club-empire/eas.json` med profilen **`staging-a`** (`eas build --profile staging-a`). Profilen sætter staging-flagene fra §2.1, men staging-domænet er en pladsholder (`SET-STAGING-DOMAIN.invalid`), så builden **fejler med vilje**, indtil ejerens staging-domæne er sat ind. Build A **med** "Load test save" skal bygges med `staging-a`; via Expo Launch med flaget fejler den. Det gælder før §3–§4 nedenfor. Den aktuelle vejledning står i `15-build-a-klar.md` på RC-branchen. Intet build er startet.
+
 **Forudsætninger:** Gate 1 (04 §1), RC-SHA i 06 §10, staging-Repl efter 10 §2.1, staging-DB efter 11 §8, RevenueCat-sandbox-webhook til staging efter 03 §3.
 
 ---
@@ -13,7 +15,7 @@
 |---|---|---|
 | Kode | RC-tip efter 06 §2 (#6 → #9 → #8 → #10 → #7 → L1 UI) | **Ventende** (PR #7- og L1-rettelser i gang) |
 | "Load test save" | `claude/test-save-loader` `5d3431d` (fra L1 UI `f72b966`; §6, `09-load-test-save.md`) | **Bygget**, ikke merget. Variant (i) fra §6.2. UI'en er ikke klikket igennem på en enhed (09 §5.1) |
-| `app.json` | ejerens commit: `version` `1.2.0`, `ios.buildNumber` = N (§3) | Ventende |
+| `app.json` | `version` `1.2.0`, `ios.buildNumber` `7` (§3) | **Sat** på `claude/release-candidate-1.2.0` `b0f4608`; ejeren bekræfter i ASC, at 7 er ledig |
 | Byggested | **Staging-Repl'ets publicerede checkpoint** via Expo Launch (§4) | – |
 
 Kontrol i staging-Repl'ets Shell lige før Publish og Launch:
@@ -81,7 +83,7 @@ git diff --stat <RC_SHA> HEAD            # kun app.json (2 linjer), og evt. test
 
 ## 4. EAS-profil
 
-**Der findes ingen `eas.json`** (ingen commit i historikken har en). Derfor er der ingen `development`/`preview`/`production`-profil, ingen `autoIncrement` og ingen profil-env. Dine muligheder (jeg opretter ingen config):
+*Opdatering: `claude/release-candidate-1.2.0` har nu `artifacts/club-empire/eas.json` med profilen `staging-a` (mulighed B nedenfor; se `15-build-a-klar.md`). Teksten herunder beskriver tilstanden før.* **Der fandtes ingen `eas.json`** (ingen commit i historikken havde en). Derfor er der ingen `development`/`preview`/`production`-profil, ingen `autoIncrement` og ingen profil-env. Dine muligheder (jeg opretter ingen config):
 
 | Mulighed | Hvad | Fordel | Ulempe |
 |---|---|---|---|
