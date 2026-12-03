@@ -161,4 +161,16 @@ assert.deepEqual(reloaded.claimed, A.g.claimed);
   assert.equal(json(g), before);
 }
 
+// I. A frozen newer-revision league (unknown shape) is never read for milestones.
+{
+  const g = clone(A.g);
+  g.claimed = g.claimed.filter(k => !k.startsWith('ls.'));
+  const future = parseSave(json({ ...g, ls: { rev: 99, teams: 'unknown', ms: { 'first-match': 1 } } }));
+  cfg.milestonePayouts = true;
+  const after = advance(future, 3 * PERIOD);
+  cfg.milestonePayouts = false;
+  assert.deepEqual(after.claimed, g.claimed, 'no flags from a frozen league');
+  assert.deepEqual(after.ls, future.ls);
+}
+
 console.log(`league-milestones: ${report.join(', ')} (max $${TOTAL}); conditions and idempotency ok`);

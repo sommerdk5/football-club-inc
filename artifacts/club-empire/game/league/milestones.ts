@@ -19,19 +19,21 @@
 
 import type { Game } from '../engine';
 import { LEAGUE_CONFIG, type LeagueConfig } from './config';
+import { LS_REV } from './types';
 
 export function leagueMilestoneReached(g: Pick<Game, 'ls'>, id: string): boolean {
-  return !!g.ls && Object.prototype.hasOwnProperty.call(g.ls.ms, id);
+  return !!g.ls && g.ls.rev === LS_REV && Object.prototype.hasOwnProperty.call(g.ls.ms, id);
 }
 
 /** True when the league was created on a save that existed before the league system. */
 export function leagueFromOldSave(g: Pick<Game, 'ls'>): boolean {
-  return !!g.ls && g.ls.teams.some(t => t.cm === -1);
+  return !!g.ls && g.ls.rev === LS_REV && g.ls.teams.some(t => t.cm === -1);
 }
 
 /** Milestones reached (or badge-eligible) whose key is not in g.claimed yet. */
 export function pendingLeagueMilestones(g: Pick<Game, 'ls' | 'claimed'>, cfg: LeagueConfig = LEAGUE_CONFIG): { key: string; reward: number; badge: boolean }[] {
-  if (!g.ls) return [];
+  // A frozen (newer-revision) league is not read at all: its meaning is unknown here.
+  if (!g.ls || g.ls.rev !== LS_REV) return [];
   const badge = leagueFromOldSave(g);
   return cfg.milestones
     .filter(m => !g.claimed.includes(m.key) && (badge || leagueMilestoneReached(g, m.when)))
