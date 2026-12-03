@@ -1,0 +1,14 @@
+
+all-senior L60 age 30 div 20 after 50h casual-idle: div 16 cash -418.5k net/min -11.62 seniors 4 (ages 36,36,36,36) players 4/65 eligible false season 10
+   +50h more casual-idle (league frozen, seniors never age/retire): div 16 cash -732.2k net/min -11.62 seniors 4 (ages 36,36,36,36) players 4/65 eligible false season 10
+   after rescue actions: div 16 cash -418.3k net/min 0.61 seniors 0 (ages ) players 1/5 eligible false season 10
+   best rescue within 2000 active h (=2000 casual days): 1180.5; div 16 cash 37.76 net/min 0.61 seniors 0 (ages ) players 1/5 eligible false season 10
+   steady net after rescue 0.61/min (active) -> ~11.4k active hours, or ~1270 casual days (1h active + 8h offline/day) to clear 418.5k
+   real-money escape: Empire pack at floor rate = 1513 -> 277 Empire purchases
+
+all-senior L150 age 32 div 18 after 50h casual-idle: div 16 cash -1.95 mio net/min -69.07 seniors 10 (ages 35,35,35,35,35,35,35,35,35,35) players 10/65 eligible false season 7
+   +50h more casual-idle (league frozen, seniors never age/retire): div 16 cash -3.82 mio net/min -69.07 seniors 10 (ages 35,35,35,35,35,35,35,35,35,35) players 10/65 eligible false season 7
+   after rescue actions: div 16 cash -1.95 mio net/min 0.61 seniors 0 (ages ) players 1/5 eligible false season 7
+   best rescue within 2000 active h (=2000 casual days): NOT recovered; div 16 cash -1.24 mio net/min 0.61 seniors 0 (ages ) players 1/5 eligible false season 7
+   steady net after rescue 0.61/min (active) -> ~53.4k active hours, or ~5932 casual days (1h active + 8h offline/day) to clear 1.95 mio
+   real-money escape: Empire pack at floor rate = 1513 -> 1292 Empire purchases

@@ -1,0 +1,144 @@
+genererede 5 saves med 292a67e på 871 ms
+genererede 5 saves med ca5edd3 på 768 ms
+genererede 5 saves med 021fa82 på 652 ms
+genererede 5 saves med c067dce på 892 ms
+genererede 5 saves med 9f88976 på 900 ms
+genererede 5 saves med b775192 på 983 ms
+genererede 5 saves med 97927a4 på 1057 ms
+genererede 5 saves med 239267c på 974 ms
+
+## A. Historiske saves genereret med gammel kode -> nuværende parseSave
+
+
+## B. Syntetiske version:1-saves (formen før git-historikken; afledt af 1.0.0)
+
+
+## C. Korrupte, delvise, fremtidige og ikke-endelige saves
+
+- tom streng: afvist: Unexpected end of JSON input
+- "null": afvist: Cannot read properties of null (reading 'version')
+- "[]": afvist: Save data is from an unsupported version. Your stored save has not been overwritten.
+- "{}": afvist: Save data is from an unsupported version. Your stored save has not been overwritten.
+- afkortet til 50 %: afvist: Unterminated string in JSON at position 12787 (line 1 column 12788)
+- afkortet sidste tegn: afvist: Expected ',' or '}' after property value in JSON at position 25573 (line 1 column 25574)
+- version: 3 (nyere build): afvist: Save data is from an unsupported version. Your stored save has not been overwritten.
+- version: 2 + ukendte nye felter (nyere build, samme version): indlæst; reconcile seconds=3600, clockChanged=false, cash finite=true
+- nyere build med ukendt kontor-nøgle: afvist: Office ownership is invalid. Your stored save has not been overwritten.
+- cash = NaN (JSON.stringify -> null): afvist: Save numbers are invalid. Your stored save has not been overwritten.
+- cash = Infinity (JSON.stringify -> null): afvist: Save numbers are invalid. Your stored save has not been overwritten.
+- cash som streng "100": afvist: Save numbers are invalid. Your stored save has not been overwritten.
+- fans = 20.5 (ikke-heltal): afvist: Stadium data is invalid. Your stored save has not been overwritten.
+- matchTimer = NaN: afvist: League data is invalid. Your stored save has not been overwritten.
+- players mangler: afvist: Player data is invalid. Your stored save has not been overwritten.
+- config.retirementRisk længde 6 (fremtidig balance-ændring): afvist: Saved settings are invalid. Your stored save has not been overwritten.
+- lastSeen i fremtiden (+10 år): indlæst; reconcile seconds=0, clockChanged=true, cash finite=true
+- NB: GameContext behandler raw === "" som manglende save og overskriver med ny klub (if (raw)).
+- NaN-propagering: advance(cash=NaN, 60s).cash = 90.72772958820312; serialiseret "cash":90.72772958820312; genindlæsning: indlæst
+
+## D. Downgrade: 1.1.0-save åbnet af ældre build
+
+1.1.0-save: 11 kontorer ejet, recruitmentPaused=true, facilities.recruitment=1
+- 97927a4: indlæst af gammel kode; efter gem+genåbning i 1.1.0: 11 kontorer, recruitmentPaused=true
+- 239267c: indlæst af gammel kode; efter gem+genåbning i 1.1.0: 11 kontorer, recruitmentPaused=true
+- 292a67e: afvist: Facilities are invalid. Your stored save has not been overwritten.
+
+## Resultattabel (A+B)
+
+- 292a67e 1.0.0 (første commit med engine.ts) · fresh
+    load=OK; diffs=["stadiumOwned undefined -> false","config afviger fra nuværende DEFAULT_CONFIG: promotion=[10,25,50,100], upgradeBase=[2,6,15,35,70], offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 292a67e 1.0.0 (første commit med engine.ts) · 10min
+    load=OK; diffs=["stadiumOwned undefined -> true","config afviger fra nuværende DEFAULT_CONFIG: promotion=[10,25,50,100], upgradeBase=[2,6,15,35,70], offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 292a67e 1.0.0 (første commit med engine.ts) · 5 sæsoner
+    load=OK; diffs=["75 spillere omdøbt (identitetsmigrering)","stadiumOwned undefined -> true","config afviger fra nuværende DEFAULT_CONFIG: promotion=[10,25,50,100], upgradeBase=[2,6,15,35,70], offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 292a67e 1.0.0 (første commit med engine.ts) · 20 sæsoner
+    load=OK; diffs=["141 spillere omdøbt (identitetsmigrering)","stadiumOwned undefined -> true","config afviger fra nuværende DEFAULT_CONFIG: promotion=[10,25,50,100], upgradeBase=[2,6,15,35,70], offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 292a67e 1.0.0 (første commit med engine.ts) · 20 sæsoner + midt i sæson
+    load=OK; diffs=["141 spillere omdøbt (identitetsmigrering)","stadiumOwned undefined -> true","config afviger fra nuværende DEFAULT_CONFIG: promotion=[10,25,50,100], upgradeBase=[2,6,15,35,70], offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- ca5edd3 1.0.0 (stadiumOwned) · fresh
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- ca5edd3 1.0.0 (stadiumOwned) · 10min
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- ca5edd3 1.0.0 (stadiumOwned) · 5 sæsoner
+    load=OK; diffs=["75 spillere omdøbt (identitetsmigrering)","modstanderstyrke løftet (gns 4.44 -> 17.62)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- ca5edd3 1.0.0 (stadiumOwned) · 20 sæsoner
+    load=OK; diffs=["165 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- ca5edd3 1.0.0 (stadiumOwned) · 20 sæsoner + midt i sæson
+    load=OK; diffs=["165 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 021fa82 1.0.0 (opponentMatch) · fresh
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 021fa82 1.0.0 (opponentMatch) · 10min
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 021fa82 1.0.0 (opponentMatch) · 5 sæsoner
+    load=OK; diffs=["70 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 021fa82 1.0.0 (opponentMatch) · 20 sæsoner
+    load=OK; diffs=["150 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 021fa82 1.0.0 (opponentMatch) · 20 sæsoner + midt i sæson
+    load=OK; diffs=["150 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- c067dce 1.0.0 (stock + senior-karrierer) · fresh
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- c067dce 1.0.0 (stock + senior-karrierer) · 10min
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- c067dce 1.0.0 (stock + senior-karrierer) · 5 sæsoner
+    load=OK; diffs=["70 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- c067dce 1.0.0 (stock + senior-karrierer) · 20 sæsoner
+    load=OK; diffs=["156 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- c067dce 1.0.0 (stock + senior-karrierer) · 20 sæsoner + midt i sæson
+    load=OK; diffs=["160 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 9f88976 1.0.0 (scouts -> social) · fresh
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 9f88976 1.0.0 (scouts -> social) · 10min
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 9f88976 1.0.0 (scouts -> social) · 5 sæsoner
+    load=OK; diffs=["70 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 9f88976 1.0.0 (scouts -> social) · 20 sæsoner
+    load=OK; diffs=["158 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 9f88976 1.0.0 (scouts -> social) · 20 sæsoner + midt i sæson
+    load=OK; diffs=["160 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- b775192 1.0.0 (cashShopRateHistory) · fresh
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- b775192 1.0.0 (cashShopRateHistory) · 10min
+    load=OK; diffs=["config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- b775192 1.0.0 (cashShopRateHistory) · 5 sæsoner
+    load=OK; diffs=["70 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- b775192 1.0.0 (cashShopRateHistory) · 20 sæsoner
+    load=OK; diffs=["158 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- b775192 1.0.0 (cashShopRateHistory) · 20 sæsoner + midt i sæson
+    load=OK; diffs=["160 spillere omdøbt (identitetsmigrering)","config afviger fra nuværende DEFAULT_CONFIG: offlineHours=4"]; nonFinite=0; roundTrip=stabil
+- 97927a4 1.0.1 (offlineHours 4->2) · fresh
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- 97927a4 1.0.1 (offlineHours 4->2) · 10min
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- 97927a4 1.0.1 (offlineHours 4->2) · 5 sæsoner
+    load=OK; diffs=["70 spillere omdøbt (identitetsmigrering)"]; nonFinite=0; roundTrip=stabil
+- 97927a4 1.0.1 (offlineHours 4->2) · 20 sæsoner
+    load=OK; diffs=["158 spillere omdøbt (identitetsmigrering)"]; nonFinite=0; roundTrip=stabil
+- 97927a4 1.0.1 (offlineHours 4->2) · 20 sæsoner + midt i sæson
+    load=OK; diffs=["160 spillere omdøbt (identitetsmigrering)"]; nonFinite=0; roundTrip=stabil
+- 239267c 1.0.1 (nationalitet/identitySeed) · fresh
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- 239267c 1.0.1 (nationalitet/identitySeed) · 10min
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- 239267c 1.0.1 (nationalitet/identitySeed) · 5 sæsoner
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- 239267c 1.0.1 (nationalitet/identitySeed) · 20 sæsoner
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- 239267c 1.0.1 (nationalitet/identitySeed) · 20 sæsoner + midt i sæson
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- office-baseline.json · fresh
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- office-baseline.json · middle
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- office-baseline.json · late
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- office-baseline.json · loss
+    load=OK; diffs=[]; nonFinite=0; roundTrip=stabil
+- v1 = 292a67e/20 sæsoner med version:1 (har seniorer + facilities.scouts)
+    load=FEJL: Facilities are invalid. Your stored save has not been overwritten.
+- v1 = 292a67e/fresh med version:1 (ingen seniorer, facilities.scouts)
+    load=FEJL: Facilities are invalid. Your stored save has not been overwritten.
+- v1 = fresh, facilities uden scouts/social
+    load=FEJL: Facilities are invalid. Your stored save has not been overwritten.
+- v1 = 20 sæsoner, social sat, seniorer uden age
+    load=FEJL: Senior careers are invalid. Your stored save has not been overwritten.
+
+SUMMARY: 44/48 historiske/v1-saves indlæst; 4 fejl (load eller round-trip).

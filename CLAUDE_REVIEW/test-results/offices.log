@@ -1,0 +1,122 @@
+Office checks passed: golden 1.0.1 economy, 11 permanent purchases, migration, real financial effects, combined HQ, stock, match RNG and 20 offline cases.
+{"label":"fresh","season":1,"division":20,"cash":25,"base":{"income":5,"fees":5,"sponsors":0,"social":0,"wages":0.25,"seniorWages":0,"maintenance":0.2,"upkeep":0.1,"expenses":0.55,"net":4.45},"allOffices":{"income":5,"fees":5,"sponsors":0,"social":0,"wages":0.225625,"seniorWages":0,"maintenance":0.171,"upkeep":0.1805,"expenses":0.577125,"net":4.422875},"staticDelta":-0.027124999999999844}
+{"label":"middle","season":11,"division":13,"cash":16843.38581771344,"base":{"income":150.75938879999998,"fees":116.5,"sponsors":21.08270079999999,"social":13.176687999999995,"wages":34.52053507998668,"seniorWages":26.92053507998668,"maintenance":4.4,"upkeep":0.2,"expenses":39.12053507998668,"net":111.6388537200133},"allOffices":{"income":152.86765887999996,"fees":116.5,"sponsors":23.19097087999999,"social":13.176687999999995,"wages":32.53325832598735,"seniorWages":25.574508325987345,"maintenance":3.762,"upkeep":0.1805,"expenses":36.47575832598735,"net":116.39190055401261},"staticDelta":4.753046833999306}
+{"label":"late","season":26,"division":2,"cash":1634170.5263929078,"base":{"income":3159.651979474454,"fees":171.5,"sponsors":1494.075989737227,"social":1494.075989737227,"wages":78.22982734414373,"seniorWages":61.029827344143726,"maintenance":6.8,"upkeep":0.2,"expenses":85.22982734414373,"net":3074.42215213031},"allOffices":{"income":3309.0595784481766,"fees":171.5,"sponsors":1643.4835887109498,"social":1494.075989737227,"wages":73.91458597693655,"seniorWages":57.978335976936556,"maintenance":5.814,"upkeep":0.1805,"expenses":79.90908597693655,"net":3229.15049247124},"staticDelta":154.72834034092966}
+{"label":"loss","season":11,"division":13,"cash":16843.38581771344,"base":{"income":150.75938879999998,"fees":116.5,"sponsors":21.08270079999999,"social":13.176687999999995,"wages":159.52053507998667,"seniorWages":26.92053507998668,"maintenance":4.4,"upkeep":0.2,"expenses":164.12053507998667,"net":-13.361146279986684},"allOffices":{"income":152.86765887999996,"fees":116.5,"sponsors":23.19097087999999,"social":13.176687999999995,"wages":145.34575832598733,"seniorWages":25.574508325987345,"maintenance":3.762,"upkeep":0.1805,"expenses":149.28825832598733,"net":3.5794005540126363},"staticDelta":16.94054683399932}
+Individual payback on middle fixture; excludes hiring savings, fan growth, future purchases and future league/division changes.
+recruitment {
+  price: 60,
+  deltaPerMinute: 0,
+  passivePaybackMinutes: null,
+  preview: [
+    'Automatic recruitment: one Child every 45.00s while running, affordable and within capacity.',
+    'Recruit fee stays $2.00. Manual recruitment is unchanged.',
+    'Added running upkeep: $0.1000/min while running. Pause it at no charge.'
+  ]
+}
+hr {
+  price: 35,
+  deltaPerMinute: 0.2749999999999915,
+  passivePaybackMinutes: 127.27272727273122,
+  preview: [
+    'Next coach: $19581.00 → $17622.90',
+    'Total wages (coaches only discounted): $34.5205 → $34.2455/min',
+    'Current net: $111.6389 → $111.9139/min'
+  ]
+}
+finance {
+  price: 1,
+  deltaPerMinute: 0.010000000000005116,
+  passivePaybackMinutes: 99.99999999994884,
+  preview: [
+    'Building upkeep: $0.2000 → $0.1900/min',
+    'Current net: $111.6389 → $111.6489/min'
+  ]
+}
+scouting {
+  price: 90,
+  deltaPerMinute: 0,
+  passivePaybackMinutes: null,
+  preview: [
+    'Automatic interval: 45.00s → 37.50s.',
+    '20% more recruits per time, not 20% less time. Needs Recruitment Office running, cash and capacity.',
+    'Manual recruitment and the SoMe center stay unchanged.'
+  ]
+}
+maintenance {
+  price: 45,
+  deltaPerMinute: 0.4399999999999977,
+  passivePaybackMinutes: 102.2727272727278,
+  preview: [
+    'Player maintenance: $4.4000 → $3.9600/min',
+    'Current net: $111.6389 → $112.0789/min'
+  ]
+}
+marketing {
+  price: 120,
+  deltaPerMinute: 0,
+  passivePaybackMinutes: null,
+  preview: [
+    'Example positive gain: +10.00 → +11.00 fans, before final rounding and ceiling.',
+    'Existing fans, fan losses and the division ceiling are unchanged.'
+  ]
+}
+sponsorship {
+  price: 150,
+  deltaPerMinute: 2.1082700799999827,
+  passivePaybackMinutes: 71.14837962316537,
+  preview: [
+    'Passive sponsors: $21.0827 → $23.1910/min',
+    'Top-three season sponsorship: $316.24 → $347.86',
+    'No extra multiplier on IAP, ads or the capped free sponsor bonus.',
+    'Current net: $111.6389 → $113.7471/min'
+  ]
+}
+ticket {
+  price: 180,
+  deltaPerMinute: 0,
+  passivePaybackMinutes: null,
+  preview: [
+    'Tickets at 1420 spectators (including VIP): $7484.36 → $7858.58',
+    'Forecast only; actual attendance and VIP demand determine matchday income.'
+  ]
+}
+commercial {
+  price: 220,
+  deltaPerMinute: 0,
+  passivePaybackMinutes: null,
+  preview: [
+    'Scarves / unit: $126.50 → $139.15',
+    'Caps / unit: $158.12 → $173.93',
+    'Club shirts / unit: $316.24 → $347.86'
+  ]
+}
+logistics {
+  price: 140,
+  deltaPerMinute: 0,
+  passivePaybackMinutes: null,
+  preview: [
+    'Water / unit: $5.27 → $4.74',
+    'Soda / unit: $10.54 → $9.49',
+    'Beer / unit: $21.08 → $18.97',
+    'Hot dogs / unit: $21.08 → $18.97',
+    'Burgers / unit: $31.62 → $28.46',
+    'Scarves / unit: $42.17 → $37.95',
+    'Caps / unit: $52.71 → $47.44',
+    'Club shirts / unit: $105.41 → $94.87',
+    'Also applies to restocking. HQ does not add another stock discount.'
+  ]
+}
+headquarters {
+  price: 750,
+  deltaPerMinute: 1.956026753999339,
+  passivePaybackMinutes: 383.4303382949809,
+  preview: [
+    'Wages: $34.5205 → $32.7945/min',
+    'Player maintenance: $4.4000 → $4.1800/min',
+    'Building upkeep: $0.2000 → $0.1900/min',
+    'Forecast match cleaning: $748.44 → $711.01',
+    'Applied once after the individual discounts. No discount on investments, training, recruitment or stock.',
+    'Current net: $111.6389 → $113.5949/min'
+  ]
+}

@@ -1,0 +1,125 @@
+
+### Time 5 (div 20), base earnings 2301/h incl. stock refill
+| Item | Price | Extra cash per hour | Payback (active hours) |
+|---|---:|---:|---:|
+| stand (north) | – | – | not buyable: Build your Senior stadium before adding stands or VIP boxes. |
+| VIP box | – | – | not buyable: Build your Senior stadium before adding stands or VIP boxes. |
+| food stall | 20.00 | 0.00 | never (≤0) |
+| fan shop | 60.00 | 0.00 | never (≤0) |
+| toilets | 15.00 | 0.00 | never (≤0) |
+| parking | 12.00 | 0.00 | never (≤0) |
+| stewards | 18.00 | -18.00 | never (≤0) |
+| marketing | 70.00 | 30.00 | 2.33 |
+| SoMe center | 45.00 | 15.00 | 3.00 |
+| coach | 329 | -15.00 | never (≤0) |
+| campaign | 12.00 | 0.00 | never (≤0) |
+| office: hr | 35.00 | 8.25 | 4.24 |
+| office: finance | 1.00 | 0.60 | 1.67 |
+| office: scouting | 90.00 | 0.00 | never (≤0) |
+| office: maintenance | 45.00 | 13.20 | 3.41 |
+| office: marketing | 120 | 0.00 | never (≤0) |
+| office: sponsorship | 150 | 0.00 | never (≤0) |
+| office: ticket | 180 | 0.00 | never (≤0) |
+| office: commercial | 220 | 0.00 | never (≤0) |
+| office: logistics | 140 | 0.00 | never (≤0) |
+| office: headquarters | – | – | not buyable: Own all ten offices first. |
+
+### Time 10 (div 18), base earnings 20.8k/h incl. stock refill
+| Item | Price | Extra cash per hour | Payback (active hours) |
+|---|---:|---:|---:|
+| stand (north) | 44.00 | 1937 | 0.02 |
+| VIP box | – | – | not buyable: VIP boxes need at least 4 stand levels. |
+| food stall | 29.00 | 3439 | 0.01 |
+| fan shop | 87.00 | 5003 | 0.02 |
+| toilets | 22.00 | 0.00 | never (≤0) |
+| parking | 26.00 | 0.00 | never (≤0) |
+| stewards | 27.00 | -18.00 | never (≤0) |
+| marketing | 148 | 188 | 0.79 |
+| SoMe center | 45.00 | 92.99 | 0.48 |
+| coach | 692 | -15.00 | never (≤0) |
+| campaign | 24.00 | 11.73 | 2.05 |
+| office: hr | 35.00 | 9.75 | 3.59 |
+| office: finance | 1.00 | 0.60 | 1.67 |
+| office: scouting | 90.00 | 0.00 | never (≤0) |
+| office: maintenance | 45.00 | 15.60 | 2.88 |
+| office: marketing | 120 | 0.97 | 123.69 |
+| office: sponsorship | 150 | 52.80 | 2.84 |
+| office: ticket | 180 | 408 | 0.44 |
+| office: commercial | 220 | 201 | 1.10 |
+| office: logistics | 140 | -255 | never (≤0) |
+| office: headquarters | – | – | not buyable: Own all ten offices first. |
+
+### Time 25 (div 8), base earnings 751.5k/h incl. stock refill
+| Item | Price | Extra cash per hour | Payback (active hours) |
+|---|---:|---:|---:|
+| stand (north) | 154.4k | 2057 | 75.06 |
+| VIP box | 150 | 5397 | 0.03 |
+| food stall | 102.9k | 9710 | 10.60 |
+| fan shop | 5183 | 12.7k | 0.41 |
+| toilets | 111.9k | 0.00 | never (≤0) |
+| parking | 89.5k | 0.00 | never (≤0) |
+| stewards | 92.6k | 7445 | 12.44 |
+| marketing | 651 | 3143 | 0.21 |
+| SoMe center | 880 | 1572 | 0.56 |
+| coach | 263.9k | -15.00 | never (≤0) |
+| campaign | 681 | 0.00 | never (≤0) |
+| office: hr | 35.00 | 21.75 | 1.61 |
+| office: finance | 1.00 | 0.60 | 1.67 |
+| office: scouting | 90.00 | 0.22 | 416.68 |
+| office: maintenance | 45.00 | 34.79 | 1.29 |
+| office: marketing | 120 | 0.00 | never (≤0) |
+| office: sponsorship | 150 | 1927 | 0.08 |
+| office: ticket | 180 | 18.1k | 0.01 |
+| office: commercial | 220 | 4291 | 0.05 |
+| office: logistics | 140 | -14.6k | never (≤0) |
+| office: headquarters | – | – | not buyable: Own all ten offices first. |
+
+### Time 50 (div 2), base earnings 20.32 mio/h incl. stock refill
+| Item | Price | Extra cash per hour | Payback (active hours) |
+|---|---:|---:|---:|
+| stand (north) | 2.08 mio | 28.0k | 74.26 |
+| VIP box | 150 | 173.2k | 0.00 |
+| food stall | 2.01 mio | 147.9k | 13.60 |
+| fan shop | 22.9k | 106.9k | 0.21 |
+| toilets | 2.19 mio | 0.00 | never (≤0) |
+| parking | 1.75 mio | 0.00 | never (≤0) |
+| stewards | 1.81 mio | 201.6k | 8.98 |
+| marketing | 6047 | 10.8k | 0.56 |
+| SoMe center | 11.9k | 5412 | 2.19 |
+| coach | 3.56 mio | -15.00 | never (≤0) |
+| campaign | 5123 | 0.00 | never (≤0) |
+| office: hr | 35.00 | 27.00 | 1.30 |
+| office: finance | 1.00 | 0.60 | 1.67 |
+| office: scouting | 90.00 | 0.25 | 357.14 |
+| office: maintenance | 45.00 | 43.19 | 1.04 |
+| office: marketing | 120 | 0.00 | never (≤0) |
+| office: sponsorship | 150 | 13.3k | 0.01 |
+| office: ticket | 180 | 783.7k | 0.00 |
+| office: commercial | 220 | 184.4k | 0.00 |
+| office: logistics | 140 | 416.8k | 0.00 |
+| office: headquarters | – | – | not buyable: Own all ten offices first. |
+
+### Time 100 (div 1), base earnings 30.64 mio/h incl. stock refill
+| Item | Price | Extra cash per hour | Payback (active hours) |
+|---|---:|---:|---:|
+| stand (north) | 2.08 mio | 41.9k | 49.67 |
+| VIP box | 150 | 258.9k | 0.00 |
+| food stall | 2.01 mio | 222.0k | 9.06 |
+| fan shop | 22.9k | 162.0k | 0.14 |
+| toilets | 2.19 mio | 0.00 | never (≤0) |
+| parking | 1.75 mio | 0.00 | never (≤0) |
+| stewards | 1.81 mio | 301.3k | 6.01 |
+| marketing | 757.4k | 16.2k | 46.81 |
+| SoMe center | 11.9k | 8089 | 1.47 |
+| coach | 3.56 mio | -15.00 | never (≤0) |
+| campaign | 7172 | 0.00 | never (≤0) |
+| office: hr | 35.00 | 27.00 | 1.30 |
+| office: finance | 1.00 | 0.60 | 1.67 |
+| office: scouting | 90.00 | 0.20 | 441.09 |
+| office: maintenance | 45.00 | 43.19 | 1.04 |
+| office: marketing | 120 | 0.00 | never (≤0) |
+| office: sponsorship | 150 | 41.0k | 0.00 |
+| office: ticket | 180 | 1.17 mio | 0.00 |
+| office: commercial | 220 | 275.7k | 0.00 |
+| office: logistics | 140 | 616.5k | 0.00 |
+| office: headquarters | – | – | not buyable: Own all ten offices first. |

@@ -1,0 +1,93 @@
+## S0 Base states (manager, seed 0)
+hour 3: div 20 cash 211 net/min 42.13 seniors 8 players 55/55 eligible false str 10.6
+hour 10: div 18 cash 591 net/min 49.15 seniors 13 players 65/65 eligible true str 24.4
+hour 20: div 11 cash 50.4k net/min 192 seniors 18 players 125/125 eligible true str 55.0
+hour 40: div 1 cash 3.38 mio net/min 5436 seniors 25 players 180/180 eligible true str 134.5
+hour 100: div 1 cash 3.40 mio net/min 9822 seniors 25 players 180/180 eligible true str 135.5
+
+## S1 Wage trap: spend ALL cash on coaches + stewards (exponential prices limit this)
+hour 3: bought 4 coaches/stewards, net/min 42.13 -> 40.93, cash 73.00
+hour 10: bought 6 coaches/stewards, net/min 49.15 -> 47.35, cash 107
+hour 20: bought 7 coaches/stewards, net/min 192 -> 190, cash 7273
+hour 40: bought 1 coaches/stewards, net/min 5436 -> 5436, cash 1.57 mio
+
+## S2 Downsize lockout: in-debt player taps "Let one go" on coaches until 1 coach remains
+hour 10: coaches 13->1 saves 3.00/min; div 18 cash 591 net/min 52.15 seniors 13 players 65/5 eligible false str 24.4; rebuy cost 1523; training: "Restore capacity before training."
+   manager autopilot: league eligible again after 0.4166666666666667 h; div 18 cash 597 net/min 49.11 seniors 13 players 65/65 eligible true str 24.5
+   release 52 lowest juniors instead: eligible=false (Restore coaches and shared facilities for your whole squad.)
+hour 20: coaches 25->1 saves 6.00/min; div 11 cash 50.4k net/min 198 seniors 18 players 125/5 eligible false str 55.0; rebuy cost 132.6k; training: "Restore capacity before training."
+   manager autopilot: league eligible again after 7.25 h; div 11 cash 50.5k net/min 192 seniors 18 players 125/125 eligible true str 55.1
+   release 107 lowest juniors instead: eligible=false (Restore coaches and shared facilities for your whole squad.)
+hour 40: coaches 36->1 saves 8.75/min; div 1 cash 3.38 mio net/min 5445 seniors 25 players 180/5 eligible false str 134.5; rebuy cost 7.90 mio; training: "Restore capacity before training."
+   manager autopilot: league eligible again after 14 h; div 1 cash 3.38 mio net/min 5438 seniors 25 players 180/180 eligible true str 134.5
+   release 155 lowest juniors instead: eligible=false (Restore coaches and shared facilities for your whole squad.)
+hour 100: coaches 36->1 saves 8.75/min; div 1 cash 3.40 mio net/min 9831 seniors 25 players 180/5 eligible false str 135.5; rebuy cost 7.90 mio; training: "Restore capacity before training."
+   manager autopilot: league eligible again after 7.75 h; div 1 cash 3.40 mio net/min 9822 seniors 25 players 180/180 eligible true str 135.5
+   release 155 lowest juniors instead: eligible=false (Restore coaches and shared facilities for your whole squad.)
+
+## S3 Constructed all-senior club (no fee-paying juniors) - the only way to get negative passive net
+all-senior L60 age30 div20: div 20 cash 0.00 net/min -57.63 seniors 25 players 25/65 eligible true str 46.0 seniorWages/min 53.88
+   idle            50h: minCash -1848 end div 17 cash 97.3k net/min 34.18 seniors 7 players 65/65 eligible false str 36.7
+   casual-idle     50h: minCash -418.5k end div 16 cash -418.5k net/min -11.62 seniors 4 players 4/65 eligible false str 27.7
+   manager         50h: minCash 0.00 end div 1 cash 3.38 mio net/min 6838 seniors 25 players 180/180 eligible true str 143.8
+   casual-manager  50h: minCash -23.0k end div 1 cash 4.27 mio net/min 6554 seniors 25 players 185/185 eligible true str 126.8
+all-senior L150 age32 div18: div 18 cash 0.00 net/min -151 seniors 25 players 25/65 eligible true str 136.0 seniorWages/min 148
+   idle            50h: minCash -197.6k end div 16 cash -197.6k net/min -69.07 seniors 10 players 10/65 eligible false str 129.7
+   casual-idle     50h: minCash -1.95 mio end div 16 cash -1.95 mio net/min -69.07 seniors 10 players 10/65 eligible false str 129.7
+   manager         50h: minCash -2946 end div 2 cash 2.42 mio net/min 4916 seniors 25 players 180/180 eligible true str 126.3
+   casual-manager  50h: minCash -277.3k end div 14 cash -277.3k net/min -2.70 seniors 4 players 29/65 eligible false str 82.0
+all-senior L150 age32 div12: div 12 cash 0.00 net/min -138 seniors 25 players 25/65 eligible true str 136.0 seniorWages/min 148
+   idle            50h: minCash 0.00 end div 8 cash 598.4k net/min 81.02 seniors 4 players 65/65 eligible false str 82.0
+   casual-idle     50h: minCash -14.2k end div 8 cash 2.21 mio net/min 81.02 seniors 4 players 65/65 eligible false str 82.0
+   manager         50h: minCash 0.00 end div 1 cash 3.38 mio net/min 6829 seniors 25 players 180/180 eligible true str 149.5
+   casual-manager  50h: minCash 0.00 end div 1 cash 4.30 mio net/min 6836 seniors 25 players 185/185 eligible true str 144.4
+
+## S4 Debt recovery mechanism: cash forced to -X at a base state, then play on
+hour 3 debt -500 manager        : back to >=0 after 0.25 h (min -500)
+hour 3 debt -500 idle           : back to >=0 after 0.25 h (min -500)
+hour 3 debt -500 casual-manager : back to >=0 after 0.25 h (min -500)
+hour 10 debt -5000 manager        : back to >=0 after 0.75 h (min -5000)
+hour 10 debt -5000 idle           : back to >=0 after 0.75 h (min -5000)
+hour 10 debt -5000 casual-manager : back to >=0 after 0.25 h (min -5000)
+hour 20 debt -50.0k manager        : back to >=0 after 0.08333333333333333 h (min -50.0k)
+hour 20 debt -50.0k idle           : back to >=0 after 0.08333333333333333 h (min -50.0k)
+hour 20 debt -50.0k casual-manager : back to >=0 after 0.08333333333333333 h (min -50.0k)
+hour 40 debt -1.00 mio manager        : back to >=0 after 0.08333333333333333 h (min -1.00 mio)
+hour 40 debt -1.00 mio idle           : back to >=0 after 0.08333333333333333 h (min -1.00 mio)
+hour 40 debt -1.00 mio casual-manager : back to >=0 after 0.08333333333333333 h (min -1.00 mio)
+
+## S5 Player stops managing (idle with league running) after N hours
+after manager 20h then idle 200h: start div 11 cash 50.4k net/min 192 seniors 18 players 125/125 eligible true str 55.0
+   end div 6 cash 11.10 mio net/min 600 seniors 10 players 125/125 eligible false str 27.7 minCash 50.4k
+   resume manager: back to division 11 after 0.08333333333333333 h
+after manager 50h then idle 200h: start div 2 cash 2.41 mio net/min 4315 seniors 25 players 180/180 eligible true str 134.5
+   end div 3 cash 237.92 mio net/min 3179 seniors 8 players 180/180 eligible false str 51.6 minCash 2.41 mio
+   resume manager: back to division 2 after 4 h
+after manager 100h then idle 200h: start div 1 cash 3.40 mio net/min 9822 seniors 25 players 180/180 eligible true str 135.5
+   end div 3 cash 368.87 mio net/min 5069 seniors 9 players 180/180 eligible false str 57.9 minCash 3.40 mio
+   resume manager: back to division 1 after 8 h
+
+## S6 Zero players / zero cash rescue
+empty club in debt: recruit -> "Free grassroots recruit joined. Membership fees help repay debt."; net/min after -1.99
+
+## R Recovery after bad decisions (seeds 0-2; hours lost vs. control on the same seed)
+sell ALL seniors at hour 20:
+   seed 0: start div 11; goal div 8: control 4.583333333333333 h vs bad 3.6666666666666665 h; div every 10h ctrl [4,1,2,1,1,2,2,1,2,1,1,1] bad [3,1,1,1,1,1,1,1,1,1,1,1]; immediate cash change 471
+   seed 1: start div 10; goal div 7: control 2.5833333333333335 h vs bad 5.666666666666667 h; div every 10h ctrl [2,1,1,1,1,2,1,1,1,1,1,2] bad [5,1,1,1,1,1,1,1,1,1,2,1]; immediate cash change 635
+   seed 2: start div 9; goal div 6: control 3.5833333333333335 h vs bad 3.6666666666666665 h; div every 10h ctrl [3,1,1,1,1,1,1,2,2,1,1,1] bad [3,1,1,1,1,1,1,1,1,2,1,1]; immediate cash change 676
+sell ALL seniors at hour 60:
+   seed 0: start div 1; goal div 1: control 0.08333333333333333 h vs bad 0.08333333333333333 h; div every 10h ctrl [1,2,2,1,2,1,1,1,1,1,1,1] bad [1,1,1,1,1,1,1,1,1,1,1,1]; immediate cash change 1349
+   seed 1: start div 1; goal div 1: control 0.08333333333333333 h vs bad 0.08333333333333333 h; div every 10h ctrl [1,2,1,1,1,1,1,2,2,2,1,1] bad [1,2,1,1,1,1,1,1,1,1,1,1]; immediate cash change 1327
+   seed 2: start div 1; goal div 1: control 0.08333333333333333 h vs bad 0.08333333333333333 h; div every 10h ctrl [1,1,1,2,2,1,1,1,1,1,1,1] bad [1,1,1,1,1,3,1,1,1,1,1,2]; immediate cash change 1262
+downsize coaches to 1 at hour 20:
+   seed 0: start div 11; goal div 8: control 4.583333333333333 h vs bad 10.75 h; div every 10h ctrl [4,1,2,1,1,2,2,1,2,1,1,1] bad [9,3,1,1,1,1,1,2,1,1,2,2]; immediate cash change 0.00
+   seed 1: start div 10; goal div 7: control 2.5833333333333335 h vs bad 16.5 h; div every 10h ctrl [2,1,1,1,1,2,1,1,1,1,1,2] bad [10,6,2,1,2,1,1,1,1,1,1,1]; immediate cash change 0.00
+   seed 2: start div 9; goal div 6: control 3.5833333333333335 h vs bad 18.583333333333332 h; div every 10h ctrl [3,1,1,1,1,1,1,2,2,1,1,1] bad [9,5,2,1,2,1,1,1,2,1,1,3]; immediate cash change 0.00
+blow all cash on VIP/marketing/campaign at hour 20:
+   seed 0: start div 11; goal div 8: control 4.583333333333333 h vs bad 2.5833333333333335 h; div every 10h ctrl [4,1,2,1,1,2,2,1,2,1,1,1] bad [2,1,1,1,2,1,1,1,2,1,1,2]; immediate cash change -49.3k
+   seed 1: start div 10; goal div 7: control 2.5833333333333335 h vs bad 4.583333333333333 h; div every 10h ctrl [2,1,1,1,1,2,1,1,1,1,1,2] bad [4,1,2,1,2,2,1,1,1,1,2,2]; immediate cash change -105.0k
+   seed 2: start div 9; goal div 6: control 3.5833333333333335 h vs bad 3.5833333333333335 h; div every 10h ctrl [3,1,1,1,1,1,1,2,2,1,1,1] bad [3,1,2,1,1,1,1,1,1,1,1,1]; immediate cash change -152.8k
+release all juniors at hour 20:
+   seed 0: start div 11; goal div 8: control 4.583333333333333 h vs bad 3.5833333333333335 h; div every 10h ctrl [4,1,2,1,1,2,2,1,2,1,1,1] bad [3,1,1,1,1,1,1,1,2,1,1,2]; immediate cash change 0.00
+   seed 1: start div 10; goal div 7: control 2.5833333333333335 h vs bad 3.5833333333333335 h; div every 10h ctrl [2,1,1,1,1,2,1,1,1,1,1,2] bad [4,2,1,1,2,1,1,2,1,1,1,2]; immediate cash change 0.00
+   seed 2: start div 9; goal div 6: control 3.5833333333333335 h vs bad 2.5833333333333335 h; div every 10h ctrl [3,1,1,1,1,1,1,2,2,1,1,1] bad [2,1,1,1,1,1,1,1,1,1,1,1]; immediate cash change 0.00

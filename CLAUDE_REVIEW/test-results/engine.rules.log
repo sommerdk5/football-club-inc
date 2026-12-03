@@ -1,0 +1,36 @@
+early progression, active minutes {
+  seed: 0,
+  firstYouth: 10,
+  firstSenior: 47,
+  firstXI: 158,
+  firstEligible: 162,
+  firstCompetitive: 162,
+  cash: 0,
+  strength: 11.636363636363637,
+  averageOpponent: 1.216869785194695
+}
+early progression, active minutes {
+  seed: 1,
+  firstYouth: 10,
+  firstSenior: 47,
+  firstXI: 158,
+  firstEligible: 162,
+  firstCompetitive: 162,
+  cash: 0,
+  strength: 11.636363636363637,
+  averageOpponent: 1.2013177102267745
+}
+early progression, active minutes {
+  seed: 2,
+  firstYouth: 10,
+  firstSenior: 47,
+  firstXI: 158,
+  firstEligible: 162,
+  firstCompetitive: 162,
+  cash: 0,
+  strength: 11.636363636363637,
+  averageOpponent: 1.187672333793044
+}
+capacity, free teams, senior-only league and save checks passed
+senior career, wage, retirement, stock, matchday income and save checks passed
+SoMe center checks passed

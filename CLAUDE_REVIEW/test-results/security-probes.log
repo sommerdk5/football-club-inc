@@ -1,0 +1,49 @@
+TAP version 13
+# PROBE P1_sandbox_cash_credited_with_production_gate_on: {"status":200,"body":{"received":true,"ignored":false},"credits":1}
+# PROBE P1b_test_store_cash_credited_with_production_gate_on: {"status":200,"body":{"received":true,"ignored":false}}
+# PROBE P2_reference_rate_inflation: {"status":201,"cashAmount":1700000000}
+# PROBE P3_refund_after_ack: {"appliedBeforeRefund":1,"refundStatus":200,"refundBody":{"received":true,"ignored":false},"pendingAfter":0,"note":"no endpoint exposes the reversal to the client; already-applied cash stays"}
+# PROBE P4_adfree_non_renewing_purchase_entitled: false
+# PROBE P5_ssv_stale_timestamp_accepted: {"received":true,"ignored":false}
+# PROBE P6_demo_ad_unit_credits: {"received":true,"ignored":false}
+# PROBE P7_unknown_key_id: {"status":401,"extraKeyFetches":1}
+# PROBE P8_cross_user_nonce: {"received":true,"ignored":true}
+# PROBE P9_sessions_minted_without_auth: {"count":100,"ms":205}
+# PROBE P10_cors_and_headers: {"acao":null,"xPoweredBy":"Express","hsts":null}
+# PROBE P11_malformed_json: {"nodeEnv":null,"status":400,"leaksStack":true}
+# SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+#     at JSON.parse (<anonymous>)
+#     at parse2 (/tmp/security-probes-Wx5xZQ/probes.cjs:15809:25)
+#     at /tmp/security-probes-Wx5xZQ/probes.cjs:15675:22
+#     at AsyncResource.runInAsyncScope (node:async_hooks:214:14)
+#     at invokeCallback (/tmp/security-probes-Wx5xZQ/probes.cjs:5522:20)
+#     at done (/tmp/security-probes-Wx5xZQ/probes.cjs:5515:11)
+#     at IncomingMessage.onEnd (/tmp/security-probes-Wx5xZQ/probes.cjs:5562:11)
+#     at IncomingMessage.emit (node:events:519:28)
+#     at endReadableNT (node:internal/streams/readable:1698:12)
+#     at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+#   expose: true,
+#   statusCode: 400,
+#   status: 400,
+#   body: '{bad json',
+#   type: 'entity.parse.failed'
+# }
+# PROBE P12_orphan_reversal: {"status":503}
+# PROBE P13_same_secret_accepts_production_with_sandbox_token: {"status":503,"body":{"error":"Purchase is awaiting its locked quote; retry delivery."},"note":"503 = authenticated, awaiting quote (i.e. not 401)"}
+# PROBE P14_bad_token: 401
+# PROBE_RESULTS {"P1_sandbox_cash_credited_with_production_gate_on":{"status":200,"body":{"received":true,"ignored":false},"credits":1},"P1b_test_store_cash_credited_with_production_gate_on":{"status":200,"body":{"received":true,"ignored":false}},"P2_reference_rate_inflation":{"status":201,"cashAmount":1700000000},"P3_refund_after_ack":{"appliedBeforeRefund":1,"refundStatus":200,"refundBody":{"received":true,"ignored":false},"pendingAfter":0,"note":"no endpoint exposes the reversal to the client; already-applied cash stays"},"P4_adfree_non_renewing_purchase_entitled":false,"P5_ssv_stale_timestamp_accepted":{"received":true,"ignored":false},"P6_demo_ad_unit_credits":{"received":true,"ignored":false},"P7_unknown_key_id":{"status":401,"extraKeyFetches":1},"P8_cross_user_nonce":{"received":true,"ignored":true},"P9_sessions_minted_without_auth":{"count":100,"ms":205},"P10_cors_and_headers":{"acao":null,"xPoweredBy":"Express","hsts":null},"P11_malformed_json":{"nodeEnv":null,"status":400,"leaksStack":true},"P12_orphan_reversal":{"status":503},"P13_same_secret_accepts_production_with_sandbox_token":{"status":503,"body":{"error":"Purchase is awaiting its locked quote; retry delivery."},"note":"503 = authenticated, awaiting quote (i.e. not 401)"},"P14_bad_token":401}
+# Subtest: security probes
+ok 1 - security probes
+  ---
+  duration_ms: 461.476109
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 570.579692

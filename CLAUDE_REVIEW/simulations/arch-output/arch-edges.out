@@ -1,0 +1,7 @@
+E1 liftOpponents ved genstart: klubstyrke=261.3; modstander-gns i session=34.57, efter genstart=156.76 (før 34.57); winChance 0.95 -> 0.60; tabel uændret=true
+E2 kampe spillet efter 11 runder (teamsPerDivision=7): KLUB:11, Harbor:11, Marston:11, Stonehill:11, Granite:11, Redcliff:11, Harbor:11
+E3 ur-frem-og-tilbage: første besøg krediteret 7200 s; derefter 30 daglige besøg: krediteret 0 s i alt (forventet 30*7200=216000), "clock moved backwards"-modal vist 30/30 gange; lastSeen ligger stadig 335 dage i fremtiden
+E4 cash=NaN -> advance(1s).cash=2.442 (NaN blev til null -> 0 + indtægt); act(campaign) besked="Not enough cash. Purchases are blocked while in debt.", cash=NaN
+E5 offlineHours=0.5 i save -> reconcile(24t).seconds=7200 (MAX_OFFLINE_SECONDS bruges altid)
+E6 dev-config seniorStartAge=61 accepteret af validConfig, promote gemmes -> genindlæsning: AFVIST: Senior careers are invalid. Your stored save has not been overwritten.
+E6b dev-config teamSize[4]=5 med 17 seniorer: act-besked="Development settings applied." -> genindlæsning: AFVIST: Player data is invalid. Your stored save has not been overwritten.
