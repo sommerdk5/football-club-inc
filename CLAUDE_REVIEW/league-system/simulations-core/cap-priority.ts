@@ -4,7 +4,9 @@
 //
 // Run (from the repo root; esbuild comes with the api-server package):
 //   node CLAUDE_REVIEW/league-system/simulations-core/run.mjs cap-priority.ts [strategy] [rule] [hours] [seed]
-//   strategy: balanced | senior | youth   rule: merit | letter   hours: 100 | 1000
+//   strategy: balanced | senior | youth   rule: merit | letter | top-half   hours: 100 | 1000
+//   top-half is SIMULATION-ONLY (doc 16): run it with FCI_SIM_CAP=top-half (run.mjs patches the
+//   bundled core); the script refuses 'top-half' without the patch.
 // Prints one JSON line per checkpoint. Deterministic for (strategy, rule, seed).
 import {
   act, advance, atCap, canPromote, capacities, count, createGame, expectedDemand, facilityPrice, GOODS, leagueEligibility,
@@ -101,12 +103,15 @@ function policy(g: Game, s: Strategy, maxActions = 40): Game {
 
 // ---------------------------------------------------------------------------
 const [strategy = 'balanced', rule = 'merit', hoursArg = '1000', seedArg = '1'] = process.argv.slice(2);
-cfg.capPriority = rule as 'merit' | 'letter';
+// 'top-half' = 'merit' ties with the patched ranking; checked at every checkpoint (the patched
+// resolveDivisionCaps sets the flag the first time it runs).
+const patched = () => !!(globalThis as { __FCI_TOP_HALF__?: boolean }).__FCI_TOP_HALF__;
+cfg.capPriority = rule === 'top-half' ? 'merit' : rule as 'merit' | 'letter';
 const s = STRATEGIES[strategy as StrategyKey];
 const hours = Number(hoursArg), seed = Number(seedArg);
 let g = createGame(1_700_000_000_000 + seed);
 const holder: number[][] = [[], [], [], []]; // Division-1 team id per finished season (0 = none)
-const m = { seasons: 0, blocked: 0, championsBlocked: 0, movedDown: 0, swaps: 0, swapBacks: 0, relabels: 0, playoffs: 0, playoffWins: 0, ladderSeasons: 0, devSeasons: 0 };
+const m = { seasons: 0, deptSeasons: 0, d1Seasons: 0, blocked: 0, championsBlocked: 0, movedDown: 0, swaps: 0, swapBacks: 0, relabels: 0, playoffs: 0, playoffWins: 0, ladderSeasons: 0, devSeasons: 0 };
 let lastSeasons = 0;
 const t0 = Date.now();
 const checkpoints = [100, 1000].filter(h => h <= hours);
@@ -131,7 +136,10 @@ for (let active = 0, ci = 0; ci < checkpoints.length;) {
     for (const p of ls.po ?? []) if (p[0] === season) { m.playoffs++; if (p[7] === p[2]) m.playoffWins++; }
     m.relabels += (ls.sev ?? []).filter(e => e[0] === season + 1 && e[1] === SEASON_EVENT.relabel).length;
     for (let d = 0; d < 4; d++) {
+      // Department-seasons with league football (any own ladder team) and with an own team in Division 1.
+      if (activeTeams(ls, d).some(t => t.t !== 1)) m.deptSeasons++;
       const top = activeTeams(ls, d).find(t => t.t !== 1 && t.div === 1);
+      if (top) m.d1Seasons++;
       const id = top?.id ?? 0, seq = holder[d], prev = seq[seq.length - 1] ?? 0;
       seq.push(id);
       if (prev && id && prev !== id) {
@@ -145,6 +153,7 @@ for (let active = 0, ci = 0; ci < checkpoints.length;) {
     }
   }
   if (active >= checkpoints[ci] * 3600) {
+    if ((rule === 'top-half') !== patched()) throw new Error(rule === 'top-half' ? "rule 'top-half' needs FCI_SIM_CAP=top-half (simulation-only patch)" : 'FCI_SIM_CAP=top-half is set but the rule is not top-half');
     console.log(JSON.stringify({ strategy, rule, seed, hours: checkpoints[ci], ...m, swapBackShare: m.swaps ? +(m.swapBacks / m.swaps).toFixed(2) : 0,
       relabelsPer100Seasons: +(100 * m.relabels / Math.max(1, m.seasons)).toFixed(1), teams: g.teams.slice(0, 4), wallSeconds: Math.round((Date.now() - t0) / 1000) }));
     ci++;
