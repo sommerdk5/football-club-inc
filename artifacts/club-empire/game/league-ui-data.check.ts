@@ -13,7 +13,7 @@ import {
   MAX_COLLAPSED_ROWS, devKey, matchdayMoments, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
   careerLine, careerOf, formerLetter, squadTeams, teamEvents, topScorerRace, topScorers, TOP_SCORER_RULE,
 } from './league/views';
-import { allocate, leagueOrder } from './league/core';
+import { allocate, leagueOrder, teamAmbition } from './league/core';
 import { SEASON_EVENT } from './league/types';
 
 let checks = 0;
@@ -254,6 +254,13 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   const ya = old.ls!.teams.find(t => t.d === 1 && t.s === 0)!;
   ok((teamDetail(old, ya.id)!.ambition ?? '').length > 10, 'Next ambition on the team page');
   ok(departmentLeague(old, 1)!.teams.every(t => t.ambition.length > 10), 'Next ambition per team on the department card');
+  // One source of truth (QA): department card, team page and core teamAmbition agree.
+  for (let d = 0; d < 4; d++) for (const t of departmentLeague(old, d)?.teams ?? []) {
+    eq(teamDetail(old, t.id)!.ambition, t.ambition, `same ambition on card and team page (${t.name})`);
+    const tm = old.ls!.teams.find(x => x.id === t.id)!;
+    eq(teamAmbition(old.ls!, tm, LEAGUE_CONFIG, registeredIds(old.ls!), { pos: t.pos, n: t.n }).text, t.ambition, 'from core teamAmbition');
+    if (t.zone === 'down' && !t.development) ok(/drop zone/.test(t.ambition), 'standing-aware: drop zone wording');
+  }
 }
 
 // --- 9. Core L1 additions: Development League rows, careers (C1), top scorer (C4), A2 letters

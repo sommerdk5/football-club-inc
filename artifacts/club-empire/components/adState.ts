@@ -8,8 +8,6 @@ type AdState = {
   purchaseInProgress: boolean;
   rewardedShowing: boolean;
   lastInteractionAt: number;
-  /** League › Matchday results are on screen (L1-b): counts as "banner visible" (07 §6, R3). */
-  matchdaySummaryOpen: boolean;
 };
 
 const state: AdState = {
@@ -17,7 +15,6 @@ const state: AdState = {
   purchaseInProgress: false,
   rewardedShowing: false,
   lastInteractionAt: 0,
-  matchdaySummaryOpen: false,
 };
 const listeners = new Set<() => void>();
 

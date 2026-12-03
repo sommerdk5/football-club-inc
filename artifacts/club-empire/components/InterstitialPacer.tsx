@@ -103,7 +103,6 @@ export function InterstitialPacer() {
         canRequestAds: canRequest.current,
         appActive: AppState.currentState === 'active',
         matchBannerVisible: bannerVisible.current,
-        matchdaySummaryVisible: state.matchdaySummaryOpen,
         purchaseInProgress: state.purchaseInProgress,
         rewardedShowing: state.rewardedShowing,
         msSinceInteraction: Date.now() - state.lastInteractionAt,

@@ -6,7 +6,7 @@ export { addDevSummary, applyResult, emptyArchive, emptyRecords, reachMilestone 
 export { CURRENT_POOL_VERSION, NAME_BLOCKS, poolClubColor, poolClubFactor, poolClubLabel, poolClubName, poolSize, blockFingerprint } from './clubs';
 export { boosts, expectedGoals, ladder, playerRating, strengthInputs, teamStrength, type StrengthInputs } from './strength';
 export {
-  activeTeam, activeTeams, allocate, assignTiers, relabel, seasonEvent, type SeniorMatch, groupPoolStrength, teamAmbition, tierOf, type TeamAmbition, cloneLeague, createLeague, endSeason, leagueOrder, leagueSeed, matchdayContext, memberName,
+  activeTeam, activeTeams, allocate, assignTiers, relabel, seasonEvent, type SeniorMatch, groupPoolStrength, teamAmbition, tierOf, type TeamAmbition, type AmbitionContext, cloneLeague, createLeague, endSeason, leagueOrder, leagueSeed, matchdayContext, memberName,
   pairings, playMatchdayInPlace, points, poolStrength, pruneDissolved, registeredIds, rowOf, standings, startSeason, syncSenior, syncTeams, teamLetter,
 } from './core';
 export {

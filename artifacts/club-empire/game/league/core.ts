@@ -13,7 +13,7 @@ import {
   addTrophy, applyResult, emptyArchive, emptyRecords, noteBestFinish, pushRing, pushSeason, reachMilestone, seasonRecords, zero5,
 } from './archive';
 import { CURRENT_POOL_VERSION, poolClubFactor, poolClubName, poolSize } from './clubs';
-import { YOUTH_DEPTS, divisionCap, rounds, type LeagueConfig } from './config';
+import { LEAGUE_NAMES, YOUTH_DEPTS, divisionCap, rounds, type LeagueConfig } from './config';
 import { closeScorerSeason, creditMatch, reconcileCareers, scorerKey, seniorScorerKey, teamOfPlayers } from './careers';
 import { hashInts, poisson, RNG, stream, unit } from './rng';
 import { expectedGoals, ladder, strengthInputs, teamStrength, type StrengthInputs } from './strength';
@@ -625,11 +625,22 @@ export type TeamAmbition =
   | { key: 'win-dev-group'; text: string }
   | { key: 'earn-ladder-place'; text: string }
   | { key: 'win-title'; text: string }
+  | { key: 'stay-up'; text: string }
   | { key: 'promotion'; text: string }
   | { key: 'senior'; text: string };
 
-export function teamAmbition(ls: LeagueState, t: ClubTeam, cfg: LeagueConfig, registered = registeredIds(ls)): TeamAmbition {
-  if (t.d >= YOUTH_DEPTS) return { key: 'senior', text: 'Compete in the Professional League' };
+/** Optional context for a standing-aware ambition: the team's current table position (youth)
+ *  or the Senior league state (Senior lives in g.league, not in ls). */
+export type AmbitionContext = { pos?: number | null; n?: number; senior?: { eligible: boolean; division: number } };
+
+/** "Next ambition" (C2): the ONE source of the wording, used by every screen. */
+export function teamAmbition(ls: LeagueState, t: ClubTeam, cfg: LeagueConfig, registered = registeredIds(ls), ctx: AmbitionContext = {}): TeamAmbition {
+  if (t.d >= YOUTH_DEPTS) {
+    const s = ctx.senior;
+    if (!s) return { key: 'senior', text: 'Compete in the Professional League' };
+    if (!s.eligible) return { key: 'senior', text: 'Field 11 Seniors to resume league football' };
+    return { key: 'senior', text: s.division === 1 ? `Win the ${LEAGUE_NAMES[4]}` : `Finish 1st to reach Division ${s.division - 1}` };
+  }
   if (!registered.has(t.id)) {
     return { key: 'field-a-side', text: t.t === 1 ? 'Field a full side to join the Development League next season' : 'Field a full side to join the league next season' };
   }
@@ -638,7 +649,9 @@ export function teamAmbition(ls: LeagueState, t: ClubTeam, cfg: LeagueConfig, re
       ? { key: 'earn-ladder-place', text: 'Earn a place in the league teams' }
       : { key: 'win-dev-group', text: 'Win the Development group' };
   }
-  if (t.div <= 1) return { key: 'win-title', text: 'Win Division 1' };
+  const pos = ctx.pos ?? null, n = ctx.n ?? cfg.teamsPerGroup;
+  if (t.div <= 1) return { key: 'win-title', text: pos === 1 ? `Defend top spot to win the ${LEAGUE_NAMES[t.d]}` : `Win the ${LEAGUE_NAMES[t.d]}` };
+  if (pos !== null && t.div < cfg.divisions[t.d] && pos > n - cfg.relegate) return { key: 'stay-up', text: `Climb out of the drop zone to stay in Division ${t.div}` };
   const up = t.div === cfg.divisions[t.d] ? cfg.promoteFromBottom : cfg.promote;
   return { key: 'promotion', text: up === 1 ? `Win the group to reach Division ${t.div - 1}` : `Finish in the top ${up} to reach Division ${t.div - 1}` };
 }

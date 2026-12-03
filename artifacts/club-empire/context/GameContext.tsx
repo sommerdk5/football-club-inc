@@ -7,6 +7,7 @@ import {
   TEST_AD_REWARD_CASH,
 } from '@workspace/api-zod';
 import { act, advance, createGame, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
+import { formatMoney } from '@/game/money';
 import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
 import { loadSave, SAVE_KEY, startNewClub as startNewClubSlot, UnreadableSaveError } from '@/game/savePersistence';
 import { gameNow, refreshGameClock } from '@/components/gameClock';
@@ -508,14 +509,8 @@ export function useGame(): GameCtx {
 }
 const identity = <T,>(g: T) => g;
 
-export function money(n: number): string {
-  const s = n < 0 ? '-' : '';
-  const a = Math.abs(n);
-  if (a >= 1e9) return `${s}$${(a / 1e9).toFixed(2)}B`;
-  if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(2)}M`;
-  if (a >= 1e4) return `${s}$${(a / 1e3).toFixed(1)}K`;
-  return `${s}$${a.toFixed(a < 100 ? 2 : 0)}`;
-}
+/** Money text (pure helper in game/money.ts, covered by game/money.check.ts). */
+export const money = formatMoney;
 
 export function fmtDuration(sec: number): string {
   if (sec < 60) return `${Math.round(sec)}s`;

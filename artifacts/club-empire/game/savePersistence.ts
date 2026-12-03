@@ -51,14 +51,17 @@ const message = (error: unknown) => error instanceof Error ? error.message : 'Sa
  *  - the first time a pre-league save is loaded, its raw text is kept under PRE_LEAGUE_KEY.
  */
 export async function preserveLeagueCopies(storage: SaveStorage, raw: string, game: Game, warn: (message: string, error: unknown) => void = () => {}) {
-  try {
-    for (const q of Array.isArray(game.lsq) ? game.lsq : []) {
-      const key = `${LEAGUE_QUARANTINE_PREFIX}${Math.floor(Number(q.at) || 0)}`;
+  // One entry at a time: an invalid entry (not an object) is skipped and a failing copy never
+  // stops the copies of later entries.
+  for (const q of Array.isArray(game.lsq) ? (game.lsq as unknown[]) : []) {
+    if (!q || typeof q !== 'object' || Array.isArray(q)) continue;
+    try {
+      const key = `${LEAGUE_QUARANTINE_PREFIX}${Math.floor(Number((q as { at?: unknown }).at) || 0)}`;
       const value = JSON.stringify(q);
       if ((await storage.getItem(key)) !== value) await storage.setItem(key, value);
+    } catch (error) {
+      warn('Quarantined league data could not be copied', error);
     }
-  } catch (error) {
-    warn('Quarantined league data could not be copied', error);
   }
   try {
     if (isEmpty(await storage.getItem(PRE_LEAGUE_KEY))) {

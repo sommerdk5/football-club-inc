@@ -13,7 +13,7 @@ import { DEPARTMENTS } from '../config';
 import { canPromote, clubStrength, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type Game, type Player } from '../engine';
 import { poolClubColor, poolClubLabel } from './clubs';
 import { LEAGUE_CONFIG, LEAGUE_NAMES, YOUTH_DEPTS, rounds, type LeagueConfig } from './config';
-import { activeTeams, allocate, leagueOrder, pairings, points, poolStrength, registeredIds, rowOf, standings, teamLetter } from './core';
+import { activeTeams, allocate, leagueOrder, pairings, points, poolStrength, registeredIds, rowOf, standings, teamAmbition, teamLetter } from './core';
 import { careerTotals, isHomegrown, seasonTopScorer } from './careers';
 import { hashInts, poisson, RNG, stream } from './rng';
 import { expectedGoals, strengthInputs, teamStrength } from './strength';
@@ -749,13 +749,6 @@ function nextMatchOf(g: Game, ls: LeagueState, D: DivState, id: number, strength
   return { round: ls.cal.round + 1, opponent: oid > 0 ? g.club.name : poolClubLabel(ls.seed, -oid - 1, D.d), home, winPct, walkover: strength === null };
 }
 
-function ambitionFor(t: ClubTeam, registered: boolean, div: number, pos: number | null, n: number, season: number): string {
-  if (!registered) return `Register for Season ${season + 1}: field a full side by then`;
-  if (div === 1) return pos === 1 ? `Defend top spot to win the ${leagueName(t.d)}` : `Win the ${leagueName(t.d)}`;
-  const z = pos !== null ? zoneOf(t.d, div, pos, n) : null;
-  if (z === 'down') return `Climb out of the drop zone to stay in Division ${div}`;
-  return `Finish in a promotion place to reach Division ${div - 1}`;
-}
 
 export type DeptLeagueView = {
   d: number; league: string; format: string; season: number; round: number; rounds: number; players: number;
@@ -792,7 +785,7 @@ export function departmentLeague(g: Game, d: number): DeptLeagueView | null {
       : roster >= need ? `Friendlies until Season ${ls.cal.season + 1}` : `Needs ${need - roster} more ${need - roster === 1 ? 'player' : 'players'} to play`;
     teams.push({
       id: t.id, d, s: t.s, name: teamName(t), registered, div, pos, n, form: t.form, roster, need, status,
-      ambition: development ? `Win the group: it goes into ${teamName(t)}'s history` : ambitionFor(t, registered, div, pos, n, ls.cal.season),
+      ambition: teamAmbition(ls, t, CFG, reg, { pos, n }).text,
       zone: pos ? zoneOf(d, div, pos, n) : null, development,
     });
     if (D && !development) {
@@ -872,8 +865,7 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
     strength, divAvg: pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : null, roster: roster.length, need: CFG.format[t.d],
     table: D ? youthTable(g, ls, D) : [], legend: D ? zoneLegend(t.d, D.div) : null, next: D ? nextMatchOf(g, ls, D, id, strength) : null,
     recent, history, events: teamEvents(g, id), formerly: formerLetter(g, id),
-    ambition: !UI_EXTRAS.nextAmbition || t.x !== undefined ? null : D && isDevelopment(D.div, t) ? `Win the group: it goes into ${teamName(t)}'s history`
-      : ambitionFor(t, !!D, D ? D.div : t.div, pos, n, ls.cal.season),
+    ambition: !UI_EXTRAS.nextAmbition || t.x !== undefined ? null : teamAmbition(ls, t, CFG, reg, { pos, n }).text,
     totals: { played: t.tot[0] + t.tot[1] + t.tot[2], w: t.tot[0], d: t.tot[1], l: t.tot[2], titles: t.ttl[0], promotions: t.ttl[1], bestDiv: t.best },
     senior: false,
   };
@@ -904,8 +896,7 @@ function seniorDetail(g: Game, ls: LeagueState, t: ClubTeam): TeamDetail {
     table, legend: { up: L.division > 1 ? 'Champion goes up' : 'Winner is champion', down: L.division < g.config.divisions ? 'Last place goes down' : 'Lowest division: nobody goes down' },
     next: el.eligible ? { round: L.round + 1, opponent: opp.name, home: true, winPct: winChance(g), walkover: false } : null,
     recent, history, events: [], formerly: null,
-    ambition: !UI_EXTRAS.nextAmbition ? null : !el.eligible ? 'Field 11 Seniors to resume league football'
-      : L.division === 1 ? 'Win the Professional League' : `Finish 1st to reach Division ${L.division - 1}`,
+    ambition: !UI_EXTRAS.nextAmbition ? null : teamAmbition(ls, t, CFG, registeredIds(ls), { senior: { eligible: el.eligible, division: L.division } }).text,
     totals: { played: L.history.length * g.config.matchesPerSeason + L.round, w: 0, d: 0, l: 0, titles: t.ttl[0], promotions: t.ttl[1], bestDiv: L.best },
     senior: true,
   };

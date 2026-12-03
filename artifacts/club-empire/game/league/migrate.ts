@@ -302,7 +302,9 @@ function syncCalendar(g: Game, ls: LeagueState, period: number) {
 /** Runs the load pipeline IN PLACE on a freshly parsed game (parseSave owns it).
  *  Writes only g.ls / g.lsq. */
 export function migrateLeagueOnLoad(g: Game, period: number, cfg: LeagueConfig = LEAGUE_CONFIG): LeagueLoadStatus {
-  if (g.lsq !== undefined && !Array.isArray(g.lsq)) g.lsq = [];
+  // Quarantine list: an array of objects only (junk elements such as null are dropped, so the
+  // storage copies of the valid entries are always written).
+  if (g.lsq !== undefined) g.lsq = Array.isArray(g.lsq) ? (g.lsq as unknown[]).filter(isObj) as LeagueQuarantine[] : [];
   if (g.ls === undefined) { g.ls = createLeague(g, period, cfg, true); return 'created'; }
   const raw: unknown = g.ls;
   let status: LeagueLoadStatus = 'ok';

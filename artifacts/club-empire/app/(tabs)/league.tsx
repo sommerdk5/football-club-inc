@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { leagueEligibility, ordinal } from '@/game/engine';
 import { money, PauseWhenBlurred, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
@@ -14,7 +14,6 @@ import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { DeptChips, GroupHeader, LeagueTable, ResultRow, SummaryRow, WdlCounts } from '@/components/league';
 import { DEPT_COLORS } from '@/components/Grounds';
-import { setAdState } from '@/components/adState';
 import { leagueHold } from '@/game/leagueStatus';
 import {
   DEV_LABEL, departmentLeague, devKey, growTheMatchday, matchdayMoments, hubForGame, hudMatchday, tableWindow, teamIdOf, trophyCabinet, usableLeague, walkoverRisks,
@@ -62,13 +61,8 @@ function LeagueScreen() {
   const [view, setView] = useState<HubTab>(params.view === 'trophies' ? 'trophies' : 'matchday');
   // The banner's "All results" opens this tab on Matchday.
   useEffect(() => { if (params.view === 'matchday' || params.view === 'trophies') setView(params.view); }, [params.view, params.md]);
-  // Ads (07 §6, R3): while the results are on screen they count as "banner visible", so an
-  // interstitial waits until the player leaves (the senior-only counter is unchanged).
-  const focused = useIsFocused();
-  useEffect(() => {
-    setAdState({ matchdaySummaryOpen: focused && view === 'matchday' });
-    return () => setAdState({ matchdaySummaryOpen: false });
-  }, [focused, view]);
+  // Ads: browsing the hub never touches ad pacing. Only the transient matchday banner defers
+  // an interstitial (InterstitialPacer reads `banner`, exactly like the Senior match banner).
   return (
     <Screen title="League">
       <Seg testID="league-view" options={['matchday', 'trophies'] as const} value={view} onChange={setView} labels={['Matchday', 'Trophies']} />

@@ -59,11 +59,40 @@ assert.equal(interstitialDecision({ ...idle, purchaseInProgress: true }), 'wait'
 assert.equal(interstitialDecision({ ...idle, msSinceInteraction: 1_000 }), 'wait', 'never during a gameplay action');
 assert.equal(interstitialDecision({ ...idle, matchBannerVisible: true }), 'wait', 'wait until the result is closed');
 assert.equal(interstitialDecision({ ...idle, rewardedShowing: true }), 'wait');
-// L1-b: the matchday summary (banner or the League › Matchday results) counts as banner visible.
-assert.equal(interstitialDecision({ ...idle, matchdaySummaryVisible: true }), 'wait', 'no ad between matchday results');
-assert.equal(interstitialDecision({ ...idle, matchdaySummaryVisible: false }), 'show');
-assert.equal(interstitialDecision({ ...idle, matchesSinceLast: 1, matchdaySummaryVisible: true }), 'not_due', 'the summary never makes an ad due');
 assert.equal(interstitialDecision({ ...idle, appActive: false }), 'wait');
+
+// L1 (QA fix): no screen (e.g. League › Matchday) feeds the pacer. The inputs are exactly the
+// pre-L1 ones, and a session where the player sits idle on the League tab gets the same
+// interstitial opportunities as before L1: only the transient banner (6 s for the combined
+// matchday banner, 4.8 s for the old Senior banner) defers an ad, then the 4 s idle rule.
+assert.deepEqual(Object.keys(idle).sort(), ['adFree', 'appActive', 'canRequestAds', 'matchBannerVisible', 'matchesSinceLast', 'msSinceInteraction', 'purchaseInProgress', 'rewardedShowing'],
+  'pacer inputs unchanged: nothing screen-dependent');
+{
+  // 1 s pacer ticks over 10 active hours; a matchday every 300 s; Senior plays on matchdays
+  // with seniorEvery; the last tap was long ago (player idle on the League tab).
+  const session = (bannerMs: (md: number, senior: boolean) => number, seniorEvery: number) => {
+    let since = 0, shows = 0, bannerUntil = -1;
+    const at: number[] = [];
+    for (let t = 1; t <= 36_000; t++) {
+      if (t % 300 === 0) {
+        const md = t / 300, senior = md % seniorEvery === 0;
+        if (senior) since++;
+        const ms = bannerMs(md, senior);
+        if (ms > 0) bannerUntil = t + ms / 1000;
+      }
+      const d = interstitialDecision({ ...idle, matchesSinceLast: since, matchBannerVisible: t < bannerUntil, msSinceInteraction: 600_000 });
+      if (d === 'show') { shows++; since = 0; at.push(t); }
+    }
+    return { shows, at };
+  };
+  for (const every of [1, 2, 3]) {
+    const before = session((_, senior) => (senior ? 4_800 : 0), every); // integration candidate
+    const after = session(() => 6_000, every); // L1: one combined banner per matchday
+    assert.equal(after.shows, before.shows, `same interstitial opportunities on the League tab (Senior every ${every} matchdays)`);
+    assert.ok(after.at.every((t, i) => t - before.at[i] >= 0 && t - before.at[i] <= 2), 'each ad at most 2 s later (banner length only)');
+    assert.ok(before.shows > 0, 'ads are shown while idling on the League tab');
+  }
+}
 
 // Sponsor message: same cooldown for ad viewers and ad-free owners.
 const now = 10 * SPONSOR_MESSAGE_COOLDOWN_MS;

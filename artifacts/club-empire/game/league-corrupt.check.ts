@@ -5,7 +5,7 @@ import {
   validateLeague, type LsMigration,
 } from './league';
 import { clone, clubWith, invariants, json, PERIOD, playActive, stripLeague } from './league/testSupport';
-import { LEAGUE_QUARANTINE_PREFIX, loadSave, PRE_LEAGUE_KEY, SAVE_KEY, type SaveStorage } from './savePersistence';
+import { LEAGUE_QUARANTINE_PREFIX, loadSave, preserveLeagueCopies, PRE_LEAGUE_KEY, SAVE_KEY, type SaveStorage } from './savePersistence';
 
 // Defective league data (T3): validate -> field-level repair -> only if irreparable,
 // quarantine the defective copy (in the save and under its own storage key) and
@@ -158,6 +158,26 @@ async function storage() {
   p.data.set(SAVE_KEY, json(good));
   await loadSave(p, 0);
   assert.equal(p.data.get(PRE_LEAGUE_KEY), pre, 'pre-league copy never overwritten');
+
+  // Junk in lsq (QA): non-objects are dropped on load; valid copies keep their own keys.
+  const junk = new FakeStorage();
+  const entry = { at: 77, errors: ['old'], ls: 'old garbage' };
+  junk.data.set(SAVE_KEY, json({ ...clone(good), lsq: [1, null, 'x', [], entry] }));
+  const jr = await loadSave(junk, 0);
+  assert.equal(jr.kind, 'loaded');
+  if (jr.kind === 'loaded') {
+    assert.ok(jr.game.lsq!.every(q => q && typeof q === 'object' && !Array.isArray(q)), 'lsq holds objects only');
+    assert.equal(json(jr.game.lsq![0]), json(entry), 'valid older copy kept');
+  }
+  assert.equal(junk.data.get(`${LEAGUE_QUARANTINE_PREFIX}77`), json(entry), 'older valid copy written to its key');
+  const g2 = parseSave(json({ ...clone(good), lsq: [null, 3, entry] }));
+  assert.deepEqual(g2.lsq, [entry], 'parse drops junk lsq elements');
+  // preserveLeagueCopies alone skips invalid entries instead of stopping at them.
+  const direct = new FakeStorage();
+  const warned: string[] = [];
+  await preserveLeagueCopies(direct, json(good), { ...good, lsq: [null, 5, { ...entry, at: 88 }] as any }, (m) => warned.push(m));
+  assert.ok(direct.data.has(`${LEAGUE_QUARANTINE_PREFIX}88`), 'valid entry after null still copied');
+  assert.deepEqual(warned, [], 'invalid entries are skipped silently');
 }
 
 storage().then(() => {
