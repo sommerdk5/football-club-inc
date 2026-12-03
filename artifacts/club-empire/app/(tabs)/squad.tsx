@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DEPARTMENTS } from '@/game/config';
@@ -25,6 +25,40 @@ function costFor(g: Game, ps: Player[], amt: Amt): number | null {
   return sum;
 }
 
+type RowProps = {
+  id: number; name: string; nationality?: string; department: number; level: number;
+  detail: string; retiring: boolean; veteranNote: string | null; ready: boolean; on: boolean;
+  onToggle: (id: number) => void;
+};
+
+/**
+ * One squad row. Memoised on primitive props so the per-second game tick only
+ * re-renders rows whose visible content changed (the game object is cloned every tick).
+ */
+const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, level, detail, retiring, veteranNote, ready, on, onToggle }: RowProps) {
+  const c = useColors();
+  return (
+    <Pressable testID={`player-${id}`} accessibilityRole="button"
+      accessibilityLabel={`${name}, ${COUNTRY_LABELS[nationality ?? 'ZZ']}, level ${level}`}
+      accessibilityState={{ expanded: on }} onPress={() => { tap(); onToggle(id); }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: on ? c.muted : 'transparent' }}>
+      <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: DEPT_COLORS[department], alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: F.b, fontSize: 13, color: department >= 3 ? '#FFF8EC' : c.foreground }}>{level}</Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.s, fontSize: 15, color: c.foreground }}>{name}</Text>
+          <PlayerNationality nationality={nationality} />
+        </View>
+        <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{detail}</Text>
+        {retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.destructive }}>Retires after this season</Text>}
+        {veteranNote !== null && <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{veteranNote}</Text>}
+      </View>
+      {ready && <Text style={{ fontFamily: F.b, fontSize: 11, color: c.positive }}>READY</Text>}
+    </Pressable>
+  );
+});
+
 export default function SquadScreen() {
   const c = useColors();
   const { game, dispatch } = useGame();
@@ -35,6 +69,7 @@ export default function SquadScreen() {
   const [view, setView] = useState<'department' | 'team'>('department');
   const [amt, setAmt] = useState<Amt>(1);
   const [sel, setSel] = useState<number | null>(null);
+  const toggleSel = useCallback((id: number) => setSel((cur) => (cur === id ? null : id)), []);
   if (!game) return null;
   const g = game;
   const cfg = g.config;
@@ -62,31 +97,13 @@ export default function SquadScreen() {
 
   const promoReason = isLast ? 'Senior is the top department' : !nextUnlocked ? `Unlock ${DEPARTMENTS[dept + 1]} first` : `Reach level ${cfg.promotion[dept]} to promote`;
 
-  const row = (p: Player) => {
-    const on = p.id === sel;
-    return (
-      <Pressable key={p.id} testID={`player-${p.id}`} accessibilityRole="button"
-        accessibilityLabel={`${p.name}, ${COUNTRY_LABELS[p.nationality ?? 'ZZ']}, level ${p.level}`}
-        accessibilityState={{ expanded: on }} onPress={() => { tap(); setSel(on ? null : p.id); }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: on ? c.muted : 'transparent' }}>
-        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: DEPT_COLORS[p.department], alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: F.b, fontSize: 13, color: p.department >= 3 ? '#FFF8EC' : c.foreground }}>{p.level}</Text>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.s, fontSize: 15, color: c.foreground }}>{p.name}</Text>
-            <PlayerNationality nationality={p.nationality} />
-          </View>
-          <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
-            {p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `Team ${p.team + 1} · next level ${money(upgradeCost(g, p))}`}
-          </Text>
-          {p.department === 4 && p.retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.destructive }}>Retires after this season</Text>}
-          {p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 && <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>Veteran · may retire from {cfg.retirementFromAge}, by 38 at the latest</Text>}
-        </View>
-        {!isLast && p.level >= cfg.promotion[dept] && <Text style={{ fontFamily: F.b, fontSize: 11, color: c.positive }}>READY</Text>}
-      </Pressable>
-    );
-  };
+  const row = (p: Player) => (
+    <PlayerRow key={p.id} id={p.id} name={p.name} nationality={p.nationality} department={p.department} level={p.level}
+      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `Team ${p.team + 1} · next level ${money(upgradeCost(g, p))}`}
+      retiring={p.department === 4 && !!p.retiring}
+      veteranNote={p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 ? `Veteran · may retire from ${cfg.retirementFromAge}, by 38 at the latest` : null}
+      ready={!isLast && p.level >= cfg.promotion[dept]} on={p.id === sel} onToggle={toggleSel} />
+  );
 
   return (
     <Screen title="Squad">
