@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto';
 import express from 'express';
 import { test } from 'node:test';
-import { pool } from '@workspace/db';
-import shopRouter, { createAdMobSsvHandler } from '../src/routes/shop';
+import { db, pool } from '@workspace/db';
+import { logger } from '../src/lib/logger';
+import shopRouter, {
+  REFUND_ABUSE_FLAG_THRESHOLD,
+  REFUND_ABUSE_WINDOW_DAYS,
+  createAdMobSsvHandler,
+  evaluateRefundAbuse,
+  revenueCatCancellationIsRefund,
+} from '../src/routes/shop';
 
 // Synthetic HTTP/DB tests only. Never contacts RevenueCat, Apple, or production.
 test('sandbox locked quotes: all products, replay, concurrency, retry and ownership', async () => {
@@ -63,12 +70,16 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     base = await listen(server);
   };
   const users: string[] = [];
+  let activationInserted = false;
+  // The 1.2.0+ app sends its version on every shop request (1.1.0 sends none).
+  let appVersion: string | null = '1.2.0';
   const request = async (path: string, token?: string, body?: unknown) => {
     const response = await fetch(base + path, {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
         'content-type': 'application/json',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(appVersion ? { 'x-club-empire-app-version': appVersion } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
@@ -176,12 +187,32 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     assert.equal(
       (await request('/webhook/revenuecat/production', productionTestAuthorization, { event: productionProbe })).status,
       503,
-      'production event is retained for retry while the separate server switch is off',
+      'a production event without a locked quote is retained for retry',
     );
     assert.equal((await request('/credits', session.token)).body.credits.length, 0);
     process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
-    const productionStatus = await request('/status');
+    // Flag + secret are not enough: the owner's activation record is switch 3.
+    let productionStatus = await request('/status');
+    assert.equal(productionStatus.body.appleProductionPurchasesEnabled, false);
+    assert.equal(productionStatus.body.productionPurchasesBlockedReason, 'not_activated');
+    await pool.query(`INSERT INTO club_empire_shop_activation (environment, min_app_version, activated_at, activated_by)
+      VALUES ('PRODUCTION', '1.2.0', now(), 'synthetic-test') ON CONFLICT (environment) DO UPDATE
+      SET min_app_version = '1.2.0', revoked_at = NULL`);
+    activationInserted = true;
+    productionStatus = await request('/status');
     assert.equal(productionStatus.body.appleProductionPurchasesEnabled, true, JSON.stringify(productionStatus));
+    // 1.1.0 (no version header) and older versions are never offered live purchases,
+    // and are refused before payment (the quote is locked before the Apple sheet).
+    for (const version of [null, '1.1.0', '1.1.9']) {
+      appVersion = version;
+      const old = await request('/status');
+      assert.equal(old.body.appleProductionPurchasesEnabled, false);
+      assert.equal(old.body.productionPurchasesBlockedReason, 'update_required');
+      const refused = await request('/quotes', session.token, { productId: 'club_empire_cash_small_v1', referenceRate: 4.45 });
+      assert.equal(refused.status, 426);
+      assert.equal(refused.body.code, 'update_required');
+    }
+    appVersion = '1.2.0';
     assert.equal(
       (await request('/webhook/revenuecat', 'wrong-production-secret', { event: productionProbe })).status,
       401,
@@ -439,10 +470,14 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     assert.equal(adFreeEventResponse.body.ignored, true, JSON.stringify(adFreeEventResponse));
     const adFreeStatus = await request('/ads/status', adFreeSession.token);
     assert.equal(adFreeStatus.body.adFreeEntitled, true, JSON.stringify(adFreeStatus));
+    // The sandbox purchase bound this wallet to the isolated test economy; the
+    // production switch does not change that (and cannot leak it into production).
+    const boundEnv = await pool.query(
+      'SELECT environment FROM club_empire_shop_wallets WHERE app_user_id = $1', [adFreeSession.appUserId]);
+    assert.equal(boundEnv.rows[0].environment, 'SANDBOX');
     process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
-    assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, false,
-      'sandbox Remove Ads cannot authorize a direct reward when production purchases are enabled');
-    assert.equal((await request('/ads/ad-free-claim', adFreeSession.token, {})).status, 403);
+    assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, true,
+      'sandbox Remove Ads stays valid inside the SANDBOX-bound test wallet');
     process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'false';
     const directClaims = await Promise.all(Array.from({ length: 6 }, () =>
       request('/ads/ad-free-claim', adFreeSession.token, {})));
@@ -455,10 +490,24 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     assert.equal((await request('/ads/nonce', adFreeSession.token, {})).status, 429,
       'SSV and ad-free bonuses share the same server cooldown');
 
+    for (const cancelReason of [undefined, 'UNSUBSCRIBE', 'BILLING_ERROR', 'UNKNOWN']) {
+      assert.equal((await request('/webhook/revenuecat', testAuthorization, {
+        event: {
+          ...adFreePurchase,
+          id: randomUUID(),
+          type: 'CANCELLATION',
+          ...(cancelReason ? { cancel_reason: cancelReason } : {}),
+          event_timestamp_ms: adFreePurchaseAt + 500,
+        },
+      })).body.ignored, true);
+      assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, true,
+        `a CANCELLATION with cancel_reason ${cancelReason ?? '(missing)'} is not a refund`);
+    }
     const adFreeCancellation = {
       ...adFreePurchase,
       id: randomUUID(),
       type: 'CANCELLATION',
+      cancel_reason: 'CUSTOMER_SUPPORT',
       event_timestamp_ms: adFreePurchaseAt + 1_000,
     };
     assert.equal((await request('/webhook/revenuecat', testAuthorization, {
@@ -479,15 +528,145 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     })).body.ignored, true);
     assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, true,
       'a refund reversal restores verified eligibility');
+
+    // Refund-abuse option C: log-only flag at >= 2 refunded claimed purchases in 90 days.
+    assert.equal(REFUND_ABUSE_FLAG_THRESHOLD, 2);
+    assert.equal(REFUND_ABUSE_WINDOW_DAYS, 90);
+    assert.equal(revenueCatCancellationIsRefund({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT' }), true);
+    assert.equal(revenueCatCancellationIsRefund({ type: 'CANCELLATION', cancel_reason: 'customer_support' }), true);
+    for (const reason of ['UNSUBSCRIBE', 'BILLING_ERROR', 'DEVELOPER_INITIATED', 'PRICE_INCREASE', 'UNKNOWN', '', undefined, 7]) {
+      assert.equal(revenueCatCancellationIsRefund({ type: 'CANCELLATION', cancel_reason: reason }), false);
+    }
+    assert.equal(revenueCatCancellationIsRefund({ type: 'REFUND_REVERSED', cancel_reason: 'CUSTOMER_SUPPORT' }), false);
+    const warnings: unknown[][] = [];
+    const originalWarn = logger.warn;
+    (logger as unknown as { warn: (...args: unknown[]) => void }).warn = (...args: unknown[]) => { warnings.push(args); };
+    const abuseFlags = () => warnings
+      .map((args) => args[0] as { alert?: string; refundCount?: number; transactionIds?: string[];
+        appUserId?: string; windowDays?: number; threshold?: number; requestedAmountTotal?: number;
+        appliedAmountTotal?: number })
+      .filter((payload) => payload?.alert === 'refund_abuse_flag');
+    try {
+      const abuser = await makeSession();
+      const bystander = await makeSession();
+      let abuseClock = Date.now() - 30_000;
+      const claimedPurchase = async (token: string, appUserId: string, productId: string) => {
+        const quote = (await request('/quotes', token, { productId, referenceRate: 4.45 })).body;
+        assert.equal((await request('/quotes/verify', token, { quoteId: quote.quoteId, productId })).status, 200);
+        abuseClock += 10;
+        const event = {
+          id: randomUUID(), transaction_id: randomUUID(), type: 'NON_RENEWING_PURCHASE',
+          environment: 'SANDBOX', store: 'APP_STORE', app_id: 'app70ace5ecfe',
+          app_user_id: appUserId, product_id: productId, purchased_at_ms: Date.now(),
+          event_timestamp_ms: abuseClock,
+        };
+        assert.equal((await request('/webhook/revenuecat', testAuthorization, { event })).body.ignored, false);
+        await request('/credits/ack', token, { transactionIds: [event.transaction_id] });
+        return { event, cashAmount: quote.cashAmount as number };
+      };
+      const eventOf = (purchase: Record<string, unknown>, type: string, extra: Record<string, unknown> = {}) => {
+        abuseClock += 10;
+        return { ...purchase, id: randomUUID(), type, event_timestamp_ms: abuseClock, ...extra };
+      };
+      const send = (event: unknown) => request('/webhook/revenuecat', testAuthorization, { event });
+      const pendingFor = async (token: string) =>
+        (await request('/adjustments', token)).body.adjustments as { adjustmentId: string; kind: string; transactionId: string }[];
+
+      const a = await claimedPurchase(abuser.token, abuser.appUserId, 'club_empire_cash_small_v1');
+      const b = await claimedPurchase(abuser.token, abuser.appUserId, 'club_empire_cash_club_v1');
+      const c = await claimedPurchase(abuser.token, abuser.appUserId, 'club_empire_cash_major_v1');
+      const d = await claimedPurchase(bystander.token, bystander.appUserId, 'club_empire_cash_small_v1');
+
+      // A CANCELLATION that is not a refund never claws back and never counts.
+      for (const extra of [{}, { cancel_reason: 'UNSUBSCRIBE' }, { cancel_reason: 'DEVELOPER_INITIATED' }]) {
+        assert.equal((await send(eventOf(a.event, 'CANCELLATION', extra))).body.ignored, true);
+      }
+      assert.equal((await pendingFor(abuser.token)).length, 0, 'non-refund cancellations claw back nothing');
+      assert.ok(warnings.some((args) => JSON.stringify(args).includes('cancellation_not_refund')));
+
+      // First refund: one clawback, below the threshold, no flag.
+      const refundA = eventOf(a.event, 'CANCELLATION', { cancel_reason: 'CUSTOMER_SUPPORT' });
+      assert.equal((await send(refundA)).body.ignored, false);
+      assert.equal(abuseFlags().length, 0, 'one refund is below the threshold');
+      // Replays (same event id, concurrent) and a second event id for the same refund do not count again.
+      await Promise.all(Array.from({ length: 4 }, () => send(refundA)));
+      assert.equal((await send(eventOf(a.event, 'CANCELLATION', { cancel_reason: 'CUSTOMER_SUPPORT' }))).status, 200);
+      assert.equal(abuseFlags().length, 0, 'replayed refund webhooks never double-count');
+      const clawbackA = (await pendingFor(abuser.token)).find((row) => row.transactionId === a.event.transaction_id);
+      assert.ok(clawbackA);
+      assert.equal((await request('/adjustments/ack', abuser.token, {
+        adjustments: [{ adjustmentId: clawbackA.adjustmentId, appliedAmount: 7 }],
+      })).body.acknowledged, 1, 'clawback clamped at what the client could remove');
+
+      // Second refund within 90 days: exactly one flag (log only).
+      const refundB = eventOf(b.event, 'CANCELLATION', { cancel_reason: 'CUSTOMER_SUPPORT' });
+      const refundBDeliveries = await Promise.all(Array.from({ length: 4 }, () => send(refundB)));
+      assert.ok(refundBDeliveries.every((response) => response.status === 200));
+      assert.equal((await send(eventOf(b.event, 'CANCELLATION', { cancel_reason: 'CUSTOMER_SUPPORT' }))).status, 200);
+      let flags = abuseFlags();
+      assert.equal(flags.length, 1, 'the second refund flags once, replays do not re-flag');
+      assert.equal(flags[0].appUserId, abuser.appUserId);
+      assert.equal(flags[0].refundCount, 2);
+      assert.equal(flags[0].threshold, 2);
+      assert.equal(flags[0].windowDays, 90);
+      assert.deepEqual([...(flags[0].transactionIds ?? [])].sort(),
+        [a.event.transaction_id, b.event.transaction_id].sort());
+      assert.equal(flags[0].requestedAmountTotal, a.cashAmount + b.cashAmount);
+      assert.equal(flags[0].appliedAmountTotal, 7);
+
+      // No penalty: purchases stay open and the game state is untouched by the flag.
+      assert.equal((await request('/quotes', abuser.token, { productId: 'club_empire_cash_elite_v1', referenceRate: 4.45 })).status, 201,
+        'a flagged wallet can still buy');
+      assert.equal((await request('/quotes/cancel', abuser.token, {
+        quoteId: (await request('/quotes', abuser.token, { productId: 'club_empire_cash_elite_v1', referenceRate: 4.45 })).body.quoteId,
+      })).body.cancelled, true);
+      assert.equal((await pendingFor(abuser.token)).filter((row) => row.kind === 'clawback').length, 1,
+        'only the ordinary clawback of B is pending: the flag adds no adjustment');
+
+      // A reversed refund no longer counts.
+      assert.equal((await send(eventOf(b.event, 'REFUND_REVERSED'))).status, 200);
+      assert.equal(await evaluateRefundAbuse(db, abuser.appUserId), null, 'reversed refund B is not counted');
+      assert.equal((await evaluateRefundAbuse(db, abuser.appUserId, { threshold: 1 }))?.refundCount, 1);
+
+      // A third refund (C) brings the count back to 2 (A + C) and flags again.
+      assert.equal((await send(eventOf(c.event, 'CANCELLATION', { cancel_reason: 'CUSTOMER_SUPPORT' }))).body.ignored, false);
+      flags = abuseFlags();
+      assert.equal(flags.length, 2);
+      assert.deepEqual([...(flags[1].transactionIds ?? [])].sort(),
+        [a.event.transaction_id, c.event.transaction_id].sort());
+
+      // Window: refunds older than 90 days fall out; per wallet only.
+      const in91Days = new Date(Date.now() + 91 * 24 * 60 * 60 * 1000);
+      assert.equal(await evaluateRefundAbuse(db, abuser.appUserId, { now: in91Days }), null);
+      assert.equal((await evaluateRefundAbuse(db, abuser.appUserId, { now: new Date(Date.now() + 89 * 24 * 60 * 60 * 1000) }))?.refundCount, 2);
+      assert.equal((await send(eventOf(d.event, 'CANCELLATION', { cancel_reason: 'CUSTOMER_SUPPORT' }))).body.ignored, false);
+      assert.equal(abuseFlags().length, 2, "another wallet's single refund does not flag");
+      assert.equal(await evaluateRefundAbuse(db, bystander.appUserId), null);
+
+      // A dashboard TEST event never credits, even with a real product, a locked quote and a full payload.
+      const testQuote = (await request('/quotes', bystander.token, { productId: 'club_empire_cash_club_v1', referenceRate: 4.45 })).body;
+      assert.equal((await request('/quotes/verify', bystander.token, { quoteId: testQuote.quoteId, productId: 'club_empire_cash_club_v1' })).status, 200);
+      assert.equal((await send({ ...d.event, id: randomUUID(), transaction_id: randomUUID(), type: 'TEST',
+        product_id: 'club_empire_cash_club_v1', purchased_at_ms: Date.now() })).body.test, true);
+      assert.equal((await request('/credits', bystander.token)).body.credits.length, 0, 'TEST never credits');
+      assert.equal((await request('/quotes/cancel', bystander.token, { quoteId: testQuote.quoteId })).body.cancelled, false,
+        'verified quote stays attempted, untouched by TEST');
+    } finally {
+      (logger as unknown as { warn: typeof originalWarn }).warn = originalWarn;
+    }
   } finally {
     // Only delete this run's anonymous fixtures; existing game/wallet data is untouched.
     try {
+      if (activationInserted) await pool.query(`DELETE FROM club_empire_shop_activation WHERE activated_by = 'synthetic-test'`);
+      await pool.query('DELETE FROM club_empire_shop_webhook_health');
       for (const table of [
+        'club_empire_shop_adjustments',
         'club_empire_shop_ad_claims',
         'club_empire_shop_ad_nonces',
         'club_empire_shop_webhook_events',
         'club_empire_shop_transactions',
         'club_empire_shop_quotes',
+        'club_empire_shop_ad_free_owners',
         'club_empire_shop_wallets',
       ]) {
         await pool.query(`DELETE FROM ${table} WHERE app_user_id = ANY($1::text[])`, [users]);

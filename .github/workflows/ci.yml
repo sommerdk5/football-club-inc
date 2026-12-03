@@ -57,5 +57,8 @@ jobs:
       - name: Create schema in the throw-away CI database
         run: pnpm --filter @workspace/db run push
 
+      - name: SQL migrations match the drizzle schema (throw-away databases)
+        run: node scripts/check-migrations.mjs
+
       - name: Typecheck, game checks and shop integration test
         run: pnpm test --require-db

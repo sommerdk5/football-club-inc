@@ -22,16 +22,18 @@ import {
   type RevenueCatStoreMode,
 } from '@/components/revenueCatProducts';
 import {
-  getShopSession,
+  getVerifiedShopSession,
   createCashShopQuote,
   cancelCashShopQuote,
   getPendingCashShopAttempts,
   getShopPurchaseStatus,
   resetCashShopQuoteAttempt,
   verifyCashShopQuote,
+  syncShopAdjustments,
   syncVerifiedCredits,
   type ShopSession,
 } from '@/components/shopApi';
+import type { ShopStoreEnvironment } from '@/game/shopSessionCore';
 import { useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { cashShopReferenceRate } from '@/game/engine';
@@ -51,7 +53,13 @@ function formatExactClubCash(amount: number) {
 const testApiKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const iosApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
 const isExpoGo = Constants.appOwnership === 'expo';
-const appleSandboxEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_SANDBOX === 'true';
+// Sandbox (TestFlight / App Review) purchases are on by default in every build,
+// so Apple reviews the same binary that is released (F-01). They can never
+// reach a production wallet: the server binds each wallet to the verified
+// store environment of its first purchase. A build can still opt out with
+// EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=false, and the owner can pause the whole
+// test economy server-side (SANDBOX_TEST_ECONOMY=off -> sandboxTestEconomy false).
+const appleSandboxEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_SANDBOX !== 'false';
 
 export function CashShop() {
   const c = useColors();
@@ -72,6 +80,7 @@ export function CashShop() {
   const [cashQuoteApiReady, setCashQuoteApiReady] = useState(false);
   const [quotingPackId, setQuotingPackId] = useState<string | null>(null);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
+  const [storeEnvironment, setStoreEnvironment] = useState<ShopStoreEnvironment>('production');
   const useAppleStore =
     storeMode === 'apple_sandbox' ||
     storeMode === 'apple_read_only' ||
@@ -92,6 +101,13 @@ export function CashShop() {
       applyVerifiedShopCredit,
       (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
     );
+    try {
+      // Refund clawbacks/restorations of claimed packs. Ad-free status here
+      // stays with RevenueCat CustomerInfo, which drops refunded entitlements.
+      await syncShopAdjustments(identity, applyVerifiedShopCredit);
+    } catch {
+      // Retried on the next sync; never blocks crediting.
+    }
     try {
       const pending = await getPendingCashShopAttempts(identity);
       setCashQuoteApiReady(pending.cashPurchasesReady);
@@ -133,6 +149,8 @@ export function CashShop() {
       let selectedMode: RevenueCatStoreMode = 'disabled';
       let appleEnvironment: 'sandbox' | 'production' | 'unknown' = 'unknown';
       let productionEnabled = false;
+      let sandboxAllowed = false;
+      let productionBlockedReason: string | null = null;
       if (!isExpoGo && iosApiKey) {
         try {
           appleEnvironment = await getAppleStoreEnvironment();
@@ -141,20 +159,26 @@ export function CashShop() {
         }
       }
 
-      if (appleEnvironment === 'production' && iosApiKey) {
+      if ((appleEnvironment === 'production' || appleEnvironment === 'sandbox') && iosApiKey) {
         try {
           const purchaseStatus = await getShopPurchaseStatus();
           productionEnabled =
+            appleEnvironment === 'production' &&
             purchaseStatus.schemaReady &&
             purchaseStatus.webhookConfigured &&
             purchaseStatus.appleProductionPurchasesEnabled;
+          productionBlockedReason = purchaseStatus.productionPurchasesBlockedReason ?? null;
+          sandboxAllowed =
+            appleEnvironment === 'sandbox' &&
+            purchaseStatus.schemaReady &&
+            purchaseStatus.sandboxTestEconomy !== false;
         } catch {
           // A server outage or missing production gate must never enable live purchases.
         }
       }
       selectedMode = selectApplePurchaseMode(
         appleEnvironment,
-        appleSandboxEnabled && !!iosApiKey && !isExpoGo,
+        appleSandboxEnabled && sandboxAllowed && !!iosApiKey && !isExpoGo,
         productionEnabled && !!iosApiKey && !isExpoGo,
       );
       if (selectedMode === 'disabled' && __DEV__ && testApiKey) {
@@ -169,7 +193,9 @@ export function CashShop() {
           isExpoGo
             ? 'Apple sandbox purchases require a native iOS test build.'
           : appleEnvironment === 'production'
-            ? 'Apple production purchases remain paused until separately approved.'
+            ? productionBlockedReason === 'update_required'
+              ? 'Please update Football Club Inc. from the App Store to make purchases.'
+              : 'Apple production purchases remain paused until separately approved.'
             : appleSandboxEnabled
               ? 'This build did not verify an Apple sandbox receipt. Purchases stay off to prevent live charges.'
               : 'Apple App Store purchases remain disabled until live purchases are explicitly approved.',
@@ -179,7 +205,13 @@ export function CashShop() {
       }
 
       try {
-        const identity = await getShopSession();
+        // Verified (401 -> replaced once) before RevenueCat is configured, so the
+        // RevenueCat App User ID always matches the wallet the quotes lock to.
+        const walletEnvironment: ShopStoreEnvironment =
+          selectedMode === 'apple_live' || selectedMode === 'apple_read_only' ? 'production' : 'sandbox';
+        const identity = await getVerifiedShopSession(walletEnvironment);
+        if (cancelled) return;
+        setStoreEnvironment(walletEnvironment);
         if (cancelled) return;
         setSession(identity);
         const { default: Purchases } = await import('react-native-purchases');
@@ -238,7 +270,7 @@ export function CashShop() {
     let storeCallStarted = false;
     try {
       if (request.kind === 'cash') {
-        const lockedQuote = await verifyCashShopQuote(session, request.quoteId, request.packId);
+        const lockedQuote = await verifyCashShopQuote(session, request.quoteId, request.packId, storeEnvironment);
         attemptMarked = true;
         if (lockedQuote.cashAmount !== request.cashAmount) {
           throw new Error('The reward quote changed. Review the updated amount before purchasing.');
@@ -351,6 +383,7 @@ export function CashShop() {
         session,
         packId,
         cashShopReferenceRate(game),
+        storeEnvironment,
       );
       if (quote.attemptedAt) {
         setPendingQuoteProductIds((current) => [...new Set([...current, packId])]);
@@ -518,7 +551,7 @@ export function CashShop() {
         )}
         <Muted>
           {useAppleSandbox
-            ? 'Apple sandbox transactions do not charge real money.'
+            ? 'Apple sandbox (test) transactions do not charge real money. Items bought here stay in this test shop wallet and are separate from App Store purchases.'
             : storeMode === 'apple_live'
               ? 'App Store transactions use live billing.'
               : storeMode === 'apple_read_only'

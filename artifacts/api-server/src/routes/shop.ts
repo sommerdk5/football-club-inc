@@ -5,7 +5,7 @@ import {
   timingSafeEqual,
   verify as verifySignature,
 } from 'node:crypto';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { Router, type IRouter, type Request, type Response } from 'express';
 import {
   TEST_AD_CREDIT_ID,
@@ -14,12 +14,17 @@ import {
   findCashShopPack,
 } from '@workspace/api-zod';
 import {
+  clubEmpireShopActivation,
   clubEmpireShopAdClaims,
+  clubEmpireShopAdFreeOwners,
+  clubEmpireShopAdjustments,
   clubEmpireShopAdNonces,
+  clubEmpireShopOwnershipTransfers,
   clubEmpireShopQuotes,
   clubEmpireShopTransactions,
   clubEmpireShopWallets,
   clubEmpireShopWebhookEvents,
+  clubEmpireShopWebhookHealth,
   clubEmpireShopWebhookSecrets,
   db,
 } from '@workspace/db';
@@ -44,10 +49,56 @@ const REVENUECAT_PURCHASE_EVENT_TYPES = new Set([
   'INITIAL_PURCHASE',
   'NON_RENEWING_PURCHASE',
 ]);
-const REVENUECAT_REVERSAL_EVENT_TYPES = new Set([
-  'CANCELLATION',
-  'REFUND_REVERSED',
-]);
+/**
+ * The single mapping from RevenueCat webhook event type to the store refund
+ * state of a cash (consumable) transaction. Assumptions (RevenueCat
+ * "Event Types and Fields": https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields):
+ * - CANCELLATION is sent when a subscription or non-renewing purchase is
+ *   "canceled or refunded". Only cancel_reason CUSTOMER_SUPPORT means a refund
+ *   (see revenueCatCancellationIsRefund); any other or a missing cancel_reason
+ *   is logged and ignored, so it can never claw back cash or revoke Remove Ads.
+ * - REFUND_REVERSED is sent when Apple reverses a refund it granted (App Store
+ *   Server Notification REFUND_REVERSED); the purchase is reinstated.
+ * The latest of these events for a transaction (by event_timestamp_ms) is its
+ * current state, so out-of-order delivery converges to the same result.
+ */
+export const REVENUECAT_REFUND_STATE_BY_EVENT_TYPE: Readonly<Record<string, 'refunded' | 'reinstated'>> = {
+  CANCELLATION: 'refunded',
+  REFUND_REVERSED: 'reinstated',
+};
+const REVENUECAT_REVERSAL_EVENT_TYPES = new Set(Object.keys(REVENUECAT_REFUND_STATE_BY_EVENT_TYPE));
+/**
+ * RevenueCat cancel_reason values (docs: "Cancellation and Expiration
+ * Reasons"): UNSUBSCRIBE, BILLING_ERROR, DEVELOPER_INITIATED, PRICE_INCREASE,
+ * CUSTOMER_SUPPORT, UNKNOWN. Only CUSTOMER_SUPPORT is documented as a refund
+ * (refund through Apple / Amazon support, or via RevenueCat). All products in this
+ * app are consumables or a non-consumable, so a CANCELLATION with any other
+ * reason is unexpected: it is ignored (fail safe for the player) and logged.
+ * See docs/revenuecat-event-verification.md.
+ */
+export const REVENUECAT_REFUND_CANCEL_REASONS: ReadonlySet<string> = new Set(['CUSTOMER_SUPPORT']);
+
+/** True only for a CANCELLATION that RevenueCat marks as a refund. */
+export function revenueCatCancellationIsRefund(event: { type?: unknown; cancel_reason?: unknown }) {
+  return typeof event.type === 'string' && event.type.toUpperCase() === 'CANCELLATION' &&
+    typeof event.cancel_reason === 'string' &&
+    REVENUECAT_REFUND_CANCEL_REASONS.has(event.cancel_reason.toUpperCase());
+}
+
+/**
+ * Refund-abuse option C (owner decision 2026-12-03, docs/refund-abuse-options.md):
+ * when a refund opens a clawback of a claimed purchase, count the wallet's
+ * refunded claimed purchases in the last REFUND_ABUSE_WINDOW_DAYS days; at
+ * REFUND_ABUSE_FLAG_THRESHOLD or more, emit one structured `refund_abuse_flag`
+ * warning. Log/alert only: no penalty, no purchase block, no client change.
+ */
+export const REFUND_ABUSE_FLAG_THRESHOLD = 2;
+export const REFUND_ABUSE_WINDOW_DAYS = 90;
+export const REFUND_ABUSE_ALERT = 'refund_abuse_flag';
+// Remove Ads is a non-consumable: RevenueCat reports it as INITIAL_PURCHASE or
+// NON_RENEWING_PURCHASE. Either grants (and a later refund revokes) eligibility.
+const AD_FREE_GRANT_EVENT_TYPES = new Set(['INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE', 'REFUND_REVERSED']);
+const ADJUSTMENT_ID_PATTERN = /^(refund|restore)_[0-9a-f]{40}$/;
 const SPONSOR_REWARD_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 // Rewarded ad units whose signed SSV callbacks may grant the sponsor-message reward:
 // Google's iOS demo unit and the production "sponsor message" unit. The reward is
@@ -136,9 +187,167 @@ export function constantTimeTextEquals(left: string, right: string) {
   return timingSafeEqual(leftDigest, rightDigest);
 }
 
-function appleProductionPurchaseGateConfigured() {
+export type StoreEnvironment = 'SANDBOX' | 'PRODUCTION';
+
+/**
+ * Sandbox test economy (App Review F-01, docs/payments-app-review-and-activation.md).
+ * Sandbox events (App Review, TestFlight) credit and entitle only wallets that
+ * are SANDBOX-bound or not yet bound (they then become SANDBOX-bound); they
+ * never credit a PRODUCTION-bound wallet. Isolation is per wallet, bound
+ * server-side from the verified event environment, never from the client.
+ * Emergency switch: SANDBOX_TEST_ECONOMY=off ignores every sandbox event.
+ */
+export function sandboxTestEconomyEnabled() {
+  return process.env.SANDBOX_TEST_ECONOMY !== 'off';
+}
+
+/** @deprecated name kept for /shop/status compatibility: sandbox credits go to sandbox wallets only. */
+export function sandboxCreditsAccepted() {
+  return sandboxTestEconomyEnabled();
+}
+
+/** Header the 1.2.0+ app sends on every shop request (1.1.0 and older send none). */
+export const APP_VERSION_HEADER = 'x-club-empire-app-version';
+const APP_VERSION_PATTERN = /^\d{1,4}(\.\d{1,4}){0,3}$/;
+
+/** Numeric dotted comparison ("1.10.0" > "1.9.9"); missing parts count as 0. */
+export function compareAppVersions(left: string, right: string) {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff) return diff < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+export function clientAppVersion(req: Request): string | null {
+  const value = (req.get(APP_VERSION_HEADER) ?? '').trim();
+  return APP_VERSION_PATTERN.test(value) ? value : null;
+}
+
+function appleProductionSwitchesConfigured() {
   return process.env.ENABLE_APPLE_PRODUCTION_PURCHASES === 'true' &&
     Boolean(process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET);
+}
+
+type ShopQueryExecutorBase = Pick<typeof db, 'select'>;
+
+/** The owner's live-purchase activation record (not revoked), or null. */
+export async function activeProductionActivation(tx: ShopQueryExecutorBase = db) {
+  const [row] = await tx
+    .select()
+    .from(clubEmpireShopActivation)
+    .where(and(eq(clubEmpireShopActivation.environment, 'PRODUCTION'), isNull(clubEmpireShopActivation.revokedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
+async function webhookHealth(environment: StoreEnvironment) {
+  const [row] = await db
+    .select()
+    .from(clubEmpireShopWebhookHealth)
+    .where(eq(clubEmpireShopWebhookHealth.environment, environment))
+    .limit(1);
+  return row ?? null;
+}
+
+async function recordWebhookHealth(environment: StoreEnvironment, kind: 'test' | 'event') {
+  const now = new Date();
+  try {
+    await db.insert(clubEmpireShopWebhookHealth)
+      .values({ environment, ...(kind === 'test' ? { lastTestAt: now } : { lastEventAt: now }) })
+      .onConflictDoUpdate({
+        target: clubEmpireShopWebhookHealth.environment,
+        set: kind === 'test' ? { lastTestAt: now } : { lastEventAt: now },
+      });
+  } catch (error) {
+    logger.warn({ reason: 'webhook_health_not_recorded', environment, err: (error as Error).name }, 'Webhook health not recorded');
+  }
+}
+
+export type ProductionGateReason =
+  | 'flag_off'
+  | 'webhook_secret_missing'
+  | 'not_activated'
+  | 'webhook_unverified'
+  | 'update_required';
+
+/**
+ * Live (Apple production) purchases are offered only when ALL independent
+ * switches are on (docs/payments-app-review-and-activation.md §3):
+ *  1. ENABLE_APPLE_PRODUCTION_PURCHASES=true (server config),
+ *  2. REVENUECAT_PRODUCTION_WEBHOOK_SECRET set (server secret),
+ *  3. an owner activation record in the database (scripts/shop-activation.mjs),
+ *  4. a RevenueCat Production TEST event authenticated with that secret was
+ *     received (proves RevenueCat can deliver to this server), and
+ *  5. the client sends an app version >= the activation's minimum.
+ * This only decides what the app OFFERS before payment. Verified production
+ * purchase events are always credited (a paid purchase is never refused).
+ */
+export async function productionPurchaseGate(appVersion: string | null): Promise<{
+  enabled: boolean;
+  reason: ProductionGateReason | null;
+  minAppVersion: string | null;
+}> {
+  if (process.env.ENABLE_APPLE_PRODUCTION_PURCHASES !== 'true') return { enabled: false, reason: 'flag_off', minAppVersion: null };
+  if (!process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET) {
+    return { enabled: false, reason: 'webhook_secret_missing', minAppVersion: null };
+  }
+  const activation = await activeProductionActivation();
+  if (!activation) return { enabled: false, reason: 'not_activated', minAppVersion: null };
+  const health = await webhookHealth('PRODUCTION');
+  if (!health?.lastTestAt && !health?.lastEventAt) {
+    return { enabled: false, reason: 'webhook_unverified', minAppVersion: activation.minAppVersion };
+  }
+  if (!appVersion || compareAppVersions(appVersion, activation.minAppVersion) < 0) {
+    return { enabled: false, reason: 'update_required', minAppVersion: activation.minAppVersion };
+  }
+  return { enabled: true, reason: null, minAppVersion: activation.minAppVersion };
+}
+
+/**
+ * Quote endpoints: refuse BEFORE payment (the quote is locked before the
+ * Apple sheet opens, also in 1.1.0) when live purchases are activated and the
+ * app is older than the activation's minimum version, or when the wallet is
+ * bound to the other store environment than the one the app reports.
+ */
+async function quotePreconditions(req: Request, wallet: { environment: string | null }) {
+  const activation = await activeProductionActivation();
+  const version = clientAppVersion(req);
+  if (activation && (!version || compareAppVersions(version, activation.minAppVersion) < 0)) {
+    return {
+      status: 426,
+      body: {
+        error: 'Please update the app to make purchases. No payment was taken.',
+        code: 'update_required',
+        minAppVersion: activation.minAppVersion,
+      },
+    };
+  }
+  const hint = typeof req.body?.storeEnvironment === 'string' ? req.body.storeEnvironment.toUpperCase() : null;
+  if (hint === 'SANDBOX' && !sandboxTestEconomyEnabled()) {
+    return { status: 503, body: { error: 'Test purchases are paused.', code: 'sandbox_purchases_paused' } };
+  }
+  if ((hint === 'SANDBOX' || hint === 'PRODUCTION') && wallet.environment && wallet.environment !== hint) {
+    return {
+      status: 409,
+      body: { error: 'This shop wallet belongs to the other store environment.', code: 'wallet_environment_mismatch' },
+    };
+  }
+  return null;
+}
+
+export type ShopAdjustmentKind = 'clawback' | 'restore';
+
+/**
+ * Stable, save-safe identifier of one refund adjustment (a clawback or its
+ * restoration, per refund cycle) of a claimed credit. The client stores it in
+ * its receipt history (max 255 chars per id), so it is a fixed-length digest.
+ */
+export function shopAdjustmentId(kind: ShopAdjustmentKind, transactionId: string, cycle: number) {
+  const digest = createHash('sha256').update(`${kind}:${cycle}:${transactionId}`, 'utf8').digest('hex').slice(0, 40);
+  return `${kind === 'clawback' ? 'refund' : 'restore'}_${digest}`;
 }
 
 async function sandboxWebhookAuthorized(token: string) {
@@ -180,45 +389,50 @@ function revenueCatStoreMatchesEnvironment(environment: string, store: string, a
 
 type ShopQueryExecutor = Pick<typeof db, 'select'>;
 
-async function latestAdFreeEntitlementEvent(appUserId: string, tx: ShopQueryExecutor = db) {
-  const environmentFilter = appleProductionPurchaseGateConfigured()
-    ? and(
-      eq(clubEmpireShopWebhookEvents.environment, 'PRODUCTION'),
-      eq(clubEmpireShopWebhookEvents.store, 'APP_STORE'),
-      eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_APPLE_APP_ID),
-      eq(clubEmpireShopWebhookEvents.productId, APPLE_AD_FREE_PRODUCT_ID),
-    )
-    : or(
-      and(
-        eq(clubEmpireShopWebhookEvents.environment, 'SANDBOX'),
-        eq(clubEmpireShopWebhookEvents.store, 'APP_STORE'),
-        eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_APPLE_APP_ID),
-        eq(clubEmpireShopWebhookEvents.productId, APPLE_AD_FREE_PRODUCT_ID),
-      ),
-      and(
-        eq(clubEmpireShopWebhookEvents.environment, 'SANDBOX'),
-        eq(clubEmpireShopWebhookEvents.store, 'TEST_STORE'),
-        eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_TEST_STORE_APP_ID),
-        eq(clubEmpireShopWebhookEvents.productId, TEST_AD_FREE_PRODUCT_ID),
-      ),
-    );
-  const [event] = await tx
-    .select({
-      eventType: clubEmpireShopWebhookEvents.eventType,
-      occurredAt: clubEmpireShopWebhookEvents.occurredAt,
-    })
-    .from(clubEmpireShopWebhookEvents)
-    .where(and(
-      eq(clubEmpireShopWebhookEvents.appUserId, appUserId),
-      environmentFilter,
-      inArray(clubEmpireShopWebhookEvents.eventType, [
-        'INITIAL_PURCHASE',
-        ...REVENUECAT_REVERSAL_EVENT_TYPES,
-      ]),
-    ))
-    .orderBy(desc(clubEmpireShopWebhookEvents.occurredAt), desc(clubEmpireShopWebhookEvents.receivedAt))
+const AD_FREE_STATE_EVENT_TYPES = [...AD_FREE_GRANT_EVENT_TYPES, ...REVENUECAT_REVERSAL_EVENT_TYPES];
+
+/**
+ * Remove Ads state of a wallet: the purchasers it currently owns
+ * (club_empire_shop_ad_free_owners; moved only by verified TRANSFER events)
+ * and, per purchaser, the latest grant/refund/reinstatement event. A SANDBOX
+ * purchaser never entitles a PRODUCTION wallet (test economy isolation).
+ */
+async function adFreeState(
+  wallet: { appUserId: string; environment: string | null },
+  tx: ShopQueryExecutor = db,
+): Promise<{ entitled: boolean; revoked: boolean; purchaserKey: string | null }> {
+  const owners = await tx
+    .select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey, environment: clubEmpireShopAdFreeOwners.environment })
+    .from(clubEmpireShopAdFreeOwners)
+    .where(eq(clubEmpireShopAdFreeOwners.appUserId, wallet.appUserId));
+  let revoked = false;
+  for (const owner of owners) {
+    if (wallet.environment === 'PRODUCTION' && owner.environment !== 'PRODUCTION') continue;
+    const [latest] = await tx
+      .select({ eventType: clubEmpireShopWebhookEvents.eventType })
+      .from(clubEmpireShopWebhookEvents)
+      .where(and(
+        eq(clubEmpireShopWebhookEvents.purchaserKey, owner.purchaserKey),
+        inArray(clubEmpireShopWebhookEvents.eventType, AD_FREE_STATE_EVENT_TYPES),
+      ))
+      .orderBy(desc(clubEmpireShopWebhookEvents.occurredAt), desc(clubEmpireShopWebhookEvents.receivedAt))
+      .limit(1);
+    if (latest && AD_FREE_GRANT_EVENT_TYPES.has(latest.eventType)) {
+      return { entitled: true, revoked: false, purchaserKey: owner.purchaserKey };
+    }
+    if (latest?.eventType === 'CANCELLATION') revoked = true;
+  }
+  return { entitled: false, revoked, purchaserKey: null };
+}
+
+async function latestPurchaserClaim(purchaserKey: string, tx: ShopQueryExecutor = db) {
+  const [claim] = await tx
+    .select({ createdAt: clubEmpireShopAdClaims.createdAt })
+    .from(clubEmpireShopAdClaims)
+    .where(eq(clubEmpireShopAdClaims.purchaserKey, purchaserKey))
+    .orderBy(desc(clubEmpireShopAdClaims.createdAt))
     .limit(1);
-  return event;
+  return claim;
 }
 
 async function latestAdClaim(appUserId: string, tx: ShopQueryExecutor = db) {
@@ -303,7 +517,7 @@ router.post('/shop/session', shopRateLimiters.session, async (_req, res) => {
 });
 
 // Non-sensitive deployment probe: never returns credentials or wallet data.
-router.get('/shop/status', async (_req, res) => {
+router.get('/shop/status', async (req, res) => {
   let schemaReady = false;
   try {
     await db.select({
@@ -318,21 +532,43 @@ router.get('/shop/status', async (_req, res) => {
       reversedAt: clubEmpireShopTransactions.reversedAt,
     })
       .from(clubEmpireShopTransactions).limit(0);
-    await db.select({ eventId: clubEmpireShopWebhookEvents.eventId })
-      .from(clubEmpireShopWebhookEvents).limit(0);
+    await db.select({
+      id: clubEmpireShopAdjustments.id,
+      appliedAmount: clubEmpireShopAdjustments.appliedAmount,
+      withdrawnAt: clubEmpireShopAdjustments.withdrawnAt,
+    }).from(clubEmpireShopAdjustments).limit(0);
+    await db.select({
+      eventId: clubEmpireShopWebhookEvents.eventId,
+      purchaserKey: clubEmpireShopWebhookEvents.purchaserKey,
+    }).from(clubEmpireShopWebhookEvents).limit(0);
+    await db.select({ environment: clubEmpireShopWallets.environment }).from(clubEmpireShopWallets).limit(0);
+    await db.select({ purchaserKey: clubEmpireShopAdClaims.purchaserKey }).from(clubEmpireShopAdClaims).limit(0);
+    await db.select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey }).from(clubEmpireShopAdFreeOwners).limit(0);
+    await db.select({ eventId: clubEmpireShopOwnershipTransfers.eventId }).from(clubEmpireShopOwnershipTransfers).limit(0);
+    await db.select({ environment: clubEmpireShopActivation.environment }).from(clubEmpireShopActivation).limit(0);
+    await db.select({ environment: clubEmpireShopWebhookHealth.environment }).from(clubEmpireShopWebhookHealth).limit(0);
     schemaReady = true;
   } catch {
     // Publishing, not startup DDL, owns schema changes.
   }
   const webhookConfigured = Boolean(process.env.REVENUECAT_WEBHOOK_SECRET);
-  const appleProductionPurchasesEnabled =
-    schemaReady && appleProductionPurchaseGateConfigured();
+  const gate = schemaReady
+    ? await productionPurchaseGate(clientAppVersion(req))
+    : { enabled: false, reason: null, minAppVersion: null };
+  const appleProductionPurchasesEnabled = schemaReady && gate.enabled;
   return res.status(schemaReady && webhookConfigured ? 200 : 503).json({
     protocol: 'locked-cash-v1',
     sandboxOnly: !appleProductionPurchasesEnabled,
     schemaReady,
     webhookConfigured,
     appleProductionPurchasesEnabled,
+    // Why live purchases are not offered to THIS app version (null when they are).
+    productionPurchasesBlockedReason: appleProductionPurchasesEnabled ? null : gate.reason,
+    minAppVersion: gate.minAppVersion,
+    // Sandbox purchases credit only isolated sandbox wallets (test economy).
+    sandboxTestEconomy: sandboxTestEconomyEnabled(),
+    sandboxCreditsAccepted: sandboxCreditsAccepted(),
+    walletEnvironmentIsolation: true,
     ready: schemaReady && webhookConfigured,
   });
 });
@@ -343,6 +579,8 @@ router.post('/shop/quotes', shopRateLimiters.quote, async (req, res) => {
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
     return res.status(503).json({ error: 'Cash purchases are paused until the RevenueCat webhook is secured.' });
   }
+  const refused = await quotePreconditions(req, wallet);
+  if (refused) return res.status(refused.status).json(refused.body);
 
   const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
   const referenceRate =
@@ -416,6 +654,8 @@ router.post('/shop/quotes/verify', shopRateLimiters.quote, async (req, res) => {
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
     return res.status(503).json({ error: 'Cash purchases are paused until the RevenueCat webhook is secured.' });
   }
+  const refused = await quotePreconditions(req, wallet);
+  if (refused) return res.status(refused.status).json(refused.body);
 
   const quoteId = typeof req.body?.quoteId === 'string' ? req.body.quoteId : '';
   const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
@@ -468,6 +708,8 @@ router.get('/shop/quotes/pending', async (req, res) => {
   return res.json({
     quotes,
     cashPurchasesReady: Boolean(process.env.REVENUECAT_WEBHOOK_SECRET),
+    // Bound server-side by the first verified purchase (null = not bound yet).
+    walletEnvironment: wallet.environment ?? null,
   });
 });
 
@@ -583,6 +825,7 @@ router.post('/shop/credits/ack', async (req, res) => {
   ) {
     return res.status(400).json({ error: 'Invalid transaction acknowledgement.' });
   }
+  const refundedBeforeAck: string[] = [];
   if (transactionIds.length) {
     await db.transaction(async (tx) => {
       const quoteRows = await tx
@@ -598,7 +841,7 @@ router.post('/shop/credits/ack', async (req, res) => {
         );
       const quoteIds = quoteRows.flatMap((row) => row.quoteId ? [row.quoteId] : []);
       const acknowledgedAt = new Date();
-      await tx
+      const acknowledgedRows = await tx
         .update(clubEmpireShopTransactions)
         .set({ acknowledgedAt })
         .where(
@@ -606,9 +849,18 @@ router.post('/shop/credits/ack', async (req, res) => {
             eq(clubEmpireShopTransactions.appUserId, wallet.appUserId),
             inArray(clubEmpireShopTransactions.transactionId, transactionIds),
             isNull(clubEmpireShopTransactions.acknowledgedAt),
-            isNull(clubEmpireShopTransactions.reversedAt),
+            // A credit refunded after the client fetched it is still
+            // acknowledged: the client saved the cash, so the refund must now
+            // be clawed back through /shop/adjustments instead of being lost.
           ),
-        );
+        )
+        .returning({
+          transactionId: clubEmpireShopTransactions.transactionId,
+          reversedAt: clubEmpireShopTransactions.reversedAt,
+        });
+      refundedBeforeAck.push(...acknowledgedRows
+        .filter((row) => row.reversedAt)
+        .map((row) => row.transactionId));
       if (quoteIds.length) {
         await tx
           .update(clubEmpireShopQuotes)
@@ -633,7 +885,335 @@ router.post('/shop/credits/ack', async (req, res) => {
         );
     });
   }
+  for (const transactionId of refundedBeforeAck) {
+    const abuseFlag = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
+      return reconcileRefundStateAndCheckAbuse(tx, transactionId);
+    });
+    emitRefundAbuseFlag(abuseFlag);
+  }
   return res.json({ acknowledged: transactionIds.length });
+});
+
+type ShopTransactionExecutor = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Per-transaction refund state machine (docs/payments-refund-state-machine.md).
+ * The caller must hold the transaction's advisory lock. Deterministic and
+ * idempotent: it derives the store state from the event ledger (latest refund
+ * event wins) and moves the adjustment ledger towards it:
+ *   unclaimed + refunded   -> credit withheld, quote cancelled
+ *   claimed   + refunded   -> exactly one open clawback (re-armed if withdrawn)
+ *   claimed   + reinstated -> unapplied clawback withdrawn; applied clawback
+ *                             closed by a restore of exactly its applied amount
+ * Returns the wallet's appUserId when this call made a clawback active (a new
+ * refund cycle, or a withdrawn clawback re-armed by a new refund), else null.
+ */
+async function reconcileRefundState(
+  tx: ShopTransactionExecutor,
+  transactionId: string,
+): Promise<string | null> {
+  const [transaction] = await tx
+    .select({
+      appUserId: clubEmpireShopTransactions.appUserId,
+      productId: clubEmpireShopTransactions.productId,
+      cashAmount: clubEmpireShopTransactions.cashAmount,
+      quoteId: clubEmpireShopTransactions.quoteId,
+      reversedAt: clubEmpireShopTransactions.reversedAt,
+      acknowledgedAt: clubEmpireShopTransactions.acknowledgedAt,
+    })
+    .from(clubEmpireShopTransactions)
+    .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
+    .limit(1)
+    .for('update');
+  if (!transaction) return null;
+
+  const [latest] = await tx
+    .select({
+      eventType: clubEmpireShopWebhookEvents.eventType,
+      occurredAt: clubEmpireShopWebhookEvents.occurredAt,
+    })
+    .from(clubEmpireShopWebhookEvents)
+    .where(and(
+      eq(clubEmpireShopWebhookEvents.transactionId, transactionId),
+      eq(clubEmpireShopWebhookEvents.appUserId, transaction.appUserId),
+      eq(clubEmpireShopWebhookEvents.productId, transaction.productId),
+      inArray(clubEmpireShopWebhookEvents.eventType, [...REVENUECAT_REVERSAL_EVENT_TYPES]),
+    ))
+    .orderBy(
+      desc(clubEmpireShopWebhookEvents.occurredAt),
+      desc(clubEmpireShopWebhookEvents.receivedAt),
+      desc(clubEmpireShopWebhookEvents.eventId),
+    )
+    .limit(1);
+  const refunded = !!latest && REVENUECAT_REFUND_STATE_BY_EVENT_TYPE[latest.eventType] === 'refunded';
+  const reversedAt = refunded ? latest.occurredAt : null;
+  if ((transaction.reversedAt?.getTime() ?? null) !== (reversedAt?.getTime() ?? null)) {
+    await tx.update(clubEmpireShopTransactions)
+      .set({ reversedAt, ...(latest ? { lastEventAt: latest.occurredAt } : {}) })
+      .where(eq(clubEmpireShopTransactions.transactionId, transactionId));
+  }
+
+  if (!transaction.acknowledgedAt) {
+    if (refunded && transaction.quoteId) {
+      // Refunded before the client claimed it: /shop/credits withholds the
+      // credit and the quote is closed so it cannot block the next purchase.
+      await tx.update(clubEmpireShopQuotes)
+        .set({ cancelledAt: reversedAt })
+        .where(and(
+          eq(clubEmpireShopQuotes.id, transaction.quoteId),
+          isNull(clubEmpireShopQuotes.consumedAt),
+          isNull(clubEmpireShopQuotes.cancelledAt),
+        ));
+    }
+    return null;
+  }
+
+  const adjustments = await tx
+    .select({
+      id: clubEmpireShopAdjustments.id,
+      kind: clubEmpireShopAdjustments.kind,
+      cycle: clubEmpireShopAdjustments.cycle,
+      appliedAmount: clubEmpireShopAdjustments.appliedAmount,
+      withdrawnAt: clubEmpireShopAdjustments.withdrawnAt,
+      acknowledgedAt: clubEmpireShopAdjustments.acknowledgedAt,
+    })
+    .from(clubEmpireShopAdjustments)
+    .where(eq(clubEmpireShopAdjustments.transactionId, transactionId))
+    .orderBy(clubEmpireShopAdjustments.cycle)
+    .for('update');
+  const restoredCycles = new Set(adjustments.filter((a) => a.kind === 'restore').map((a) => a.cycle));
+  const open = adjustments.find((a) => a.kind === 'clawback' && !restoredCycles.has(a.cycle));
+  const nextCycle = adjustments.reduce((max, a) => Math.max(max, a.cycle), 0) + 1;
+  const now = new Date();
+
+  if (refunded) {
+    if (open) {
+      if (open.withdrawnAt && !open.acknowledgedAt) {
+        await tx.update(clubEmpireShopAdjustments).set({ withdrawnAt: null })
+          .where(eq(clubEmpireShopAdjustments.id, open.id));
+        return transaction.appUserId;
+      }
+      return null;
+    }
+    const [opened] = await tx.insert(clubEmpireShopAdjustments).values({
+      id: shopAdjustmentId('clawback', transactionId, nextCycle),
+      transactionId,
+      appUserId: transaction.appUserId,
+      productId: transaction.productId,
+      kind: 'clawback',
+      cycle: nextCycle,
+      requestedAmount: transaction.cashAmount,
+    }).onConflictDoNothing().returning({ id: clubEmpireShopAdjustments.id });
+    return opened ? transaction.appUserId : null;
+  }
+
+  if (!open) return null;
+  if (!open.acknowledgedAt) {
+    if (!open.withdrawnAt) {
+      await tx.update(clubEmpireShopAdjustments).set({ withdrawnAt: now })
+        .where(eq(clubEmpireShopAdjustments.id, open.id));
+    }
+    return null;
+  }
+  // Give back exactly what the client reported it removed, never more.
+  const applied = Math.max(0, open.appliedAmount ?? 0);
+  await tx.insert(clubEmpireShopAdjustments).values({
+    id: shopAdjustmentId('restore', transactionId, open.cycle),
+    transactionId,
+    appUserId: transaction.appUserId,
+    productId: transaction.productId,
+    kind: 'restore',
+    cycle: open.cycle,
+    requestedAmount: applied,
+    // Nothing was removed: the restoration is complete without a client step.
+    ...(applied === 0 ? { appliedAmount: 0, acknowledgedAt: now } : {}),
+  }).onConflictDoNothing();
+  return null;
+}
+
+export type RefundAbuseFlag = {
+  alert: typeof REFUND_ABUSE_ALERT;
+  appUserId: string;
+  refundCount: number;
+  threshold: number;
+  windowDays: number;
+  transactionIds: string[];
+  requestedAmountTotal: number;
+  appliedAmountTotal: number;
+  unappliedClawbacks: number;
+};
+
+/**
+ * Refund-abuse option C counter, read from the adjustment ledger alone (no
+ * extra schema). Counts the wallet's distinct transactions with a clawback
+ * created in the window that is still in force: not withdrawn (refund reversed
+ * before the client applied it) and not closed by a restore of the same cycle
+ * (refund reversed after it was applied). Reversed refunds therefore do not
+ * count. Only claimed purchases ever get a clawback, so refunds before the
+ * client claimed the credit are not counted. Returns the flag payload when the
+ * count reaches the threshold, else null.
+ */
+export async function evaluateRefundAbuse(
+  tx: ShopQueryExecutor,
+  appUserId: string,
+  {
+    now = new Date(),
+    threshold = REFUND_ABUSE_FLAG_THRESHOLD,
+    windowDays = REFUND_ABUSE_WINDOW_DAYS,
+  }: { now?: Date; threshold?: number; windowDays?: number } = {},
+): Promise<RefundAbuseFlag | null> {
+  const since = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
+  const rows = await tx
+    .select({
+      transactionId: clubEmpireShopAdjustments.transactionId,
+      requestedAmount: clubEmpireShopAdjustments.requestedAmount,
+      appliedAmount: clubEmpireShopAdjustments.appliedAmount,
+    })
+    .from(clubEmpireShopAdjustments)
+    .where(and(
+      eq(clubEmpireShopAdjustments.appUserId, appUserId),
+      eq(clubEmpireShopAdjustments.kind, 'clawback'),
+      isNull(clubEmpireShopAdjustments.withdrawnAt),
+      gte(clubEmpireShopAdjustments.createdAt, since),
+      sql`not exists (
+        select 1 from club_empire_shop_adjustments as restore
+        where restore.transaction_id = ${clubEmpireShopAdjustments.transactionId}
+          and restore.kind = 'restore'
+          and restore.cycle = ${clubEmpireShopAdjustments.cycle}
+      )`,
+    ))
+    .orderBy(clubEmpireShopAdjustments.createdAt, clubEmpireShopAdjustments.transactionId);
+  const transactionIds = [...new Set(rows.map((row) => row.transactionId))];
+  if (transactionIds.length < threshold) return null;
+  return {
+    alert: REFUND_ABUSE_ALERT,
+    appUserId,
+    refundCount: transactionIds.length,
+    threshold,
+    windowDays,
+    transactionIds,
+    requestedAmountTotal: rows.reduce((sum, row) => sum + row.requestedAmount, 0),
+    appliedAmountTotal: rows.reduce((sum, row) => sum + Math.max(0, row.appliedAmount ?? 0), 0),
+    unappliedClawbacks: rows.filter((row) => row.appliedAmount === null).length,
+  };
+}
+
+/**
+ * reconcileRefundState plus the option C check, inside the caller's
+ * transaction. The flag is returned (not logged) so the caller logs it only
+ * after the transaction committed.
+ */
+async function reconcileRefundStateAndCheckAbuse(tx: ShopTransactionExecutor, transactionId: string) {
+  const appUserId = await reconcileRefundState(tx, transactionId);
+  return appUserId ? evaluateRefundAbuse(tx, appUserId) : null;
+}
+
+/** Structured alert only: no penalty, no purchase block, nothing sent to the client. */
+function emitRefundAbuseFlag(flag: RefundAbuseFlag | null) {
+  if (!flag) return;
+  logger.warn(flag, `Refund abuse flag: ${flag.refundCount} refunded claimed purchases in ${flag.windowDays} days`);
+}
+
+/**
+ * Pending refund adjustments of credits this wallet already claimed, in the
+ * order the client must apply them: 'clawback' removes up to cashAmount
+ * (never below 0) and is acknowledged with the amount actually removed;
+ * 'restore' gives back exactly cashAmount after a refund was reversed.
+ * The client records adjustmentId in its save's receipt history so each is
+ * applied once. adFreeRevoked/adFreeEntitled report the verified Remove Ads
+ * state (latest verified event is a refund / a purchase or reinstatement).
+ */
+router.get('/shop/adjustments', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const [rows, adFree] = await Promise.all([
+    db
+      .select({
+        adjustmentId: clubEmpireShopAdjustments.id,
+        kind: clubEmpireShopAdjustments.kind,
+        transactionId: clubEmpireShopAdjustments.transactionId,
+        productId: clubEmpireShopAdjustments.productId,
+        cashAmount: clubEmpireShopAdjustments.requestedAmount,
+      })
+      .from(clubEmpireShopAdjustments)
+      .where(and(
+        eq(clubEmpireShopAdjustments.appUserId, wallet.appUserId),
+        isNull(clubEmpireShopAdjustments.acknowledgedAt),
+        isNull(clubEmpireShopAdjustments.withdrawnAt),
+      ))
+      .orderBy(
+        clubEmpireShopAdjustments.createdAt,
+        clubEmpireShopAdjustments.transactionId,
+        clubEmpireShopAdjustments.cycle,
+        clubEmpireShopAdjustments.kind,
+      ),
+    adFreeState(wallet),
+  ]);
+  return res.json({
+    adjustments: rows,
+    adFreeRevoked: adFree.revoked,
+    adFreeEntitled: adFree.entitled,
+  });
+});
+
+router.post('/shop/adjustments/ack', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const entries: unknown = req.body?.adjustments;
+  if (
+    !Array.isArray(entries) ||
+    entries.length > 50 ||
+    !entries.every((entry) =>
+      entry && typeof entry === 'object' &&
+      typeof entry.adjustmentId === 'string' && ADJUSTMENT_ID_PATTERN.test(entry.adjustmentId) &&
+      Number.isSafeInteger(entry.appliedAmount) && entry.appliedAmount >= 0)
+  ) {
+    return res.status(400).json({ error: 'Invalid adjustment acknowledgement.' });
+  }
+  let acknowledged = 0;
+  for (const entry of entries as { adjustmentId: string; appliedAmount: number }[]) {
+    const [target] = await db
+      .select({ transactionId: clubEmpireShopAdjustments.transactionId })
+      .from(clubEmpireShopAdjustments)
+      .where(and(
+        eq(clubEmpireShopAdjustments.id, entry.adjustmentId),
+        eq(clubEmpireShopAdjustments.appUserId, wallet.appUserId),
+      ))
+      .limit(1);
+    if (!target) continue;
+    let abuseFlag: RefundAbuseFlag | null = null;
+    const done = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${target.transactionId}, 0))`);
+      const [row] = await tx
+        .select({
+          kind: clubEmpireShopAdjustments.kind,
+          requestedAmount: clubEmpireShopAdjustments.requestedAmount,
+          acknowledgedAt: clubEmpireShopAdjustments.acknowledgedAt,
+        })
+        .from(clubEmpireShopAdjustments)
+        .where(eq(clubEmpireShopAdjustments.id, entry.adjustmentId))
+        .for('update');
+      if (!row || row.acknowledgedAt) return false;
+      // A clawback records what the client actually removed (clamped, never
+      // more than requested); a restore always gives back its fixed amount.
+      // A withdrawn clawback that the client had already applied is still
+      // recorded, and the reconcile below then restores it.
+      const appliedAmount = row.kind === 'clawback'
+        ? Math.min(entry.appliedAmount, row.requestedAmount)
+        : row.requestedAmount;
+      await tx.update(clubEmpireShopAdjustments)
+        .set({ appliedAmount, acknowledgedAt: new Date(), withdrawnAt: null })
+        .where(eq(clubEmpireShopAdjustments.id, entry.adjustmentId));
+      abuseFlag = await reconcileRefundStateAndCheckAbuse(tx, target.transactionId);
+      return true;
+    });
+    emitRefundAbuseFlag(abuseFlag);
+    if (done) acknowledged += 1;
+  }
+  return res.json({ acknowledged });
 });
 
 router.post('/shop/ads/nonce', shopRateLimiters.quote, async (req, res) => {
@@ -696,13 +1276,17 @@ router.get('/shop/ads/status', async (req, res) => {
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
   const now = new Date();
-  const [claim, entitlementEvent] = await Promise.all([
+  const [walletClaim, adFree] = await Promise.all([
     latestAdClaim(wallet.appUserId),
-    latestAdFreeEntitlementEvent(wallet.appUserId),
+    adFreeState(wallet),
   ]);
-  const adFreeEntitled =
-    entitlementEvent?.eventType === 'INITIAL_PURCHASE' ||
-    entitlementEvent?.eventType === 'REFUND_REVERSED';
+  const adFreeEntitled = adFree.entitled;
+  // The ad-free bonus is once per purchaser per day: a restore on another
+  // wallet/device does not reset the cooldown.
+  const purchaserClaim = adFree.purchaserKey ? await latestPurchaserClaim(adFree.purchaserKey) : undefined;
+  const claim = [walletClaim, purchaserClaim]
+    .filter((c): c is { createdAt: Date } => !!c)
+    .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())[0];
   const cooldownUntil = claim
     ? new Date(claim.createdAt.getTime() + SPONSOR_REWARD_COOLDOWN_MS)
     : null;
@@ -721,24 +1305,31 @@ router.post('/shop/ads/ad-free-claim', async (req, res) => {
   const now = new Date();
   const result = await db.transaction(async (tx) => {
     const [lockedWallet] = await tx
-      .select({ appUserId: clubEmpireShopWallets.appUserId })
+      .select({ appUserId: clubEmpireShopWallets.appUserId, environment: clubEmpireShopWallets.environment })
       .from(clubEmpireShopWallets)
       .where(eq(clubEmpireShopWallets.appUserId, wallet.appUserId))
       .for('update')
       .limit(1);
     if (!lockedWallet) return { kind: 'missing' as const };
 
-    const entitlementEvent = await latestAdFreeEntitlementEvent(wallet.appUserId, tx);
-    if (
-      entitlementEvent?.eventType !== 'INITIAL_PURCHASE' &&
-      entitlementEvent?.eventType !== 'REFUND_REVERSED'
-    ) {
-      return { kind: 'not_entitled' as const };
-    }
+    const adFree = await adFreeState(lockedWallet, tx);
+    if (!adFree.entitled || !adFree.purchaserKey) return { kind: 'not_entitled' as const };
+    // Serialise claims of the same purchaser across wallets/devices.
+    const [owner] = await tx
+      .select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey })
+      .from(clubEmpireShopAdFreeOwners)
+      .where(eq(clubEmpireShopAdFreeOwners.purchaserKey, adFree.purchaserKey))
+      .for('update')
+      .limit(1);
+    if (!owner) return { kind: 'not_entitled' as const };
 
-    const recent = await latestAdClaim(wallet.appUserId, tx);
-    if (recent && now.getTime() - recent.createdAt.getTime() < SPONSOR_REWARD_COOLDOWN_MS) {
-      return { kind: 'cooldown' as const, createdAt: recent.createdAt };
+    for (const recent of [
+      await latestAdClaim(wallet.appUserId, tx),
+      await latestPurchaserClaim(adFree.purchaserKey, tx),
+    ]) {
+      if (recent && now.getTime() - recent.createdAt.getTime() < SPONSOR_REWARD_COOLDOWN_MS) {
+        return { kind: 'cooldown' as const, createdAt: recent.createdAt };
+      }
     }
 
     const transactionId = `adfree_${randomUUID()}`;
@@ -750,6 +1341,7 @@ router.post('/shop/ads/ad-free-claim', async (req, res) => {
         cashAmount: TEST_AD_REWARD_CASH,
         rewardDay: now.toISOString().slice(0, 10),
         createdAt: now,
+        purchaserKey: adFree.purchaserKey,
       })
       .onConflictDoNothing()
       .returning({ transactionId: clubEmpireShopAdClaims.transactionId });
@@ -890,9 +1482,13 @@ async function handleRevenueCatWebhook(
   const environment = typeof event.environment === 'string'
     ? event.environment.toUpperCase()
     : '';
+  if (type === 'TRANSFER') return handleRevenueCatTransfer(req, res, event, token, environment, productionOnly);
+
   let validHeader = false;
+  let testScope: StoreEnvironment | null = null;
   if (productionOnly) {
     validHeader = productionWebhookAuthorized(token);
+    if (validHeader && type === 'TEST') testScope = 'PRODUCTION';
     if (validHeader && type !== 'TEST' && environment !== 'PRODUCTION') {
       return res.status(400).json({ error: 'Production webhook only accepts Production events.' });
     }
@@ -902,6 +1498,7 @@ async function handleRevenueCatWebhook(
       Promise.resolve(productionWebhookAuthorized(token)),
     ]);
     validHeader = sandboxValid || productionValid;
+    testScope = productionValid ? 'PRODUCTION' : sandboxValid ? 'SANDBOX' : null;
   } else if (environment === 'SANDBOX') {
     validHeader = await sandboxWebhookAuthorized(token);
   } else if (environment === 'PRODUCTION') {
@@ -909,8 +1506,23 @@ async function handleRevenueCatWebhook(
   }
   if (!validHeader) return res.status(401).json({ error: 'Invalid webhook authorization.' });
 
-  // RevenueCat's dashboard connection test is not a purchase.
-  if (type === 'TEST') return res.json({ received: true, test: true });
+  // RevenueCat's dashboard connection test is not a purchase. An authenticated
+  // TEST records that RevenueCat can reach this server for that environment
+  // (switch 4 of the live-purchase gate).
+  if (type === 'TEST') {
+    if (testScope) await recordWebhookHealth(testScope, 'test');
+    return res.json({ received: true, test: true });
+  }
+  if (environment === 'PRODUCTION') await recordWebhookHealth('PRODUCTION', 'event');
+  if (environment !== 'PRODUCTION' && !sandboxTestEconomyEnabled()) {
+    // Emergency switch: the sandbox test economy is off. Answer 200 so
+    // RevenueCat does not retry; nothing is stored or credited.
+    (req.log ?? logger).info(
+      { reason: 'sandbox_test_economy_off', eventType: type, environment },
+      'RevenueCat sandbox event ignored',
+    );
+    return res.json({ received: true, ignored: true });
+  }
   const store = typeof event.store === 'string' ? event.store.toUpperCase() : '';
   const appId = typeof event.app_id === 'string' ? event.app_id : '';
   const productId = typeof event.product_id === 'string' ? event.product_id : '';
@@ -923,6 +1535,18 @@ async function handleRevenueCatWebhook(
   if (!REVENUECAT_PURCHASE_EVENT_TYPES.has(type) && !REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
     return res.json({ received: true, ignored: true });
   }
+  if (type === 'CANCELLATION' && !revenueCatCancellationIsRefund(event)) {
+    // Not a refund (or no reason given): never claw back cash or revoke Remove
+    // Ads. Unexpected for consumables / a non-consumable, so make it visible.
+    const cancelReason = typeof event.cancel_reason === 'string'
+      ? event.cancel_reason.slice(0, 40)
+      : null;
+    logger.warn(
+      { reason: 'cancellation_not_refund', eventType: type, cancelReason, environment, store, productId },
+      'RevenueCat CANCELLATION without a refund cancel_reason ignored',
+    );
+    return res.json({ received: true, ignored: true });
+  }
   // A verified paid event answered with 503 is only safe while RevenueCat keeps
   // retrying, so make every such case visible in the logs (no secrets/tokens).
   const retainForRetry = (reason: string, error: string) => {
@@ -932,13 +1556,17 @@ async function handleRevenueCatWebhook(
     );
     return res.status(503).json({ error });
   };
-  if (
-    environment === 'PRODUCTION' &&
-    REVENUECAT_PURCHASE_EVENT_TYPES.has(type) &&
-    productId !== APPLE_AD_FREE_PRODUCT_ID &&
-    !appleProductionPurchaseGateConfigured()
-  ) {
-    return retainForRetry('production_purchases_disabled', 'Apple production purchases are disabled.');
+  if (environment === 'PRODUCTION' && REVENUECAT_PURCHASE_EVENT_TYPES.has(type)) {
+    const gate = await productionPurchaseGate(null);
+    if (gate.reason && gate.reason !== 'update_required') {
+      // Apple has already charged: a verified production purchase is ALWAYS
+      // delivered. The gate only decides what the app offers before payment;
+      // reaching here while it is closed needs the owner's attention.
+      (req.log ?? logger).warn(
+        { reason: 'production_event_while_inactive', gate: gate.reason, eventType: type, productId },
+        'Verified production purchase received while live purchases are not active; delivering it',
+      );
+    }
   }
 
   const eventId = typeof event.id === 'string' ? event.id : '';
@@ -958,46 +1586,110 @@ async function handleRevenueCatWebhook(
   }
 
   const [wallet] = await db
-    .select({ appUserId: clubEmpireShopWallets.appUserId })
+    .select({ appUserId: clubEmpireShopWallets.appUserId, environment: clubEmpireShopWallets.environment })
     .from(clubEmpireShopWallets)
     .where(eq(clubEmpireShopWallets.appUserId, appUserId))
     .limit(1);
   if (!wallet) {
     return retainForRetry('wallet_missing', 'Purchase identity is not available yet; retry delivery.');
   }
+  const eventEnvironment = environment as StoreEnvironment;
+  // Test economy isolation: a sandbox event never touches a PRODUCTION wallet.
+  const refuseSandboxForProductionWallet = () => {
+    (req.log ?? logger).warn(
+      { reason: 'sandbox_event_for_production_wallet', eventType: type, store, productId },
+      'Sandbox event for a production wallet ignored',
+    );
+    return res.json({ received: true, ignored: true });
+  };
+  if (eventEnvironment === 'SANDBOX' && wallet.environment === 'PRODUCTION') return refuseSandboxForProductionWallet();
 
   const occurredAt = new Date(eventTimestampMs);
   if (AD_FREE_PRODUCT_IDS.has(productId)) {
-    await db.insert(clubEmpireShopWebhookEvents).values({
-      eventId,
-      transactionId,
-      appUserId,
-      productId,
-      eventType: type,
-      environment,
-      store,
-      appId,
-      occurredAt,
-    }).onConflictDoNothing();
-    // Remove Ads is granted only by RevenueCat CustomerInfo's active entitlement.
+    const originalTransactionId = typeof event.original_transaction_id === 'string' && event.original_transaction_id
+      ? event.original_transaction_id.slice(0, 255)
+      : null;
+    const outcome = await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ environment: clubEmpireShopWallets.environment })
+        .from(clubEmpireShopWallets)
+        .where(eq(clubEmpireShopWallets.appUserId, appUserId))
+        .for('update')
+        .limit(1);
+      if (eventEnvironment === 'SANDBOX' && locked?.environment === 'PRODUCTION') return 'refused' as const;
+      // The purchaser: Apple's original transaction (stable across restores),
+      // else the transaction; a refund that only carries a transaction id
+      // reuses the purchaser of the purchase with that transaction id.
+      let purchaserKey = `${eventEnvironment}:${originalTransactionId ?? transactionId}`;
+      const [knownOwner] = await tx.select({ key: clubEmpireShopAdFreeOwners.purchaserKey })
+        .from(clubEmpireShopAdFreeOwners)
+        .where(eq(clubEmpireShopAdFreeOwners.purchaserKey, purchaserKey)).limit(1);
+      if (!knownOwner) {
+        const [sameTransaction] = await tx.select({ key: clubEmpireShopWebhookEvents.purchaserKey })
+          .from(clubEmpireShopWebhookEvents)
+          .where(and(
+            eq(clubEmpireShopWebhookEvents.transactionId, transactionId),
+            eq(clubEmpireShopWebhookEvents.environment, eventEnvironment),
+            isNotNull(clubEmpireShopWebhookEvents.purchaserKey),
+          ))
+          .limit(1);
+        if (sameTransaction?.key) purchaserKey = sameTransaction.key;
+      }
+      await tx.insert(clubEmpireShopWebhookEvents).values({
+        eventId,
+        transactionId,
+        appUserId,
+        productId,
+        eventType: type,
+        environment,
+        store,
+        appId,
+        occurredAt,
+        purchaserKey,
+      }).onConflictDoNothing();
+      if (REVENUECAT_PURCHASE_EVENT_TYPES.has(type)) {
+        if (!locked?.environment) {
+          await tx.update(clubEmpireShopWallets).set({ environment: eventEnvironment })
+            .where(eq(clubEmpireShopWallets.appUserId, appUserId));
+        } else if (locked.environment !== eventEnvironment) {
+          (req.log ?? logger).warn(
+            { reason: 'production_event_for_sandbox_wallet', eventType: type, productId },
+            'Paid production purchase on a sandbox-bound wallet; delivered',
+          );
+        }
+        const [created] = await tx.insert(clubEmpireShopAdFreeOwners).values({
+          purchaserKey,
+          appUserId,
+          environment: eventEnvironment,
+          productId,
+          originalAppUserId: appUserId,
+          purchasedAt: occurredAt,
+          ownerSince: occurredAt,
+        }).onConflictDoNothing().returning({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey });
+        // A TRANSFER that RevenueCat delivered before this purchase event is applied now.
+        if (created) await replayAdFreeOwnership(tx, eventEnvironment, [purchaserKey]);
+      }
+      return 'recorded' as const;
+    });
+    if (outcome === 'refused') return refuseSandboxForProductionWallet();
+    // Remove Ads itself is granted by RevenueCat CustomerInfo; this only drives
+    // the server-side refund signal and the ad-free sponsor bonus.
     return res.json({ received: true, ignored: true });
   }
 
   if (REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
+    let abuseFlag: RefundAbuseFlag | null = null;
     const reversal = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
       const [transaction] = await tx
         .select({
           appUserId: clubEmpireShopTransactions.appUserId,
           productId: clubEmpireShopTransactions.productId,
-          lastEventAt: clubEmpireShopTransactions.lastEventAt,
         })
         .from(clubEmpireShopTransactions)
         .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
-        .limit(1)
-        .for('update');
-      if (!transaction) return 'pending';
-      if (transaction.appUserId !== appUserId || transaction.productId !== productId) {
+        .limit(1);
+      if (transaction && (transaction.appUserId !== appUserId || transaction.productId !== productId)) {
         return 'mismatch';
       }
 
@@ -1017,27 +1709,32 @@ async function handleRevenueCatWebhook(
         .onConflictDoNothing()
         .returning({ eventId: clubEmpireShopWebhookEvents.eventId });
       if (!savedEvent) return 'duplicate';
-
-      if (!transaction.lastEventAt || occurredAt.getTime() >= transaction.lastEventAt.getTime()) {
-        await tx.update(clubEmpireShopTransactions)
-          .set({
-            lastEventAt: occurredAt,
-            reversedAt: type === 'CANCELLATION' ? occurredAt : null,
-          })
-          .where(eq(clubEmpireShopTransactions.transactionId, transactionId));
-      }
+      // A refund that arrives before its purchase is kept in the event ledger;
+      // the purchase applies it when it is recorded (no retry needed).
+      if (!transaction) return 'before_purchase';
+      abuseFlag = await reconcileRefundStateAndCheckAbuse(tx, transactionId);
       return 'recorded';
     });
-    if (reversal === 'pending') {
-      return retainForRetry('reversal_awaiting_purchase', 'Refund status is awaiting its verified purchase; retry delivery.');
+    emitRefundAbuseFlag(abuseFlag);
+    if (reversal === 'before_purchase') {
+      (req.log ?? logger).info(
+        { reason: 'refund_event_before_purchase', eventType: type, environment, store, productId },
+        'RevenueCat refund event recorded before its purchase',
+      );
     }
-    if (reversal === 'mismatch') return res.json({ received: true, ignored: true });
-    return res.json({ received: true, ignored: reversal === 'duplicate' });
+    return res.json({ received: true, ignored: reversal === 'duplicate' || reversal === 'mismatch' });
   }
 
   if (!pack) return res.json({ received: true, ignored: true });
   const credited = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
+    const [lockedWallet] = await tx
+      .select({ environment: clubEmpireShopWallets.environment })
+      .from(clubEmpireShopWallets)
+      .where(eq(clubEmpireShopWallets.appUserId, appUserId))
+      .for('update')
+      .limit(1);
+    if (eventEnvironment === 'SANDBOX' && lockedWallet?.environment === 'PRODUCTION') return 'refused' as const;
     const [previous] = await tx
       .select({
         transactionId: clubEmpireShopTransactions.transactionId,
@@ -1064,20 +1761,6 @@ async function handleRevenueCatWebhook(
       return 'duplicate';
     }
 
-    const [latestReversal] = await tx
-      .select({
-        eventType: clubEmpireShopWebhookEvents.eventType,
-        occurredAt: clubEmpireShopWebhookEvents.occurredAt,
-      })
-      .from(clubEmpireShopWebhookEvents)
-      .where(and(
-        eq(clubEmpireShopWebhookEvents.transactionId, transactionId),
-        inArray(clubEmpireShopWebhookEvents.eventType, [...REVENUECAT_REVERSAL_EVENT_TYPES]),
-      ))
-      .orderBy(desc(clubEmpireShopWebhookEvents.occurredAt), desc(clubEmpireShopWebhookEvents.receivedAt))
-      .limit(1);
-    if (latestReversal?.eventType === 'CANCELLATION') return 'reversed';
-
     const [quote] = await tx
       .select({
         id: clubEmpireShopQuotes.id,
@@ -1098,6 +1781,18 @@ async function handleRevenueCatWebhook(
       .for('update');
     // Never acknowledge a paid event we have not retained. RevenueCat must retry.
     if (!quote || purchasedAtMs < quote.createdAt.getTime()) return 'pending';
+
+    // Bind the wallet to the verified environment of its first purchase.
+    if (!lockedWallet?.environment) {
+      await tx.update(clubEmpireShopWallets).set({ environment: eventEnvironment })
+        .where(eq(clubEmpireShopWallets.appUserId, appUserId));
+    } else if (lockedWallet.environment !== eventEnvironment) {
+      // Only PRODUCTION into a SANDBOX wallet can reach here: Apple charged, so deliver.
+      (req.log ?? logger).warn(
+        { reason: 'production_event_for_sandbox_wallet', eventType: type, productId },
+        'Paid production purchase on a sandbox-bound wallet; delivered',
+      );
+    }
 
     await tx.insert(clubEmpireShopWebhookEvents).values({
       eventId,
@@ -1129,17 +1824,162 @@ async function handleRevenueCatWebhook(
         .where(eq(clubEmpireShopTransactions.transactionId, transactionId)).limit(1);
       return duplicate ? 'duplicate' : 'pending';
     }
-
+    // Applies a refund (or reinstatement) that was delivered before this purchase.
+    await reconcileRefundState(tx, transactionId);
     return 'credited';
   });
 
+  if (credited === 'refused') return refuseSandboxForProductionWallet();
   if (credited === 'pending') {
     return retainForRetry('quote_missing', 'Purchase is awaiting its locked quote; retry delivery.');
   }
   return res.json({
     received: true,
-    ignored: credited === 'duplicate' || credited === 'mismatch' || credited === 'reversed',
+    ignored: credited === 'duplicate' || credited === 'mismatch',
   });
+}
+
+/**
+ * RevenueCat TRANSFER (docs: "A transfer of transactions and entitlements was
+ * initiated between App User ID(s)", fields transferred_from/transferred_to;
+ * environment only "Sometimes"). Sent when a customer restores purchases on
+ * another App User ID (default transfer behaviour). Verified by the webhook
+ * secret; it moves only Remove Ads ownership (never cash credits) from the
+ * source wallets to the single known destination wallet, within one
+ * environment, and only forward in time. Never driven by a client request.
+ */
+/**
+ * Recomputes the current Remove Ads owner wallet of each purchaser by
+ * replaying every applicable verified TRANSFER of the same store environment
+ * in event-time order, starting from the wallet of the verified purchase.
+ * Replaying (instead of applying each event once) makes the result
+ * independent of webhook delivery order, duplicates and retries. Returns how
+ * many purchasers changed wallet.
+ */
+async function replayAdFreeOwnership(tx: ShopTransactionExecutor, environment: StoreEnvironment, purchaserKeys: string[]) {
+  if (!purchaserKeys.length) return 0;
+  const owners = await tx.select().from(clubEmpireShopAdFreeOwners)
+    .where(and(
+      inArray(clubEmpireShopAdFreeOwners.purchaserKey, purchaserKeys),
+      eq(clubEmpireShopAdFreeOwners.environment, environment),
+    ))
+    .orderBy(clubEmpireShopAdFreeOwners.purchaserKey)
+    .for('update');
+  if (!owners.length) return 0;
+  const earliest = owners.reduce((min, row) => row.purchasedAt < min ? row.purchasedAt : min, owners[0].purchasedAt);
+  const transfers = await tx.select({
+    from: clubEmpireShopOwnershipTransfers.fromAppUserIds,
+    to: clubEmpireShopOwnershipTransfers.toAppUserId,
+    occurredAt: clubEmpireShopOwnershipTransfers.occurredAt,
+  })
+    .from(clubEmpireShopOwnershipTransfers)
+    .where(and(
+      eq(clubEmpireShopOwnershipTransfers.environment, environment),
+      isNotNull(clubEmpireShopOwnershipTransfers.toAppUserId),
+      gt(clubEmpireShopOwnershipTransfers.occurredAt, earliest),
+    ))
+    .orderBy(clubEmpireShopOwnershipTransfers.occurredAt, clubEmpireShopOwnershipTransfers.eventId);
+  const parsed = transfers.map((row) => {
+    let from: string[] = [];
+    try { from = JSON.parse(row.from) as string[]; } catch { from = []; }
+    return { from: new Set(from), to: row.to as string, occurredAt: row.occurredAt };
+  });
+  let changed = 0;
+  for (const owner of owners) {
+    let current = owner.originalAppUserId;
+    let since = owner.purchasedAt;
+    for (const transfer of parsed) {
+      if (transfer.occurredAt <= owner.purchasedAt) continue;
+      if (transfer.from.has(current) && transfer.to !== current) {
+        current = transfer.to;
+        since = transfer.occurredAt;
+      }
+    }
+    if (current === owner.appUserId) continue;
+    await tx.update(clubEmpireShopAdFreeOwners)
+      .set({ appUserId: current, ownerSince: since, updatedAt: new Date() })
+      .where(eq(clubEmpireShopAdFreeOwners.purchaserKey, owner.purchaserKey));
+    await tx.update(clubEmpireShopWallets).set({ environment })
+      .where(and(eq(clubEmpireShopWallets.appUserId, current), isNull(clubEmpireShopWallets.environment)));
+    changed += 1;
+  }
+  return changed;
+}
+
+async function handleRevenueCatTransfer(
+  req: Request,
+  res: Response,
+  event: Record<string, unknown>,
+  token: string,
+  environment: string,
+  productionOnly: boolean,
+) {
+  const sandboxValid = productionOnly ? false : await sandboxWebhookAuthorized(token);
+  const productionValid = productionWebhookAuthorized(token);
+  let scope: StoreEnvironment | null = null;
+  if (environment === 'PRODUCTION') scope = productionValid ? 'PRODUCTION' : null;
+  else if (environment === 'SANDBOX') scope = sandboxValid ? 'SANDBOX' : null;
+  else if (!environment) scope = productionValid ? 'PRODUCTION' : sandboxValid ? 'SANDBOX' : null;
+  if (!scope) return res.status(401).json({ error: 'Invalid webhook authorization.' });
+  if (scope === 'SANDBOX' && !sandboxTestEconomyEnabled()) return res.json({ received: true, ignored: true });
+
+  const eventId = typeof event.id === 'string' ? event.id : '';
+  const ids = (value: unknown) => Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 180).slice(0, 50)
+    : [];
+  const from = ids(event.transferred_from);
+  const to = ids(event.transferred_to);
+  const timestampMs = event.event_timestamp_ms;
+  if (!eventId || eventId.length > 180 || !from.length || !to.length ||
+      !Number.isSafeInteger(timestampMs) || (timestampMs as number) <= 0 ||
+      (timestampMs as number) > Date.now() + 60_000) {
+    return res.status(400).json({ error: 'RevenueCat transfer event is incomplete.' });
+  }
+  const occurredAt = new Date(timestampMs as number);
+  const log = req.log ?? logger;
+
+  const result = await db.transaction(async (tx) => {
+    const [fresh] = await tx.insert(clubEmpireShopOwnershipTransfers)
+      .values({ eventId, environment: scope, fromAppUserIds: JSON.stringify(from), toAppUserId: null, moved: 0, occurredAt })
+      .onConflictDoNothing()
+      .returning({ eventId: clubEmpireShopOwnershipTransfers.eventId });
+    if (!fresh) return { moved: 0, reason: 'duplicate' };
+    const destinations = await tx
+      .select({ appUserId: clubEmpireShopWallets.appUserId, environment: clubEmpireShopWallets.environment })
+      .from(clubEmpireShopWallets)
+      .where(inArray(clubEmpireShopWallets.appUserId, to))
+      .for('update');
+    if (destinations.length !== 1) return { moved: 0, reason: 'transfer_destination_unknown' };
+    const destination = destinations[0];
+    if (destination.environment && destination.environment !== scope) {
+      return { moved: 0, reason: 'transfer_environment_mismatch' };
+    }
+    const sources = from.filter((id) => id !== destination.appUserId);
+    if (!sources.length) return { moved: 0, reason: 'transfer_no_source' };
+    // Only now is the event applicable: it names one known destination wallet.
+    await tx.update(clubEmpireShopOwnershipTransfers)
+      .set({ toAppUserId: destination.appUserId })
+      .where(eq(clubEmpireShopOwnershipTransfers.eventId, eventId));
+    const candidates = await tx
+      .select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey })
+      .from(clubEmpireShopAdFreeOwners)
+      .where(and(
+        eq(clubEmpireShopAdFreeOwners.environment, scope),
+        or(
+          inArray(clubEmpireShopAdFreeOwners.appUserId, [...sources, destination.appUserId]),
+          inArray(clubEmpireShopAdFreeOwners.originalAppUserId, sources),
+        ),
+      ));
+    const moved = await replayAdFreeOwnership(tx, scope, candidates.map((row) => row.purchaserKey));
+    await tx.update(clubEmpireShopOwnershipTransfers)
+      .set({ moved })
+      .where(eq(clubEmpireShopOwnershipTransfers.eventId, eventId));
+    return { moved, reason: moved ? null : 'transfer_nothing_to_move' };
+  });
+  if (result.reason && result.reason !== 'duplicate') {
+    log.info({ reason: result.reason, environment: scope }, 'RevenueCat TRANSFER moved no Remove Ads ownership');
+  }
+  return res.json({ received: true, ignored: result.moved === 0 });
 }
 
 router.post('/shop/webhook/revenuecat', (req, res) => handleRevenueCatWebhook(req, res));
