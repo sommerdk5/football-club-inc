@@ -110,7 +110,8 @@ const worldToScreenK = () => cam.z * DPR;
 function setWorldTransform() { const k = worldToScreenK(); ctx.setTransform(k, 0, 0, k, cv.width / 2 - cam.x * k, cv.height / 2 - cam.y * k); }
 let T = 0, lastNow = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now; if (!S.reduced) T += dt;
+  // rAF 'now' can precede lastNow on the first frame -> negative T; clamp to >= 0.
+  const dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000)); lastNow = now; if (!S.reduced) T += dt;
   const t = S.freezeT != null ? S.freezeT : S.reduced ? 7.3 : T;
   render(t);
   if (!S.reduced || needsFrame) { needsFrame = false; }
@@ -234,7 +235,7 @@ function drill(g, pi, t, P, quiet) {
   // rondo
   const cx = x + w * 0.3, cy = y + d * 0.5, r = Math.min(w, d) * 0.22, nR = talent ? 8 : 6, pts = [];
   for (let i = 0; i < nR; i++) { const a = (i / nR) * Math.PI * 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.9, i]); }
-  const seg = Math.floor(t * 1.4), f = (t * 1.4) % 1, from = pts[(seg * 3) % nR], to = pts[(seg * 3 + 3) % nR];
+  const seg = Math.floor(t * 1.4), f = (t * 1.4) % 1, from = pts[(((seg * 3) % nR) + nR) % nR], to = pts[(((seg * 3 + 3) % nR) + nR) % nR];
   const bx = from[0] + (to[0] - from[0]) * f, by = from[1] + (to[1] - from[1]) * f;
   pts.push([bx + Math.sin(t * 3) * 0.2, by + 0.15, 98], [cx + Math.cos(t * 1.3) * r * 0.4, cy + Math.sin(t * 1.1) * r * 0.4, 99]);
   pts.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
