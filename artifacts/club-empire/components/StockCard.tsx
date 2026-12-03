@@ -1,9 +1,10 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { GOODS, expectedDemand, goodBuyPrice, goodSellPrice, matchdayForecast, refillPlan, stockCapacity, stockSpace, type Game, type GoodKey } from '@/game/engine';
-import { money, useGame } from '@/context/GameContext';
+import { money, useGameActions, useGameSelector } from '@/context/GameContext';
+import { stockViewEqual } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
-import { Btn, Card, F, Muted } from '@/components/ui';
+import { Btn, Card, CostBtn, F, Muted } from '@/components/ui';
 
 const AMOUNTS = [10, 100, 500] as const;
 
@@ -12,7 +13,7 @@ const orderUnits = (g: Game, k: GoodKey, n: number) => Math.min(n, stockSpace(g,
 
 function GoodRow({ g, k, name, i }: { g: Game; k: GoodKey; name: string; i: number }) {
   const c = useColors();
-  const { dispatch } = useGame();
+  const { dispatch } = useGameActions();
   const cap = stockCapacity(g, k), have = g.stock[k], want = expectedDemand(g, k);
   const short = want > have;
   return (
@@ -31,9 +32,9 @@ function GoodRow({ g, k, name, i }: { g: Game; k: GoodKey; name: string; i: numb
           const units = orderUnits(g, k, n), cost = units * goodBuyPrice(g, k);
           return (
             <View key={n} style={{ flex: 1 }}>
-              <Btn small testID={`stock-${k}-${n}`} label={`×${n}`} sub={units ? money(cost) : 'full'}
-                disabled={cap <= 0 || units <= 0 || g.cash < cost}
-                reason={cap <= 0 ? 'Build storage first.' : units <= 0 ? 'Storage is full.' : `Need ${money(cost - g.cash)} more`}
+              <CostBtn small testID={`stock-${k}-${n}`} label={`×${n}`} sub={units ? money(cost) : 'full'}
+                cost={cost} disabled={cap <= 0 || units <= 0}
+                reason={cap <= 0 ? 'Build storage first.' : 'Storage is full.'}
                 onPress={() => dispatch({ type: 'stock', key: k, amount: n })} />
             </View>
           );
@@ -45,9 +46,10 @@ function GoodRow({ g, k, name, i }: { g: Game; k: GoodKey; name: string; i: numb
 
 export function StockCard() {
   const c = useColors();
-  const { game, dispatch } = useGame();
-  if (!game) return null;
-  const g = game, f = matchdayForecast(g), plan = refillPlan(g);
+  const { dispatch } = useGameActions();
+  // The refill plan depends on cash, so this card re-renders when the plan changes, not every tick.
+  const g = useGameSelector((x) => x, stockViewEqual);
+  const f = matchdayForecast(g), plan = refillPlan(g);
   const units = plan.units.reduce((n, x) => n + x.units, 0);
   const groups = [['food', 'Food stalls', g.stadium.food], ['shop', 'Fan shop', g.stadium.shop]] as const;
   return (

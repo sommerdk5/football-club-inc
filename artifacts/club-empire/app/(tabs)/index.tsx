@@ -1,27 +1,60 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEPARTMENTS } from '@/game/config';
 import { capacities, count, economy, leagueEligibility, matchSeconds, matchdayForecast, nextOpponent, recruitInterval, winChance } from '@/game/engine';
-import { clock, fmtDuration, money, useGame } from '@/context/GameContext';
+import { clock, fmtDuration, money, PauseWhenBlurred, useGameActions, useGameSelector, useGameUi } from '@/context/GameContext';
+import { groundsViewEqual, sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
-import { Bar, Btn, Card, F, Muted, Screen, Stat, tap } from '@/components/ui';
+import { Bar, Btn, Card, CostBtn, F, Muted, Screen, Stat, tap } from '@/components/ui';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
 import { ClubForm } from '@/components/ClubForm';
 import { FirstSteps } from '@/components/FirstSteps';
 import { ownsOffice } from '@/game/offices';
 import { GroundUpgrade, type UpgradeTarget } from '@/components/GroundUpgrade';
 
-export default function ClubScreen() {
+export default function ClubRoute() {
+  return <PauseWhenBlurred><ClubScreen /></PauseWhenBlurred>;
+}
+
+/** Automatic recruitment progress: follows the tick on its own. */
+function RecruitProgress() {
+  const c = useColors();
+  const frac = useGameSelector((g) => Math.max(0, Math.min(1, g.recruitProgress / recruitInterval(g))));
+  return <Bar value={frac} color={c.turf} height={5} />;
+}
+
+/** Kick-off countdown in the matchday card: follows the tick on its own. */
+function KickoffClock() {
+  const c = useColors();
+  const left = useGameSelector((g) => clock(matchSeconds(g) - g.league.matchTimer));
+  return <Text style={{ fontFamily: F.b, fontSize: 18, color: c.primary, fontVariant: ['tabular-nums'] }}>{left}</Text>;
+}
+function KickoffBar() {
+  const c = useColors();
+  const frac = useGameSelector((g) => g.league.matchTimer / matchSeconds(g));
+  return <Bar value={frac} color={c.primary} />;
+}
+
+type GroundsHandlers = Omit<React.ComponentProps<typeof Grounds>, 'game'>;
+/** The SVG map re-renders only when something it draws changes (see groundsViewEqual), not every tick. */
+const ClubGrounds = memo(function ClubGrounds(props: GroundsHandlers) {
+  const game = useGameSelector((g) => g, groundsViewEqual);
+  return <Grounds game={game} {...props} />;
+});
+
+function ClubScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { game, dispatch, onboarded, setOnboarded, offlineSummary, dismissOfflineSummary, offlineTimeSource } = useGame();
+  const { dispatch, setOnboarded, dismissOfflineSummary } = useGameActions();
+  const { onboarded, offlineSummary, offlineTimeSource } = useGameUi();
+  // Everything below except the small tick-driven parts above: re-render on real changes only.
+  const game = useGameSelector((g) => g, sameIgnoringTick);
   const [more, setMore] = useState(false);
   const [groundGesture, setGroundGesture] = useState(false);
   const [upgrade, setUpgrade] = useState<UpgradeTarget | null>(null);
-  if (!game) return null;
   const eco = economy(game);
   const cap = capacities(game);
   const el = leagueEligibility(game);
@@ -30,7 +63,6 @@ export default function ClubScreen() {
   const full = total >= cap.total;
   const recOwned = ownsOffice(game, 'recruitment');
   const auto = recOwned && !game.recruitmentPaused;
-  const frac = Math.max(0, Math.min(1, game.recruitProgress / recruitInterval(game)));
   const fc = matchdayForecast(game);
   const lastR = el.eligible ? game.league.reports[game.league.reports.length - 1] : undefined;
   const openClub = () => router.push({ pathname: '/business', params: { tab: 'club' } });
@@ -68,7 +100,7 @@ export default function ClubScreen() {
       )}
 
       <View style={{ borderRadius: 22, overflow: 'hidden', alignItems: 'center', backgroundColor: c.sky, borderWidth: 1, borderColor: c.border, borderBottomWidth: 4 }}>
-        <Grounds game={game}
+        <ClubGrounds
           onPitch={() => setUpgrade({ kind: 'facility', key: 'pitch' })}
           onBuilding={key => setUpgrade({ kind: 'facility', key })}
           onOffice={key => setUpgrade({ kind: 'office', key })}
@@ -88,11 +120,11 @@ export default function ClubScreen() {
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1.3, gap: 6 }}>
-          <Btn testID="recruit" label="Sign a player" sub={`${money(cost)} · ${total}/${cap.total}`}
-            disabled={full || game.cash < cost}
-            reason={full ? 'Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business.' : `Need ${money(cost - game.cash)} more`}
+          <CostBtn testID="recruit" label="Sign a player" sub={`${money(cost)} · ${total}/${cap.total}`} cost={cost}
+            disabled={full}
+            reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
             onPress={() => dispatch({ type: 'recruit' })} />
-          {auto ? <Bar value={frac} color={c.turf} height={5} /> : null}
+          {auto ? <RecruitProgress /> : null}
         </View>
         <View style={{ flex: 1 }}>
           <Btn testID="upgrade-grounds" kind="primary" label="Upgrade" sub={full ? 'Add capacity' : 'Training ground'} onPress={openClub} />
@@ -121,8 +153,8 @@ export default function ClubScreen() {
           </Card>
           {el.eligible ? (
             <Card kicker={`Division ${game.league.division} · Round ${game.league.round + 1}`} title={`Next: ${nextOpponent(game).name}`}
-              right={<Text style={{ fontFamily: F.b, fontSize: 18, color: c.primary, fontVariant: ['tabular-nums'] }}>{clock(matchSeconds(game) - game.league.matchTimer)}</Text>}>
-              <Bar value={game.league.matchTimer / matchSeconds(game)} color={c.primary} />
+              right={<KickoffClock />}>
+              <KickoffBar />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                 <Stat label="Win chance" value={`${Math.round(winChance(game) * 100)}%`} />
                 <Stat label="Fans" value={String(game.fans)} tone={c.positive} />

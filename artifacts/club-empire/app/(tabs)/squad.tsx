@@ -3,9 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DEPARTMENTS } from '@/game/config';
 import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, teamCount, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
-import { money, useGame } from '@/context/GameContext';
+import { money, PauseWhenBlurred, useGameActions, useGameSelector } from '@/context/GameContext';
+import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
-import { Btn, Card, F, Muted, Screen, Seg, tap } from '@/components/ui';
+import { Btn, Card, CostBtn, F, Muted, Screen, Seg, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { PlayerNationality } from '@/components/PlayerNationality';
 import { confirmDestructive } from '@/components/confirm';
@@ -59,9 +60,15 @@ const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, l
   );
 });
 
-export default function SquadScreen() {
+export default function SquadRoute() {
+  return <PauseWhenBlurred><SquadScreen /></PauseWhenBlurred>;
+}
+
+function SquadScreen() {
   const c = useColors();
-  const { game, dispatch } = useGame();
+  const { dispatch } = useGameActions();
+  // Cash is only read by the CostBtns, which follow it themselves.
+  const game = useGameSelector((g) => g, sameIgnoringTick);
   const params = useLocalSearchParams<{ department?: string }>();
   const requestedDepartment = Number(params.department ?? 0);
   const dept = Number.isInteger(requestedDepartment) && requestedDepartment >= 0 && requestedDepartment < DEPARTMENTS.length ? requestedDepartment : 0;
@@ -70,7 +77,6 @@ export default function SquadScreen() {
   const [amt, setAmt] = useState<Amt>(1);
   const [sel, setSel] = useState<number | null>(null);
   const toggleSel = useCallback((id: number) => setSel((cur) => (cur === id ? null : id)), []);
-  if (!game) return null;
   const g = game;
   const cfg = g.config;
   const unlocked = g.unlocked[dept];
@@ -86,11 +92,10 @@ export default function SquadScreen() {
     const trainable = ps.filter(p => !atCap(g, p));
     const first = trainable.length ? Math.min(...trainable.map((p) => upgradeCost(g, p))) : 0;
     const none = trainable.length === 0;
-    const poor = g.cash < first;
     return (
-      <Btn testID={id} small kind="primary" label={`${label} x${amt === 'max' ? 'MAX' : amt}`}
+      <CostBtn testID={id} small kind="primary" label={`${label} x${amt === 'max' ? 'MAX' : amt}`}
         sub={none ? 'Promote to develop further' : cost !== null ? `up to ${money(cost)}` : `from ${money(first)}`}
-        disabled={none || poor} reason={none ? 'No trainable players here. Promote players at their level limit.' : `Need ${money(first - g.cash)} more`}
+        cost={first} disabled={none} reason="No trainable players here. Promote players at their level limit."
         onPress={() => dispatch({ type: 'upgrade', ids: ps.map((p) => p.id), amount: amt })} />
     );
   };
@@ -112,8 +117,8 @@ export default function SquadScreen() {
         <Card title={`${DEPARTMENTS[dept]} is locked`}>
           <Muted>Open this department to promote players into it.</Muted>
           <Muted>Requires a level {cfg.promotion[dept - 1]} {DEPARTMENTS[dept - 1]} player and clubhouse, changing rooms and pitch level {dept + 1}.</Muted>
-          <Btn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(unlockPrice(g, dept))}
-            disabled={g.cash < unlockPrice(g, dept)} reason={`Need ${money(unlockPrice(g, dept) - g.cash)} more`}
+          <CostBtn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(unlockPrice(g, dept))}
+            cost={unlockPrice(g, dept)}
             onPress={() => dispatch({ type: 'unlock', department: dept })} />
         </Card>
       ) : (
