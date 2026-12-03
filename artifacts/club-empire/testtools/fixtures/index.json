@@ -1,0 +1,37 @@
+[
+  {
+    "id": "early-10min",
+    "label": "Early game (10 min)",
+    "file": "early-10min.json",
+    "bytes": 8822,
+    "sha256": "cb878cb174ce1502bb9ec9303d806e83e4694c83b667dced281597d792624980"
+  },
+  {
+    "id": "mid-10h",
+    "label": "Mid game (10 h)",
+    "file": "mid-10h.json",
+    "bytes": 47819,
+    "sha256": "b2c876128529eff47215d2d160efcdd2dbcc45b8df309fad5918122132749c6d"
+  },
+  {
+    "id": "late-1000h",
+    "label": "Late game (1,000 h)",
+    "file": "late-1000h.json",
+    "bytes": 145688,
+    "sha256": "1ecf68cddfdc13825cf71292093eb76f23fcbbdd452dbaf0913cf6646b1bdc73"
+  },
+  {
+    "id": "teams-60",
+    "label": "60 youth teams + Senior",
+    "file": "teams-60.json",
+    "bytes": 198444,
+    "sha256": "20a8d8dce416f1a5cbd905bbb6247a98d2f8ed4b6bfccabe81b05091bbc636ed"
+  },
+  {
+    "id": "teams-100",
+    "label": "100 youth teams + Senior",
+    "file": "teams-100.json",
+    "bytes": 319122,
+    "sha256": "e5bd4d41b8628e1a5d6e9fc576e8bfed41573b1197c38cde0154420f3f909d17"
+  }
+]

@@ -9,6 +9,7 @@ import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { ClubForm } from '@/components/ClubForm';
+import { TestSaveEntry } from '@/components/testSaveEntry';
 
 function confirm(title: string, body: string, onYes: () => void) {
   if (Platform.OS === 'web') {
@@ -196,6 +197,8 @@ function MoreScreen() {
           <Card title="Developer: config"><ConfigEditor /></Card>
         </>
       )}
+
+      {TestSaveEntry && <TestSaveEntry />}
 
       <Card title="Danger zone">
         <Muted>Wipes your club and starts over. This cannot be undone.</Muted>
