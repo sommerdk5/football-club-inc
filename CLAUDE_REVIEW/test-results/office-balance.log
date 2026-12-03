@@ -1,0 +1,3 @@
+{"policy":"unchanged manager, no new offices","firstSenior":{"season":1,"division":20,"net":48.73,"cash":0},"reachedDivision1InSeason":30,"endSeason":36,"endDivision":1,"net":5420.294278181431,"officePurchases":0}
+{"policy":"manager + offices with 3x cash reserve","firstSenior":{"season":1,"division":20,"net":53.8975,"cash":0.6000000000000796},"reachedDivision1InSeason":26,"endSeason":36,"endDivision":1,"net":5429.62880735072,"officePurchases":3}
+{"case":"middle match, constant demand","attendance":1420,"ticketBonusPerMatch":374.2179391999998,"merchandiseBonusPerMatchIfStocked":173.93228159999992,"stockSavingsPerMatchIfRestocked":304.11795903999985}

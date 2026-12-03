@@ -1,0 +1,3 @@
+grounds checks passed; exact/culling layout queries through 1,000,000 fields took 1.42ms (not a native FPS measurement)
+pitch team labels ok
+visual stages ok

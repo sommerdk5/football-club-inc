@@ -1,0 +1,18 @@
+Verified normalized name space {
+  total: 266970,
+  cultures: 11,
+  perCountry: {
+    DK: 900,
+    GB: 900,
+    DE: 900,
+    FR: 900,
+    ES: 258048,
+    PT: 900,
+    BR: 900,
+    JP: 900,
+    KR: 900,
+    CN: 900,
+    NG: 900
+  }
+}
+Player identity checks passed: actual name space, culture/order, collisions, exhaustion, migration, all promotions, saves and unchanged match/economic results.
