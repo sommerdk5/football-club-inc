@@ -10,7 +10,8 @@ import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Seg } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
-import { FormChips, LeagueTable, ResChip } from '@/components/league';
+import { FormChips, LeagueTable, PlayoffLines, ResChip, RoleChip } from '@/components/league';
+import { DEPARTMENTS } from '@/game/config';
 import { teamDetail } from '@/game/league/views';
 
 export default function TeamRoute() {
@@ -24,7 +25,7 @@ function TeamScreen() {
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const [tab, setTab] = useState<'table' | 'results' | 'history'>('table');
   const t = teamDetail(game, Number(id));
-  const header = { title: t?.name ?? 'Team', headerStyle: { backgroundColor: c.secondary }, headerTintColor: c.secondaryForeground, headerTitleStyle: { fontFamily: F.b } };
+  const header = { title: t?.display ?? 'Team', headerStyle: { backgroundColor: c.secondary }, headerTintColor: c.secondaryForeground, headerTitleStyle: { fontFamily: F.b } };
   if (!t) {
     return (
       <View style={{ flex: 1, backgroundColor: c.background, padding: 14 }}>
@@ -49,10 +50,20 @@ function TeamScreen() {
               <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.accent }}>
                 {t.league.toUpperCase()} · {t.format}{t.div ? ` · DIVISION ${t.div}` : ''} · SEASON {t.season}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 24, color: c.secondaryForeground }}>{t.name}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                <Text testID="team-name" accessibilityRole="header" accessibilityLabel={t.role ? `${t.name}, ${t.role === 'Dev' ? 'Development League team' : `role ${t.slot}`}` : t.name}
+                  style={{ flex: 1, fontFamily: F.b, fontSize: 24, lineHeight: 29, color: c.secondaryForeground }}>{t.name}</Text>
                 {t.pos && <Text style={{ fontFamily: F.b, fontSize: 22, color: c.accent }}>{ordinal(t.pos)}</Text>}
               </View>
+              {t.role && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <RoleChip role={t.role} onDark />
+                  <Text style={{ fontFamily: F.s, fontSize: 12, color: c.secondaryForeground, opacity: 0.85 }}>{t.role === 'Dev' ? 'Development League this season' : `Plays as ${t.slot} this season`}</Text>
+                </View>
+              )}
+              {t.playoff?.cooldown && (
+                <Text testID="team-cooldown" style={{ fontFamily: F.s, fontSize: 12, color: c.rose }}>⏳ Ladder Playoff: {t.playoff.cooldown.charAt(0).toLowerCase()}{t.playoff.cooldown.slice(1)}</Text>
+              )}
               {t.formerly && (
                 <Text accessibilityLabel={`${t.formerly}. Letters follow the standing each season.`} style={{ fontFamily: F.s, fontSize: 12, color: c.accent }}>↺ {t.formerly} · letters follow the standing</Text>
               )}
@@ -81,7 +92,7 @@ function TeamScreen() {
           {t.roster < t.need && (
             <Text accessibilityRole="alert" style={{ fontFamily: F.s, fontSize: 13, color: c.rose }}>⚠ Only {t.roster} of {t.need} players{t.registered ? ' – next match is a walkover' : ''}</Text>
           )}
-          <Btn small kind="gold" testID="team-to-squad" label={`${t.senior ? 'Senior' : t.name.split(' ')[0]} squad ›`}
+          <Btn small kind="gold" testID="team-to-squad" label={`${t.senior ? 'Senior' : DEPARTMENTS[t.d]} squad ›`}
             onPress={() => router.push({ pathname: '/squad', params: { department: String(t.d) } })} />
         </Card>
 
@@ -90,6 +101,13 @@ function TeamScreen() {
             right={t.next.walkover ? <Text style={{ fontFamily: F.b, color: c.destructive }}>W/O risk</Text>
               : t.next.winPct !== null ? <Text accessibilityLabel={`Win chance ${Math.round(t.next.winPct * 100)} percent`} style={{ fontFamily: F.b, fontSize: 18, color: c.turfDark }}>{Math.round(t.next.winPct * 100)}%</Text> : undefined}>
             <Muted>{t.next.walkover ? 'Not enough players: this match is lost 0–3 by walkover unless the squad is filled first.' : 'Win chance from both sides’ strength. The best players play automatically.'}</Muted>
+          </Card>
+        )}
+
+        {t.playoff && (t.playoff.fixture || t.playoff.result) && (
+          <Card kicker="Season end" title="Ladder Playoff">
+            <PlayoffLines testID="team-playoff" fixture={t.playoff.fixture} last={t.playoff.result} cooldowns={[]} />
+            <Muted>One match on neutral ground (a draw goes to penalties). The winner holds the ladder place next season.</Muted>
           </Card>
         )}
 
@@ -103,7 +121,7 @@ function TeamScreen() {
 
         {tab === 'results' && (
           <Card kicker="Recent" title="Results">
-            {t.recent.length === 0 ? <Muted>{t.div === 0 ? `${t.name} plays the Development League: its form above shows the latest results (scores are not kept there).` : 'No matches yet.'}</Muted> : t.recent.map((r) => (
+            {t.recent.length === 0 ? <Muted>{t.div === 0 && t.form ? `${t.name} plays the Development League: its form above shows the latest results (scores from earlier versions were not kept).` : 'No matches yet.'}</Muted> : t.recent.map((r) => (
               <View key={r.key} accessible accessibilityLabel={r.a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
                 <ResChip res={r.res} />
                 <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{r.score}</Text>
@@ -117,6 +135,19 @@ function TeamScreen() {
           </Card>
         )}
 
+        {tab === 'history' && t.honours.length > 0 && (
+          <Card kicker="Honours" title={`${t.honours.length} ${t.honours.length === 1 ? 'honour' : 'honours'}`}>
+            {t.honours.slice(0, 10).map((h) => (
+              <View key={h.key} testID={`honour-${h.key}`} accessible accessibilityLabel={`Season ${h.season}. ${h.text}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>S{h.season}</Text>
+                <View style={{ backgroundColor: h.tone === 'up' ? c.turfSoft : h.tone === 'down' ? c.coralSoft : c.goldSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1,
+                  borderWidth: h.tone === 'blocked' ? 1 : 0, borderColor: c.destructive, borderStyle: 'dashed' }}>
+                  <Text style={{ fontFamily: F.b, fontSize: 12, color: h.tone === 'up' ? c.primaryEdge : h.tone === 'down' ? c.destructive : c.foreground }}>{h.tone === 'gold' || h.tone === 'blocked' ? '★ ' : h.tone === 'up' ? '▲ ' : '▼ '}{h.text}</Text>
+                </View>
+              </View>
+            ))}
+          </Card>
+        )}
         {tab === 'history' && t.events.length > 0 && (
           <Card kicker="Season changes" title="What changed and why">
             {t.events.slice(0, 8).map((e) => (

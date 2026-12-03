@@ -8,7 +8,7 @@ import { useColors } from '@/hooks/useColors';
 import { F, Btn, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { useGameSelector } from '@/context/GameContext';
-import { hudMatchday, type Res, type ResultRow as ResultRowData, type TableRow, type WalkoverRisk } from '@/game/league/views';
+import { hudMatchday, type PlayoffView, type Res, type ResultRow as ResultRowData, type TableRow, type WalkoverRisk } from '@/game/league/views';
 import { ordinal } from '@/game/engine';
 
 /** Chip text on W/D/L backgrounds; contrast measured in 12-l1b-ui-status.md (all >= 4.5:1). */
@@ -63,6 +63,39 @@ function Tag({ text }: { text: string }) {
   );
 }
 
+/** The team's role this season next to its permanent name: A / B / C (ladder letter) or Dev. */
+export function RoleChip({ role, onDark }: { role: string | null; onDark?: boolean }) {
+  const c = useColors();
+  if (!role) return null;
+  const dev = role === 'Dev';
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={{ backgroundColor: onDark ? c.card : dev ? c.muted : c.secondary, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
+      <Text style={{ fontFamily: F.b, fontSize: 11, color: onDark ? c.foreground : dev ? c.foreground : c.accent }}>{role}</Text>
+    </View>
+  );
+}
+
+/** Ladder Playoff block (department card, team page): fixture if the season ended now,
+ *  latest result with the score, cooldowns. One accessibility element per line. */
+export function PlayoffLines({ fixture, last, cooldowns, testID }: { fixture: PlayoffView['fixture'] | string | null; last: { text: string; season: number } | null; cooldowns: { key: string; text: string }[]; testID?: string }) {
+  const c = useColors();
+  const line = (key: string, label: string, text: string, a11y: string) => (
+    <View key={key} accessible accessibilityLabel={a11y} style={{ flexDirection: 'row', gap: 8, minHeight: 36, alignItems: 'center', borderTopWidth: 1, borderColor: c.border, paddingVertical: 4 }}>
+      <Text style={{ width: 72, fontFamily: F.b, fontSize: 10, letterSpacing: 1, color: c.mutedForeground }}>{label}</Text>
+      <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, lineHeight: 18, color: c.foreground }}>{text}</Text>
+    </View>
+  );
+  const fx = typeof fixture === 'string' ? fixture : fixture?.text ?? null;
+  return (
+    <View testID={testID}>
+      {fx && line('fx', 'FIXTURE', `${fx} · if the season ended now`, `Ladder Playoff fixture if the season ended now: ${fx}. One match at season end on neutral ground.`)}
+      {last && line('last', `SEASON ${last.season}`, last.text.replace(/^Ladder Playoff: /, ''), last.text)}
+      {cooldowns.map((cd) => line(`cd-${cd.key}`, 'COOLDOWN', cd.text, cd.text))}
+    </View>
+  );
+}
+
 /** One result: 56 pt, the whole row is one button and one VoiceOver sentence. */
 export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: ResultRowData; showStripe?: boolean }) {
   const c = useColors();
@@ -73,8 +106,9 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
       {showStripe && <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: DEPT_COLORS[r.d] }} />}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground }} numberOfLines={1}>{r.name}</Text>
-          <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{r.friendly ? 'Friendly' : r.development ? 'Development' : `Div ${r.div}`}</Text>
+          <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, flexShrink: 1 }} numberOfLines={1}>{r.display}</Text>
+          <RoleChip role={r.role} />
+          {!r.development && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{r.friendly ? 'Friendly' : `Div ${r.div}`}</Text>}
           {r.tag && <Tag text={r.tag} />}
         </View>
         {r.scored && <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground }} numberOfLines={1}>{r.home ? 'vs' : 'at'} {r.opponent}</Text>}

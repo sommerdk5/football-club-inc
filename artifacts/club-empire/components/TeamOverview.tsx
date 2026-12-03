@@ -9,6 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { Card, F, Muted, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { countRender } from '@/components/renderCount';
+import { RoleChip } from '@/components/league';
 import { DEV_LABEL, teamOverview, type OverviewDept, type OverviewTeam } from '@/game/league/views';
 import type { Game } from '@/game/engine';
 
@@ -101,16 +102,12 @@ const TeamRow = memo(function TeamRow({ t, renderRoster, renderTrain }: { t: Ove
     <View style={{ borderTopWidth: 1, borderColor: c.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}>
         <Pressable testID={`overview-team-${t.id}`} accessibilityRole="button" accessibilityState={{ expanded: open }}
-          accessibilityLabel={`${t.name}${t.role ? `, role ${t.role}` : ''}. ${t.status}. ${t.players} players${t.short ? `, needs ${t.need}` : ''}.`}
+          accessibilityLabel={`${t.full}${t.role ? (t.role === 'Dev' ? ', Development League' : `, role ${t.slot}`) : ''}. ${t.status}. ${t.players} players${t.short ? `, needs ${t.need}` : ''}.`}
           accessibilityHint="Shows the players and the Train team action" onPress={() => { tap(); setOpen(!open); }}
           style={({ pressed }) => ({ flex: 1, paddingVertical: 6, gap: 2, opacity: pressed ? 0.7 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground }} numberOfLines={1}>{t.name}</Text>
-            {t.role && (
-              <View style={{ backgroundColor: c.secondary, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-                <Text style={{ fontFamily: F.b, fontSize: 11, color: c.accent }}>{t.role}</Text>
-              </View>
-            )}
+            <Text style={{ flexShrink: 1, fontFamily: F.b, fontSize: 15, color: c.foreground }} numberOfLines={1}>{t.name}</Text>
+            <RoleChip role={t.role} />
           </View>
           <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }} numberOfLines={1}>
             {t.status} · <Text style={{ color: t.short ? c.destructive : c.mutedForeground }}>{t.players}/{t.need} players</Text>

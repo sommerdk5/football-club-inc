@@ -163,6 +163,17 @@ function MatchdayHub() {
         )}
       </Card>
 
+      {(moments.playoffs?.length ?? 0) > 0 && (
+        <Card kicker={`Season ${(ls?.cal.season ?? 1) - 1} · season end`} title="Ladder Playoff">
+          {moments.playoffs!.map((p, i) => (
+            <View key={i} testID={`hub-playoff-${i}`} accessible accessibilityLabel={p} style={{ minHeight: 36, justifyContent: 'center', borderTopWidth: i ? 1 : 0, borderColor: c.border }}>
+              <Text style={{ fontFamily: F.s, fontSize: 14, lineHeight: 19, color: c.foreground }}>{p.replace(/^Ladder Playoff: /, '')}</Text>
+            </View>
+          ))}
+          <Muted>The best Development group winner plays the club's lowest ladder team once. The winner holds the ladder place next season.</Muted>
+        </Card>
+      )}
+
       {mini && (
         <Card kicker={`${children!.league} · Division ${miniDiv ?? ''}`} title="Table"
           right={<Btn small kind="ghost" testID="mini-full-table" label="Full table ›" onPress={() => router.push({ pathname: '/team/[id]', params: { id: String(mini.teamId) } })} />}>

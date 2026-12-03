@@ -16,7 +16,7 @@ import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/a
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
 import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
-import { matchdayMoments, matchdayResults, matchdaySummary, usableLeague, type MatchdaySummary } from '@/game/league/views';
+import { matchdayMoments, matchdayResults, matchdaySummary, milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
@@ -125,6 +125,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const seenRef = useRef(-1);
   /** Last youth-league matchday counter seen (ls.cal.md); -1 = not initialised. */
   const seenMdRef = useRef(-1);
+  /** g.claimed seen last (milestone payout toast); null until the save is loaded. */
+  const claimedRef = useRef<readonly string[] | null>(null);
+  const warnShownFor = useRef<Game | null>(null);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissBanner = useCallback(() => { setBanner(null); if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
 
@@ -344,7 +347,26 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
       bannerTimer.current = setTimeout(() => setBanner(null), season ? 7000 : combined ? 6000 : 4800);
     }
-    if (warns.length) notify(warns[warns.length - 1].text + (warns.length > 1 ? ` (+${warns.length - 1} more)` : ''));
+    if (warns.length) {
+      notify(warns[warns.length - 1].text + (warns.length > 1 ? ` (+${warns.length - 1} more)` : ''));
+      warnShownFor.current = game;
+    }
+  }, [game, notify]);
+
+  // One-time league milestone payouts (core pays them in advance()/act(), flag + cash in the
+  // same transition): a short toast on the existing non-blocking toast channel. It never
+  // touches the banner, its timing or ad pacing (InterstitialPacer reads only `banner`).
+  // Claims that already existed when the save loaded are never announced.
+  useEffect(() => {
+    if (!game) return;
+    const prev = claimedRef.current;
+    claimedRef.current = game.claimed;
+    if (!prev || prev === game.claimed || prev.length === game.claimed.length) return;
+    const text = milestonePayoutToast(prev, game.claimed, game);
+    if (!text) return;
+    // A walkover warning from the same update keeps its toast; the milestone follows it.
+    if (warnShownFor.current === game) setTimeout(() => notify(text), 2700);
+    else notify(text);
   }, [game, notify]);
 
   const dispatch = useCallback((a: Action) => {

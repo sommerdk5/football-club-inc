@@ -10,9 +10,10 @@ import { useGameActions } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Seg, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
-import { DeptChips, FormChips, LeagueTable, WalkoverWarning } from '@/components/league';
+import { DeptChips, FormChips, LeagueTable, PlayoffLines, ResChip, RoleChip, WalkoverWarning } from '@/components/league';
 import { DEV_LABEL, departmentLeague, tableWindow, UI_EXTRAS } from '@/game/league/views';
 import { ordinal } from '@/game/engine';
+import { LEAGUE_CONFIG } from '@/game/league/config';
 
 const openTeam = (id: number) => { tap(); router.push({ pathname: '/team/[id]', params: { id: String(id) } }); };
 
@@ -49,7 +50,11 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
               accessibilityLabel={`${t.name}. ${t.status}.${t.form ? '' : ' No matches yet.'}`}
               onPress={() => openTeam(t.id)}
               style={({ pressed }) => ({ flexGrow: 1, minWidth: 140, minHeight: 56, backgroundColor: c.navySoft, borderRadius: 12, padding: 8, gap: 4, opacity: pressed ? 0.8 : 1 })}>
-              <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 1.2, color: c.accent }}>{t.name.toUpperCase()}{t.registered ? ` · DIV ${t.div}` : ''}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <RoleChip role={t.role} onDark />
+                <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 1.2, color: c.accent }}>{t.registered ? `DIV ${t.div}` : 'NOT REGISTERED'}</Text>
+              </View>
+              <Text style={{ fontFamily: F.b, fontSize: 14, color: c.secondaryForeground }} numberOfLines={2}>{t.display}</Text>
               {t.registered ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Text style={{ fontFamily: F.b, fontSize: 17, color: c.secondaryForeground }}>{t.pos ? ordinal(t.pos) : '–'}</Text>
@@ -95,6 +100,14 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
         </Card>
       )}
 
+      {v.playoff && (
+        <Card kicker={`${v.league} · season end`} title="Ladder Playoff">
+          <PlayoffLines testID={`dept-playoff-${d}`} fixture={v.playoff.fixture} last={v.playoff.last}
+            cooldowns={v.playoff.cooldowns.map((x) => ({ key: String(x.id), text: `${x.name}: ${x.text.charAt(0).toLowerCase()}${x.text.slice(1)}` }))} />
+          <Muted>The best Development group winner plays the lowest ladder team once, on neutral ground. A team that loses its ladder place waits {LEAGUE_CONFIG.devSwapCooldown} seasons before it can challenge again.</Muted>
+        </Card>
+      )}
+
       {v.dev && (
         <Card>
           <Pressable testID={`dept-dev-${d}`} accessibilityRole="button" accessibilityState={{ expanded: devOpen }}
@@ -104,10 +117,19 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
             <Text style={{ fontFamily: F.b, fontSize: 12, color: c.primary }}>{devOpen ? 'Hide' : 'Show'}</Text>
           </Pressable>
           {devOpen && v.dev.teams.map((t) => (
-            <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`${t.name}. ${t.status}`} onPress={() => openTeam(t.id)}
-              style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 8, borderTopWidth: 1, borderColor: c.border }}>
-              <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, color: c.foreground }}>{t.name} · {t.status}</Text>
-              <FormChips form={t.form.slice(-3)} size={18} empty="" />
+            <Pressable key={t.id} testID={`dept-dev-team-${t.id}`} accessibilityRole="button"
+              accessibilityLabel={`${t.name}. ${t.status}.${t.latest ? ` Latest: ${t.latest.text}.` : ''}${t.cooldown ? ` ${t.cooldown}.` : ''}`} onPress={() => openTeam(t.id)}
+              style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 8, borderTopWidth: 1, borderColor: c.border, paddingVertical: 4 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ flexShrink: 1, fontFamily: F.s, fontSize: 14, color: c.foreground }} numberOfLines={1}>{t.display}</Text>
+                  <RoleChip role={t.role} />
+                </View>
+                <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }} numberOfLines={1}>{t.status}{t.latest ? ` · ${t.latest.res === 'W' ? 'beat' : t.latest.res === 'D' ? 'drew with' : 'lost to'} ${t.latest.opponent}` : ''}</Text>
+                {t.cooldown && <Text style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>⏳ {t.cooldown}</Text>}
+              </View>
+              {t.latest && <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{t.latest.score}</Text>}
+              {t.latest ? <ResChip res={t.latest.res} size={22} /> : <FormChips form={t.form.slice(-3)} size={18} empty="" />}
             </Pressable>
           ))}
           <Muted>Extra teams play matched opponents: no promotion, but results and history count.</Muted>

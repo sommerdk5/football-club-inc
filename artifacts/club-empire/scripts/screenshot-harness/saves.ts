@@ -1,8 +1,10 @@
 // Synthetic saves for the screenshot harness (dev only). Fictional clubs; deterministic.
 // Bundled and run by run.mjs; prints JSON { scenarios: [...] } to stdout.
 import { advance, createGame, matchSeconds, type Game, type Player } from '../../game/engine';
-import { clubWith, playActive } from '../../game/league/testSupport';
-import { SEASON_EVENT } from '../../game/league/types';
+import { clubWith, PERIOD, playActive } from '../../game/league/testSupport';
+import { SEASON_EVENT, type DivState } from '../../game/league/types';
+import { activeTeams, createLeague, LEAGUE_CONFIG, playMatchdays, settleLeagueMilestones } from '../../game/league';
+import { teamIdentityFullName } from '../../game/league/names';
 
 type Shot = { name: string; route: string; note: string; wait?: number; fullPage?: boolean; clicks?: ({ testId: string } | { text: string })[]; focus?: string; focusBefore?: string; measureRenders?: boolean };
 type Scenario = { key: string; save: Game; shots: Shot[] };
@@ -129,6 +131,95 @@ function matchdaySoon(g: Game, sec: number): Game {
     if (total === 100) shots.push({ name: `21-overview-${n}-dev-open`, route: '/squad?department=1&view=team', note: '100 teams: Youth Development League opened (first 20, then "Show more")', focusBefore: 'overview-dept-0', clicks: [{ testId: 'overview-dev-1' }] });
     out.push({ key: `overview-${total}`, save: g, shots });
   }
+}
+
+/** A save built with playMatchdays (league only): put the next matchday a little ahead and
+ *  settle the one-time milestones the way advance() would have (no toast on load). */
+const synced = (g: Game, ahead = 150): Game => {
+  const x = { ...g, claimed: [...g.claimed], activeSeconds: g.ls!.cal.next - ahead };
+  settleLeagueMilestones(x);
+  return x;
+};
+
+// 8. Permanent names: the team with the longest full name in the mid-game club.
+{
+  let g = club(clubWith(9, [26, 40, 34, 52, 20], { senior: true }), 'Harbourside FC', 'HAR', '#2E5EAA', '#FFFFFF');
+  for (let i = 0; i < 116; i++) g = advance(g, 300);
+  const youth = g.ls!.teams.filter(t => t.x === undefined && t.d < 4);
+  const longest = [...youth].sort((a, b) => teamIdentityFullName(g.ls!, b)!.length - teamIdentityFullName(g.ls!, a)!.length)[0];
+  out.push({ key: 'names', save: g, shots: [
+    { name: '23-names-longest-team-page', route: `/team/${longest.id}`, note: `Permanent names: longest full name in this club ("${teamIdentityFullName(g.ls!, longest)}") on the team page at 390 pt, role chip + slot below` },
+    { name: '23-names-department-tiles', route: `/squad?department=${longest.d}`, note: 'Permanent names on the department tiles (role chip + division above the name)' },
+  ] });
+}
+
+// 9. Development League results with scores (core ls.dr): department card + team page.
+{
+  let g = club(clubWith(33, [120, 210, 210, 260, 22], { senior: true }), 'Harbourside FC', 'HAR', '#2E5EAA', '#FFFFFF');
+  for (let i = 0; i < 24; i++) g = advance(g, 300);
+  g = { ...g, cash: Math.max(g.cash, 2_400_000) };
+  const dev = g.ls!.teams.find(t => t.d === 3 && t.t === 1 && t.x === undefined && (g.ls!.dr ?? []).some(r => r[1] === t.id))!;
+  out.push({ key: 'dev-scores', save: g, shots: [
+    { name: '24-dev-results-department', route: '/squad?department=3', note: 'Academy › Development League opened: every team with its latest score (core ls.dr), Dev chip', focusBefore: `dept-dev-3`, clicks: [{ testId: 'dept-dev-3' }], focus: `dept-dev-team-${dev.id}` },
+    { name: '25-dev-team-results', route: `/team/${dev.id}`, note: 'Development team page › Results: scores instead of form-only rows', clicks: [{ text: 'Results' }] },
+  ] });
+}
+
+// 10. Ladder Playoff (owner-approved R3b). Synthetic like league-careers.check.ts §7:
+//     devMatch 0.4 while BUILDING the save makes Development group wins common; the app then
+//     plays on with the default config. 50 Children players = A–C ladder + 2 Development teams.
+{
+  const pc = { ...LEAGUE_CONFIG, devMatch: 0.4 };
+  const base = club(clubWith(704, [50, 0, 0, 0, 0], { level: () => 4 }), 'Harbourside FC', 'HAR', '#2E5EAA', '#FFFFFF');
+  base.ls = createLeague(base, PERIOD, pc, false);
+  const s1 = playMatchdays(base, 10, pc)!;
+  const s2 = playMatchdays({ ...base, ls: s1 }, 10, pc)!;
+  const po = (s2.po ?? []).find(p => p[7] === p[2]);
+  if (!po) throw new Error('no playoff won by a challenger');
+  const [, , ch, ho] = po;
+  const end = synced({ ...base, ls: s2 });
+  const s3 = playMatchdays({ ...base, ls: s2 }, 6, pc)!;
+  const mid = synced({ ...base, ls: s3 });
+  out.push({ key: 'playoff-end', save: end, shots: [
+    { name: '26-playoff-hub-season-end', route: '/league', note: 'Matchday hub on the matchday that ended Season 2: Ladder Playoff result card (challenger won 3–1)', focus: 'hub-playoff-0' },
+  ] });
+  out.push({ key: 'playoff-mid', save: mid, shots: [
+    { name: '27-playoff-department', route: '/squad?department=0', note: 'Children department card: Ladder Playoff fixture (if the season ended now), Season 2 result, cooldown "can challenge again in 2 seasons"', focus: 'dept-playoff-0' },
+    { name: '28-playoff-team-winner', route: `/team/${ch}`, note: 'Team page of the playoff winner (now a ladder team): result card, fixture if it is the lowest ladder team' },
+    { name: '29-playoff-team-cooldown', route: `/team/${ho}`, note: 'Team page of the team that lost its ladder place: cooldown line in the header, playoff result' },
+    { name: '29b-playoff-team-cooldown-history', route: `/team/${ho}`, note: 'Same team, History: honour "Lost the Ladder Playoff", season change with the reason', clicks: [{ text: 'History' }] },
+  ] });
+}
+
+// 11. "Champions – promotion blocked" (core seasonHonours): two own Children teams win parallel
+//     Division 2 groups; only one can go up (league-table.check.ts §5c, unavoidable block).
+{
+  const g = club(clubWith(77, [30, 0, 0, 0, 0], { level: () => 3 }), 'Harbourside FC', 'HAR', '#2E5EAA', '#FFFFFF');
+  const ls = JSON.parse(JSON.stringify(g.ls!)) as NonNullable<Game['ls']>;
+  const [A, B, C] = activeTeams(ls, 0).sort((x, y) => x.s - y.s);
+  const DA = ls.divs.find(D => D.m.includes(A.id))!, DB = ls.divs.find(D => D.m.includes(B.id))!, DC = ls.divs.find(D => D.m.includes(C.id))!;
+  A.div = DA.div = 2; B.div = DB.div = 2; DA.grp = 0; DB.grp = 1; C.div = DC.div = LEAGUE_CONFIG.divisions[0];
+  const rows = (D: DivState, own: number[], other: number[]) => { D.r = D.m.flatMap(x => (x > 0 ? own : other)); };
+  rows(DA, [8, 1, 0, 30, 5], [3, 0, 6, 10, 20]);
+  rows(DB, [9, 0, 0, 40, 0], [3, 0, 6, 10, 20]);
+  rows(DC, [0, 0, 9, 0, 30], [5, 0, 4, 20, 10]);
+  ls.cal.round = 9;
+  const after = playMatchdays({ ...g, ls } as Game, 1)!;
+  const save = synced({ ...g, ls: after });
+  out.push({ key: 'blocked', save, shots: [
+    { name: '30-blocked-honour-history', route: `/team/${A.id}`, note: 'History tab: honour "Champions – promotion blocked" + the season change naming the team that took the place', clicks: [{ text: 'History' }] },
+  ] });
+}
+
+// 12. One-time milestone payout toast ($5 first match): a new club, first matchday 2 s ahead.
+{
+  let g = club(createGame(1_700_000_000_000), 'Harbourside FC', 'HAR', '#2E5EAA', '#FFFFFF');
+  const more: Player[] = [6, 7].map(id => ({ id, name: id === 6 ? 'Ola Westgaard' : 'Theo Brannick', nationality: 'ZZ', department: 0, team: 0, level: 2 }));
+  g = { ...g, players: [...g.players, ...more], nextId: 8, cash: 84 };
+  g = advance(g, 1);
+  out.push({ key: 'milestone', save: matchdaySoon(g, 2), shots: [
+    { name: '31-milestone-toast', route: '/', note: 'First matchday: one-time milestone toast (+$5) above the matchday banner; non-blocking, no ad, banner timing unchanged', wait: 4200 },
+  ] });
 }
 
 process.stdout.write(JSON.stringify(out.map(s => ({ key: s.key, save: JSON.stringify(s.save), shots: s.shots }))));

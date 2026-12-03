@@ -11,10 +11,13 @@ import { clubWith, playActive, PERIOD } from './league/testSupport';
 import {
   departmentLeague, growTheMatchday, headerKicker, headerKickerCached, hubForGame, hubView, hudMatchday, matchdayResults, matchdaySummary,
   MAX_COLLAPSED_ROWS, devKey, matchdayMoments, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
-  careerLine, careerOf, formerLetter, squadTeams, teamEvents, topScorerRace, topScorers, TOP_SCORER_RULE, teamOverview,
+  careerLine, careerOf, formerLetter, squadTeams, teamEvents, topScorerRace, topScorers, TOP_SCORER_RULE, teamOverview, teamIdentity,
+  ladderPlayoffView, milestonePayoutToast, playoffResult,
 } from './league/views';
 import { allocate, leagueOrder, teamAmbition } from './league/core';
 import { SEASON_EVENT } from './league/types';
+import { teamIdentityFullName, teamIdentityName } from './league/names';
+import { createLeague, playMatchdays } from './league';
 
 let checks = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); checks++; };
@@ -134,11 +137,15 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   const ready = g.players.filter(p => p.department === 1 && p.level >= promo[1]).map(p => p.id);
   eq(ready.length, 2, 'two players ready for Talent');
   const w = promotionWarning(g, ready);
-  eq(w, 'Youth B will have 6/8 players – next match is a walkover', 'Promote warns before the damage');
+  const yb = youth.find(t => t.s === 1)!;
+  const ybName = teamIdentityFullName(ls, yb)!;
+  ok(/^[A-Z][a-z]+( [A-Z][a-z]+)? Youth [A-Z][a-z]+$/.test(ybName), `permanent full name (${ybName})`);
+  eq(teamIdentity(ls, yb), { name: teamIdentityName(ls, yb), full: ybName, role: 'B', slot: 'Youth B' }, 'teamIdentity: permanent name + role chip');
+  eq(w, `${ybName} will have 6/8 players – next match is a walkover`, 'Promote warns before the damage');
   eq(promotionWarning(g, []), null, 'no warning without promotion');
   const after = { ...g, players: g.players.map(p => (ready.includes(p.id) ? { ...p, department: 2 } : p)) };
   const risks = walkoverRisks(after);
-  eq(risks.map(r => [r.name, r.have, r.need]), [['Youth B', 6, 8]], 'risk card data');
+  eq(risks.map(r => [r.name, r.have, r.need]), [[ybName, 6, 8]], 'risk card data');
   const dept = departmentLeague(after, 1)!;
   eq(dept.format, '8v8', 'format label');
   eq(dept.warnings.length, 1, 'department card shows the warning');
@@ -146,12 +153,13 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   // Walkover result after the matchday.
   const played = playActive(after, 1);
   const rows = matchdayResults(played);
-  const wo = rows.find(r => r.name === 'Youth B')!;
+  const wo = rows.find(r => r.name === ybName)!;
+  eq([wo.display, wo.role], [teamIdentityName(ls, yb), 'B'], 'row: short permanent name + role chip');
   eq([wo.gf, wo.ga, wo.walkover, wo.news], [0, 3, 'conceded', 'walkover'], 'walkover row 0–3');
   eq(wo.short, { have: 6, need: 8 }, 'only 6 of 8 players');
   ok(/walkover/.test(wo.a11y) && /only 6 of 8 players/.test(wo.a11y), 'walkover sentence for VoiceOver');
   const sum = matchdaySummary(rows, played.ls!.cal.md)!;
-  ok(sum.consequence?.includes('Youth B walkover') || sum.headline.includes('Youth B'), 'banner mentions the walkover');
+  ok(sum.consequence?.includes(`${ybName} walkover`) || sum.headline.includes(ybName), 'banner mentions the walkover by permanent name');
 }
 
 // --- 5. One banner per matchday: counts ladder teams + Senior; Senior money only ----------
@@ -171,7 +179,8 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   eq(headerKicker(g), `DIV ${g.league.division}`, 'kicker = Senior division (U6)');
   // Without Senior, the kicker is the best-placed team.
   const y = playActive(clubWith(32, [20, 20, 0, 0, 0]), 2);
-  ok(/^YOUTH [A-Z] · DIV \d+$/.test(headerKicker(y)), `kicker = best team (${headerKicker(y)})`);
+  const yA = activeTeams(y.ls!, 1).filter(t => registeredIds(y.ls!).has(t.id) && t.t !== 1);
+  ok(yA.some(t => headerKicker(y) === `${teamIdentityName(y.ls!, t)!.toUpperCase()} · DIV ${t.div}`), `kicker = best team by permanent name (${headerKicker(y)})`);
 }
 
 // --- 6. Tables, zones, team page, trophies ------------------------------------------------
@@ -276,8 +285,20 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   const lastMd = ls.cal.md - 1;
   const dsm = (ls.dsm ?? []).filter(x => x[0] === lastMd).reduce((n, x) => n + x[2] + x[3] + x[4], 0);
   ok(dsm > 20, `Development results summarised by core (${dsm})`);
-  eq(dev.length, dsm, 'one Development row per Development result (from ls.dsm + form)');
-  ok(dev.every(r => !r.scored && !/ to /.test(r.a11y)), 'Development rows never invent a score');
+  eq(dev.length, dsm, 'one Development row per Development result');
+  const dr = (ls.dr ?? []).filter(x => x[0] === lastMd);
+  eq(dev.length, dr.length, 'Development rows come from ls.dr (with the score)');
+  for (const r of dev) {
+    const x = dr.find(y => y[1] === r.teamId)!;
+    ok(r.scored && r.gf === x[2] && r.ga === x[3] && r.role === 'Dev', `Development row ${r.display}: score ${r.gf}–${r.ga} from core, Dev chip`);
+  }
+  const dsmGoals = (ls.dsm ?? []).filter(x => x[0] === lastMd).reduce((a, x) => [a[0] + (x[6] ?? 0), a[1] + (x[7] ?? 0)], [0, 0]);
+  eq([dev.reduce((n, r) => n + r.gf, 0), dev.reduce((n, r) => n + r.ga, 0)], dsmGoals, 'Development goals equal the core summary (dsm)');
+  // Older save without ls.dr: rows fall back to the form, without a score (never invented).
+  const oldSave = { ...g, ls: { ...ls, dr: undefined } } as Game;
+  const oldDev = matchdayResults(oldSave).filter(r => r.development);
+  eq(oldDev.length, dsm, 'fallback: one row per Development result');
+  ok(oldDev.every(r => !r.scored && !/ to /.test(r.a11y)), 'fallback rows never invent a score');
   const counts = { w: dev.filter(r => r.res === 'W').length, d: dev.filter(r => r.res === 'D').length, l: dev.filter(r => r.res === 'L').length };
   const sums = (ls.dsm ?? []).filter(x => x[0] === lastMd).reduce((a, x) => ({ w: a.w + x[2], d: a.d + x[3], l: a.l + x[4] }), { w: 0, d: 0, l: 0 });
   eq(counts, sums, 'Development W/D/L equals the core summary');
@@ -368,7 +389,7 @@ for (const [total, per] of Object.entries(OVERVIEW_SIZES)) {
     eq(dep.ladder.map(t => t.role), ['A', 'B', 'C'].slice(0, Math.min(3, k)), `${total}: dept ${d} A–C ladder first, in role order`);
     ok(dep.ladder.every(t => !t.development), `${total}: ladder teams are not Development teams`);
     eq(dep.dev?.count ?? 0, Math.max(0, k - 3), `${total}: dept ${d} the rest in the Development League`);
-    ok((dep.dev?.teams ?? []).every(t => t.development && t.role === null), `${total}: Development teams carry no ladder role`);
+    ok((dep.dev?.teams ?? []).every(t => t.development && t.role === 'Dev'), `${total}: Development teams carry the Dev role chip (no ladder letter)`);
     eq(new Set([...dep.ladder, ...(dep.dev?.teams ?? [])].map(t => t.id)).size, k, `${total}: every team once`);
     const listed = [...dep.ladder, ...(dep.dev?.teams ?? [])].reduce((n, t) => n + t.players, 0) + dep.spareIds.length;
     eq(listed, dep.players, `${total}: dept ${d} every player in exactly one team or the training squad`);
@@ -385,6 +406,88 @@ for (const [total, per] of Object.entries(OVERVIEW_SIZES)) {
   });
   ok(teamOverview(g) === ov && teamOverview({ ...g, activeSeconds: g.activeSeconds + 1, cash: g.cash + 1 }) === ov, `${total}: memoised across ticks (stable reference)`);
   ok(ms < 60, `${total}: overview built in ${ms.toFixed(1)} ms`);
+}
+
+// --- 11. Integration with core L1 finish: permanent names, Ladder Playoff, honours, payouts --
+{
+  // Permanent names everywhere, role chip separate: every youth row/tile/page uses teamIdentity.
+  let g = clubWith(9, [26, 40, 34, 52, 0]);
+  g = playActive(g, 4);
+  const ls = g.ls!;
+  for (const t of ls.teams.filter(x => x.x === undefined && x.d < 4)) {
+    const id = teamIdentity(ls, t);
+    eq(id.name, teamIdentityName(ls, t), 'short name from core names.ts');
+    eq(id.full, teamIdentityFullName(ls, t), 'full name from core names.ts');
+    const det = teamDetail(g, t.id)!;
+    eq([det.name, det.display, det.role], [id.full, id.name, id.role], `team page identity (${id.full})`);
+    ok(!/^(Children|Youth|Talent|Academy) [A-Z]$/.test(det.name), 'no slot label as the team name');
+  }
+  for (const r of matchdayResults(g).filter(x => !x.senior)) ok(r.display.length > 0 && r.role !== null && r.name.startsWith(r.display.split(' ')[0]), `result row ${r.name}: name + role chip`);
+  for (let d = 0; d < 4; d++) for (const t of departmentLeague(g, d)?.teams ?? []) eq(t.display, teamIdentityName(ls, ls.teams.find(x => x.id === t.id)!), 'department tile name');
+
+  // Ladder Playoff: result, fixture (if the season ended now), cooldown; hub + banner note.
+  const pc = { ...LEAGUE_CONFIG, devMatch: 0.4 };
+  const base = clubWith(704, [50, 0, 0, 0, 0], { level: () => 4 });
+  base.ls = createLeague(base, PERIOD, pc, false);
+  const s2 = playMatchdays({ ...base, ls: playMatchdays(base, 10, pc)! }, 10, pc)!;
+  const po = s2.po!.find(p => p[7] === p[2])!;
+  const end = { ...base, ls: s2 } as Game;
+  const mom = matchdayMoments(end);
+  eq(mom.playoffs!.length, s2.po!.filter(p => p[0] === s2.cal.season - 1).length, 'playoff shown on the matchday that ended the season');
+  const pr = playoffResult(s2, po);
+  ok(pr.challengerWon && pr.text.startsWith(`Ladder Playoff: ${teamIdentityFullName(s2, s2.teams.find(t => t.id === po[2])!)} beat`) && pr.text.includes(`${po[4]}–${po[5]}`), `playoff result sentence with score (${pr.text})`);
+  const sum = matchdaySummary(matchdayResults(end), s2.cal.md, mom)!;
+  ok(!!sum.consequence?.includes('Ladder Playoff') || sum.headline.includes('Ladder Playoff'), 'season summary mentions the playoff');
+  const s3 = playMatchdays({ ...base, ls: s2 }, 6, pc)!;
+  const mid = { ...base, ls: s3 } as Game;
+  const pv = ladderPlayoffView(mid, 0)!;
+  ok(pv.last?.key === pr.key, 'department: latest playoff result');
+  ok(pv.fixture !== null && pv.fixture.challengerId !== po[3], `department: fixture if the season ended now (${pv.fixture?.text})`);
+  eq(pv.cooldowns.map(x => [x.id, x.text]), [[po[3], 'Can challenge again in 2 seasons']], 'cooldown of the team that lost its place');
+  const holder = teamDetail(mid, po[3])!;
+  eq(holder.playoff?.cooldown, 'Can challenge again in 2 seasons', 'team page: cooldown');
+  ok(holder.playoff?.result?.key === pr.key, 'team page: playoff result');
+  ok(holder.honours.some(h => h.text === 'Lost the Ladder Playoff' && h.tone === 'down'), 'team page: honour Lost the Ladder Playoff');
+  ok(holder.events.some(e => /took its ladder place/.test(e.text)), 'season change names who took the place');
+  eq(departmentLeague(mid, 0)!.teams.find(t => t.id === po[3])!.cooldown, 'Can challenge again in 2 seasons', 'department card: cooldown per team');
+  const winner = teamDetail(mid, po[2])!;
+  ok(winner.honours.some(h => h.text === 'Won the Ladder Playoff') && winner.events.some(e => /^Won the Ladder Playoff against/.test(e.text)), 'winner honours + events');
+  const later = { ...base, ls: playMatchdays(mid, 4, pc)! } as Game;
+  eq(teamDetail(later, po[3])!.playoff?.cooldown ?? null, 'Can challenge again in 1 season', 'cooldown counts down');
+  // Development results with scores on the team page and the department card.
+  const devId = s3.teams.find(t => t.t === 1 && (s3.dr ?? []).some(r => r[1] === t.id))!.id;
+  const devRecent = teamDetail(mid, devId)!.recent;
+  ok(devRecent.length > 0 && devRecent.every(r => /^\d+–\d+$/.test(r.score)), 'Development team page: results with scores');
+  ok(departmentLeague(mid, 0)!.teams.filter(t => t.development).every(t => t.latest !== null && /^\d+–\d+$/.test(t.latest.score)), 'department card: latest Development score');
+
+  // "Champions – promotion blocked" honour on the team page.
+  const bg = clubWith(77, [30, 0, 0, 0, 0], { level: () => 3 });
+  const bls = JSON.parse(JSON.stringify(bg.ls!)) as NonNullable<Game['ls']>;
+  const [A, B, C] = activeTeams(bls, 0).sort((x, y) => x.s - y.s);
+  const DA = bls.divs.find(D => D.m.includes(A.id))!, DB = bls.divs.find(D => D.m.includes(B.id))!, DC = bls.divs.find(D => D.m.includes(C.id))!;
+  A.div = DA.div = 2; B.div = DB.div = 2; DA.grp = 0; DB.grp = 1; C.div = DC.div = LEAGUE_CONFIG.divisions[0];
+  DA.r = DA.m.flatMap(x => (x > 0 ? [8, 1, 0, 30, 5] : [3, 0, 6, 10, 20]));
+  DB.r = DB.m.flatMap(x => (x > 0 ? [9, 0, 0, 40, 0] : [3, 0, 6, 10, 20]));
+  DC.r = DC.m.flatMap(x => (x > 0 ? [0, 0, 9, 0, 30] : [5, 0, 4, 20, 10]));
+  bls.cal.round = 9;
+  const blocked = { ...bg, ls: playMatchdays({ ...bg, ls: bls } as Game, 1)! } as Game;
+  const bd = teamDetail(blocked, A.id)!;
+  ok(bd.honours.some(h => h.text === 'Champions – promotion blocked' && h.tone === 'blocked'), 'honour: Champions – promotion blocked');
+  ok(bd.history[0].text.endsWith('promotion blocked') && bd.history[0].tag === 'CHAMPIONS', 'history row: champions, promotion blocked');
+
+  // Milestone payout toast: new paid flags only, cash only, never for an old-save league.
+  const fresh = createGame(1_700_000_000_000);
+  let m = { ...fresh, players: [...fresh.players, ...[6, 7].map(id => ({ id, name: `P${id}`, nationality: 'ZZ', department: 0, team: 0, level: 2 }))], nextId: 8 } as Game;
+  m = advance(m, 1);
+  const beforeFlags = [...m.claimed], cash0 = m.cash;
+  const m2 = advance(m, PERIOD);
+  const paid = LEAGUE_CONFIG.milestones.filter(x => x.reward > 0 && m2.claimed.includes(x.key) && !beforeFlags.includes(x.key)).reduce((n, x) => n + x.reward, 0);
+  const toast = milestonePayoutToast(beforeFlags, m2.claimed, m2);
+  ok(toast !== null && /^Club milestone: first match/.test(toast) && toast.endsWith(`+$${paid}`), `milestone toast (${toast})`);
+  ok(m2.cash >= cash0, 'cash paid by core, not by the UI');
+  eq(milestonePayoutToast(m2.claimed, m2.claimed, m2), null, 'no toast without a new payout');
+  const oldClub = clubWith(1, [20, 30, 30, 40, 0]);
+  eq(milestonePayoutToast([], LEAGUE_CONFIG.milestones.map(x => x.key), oldClub), null, 'league created on an old save: badges, no cash toast');
 }
 
 console.log(`league-ui-data checks passed (${checks} assertions)`);
