@@ -20,3 +20,6 @@ description: Balance targets chosen for the league economy, and the rule for add
 **Why:** user wanted a real stock economy; sales only on Senior matchdays.
 - Scouts were removed at the user's request and replaced by a SoMe center (income per minute per level, scaled by division money level, no upkeep). Old saves keep their scout levels as SoMe levels.
 **Why:** user wanted a facility that earns money per minute based on its upgrade level instead of scouts.
+- Debt safety net (1.2): offline settlement never pulls cash below min(0, cash at the start of the absence); waived costs are reported as `waived` in the offline summary. Active play may still go negative. A free rescue recruit (`rescueRecruitAvailable`) is given when the squad has room, cash < recruitCost and the club is stuck (in debt, no fee-paying juniors, or passive net <= 0), at most once per 5 active minutes (`rescueRecruitAt`, optional save field); an empty club always gets one.
+**Why:** review F3: an all-senior squad on casual play reached −0.4 to −1.9 mio and needed 650–3,000 casual days (or hundreds of Empire packs) to recover. Now 1–9 days (game/softlock.check.ts).
+**How to apply:** keep softlock.check.ts passing after touching wages, fees, offline settlement or recruitment.
