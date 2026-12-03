@@ -269,3 +269,11 @@ Fulde 40-tegns SHA'er, tjekket med `git ls-remote origin` umiddelbart før hvert
 | `app.json` `ios.buildNumber` | `"8"` (separat commit ved Gate 3) | build A = 7. Build-numre skal være højere end alle uploadede; springes A over, kan B stadig hedde 8 (et oversprunget nummer gør ikke noget, **antagelse** ud fra Apples "højere end"-regel) |
 
 Bygges B med EAS, gælder samme sikre kommando som for A (`--non-interactive --freeze-credentials`), samme certifikat og profil (en App Store-profil er pr. app, ikke pr. EAS-profil; **verificeret**: EAS slår credentials op pr. bundle-id og distributionstype). Bygges B med Launch, bruger Launch sit eget certifikat og rører ikke ejerens EAS-credentials (**antagelse**), men Launch skal så bruge build-nummer 8 og må ikke bygge, før 7 er uploadet.
+
+
+### §10-tillæg 2026-12-03: staging og buildprofil
+- Staging: `fci-staging.replit.app` (publiceret 3. dec. 2026, nedlukning senest 31. dec. 2026), se 17 (status øverst).
+- `eas.json` profil `staging-a`: `EXPO_PUBLIC_DOMAIN=fci-staging.replit.app` (pladsholderen erstattet).
+- Afhængigheder: cross-spawn 7.1.2 (`ea3c39e`) og vite 7.3.8 (`a6662a4`) efter Replits pakke-firewall; 888/888 tilladt (ejerens scanning).
+- Tests på denne commit: `pnpm typecheck` PASS; `check-test-save-build.mjs --export` 200 assertions PASS (9 expo-exports); iOS-export med præcis build A-miljø (`EAS_BUILD_PROFILE=staging-a`, flag sat, staging-domæne) exit 0 med test-save-funktionen med; `run-checks --require-db` 41 PASS / 0 FAIL / 1 SKIP (bevidst).
+- Build A er **ikke** godkendt eller startet.

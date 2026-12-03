@@ -8,7 +8,7 @@
       "autoIncrement": false,
       "pnpm": "10.26.1",
       "env": {
-        "EXPO_PUBLIC_DOMAIN": "SET-STAGING-DOMAIN.invalid",
+        "EXPO_PUBLIC_DOMAIN": "fci-staging.replit.app",
         "EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT": "true",
         "EXPO_PUBLIC_ENABLE_APPLE_SANDBOX": "true",
         "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_SigxahlExZHirqRPJPOTgWBfNck"
