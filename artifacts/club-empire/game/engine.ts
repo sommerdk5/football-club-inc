@@ -64,6 +64,9 @@ export type Game = {
   /** activeSeconds of the last free rescue recruit (see rescueRecruitAvailable). Optional:
    *  saves written before 1.2 have no value, which means no rescue has been used yet. */
   rescueRecruitAt?: number;
+  /** Balance migrations applied to this save's stored config (see BALANCE_REVISION).
+   *  Absent in saves written before 1.2, which means revision 0. */
+  balanceRevision?: number;
 };
 export type Action =
   | { type: 'office'; key: OfficeKey }
@@ -217,6 +220,15 @@ export const campaignPrice = (g: Game) => Math.ceil(g.config.prices.campaign * m
 // ---------------------------------------------------------------------------
 // Creation
 // ---------------------------------------------------------------------------
+/** Revision of DEFAULT_CONFIG balance values that existing saves are migrated to.
+ *  1 (1.2): moneyGrowth 1.4 -> 1.3 and costGrowth 1.45 -> 1.35. */
+export const BALANCE_REVISION = 1;
+/** Values replaced by each balance revision; a stored value equal to the old default
+ *  moves to the new default, anything else (a deliberate dev setting) is kept. */
+const BALANCE_MIGRATIONS: { revision: number; key: 'moneyGrowth' | 'costGrowth'; from: number; to: number }[] = [
+  { revision: 1, key: 'moneyGrowth', from: 1.4, to: 1.3 },
+  { revision: 1, key: 'costGrowth', from: 1.45, to: 1.35 },
+];
 export function createGame(now = Date.now()): Game {
   const identitySeed = identityHash(`new-club:${now}`);
   const players: Player[] = [];
@@ -236,7 +248,7 @@ export function createGame(now = Date.now()): Game {
     fans: DEFAULT_CONFIG.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0,
     league: { division: DEFAULT_CONFIG.divisions, season: 1, round: 0, matchTimer: 0, growth: 1, opponents: [], table: [], reports: [], history: [], best: DEFAULT_CONFIG.divisions },
     events: [], eventId: 0, rng: ((now >>> 0) ^ 0x9e3779b9) >>> 0, identitySeed,
-    claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, clockDebtSeconds: 0, nextId: 6,
+    claimed: [], activeSeconds: 0, recruitProgress: 0, lastSeen: now, clockDebtSeconds: 0, nextId: 6, balanceRevision: BALANCE_REVISION,
     shopReceiptIds: [], testAdClaimedAt: 0, cashShopRateHistory: [], stock: emptyStock(),
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
   };
@@ -975,6 +987,8 @@ function migrate(raw: AnySave): Game {
     const fresh = createGame(typeof old.lastSeen === 'number' ? old.lastSeen : 0);
     g = { ...fresh, ...old, version: 2, config, stadiumOwned: old.stadiumOwned ?? legacyStadiumOwned(old as unknown as Game), stadium: fresh.stadium, fans: config.startingFans, campaign: false, sponsorReadyAt: 0, problemStreak: 0, events: [], eventId: 0, rng: fresh.rng } as Game;
     g.league = { ...fresh.league, division: config.divisions, best: config.divisions };
+    // The stored v1 config predates every balance revision (fresh's marker must not skip them).
+    delete g.balanceRevision;
   }
   // Same version, newer build: fill in any settings added since the save was written.
   if (g && typeof g.config === 'object' && g.config) {
@@ -1006,6 +1020,13 @@ function migrate(raw: AnySave): Game {
   if (g && g.recruitmentPaused === undefined) g.recruitmentPaused = false;
   if (g && g.clockDebtSeconds === undefined) g.clockDebtSeconds = 0;
   // rescueRecruitAt stays optional (absent = never used); nothing to add for older saves.
+  // Balance revisions: move stored values that still equal an old default to the new
+  // default, once per save. Custom (developer) values are left untouched.
+  if (g && g.config && typeof g.config === 'object' && (g.balanceRevision === undefined || (Number.isSafeInteger(g.balanceRevision) && g.balanceRevision >= 0 && g.balanceRevision < BALANCE_REVISION))) {
+    const from = g.balanceRevision ?? 0;
+    for (const m of BALANCE_MIGRATIONS) if (m.revision > from && g.config[m.key] === m.from) g.config[m.key] = m.to;
+    g.balanceRevision = BALANCE_REVISION;
+  }
   // A v1 league is rebuilt from scratch once the club and squad are migrated.
   if (v1 && Array.isArray(g.players)) newSeason(g);
   return g;
@@ -1022,7 +1043,8 @@ export function parseSave(raw: string): Game {
     || typeof g.recruitmentPaused !== 'boolean') bad('Office ownership is invalid.');
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0
     || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS
-    || (g.rescueRecruitAt !== undefined && (!Number.isFinite(g.rescueRecruitAt) || g.rescueRecruitAt < 0))) bad('Save numbers are invalid.');
+    || (g.rescueRecruitAt !== undefined && (!Number.isFinite(g.rescueRecruitAt) || g.rescueRecruitAt < 0))
+    || (g.balanceRevision !== undefined && !natural(g.balanceRevision))) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');
   if (!Array.isArray(g.cashShopRateHistory) || g.cashShopRateHistory.length > 60 || !g.cashShopRateHistory.every((sample) => sample && Number.isFinite(sample.activeSeconds) && sample.activeSeconds >= 0 && sample.activeSeconds <= g.activeSeconds && Number.isFinite(sample.netCashPerMinute))) bad('Shop rate history is invalid.');
   if (!g.config || !validConfig(g.config)) bad('Saved settings are invalid.');

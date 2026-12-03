@@ -186,6 +186,9 @@ assert.equal(idle.length, 0, 'idle grassroots club cannot play seasons without a
 console.log('idle grassroots club: no league seasons');
 console.log('sim ms', Date.now() - t0);
 
+// 1.2 rebalance (moneyGrowth 1.3, costGrowth 1.35; docs/economy-rebalance-1.2.md):
+// first Division 1 season per seed 29 / - / 24 / - / - / 28 within 30 seasons
+// (was - / 25 / 27 / 26 / - / 29); every seed is in Division 1-2 at season 30.
 // Balance sweep: fixed, reproducible seeds should progress at a similar pace,
 // keep a nonnegative balance, and avoid runaway fan counts.
 const seeds = [0, 1, 2, 3, 4, 5];

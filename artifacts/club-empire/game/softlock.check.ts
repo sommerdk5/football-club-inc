@@ -4,6 +4,7 @@ import {
   feePayingJuniors, recruitPrice, rescueRecruitAvailable, RESCUE_RECRUIT_COOLDOWN_SECONDS, type Game,
 } from './engine';
 import { autopilot } from './sim';
+import { DEFAULT_CONFIG } from './config';
 
 // Debt safety net (economy review F3, CLAUDE_REVIEW/03-game-economy.md §3.5 / §5B.2):
 //  (a) offline settlement never pulls cash below min(0, cash at the start of the absence);
@@ -120,8 +121,10 @@ function casualDay(g: Game, clock: { now: number }, policy?: (g: Game) => Game) 
   }
   return g;
 }
-function allSenior(level: number, age: number, division: number, stands: number): Game {
+type Balance = { moneyGrowth: number; costGrowth: number };
+function allSenior(level: number, age: number, division: number, stands: number, balance: Balance): Game {
   let g = createGame(0);
+  g.config = { ...g.config, ...balance };
   for (let s = 0; s < 120; s++) { g = autopilot(g); g = advance(g, MATCH); } // 10 active hours of the manager
   g.players = [];
   for (let i = 0; i < 25; i++) g.players.push({ id: 5000 + i, name: `Senior ${i}`, nationality: 'ZZ', department: 4, team: 0, level, age, retiring: false });
@@ -147,9 +150,13 @@ function rescueStep(g: Game): Game {
 }
 const MAX_DAYS = Number(process.env.SOFTLOCK_MAX_DAYS ?? 120);
 const results: Record<string, unknown>[] = [];
+// The soft-lock was found on the pre-1.2 balance; keep reproducing it there and also run
+// the same construction on the current defaults.
+const BALANCES: [string, Balance][] = [['pre-1.2', { moneyGrowth: 1.4, costGrowth: 1.45 }], ['current', { moneyGrowth: DEFAULT_CONFIG.moneyGrowth, costGrowth: DEFAULT_CONFIG.costGrowth }]];
+for (const [balanceName, balance] of BALANCES)
 for (const [level, age, division, stands] of [[60, 30, 20, 2], [150, 32, 18, 3]] as const) {
   const clock = { now: 0 };
-  let g = allSenior(level, age, division, stands);
+  let g = allSenior(level, age, division, stands, balance);
   clock.now = g.lastSeen;
   for (let d = 0; d < 50; d++) g = casualDay(g, clock);
   const after50 = g.cash;
@@ -166,7 +173,7 @@ for (const [level, age, division, stands] of [[60, 30, 20, 2], [150, 32, 18, 3]]
     if (leagueDays === null && leagueEligibility(r).eligible) leagueDays = d;
   }
   results.push({
-    scenario: `L${level} age ${age} D${division}`, cashDay50: Math.round(after50), cashDay100: Math.round(after100),
+    scenario: `${balanceName} L${level} age ${age} D${division}`, cashDay50: Math.round(after50), cashDay100: Math.round(after100),
     netPerMinStuck: +economy(stuck).net.toFixed(2), seniorsStuck: count(stuck, 4), leagueFrozen: !leagueEligibility(stuck).eligible,
     daysToCashPositive: days, daysToLeagueAgain: leagueDays, playersAfter: count(r), netPerMinAfter: +economy(r).net.toFixed(2),
   });
