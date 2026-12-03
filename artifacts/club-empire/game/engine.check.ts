@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { act, advance, capacities, cashShopReferenceRate, createGame, economy, facilityPrice, fanCeiling, parseSave, reconcile, matchSeconds, clubStrength, stadiumCapacity, matchdayForecast, unlockPrice, type Game } from './engine';
-import { simulate, simulateSeasons } from './sim';
+import { autopilot, simulate, simulateSeasons } from './sim';
+import { LEAGUE_CONFIG } from './league/config';
 import { CASH_SHOP_PACKS, calculateCashShopReward } from '@workspace/api-zod';
 
 function seniorGame(seed: number): Game {
@@ -186,21 +187,66 @@ assert.equal(idle.length, 0, 'idle grassroots club cannot play seasons without a
 console.log('idle grassroots club: no league seasons');
 console.log('sim ms', Date.now() - t0);
 
-// 1.2 rebalance (moneyGrowth 1.3, costGrowth 1.35; docs/economy-rebalance-1.2.md):
-// first Division 1 season per seed 29 / - / 24 / - / - / 28 within 30 seasons
-// (was - / 25 / 27 / 26 / - / 29); every seed is in Division 1-2 at season 30.
+// 1.2 rebalance (moneyGrowth 1.3, costGrowth 1.35; docs/economy-rebalance-1.2.md): first
+// Division 1 season per seed 0-5 was 29 / - / 24 / - / - / 28 (payouts off) and is
+// - / - / 29 / - / - / 29 with the L1 league milestone payouts (see the 48-seed band below).
 // Balance sweep: fixed, reproducible seeds should progress at a similar pace,
 // keep a nonnegative balance, and avoid runaway fan counts.
 const seeds = [0, 1, 2, 3, 4, 5];
-const sweep = seeds.map(seed => simulateSeasons(createGame(seed), 30, 'manager'));
+// Balance sweep over 48 seeds (D2, 14-milepaele-oekonomi.md §6). The old rule "at least 3 (then
+// 2) of seeds 0-5 reach Division 1" was brittle: single seeds react chaotically to ANY early
+// cash change (+$1 at minute 5 from nowhere turns 3/6 into 0/6). Measured over 96 seeds:
+// payouts off 22, on 18, "blind" autopilot (payouts on, bot never sees them) 22 with every
+// seed identical to off, +$15 / +$1 gifts without any league 17 / 18. So the drop is an
+// autopilot artefact, not a rule or player-experience regression. The check now asserts:
+//  (a) structure on seeds 0-5 as before (all seasons, top three, solvent);
+//  (b) 48-seed reach rate with a tolerance band vs the payouts-off baseline (12 of 48): at
+//      least 5 of 48 (false alarm ~1 % at p = 0.23 (off), ~4 % at p = 0.19 (on); a halved rate
+//      p = 0.1 fails ~47 % of the time on the count alone, p = 0.05 ~91 %), mean division at
+//      season 30 <= 2.6 (off 2.08, on 2.33), every run complete and solvent;
+//  (c) the payout itself changes nothing else: with the autopilot blind to milestone cash,
+//      seeds 0-5 play EXACTLY the seasons of payouts-off (deterministic, any rule change
+//      in the league or engine caused by the payout would break it).
+const SWEEP_SEEDS = 48, OFF_BASELINE_REACHED = 12, MIN_REACHED = 5, MAX_MEAN_DIVISION = 2.6;
+const sweep48 = Array.from({ length: SWEEP_SEEDS }, (_, seed) => simulateSeasons(createGame(seed), 30, 'manager'));
+const sweep = seeds.map(seed => sweep48[seed]);
 assert.ok(sweep.every(run => run.length === 30), 'every manager run completes all seasons');
 assert.ok(sweep.every(run => run[29].division <= 3), 'all seeds reach the top three divisions by season 30');
-assert.ok(sweep.every(run => run.every(r => Number.isFinite(r.cash) && Number.isFinite(r.fans) && r.cash >= 0)), 'manager runs stay financially finite and solvent');
-const topSeasons = sweep.map(run => run.find(r => r.division === 1)?.season).filter((n): n is number => n !== undefined).sort((a, b) => a - b);
-// Senior ageing and retirement make the top flight contested: at least half of the seeds
-// reach Division 1 by season 30 and the rest are in Division 2-3 (see top-three check).
-assert.ok(topSeasons.length >= 3, 'at least half the seeds should reach Division 1 by season 30');
+assert.ok(sweep48.every(run => run.length === 30), '48 seeds: every run plays all 30 seasons');
+assert.ok(sweep48.every(run => run.every(r => Number.isFinite(r.cash) && Number.isFinite(r.fans) && r.cash >= 0)), 'manager runs stay financially finite and solvent');
+const topSeasons = sweep48.map(run => run.find(r => r.division === 1)?.season).filter((n): n is number => n !== undefined).sort((a, b) => a - b);
+const meanDiv30 = sweep48.reduce((n, run) => n + run[29].division, 0) / SWEEP_SEEDS;
+assert.ok(topSeasons.length >= MIN_REACHED, `48-seed Division 1 reach ${topSeasons.length} below the band (>= ${MIN_REACHED}; payouts-off baseline ${OFF_BASELINE_REACHED})`);
+assert.ok(meanDiv30 <= MAX_MEAN_DIVISION, `48-seed mean division at season 30 ${meanDiv30.toFixed(2)} > ${MAX_MEAN_DIVISION}`);
 assert.ok(topSeasons[Math.floor(topSeasons.length / 2)] >= 20 && topSeasons[Math.floor(topSeasons.length / 2)] <= 30, 'median Division 1 arrival should remain a long-term goal');
+{
+  // (c) Blind autopilot: payouts on, but each decision sees cash minus the milestone money.
+  const cfgM = LEAGUE_CONFIG as { milestonePayouts: boolean; milestones: readonly { key: string; reward: number }[] };
+  const reward = new Map(cfgM.milestones.map(m => [m.key, m.reward]));
+  const paid = (x: Game) => x.claimed.reduce((n, k) => n + (reward.get(k) ?? 0), 0);
+  const seasons = (seed: number, blind: boolean) => {
+    let x = createGame(seed);
+    const start = x.league.season, step = matchSeconds(x), out: string[] = [];
+    for (let guard = 0; x.league.season - start < 30 && guard < 30 * x.config.matchesPerSeason + 2000; guard++) {
+      const hide = blind ? paid(x) : 0;
+      const y = autopilot({ ...x, cash: x.cash - hide });
+      x = advance({ ...y, cash: y.cash + hide }, step);
+    }
+    for (const h of x.league.history) out.push(`${h.season}:${h.division}:${h.position}`);
+    return out.join(' ');
+  };
+  const was = cfgM.milestonePayouts;
+  try {
+    for (const seed of seeds) {
+      cfgM.milestonePayouts = false;
+      const off = seasons(seed, false);
+      cfgM.milestonePayouts = true;
+      assert.equal(seasons(seed, true), off, `seed ${seed}: payouts with a blind autopilot play exactly the payouts-off seasons`);
+    }
+  } finally { cfgM.milestonePayouts = was; }
+}
+console.log(`balance sweep 48 seeds: divisions at season 30 ${JSON.stringify(sweep48.map(r => r[29].division))}`);
+console.log(`balance sweep 48 seeds: Division 1 reached ${topSeasons.length}/48 (payouts-off baseline ${OFF_BASELINE_REACHED}, band >= ${MIN_REACHED}), median season ${topSeasons[Math.floor(topSeasons.length / 2)]}, mean division at season 30 ${meanDiv30.toFixed(2)}; blind-autopilot equivalence seeds 0-5 OK`);
 const idleSweep = simulateSeasons(createGame(0), 30, 'idle');
 assert.equal(idleSweep.length, 0, 'idle grassroots clubs do not play or climb divisions');
 console.log('balance sweep', seeds.map((seed, i) => ({ seed, div30: sweep[i][29].division, topFlightSeason: sweep[i].find(r => r.division === 1)?.season ?? null, lowestCash: Math.round(Math.min(...sweep[i].map(r => r.cash))) })));

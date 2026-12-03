@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { act, advance, capacities, capacityBottlenecks, clubStrength, count, createGame, economy, expectedDemand, goodBuyPrice, goodSellPrice, GOODS, leagueEligibility, matchSeconds, parseSave, refillPlan, retirementChance, seniorWage, stockCapacity, teamCount, upcomingWageRise, type Game } from './engine';
 import { autopilot } from './sim';
+import { LEAGUE_CONFIG } from './league/config';
 
 function supported(size: number): Game {
   const g = createGame(0);
@@ -77,7 +78,9 @@ for (let d = 0; d < 4; d++) {
   assert.equal(later.league.history.length, 0);
   assert.equal(later.league.reports.length, 0);
   assert.equal(later.fans, locked.fans);
-  assert.ok(Math.abs(later.cash - (locked.cash + economy(locked).net * 120)) < 1e-6);
+  // Youth leagues pay only the one-time club milestones (Ø1, $60 once; 14-milepaele-oekonomi.md).
+  const milestones = LEAGUE_CONFIG.milestones.filter(m => later.claimed.includes(m.key) && !locked.claimed.includes(m.key)).reduce((n, m) => n + m.reward, 0);
+  assert.ok(Math.abs(later.cash - (locked.cash + economy(locked).net * 120 + milestones)) < 1e-6);
 }
 
 const senior = supported(40);

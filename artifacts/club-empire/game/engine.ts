@@ -3,6 +3,13 @@ import { CASH_SHOP_REFERENCE_RATE_FLOOR } from '@workspace/api-zod';
 import { generatePlayerIdentity, identityHash, migratePlayerIdentities, NameSpaceExhaustedError, normalizePlayerName } from './playerIdentity';
 import { validNationality } from './playerNames';
 import { OFFICES, OFFICE_KEYS, officeBoost, officeDiscount, officePrice, officeReason, ownsOffice, runningCostFactor, type OfficeKey, type OfficeOwnership } from './offices';
+// Youth league system (L1). Touch points are marked "League (L1)" below; see game/league/hook.ts.
+import { LEAGUE_CONFIG } from './league/config';
+import { createLeague } from './league/core';
+import { cloneSharingLeague, leagueStep, leagueSyncSlots } from './league/hook';
+import { settleLeagueMilestones } from './league/milestones';
+import { migrateLeagueOnLoad } from './league/migrate';
+import type { LeagueFields } from './league/types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -67,7 +74,7 @@ export type Game = {
   /** Balance migrations applied to this save's stored config (see BALANCE_REVISION).
    *  Absent in saves written before 1.2, which means revision 0. */
   balanceRevision?: number;
-};
+} & LeagueFields; // League (L1): optional additive `ls` (league state) and `lsq` (quarantined copies).
 export type Action =
   | { type: 'office'; key: OfficeKey }
   | { type: 'recruitment-toggle' }
@@ -94,7 +101,9 @@ export type Action =
 const towns = ['Riverside', 'Oakfield', 'Harbor', 'Kingsbridge', 'Millbrook', 'Ashford', 'Northgate', 'Westbury', 'Stonehill', 'Lakeside', 'Redcliff', 'Brightwater', 'Elmwood', 'Granite', 'Foxley', 'Highfield', 'Marston', 'Crownhill', 'Bayview', 'Thornton', 'Sunvale', 'Copperton', 'Wexley', 'Pinecrest'];
 const suffixes = ['United', 'Rovers', 'Athletic', 'Town', 'City', 'Wanderers', 'Albion', 'FC', 'Rangers', 'Celtic'];
 const kitColors = ['#D7263D', '#1B998B', '#2E86DE', '#F46036', '#6A4C93', '#E9B44C', '#3D5A80', '#8AC926', '#FF5D8F', '#0B3954', '#C1292E', '#00A6A6'];
-const clone = (g: Game): Game => JSON.parse(JSON.stringify(g));
+// League (L1): `ls` is shared by reference, not deep-cloned every tick (05 §6.3); it is only
+// ever replaced, never mutated, so sharing is safe.
+const clone = (g: Game): Game => cloneSharingLeague(g);
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 
 export function rand(g: Game) {
@@ -253,6 +262,8 @@ export function createGame(now = Date.now()): Game {
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
   };
   newSeason(g);
+  // League (L1): new clubs start the youth league; the first matchday is 5 active minutes away.
+  g.ls = createLeague(g, matchSeconds(g), LEAGUE_CONFIG, false);
   return g;
 }
 
@@ -663,12 +674,19 @@ export function advance(input: Game, seconds: number, offline = false, accountin
         }
       }
     }
+    let seniorPlayed = false;
     if (leagueActive && g.league.matchTimer + 1e-8 >= matchSeconds(g)) {
       g.league.matchTimer = 0;
       playMatchday(g, g.activeSeconds - remaining);
+      seniorPlayed = true;
     }
+    // League (L1): youth matchday on the shared clock (active time only). Writes only g.ls.
+    if (!offline && g.ls) g.ls = leagueStep(g, g.activeSeconds - remaining, matchSeconds(g), leagueActive, seniorPlayed);
   }
   if (!offline && seconds > 0) recordCashShopRateSample(g);
+  // League (L1): identities for new team slots, Senior mirror (same object if unchanged).
+  // One-time milestone flags + cash in this same transition (Ø1; off until L1-c).
+  if (g.ls) { g.ls = leagueSyncSlots(g); settleLeagueMilestones(g); }
   return g;
 }
 /** Server Date headers have one-second resolution and short interruptions
@@ -947,6 +965,8 @@ export function act(input: Game, action: Action): { game: Game; message: string 
   }
   organizeTeams(g);
   if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;
+  // League (L1): identities for new team slots (same object if unchanged); milestone flags.
+  if (g.ls) { g.ls = leagueSyncSlots(g); settleLeagueMilestones(g); }
   return { game: g, message };
 }
 
@@ -989,6 +1009,8 @@ function migrate(raw: AnySave): Game {
     g.league = { ...fresh.league, division: config.divisions, best: config.divisions };
     // The stored v1 config predates every balance revision (fresh's marker must not skip them).
     delete g.balanceRevision;
+    // League (L1): a v1 save has no league yet; parseSave creates it from the migrated club.
+    if (old.ls === undefined) delete g.ls;
   }
   // Same version, newer build: fill in any settings added since the save was written.
   if (g && typeof g.config === 'object' && g.config) {
@@ -1067,5 +1089,8 @@ export function parseSave(raw: string): Game {
   organizeTeams(g);
   liftOpponents(g);
   if (!leagueEligibility(g).eligible) g.league.matchTimer = 0;
+  // League (L1): create / migrate / validate / repair / quarantine `ls`. Writes only g.ls and
+  // g.lsq and never rejects the save (see game/league/migrate.ts).
+  migrateLeagueOnLoad(g, matchSeconds(g));
   return g;
 }

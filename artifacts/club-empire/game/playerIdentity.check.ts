@@ -91,6 +91,10 @@ const gameplayOnly = (g: Game) => {
   const copy = JSON.parse(JSON.stringify(g));
   delete copy.identitySeed;
   copy.players.forEach((p: { name?: string; nationality?: string }) => { delete p.name; delete p.nationality; });
+  // League careers copy the display name/nationality (players leave g.players); not gameplay.
+  copy.ls?.car?.forEach((c: { n?: string; na?: string }) => { delete c.n; delete c.na; });
+  copy.ls?.alu?.forEach((a: unknown[]) => { a[1] = ''; a[2] = ''; });
+  copy.ls?.tsc?.forEach((t: unknown[]) => { t[6] = ''; });
   return copy;
 };
 assert.deepEqual(gameplayOnly(migrated), gameplayOnly(legacy));
