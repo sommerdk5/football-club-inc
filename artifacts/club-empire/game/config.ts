@@ -16,7 +16,8 @@ export const DEFAULT_CONFIG = {
     coach: 8, balls: 3, equipment: 3, locker: 10, pitch: 25, clubhouse: 20, recruitment: 60, social: 45, department: 25, team: 25,
     stadium: 150, stand: 30, vip: 150, toilets: 15, food: 20, shop: 60, parking: 12, staff: 18, marketing: 70, campaign: 12,
   },
-  costGrowth: 1.45,
+  // 1.2 rebalance (owner-approved): was 1.45. Existing saves are migrated, see engine.ts BALANCE_REVISION.
+  costGrowth: 1.35,
   // One-time game-dollar investments. Recruitment retains its existing base price.
   officePrices: {
     hr: 35, finance: 1, scouting: 90, maintenance: 45, marketing: 120,
@@ -58,7 +59,8 @@ export const DEFAULT_CONFIG = {
   opponentGrowthCap: 1.6,
   /** New-season opponents are at least this share of your Senior strength, so a strong club still meets real resistance. */
   opponentMatch: 0.6,
-  moneyGrowth: 1.4,
+  // 1.2 rebalance (owner-approved): was 1.4 (Division 1 = 1.4^19 ≈ 595x Division 20; now 1.3^19 ≈ 146x).
+  moneyGrowth: 1.3,
   prizeBase: 40,
   seasonSponsor: 30,
   tvBase: 2,

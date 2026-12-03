@@ -19,11 +19,17 @@ const allOwned = (g: Game) => OFFICES.reduce((s, o) => withOffice(s, o.key), cop
 
 // Golden values were captured from the untouched 1.0.1 engine, not recomputed
 // expectations. No office: every component matches, even for a loss-making club.
+// The fixtures store the pre-1.2 balance (moneyGrowth 1.4, costGrowth 1.45); loading migrates
+// exactly those two keys (BALANCE_REVISION 1), so the golden comparison uses the stored values.
 for (const row of baselines) {
   const g = parseSave(row.save);
-  for (const [k, value] of Object.entries(row.economy)) close(economy(g)[k as keyof ReturnType<typeof economy>], value, `${row.label}.${k}`);
-  assert.deepEqual(restore(g), g);
   const old = JSON.parse(row.save);
+  assert.equal(old.config.moneyGrowth, 1.4); assert.equal(old.config.costGrowth, 1.45);
+  assert.equal(g.config.moneyGrowth, 1.3, `${row.label}: moneyGrowth migrated`); assert.equal(g.config.costGrowth, 1.35, `${row.label}: costGrowth migrated`);
+  assert.deepEqual({ ...g.config, moneyGrowth: 1.4, costGrowth: 1.45 }, { ...g.config, ...old.config, prices: g.config.prices, officePrices: g.config.officePrices, officeEffects: g.config.officeEffects, goodsBuy: g.config.goodsBuy, goodsSell: g.config.goodsSell, goodsDemand: g.config.goodsDemand }, `${row.label}: no other stored setting changes`);
+  const asStored = { ...g, config: { ...g.config, moneyGrowth: old.config.moneyGrowth, costGrowth: old.config.costGrowth } };
+  for (const [k, value] of Object.entries(row.economy)) close(economy(asStored)[k as keyof ReturnType<typeof economy>], value, `${row.label}.${k}`);
+  assert.deepEqual(restore(g), g);
   for (const k of ['cash', 'players', 'stock', 'shopReceiptIds', 'lastSeen', 'testAdClaimedAt', 'cashShopRateHistory', 'facilities']) assert.deepEqual(g[k], old[k], k);
   // Loading only marks the current season's field as set (no lift was needed for these fixtures).
   const { liftedSeason, ...league } = g.league;
