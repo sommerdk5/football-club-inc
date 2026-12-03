@@ -3,7 +3,9 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { capacities, clubStrength, count, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type MatchReport } from '@/game/engine';
-import { clock, money, useGame } from '@/context/GameContext';
+import { clock, money, PauseWhenBlurred, useGameSelector } from '@/context/GameContext';
+import { sameIgnoringTick } from '@/game/gameViews';
+import { shallowEqual } from '@/game/gameStore';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, tap } from '@/components/ui';
 import { leagueHold } from '@/game/leagueStatus';
@@ -62,16 +64,31 @@ function ReportRow({ r, open, onToggle }: { r: MatchReport; open: boolean; onTog
   );
 }
 
-export default function LeagueScreen() {
+export default function LeagueRoute() {
+  return <PauseWhenBlurred><LeagueScreen /></PauseWhenBlurred>;
+}
+
+/** Kick-off ring: the only part of the League screen that follows the tick. */
+function KickoffRing() {
+  const { frac, label } = useGameSelector((g) => ({
+    frac: Math.min(1, g.league.matchTimer / matchSeconds(g)),
+    label: clock(matchSeconds(g) - g.league.matchTimer),
+  }), shallowEqual);
+  return <Ring frac={frac} label={label} sub="KICK-OFF" />;
+}
+
+function KickoffText() {
+  return <>{useGameSelector((g) => clock(matchSeconds(g) - g.league.matchTimer))}</>;
+}
+
+function LeagueScreen() {
   const c = useColors();
-  const { game } = useGame();
+  const game = useGameSelector((g) => g, sameIgnoringTick);
   const [open, setOpen] = useState<number | null>(null);
-  if (!game) return null;
   const L = game.league, cfg = game.config;
   const opp = nextOpponent(game);
   const me = clubStrength(game);
   const wc = winChance(game);
-  const left = matchSeconds(game) - L.matchTimer;
   const table = sortTable(L.table);
   const myPos = table.findIndex((r) => r.club) + 1;
   const maxS = Math.max(me, opp.strength);
@@ -87,7 +104,7 @@ export default function LeagueScreen() {
               <Text style={{ fontFamily: F.b, fontSize: 22, color: c.secondaryForeground }} numberOfLines={2}>vs {opp.name}</Text>
               <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.75 }}>You sit {ordinal(myPos)} of {table.length}</Text>
             </View>
-            <Ring frac={Math.min(1, L.matchTimer / matchSeconds(game))} label={clock(left)} sub="KICK-OFF" />
+            <KickoffRing />
           </View>
           <View style={{ gap: 6 }}>
             {[[game.club.shortName, me, game.club.primary], [opp.name.split(' ')[0], opp.strength, opp.color]].map(([n, v, col]) => (
@@ -141,7 +158,7 @@ export default function LeagueScreen() {
       </Card>
 
       <Card kicker="Matchday reports" title="Recent results">
-        {L.reports.length === 0 ? <Muted>No matches yet. Your first kick-off is in {clock(left)}.</Muted> :
+        {L.reports.length === 0 ? <Muted>No matches yet. Your first kick-off is in <KickoffText />.</Muted> :
           [...L.reports].reverse().map((r) => <ReportRow key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />)}
       </Card>
 
@@ -176,9 +193,8 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 function FrozenLeague() {
   const c = useColors();
-  const { game } = useGame();
+  const game = useGameSelector((g) => g, sameIgnoringTick);
   const [open, setOpen] = useState<number | null>(null);
-  if (!game) return null;
   const L = game.league;
   const el = leagueEligibility(game);
   const hold = leagueHold(game);
