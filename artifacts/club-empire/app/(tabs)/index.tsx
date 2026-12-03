@@ -126,10 +126,10 @@ export default function ClubScreen() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                 <Stat label="Win chance" value={`${Math.round(winChance(game) * 100)}%`} />
                 <Stat label="Fans" value={String(game.fans)} tone={c.positive} />
-                <Stat label="Crowd" value={`${fc.attendance}/${fc.capacity}`} tone={fc.demand > fc.capacity ? c.alert : c.foreground} />
+                <Stat label="Crowd" value={`${fc.attendance}/${fc.capacity}`} tone={fc.demand > fc.capacity ? c.destructive : c.foreground} />
               </View>
               {lastR && <Muted>Last: {lastR.gf}–{lastR.ga} vs {lastR.opponent}, {lastR.attendance} fans, {lastR.net >= 0 ? '+' : ''}{money(lastR.net)}.</Muted>}
-              {fc.warnings[0] && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.alert }}>{fc.warnings[0]}</Text>}
+              {fc.warnings[0] && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.destructive }}>{fc.warnings[0]}</Text>}
             </Card>
           ) : (
             <Card kicker="Matchday" title="No fixtures yet">

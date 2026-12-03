@@ -22,7 +22,7 @@ function GoodRow({ g, k, name, i }: { g: Game; k: GoodKey; name: string; i: numb
         <Text style={{ fontFamily: F.s, fontSize: 12, color: c.mutedForeground, fontVariant: ['tabular-nums'] }}>buy {money(goodBuyPrice(g, k))} · sell {money(goodSellPrice(g, k))}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ flex: 1, fontFamily: F.m, fontSize: 12, color: short ? c.alert : c.mutedForeground, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ flex: 1, fontFamily: F.m, fontSize: 12, color: short ? c.destructive : c.mutedForeground, fontVariant: ['tabular-nums'] }}>
           {have}/{cap} in stock · ~{want} wanted next match{short ? ' · will sell out' : ''}
         </Text>
       </View>
