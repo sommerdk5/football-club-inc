@@ -21,7 +21,7 @@ import { RECORD_KEYS } from './archive';
 import { CURRENT_POOL_VERSION, NAME_BLOCKS, poolSize } from './clubs';
 import { LEAGUE_CONFIG, YOUTH_DEPTS, divisionCap, rounds, type LeagueConfig } from './config';
 import { createLeague, leagueSeed, syncSenior, syncTeams } from './core';
-import { LS_REV, type ClubTeam, type DivState, type LeagueQuarantine, type LeagueState } from './types';
+import { LS_REV, PLAYOFF_HOW, type ClubTeam, type DivState, type LeagueQuarantine, type LeagueState } from './types';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -98,7 +98,7 @@ const recordOk = (x: unknown) => Array.isArray(x) && (x.length === 0 || (x.lengt
 const recentOk = (x: unknown) => Array.isArray(x) && x.length === 6 && nat(x[0]) && nat(x[1]) && nat(x[2]) && nat(x[3]) && Number.isSafeInteger(x[4]) && nat(x[5]);
 const trophyOk = (x: unknown) => natTuple(x, 7);
 const devSummaryOk = (x: unknown) => (natTuple(x, 6) || natTuple(x, 8)) && (x as number[])[1] < YOUTH_DEPTS;
-const playoffOk = (x: unknown) => natTuple(x, 8) && (x as number[])[1] < YOUTH_DEPTS && (x as number[])[6] <= 1;
+const playoffOk = (x: unknown) => natTuple(x, 8) && (x as number[])[1] < YOUTH_DEPTS && (x as number[])[6] <= PLAYOFF_HOW.noShow;
 const str = (v: unknown, max: number) => typeof v === 'string' && v.length <= max;
 const MAX_CAREERS = 20_000;
 const careerOk = (c: unknown, cfg: LeagueConfig) => isObj(c) && nat(c.id) && c.id >= 1 && str(c.n, 80) && str(c.na, 8) && nat(c.k) && c.k <= 4

@@ -19,7 +19,7 @@ import { seasonHonours } from './view';
 import { careerTotals, isHomegrown, seasonTopScorer } from './careers';
 import { hashInts, poisson, RNG, stream } from './rng';
 import { expectedGoals, strengthInputs, teamStrength } from './strength';
-import { LS_REV, RESULT_FLAGS, SEASON_EVENT, SEASON_FLAGS, TROPHY_KIND, type Career, type ClubTeam, type DivState, type LeagueState, type RecordSlot } from './types';
+import { LS_REV, PLAYOFF_HOW, RESULT_FLAGS, SEASON_EVENT, SEASON_FLAGS, TROPHY_KIND, type Career, type ClubTeam, type DivState, type LeagueState, type RecordSlot } from './types';
 
 const CFG = LEAGUE_CONFIG;
 
@@ -1214,7 +1214,8 @@ export function teamEvents(g: Game, id: number): TeamEvent[] {
       : kind === SEASON_EVENT.withdrew ? `Withdrew: could not field ${formatLabel(d)}`
       : kind === SEASON_EVENT.toLadder ? `Joined the ladder in Division ${a}${b ? ` in place of ${nameOf(b)}` : ''}`
       : kind === SEASON_EVENT.toDevelopment ? `Moved to the ${DEV_LABEL}${b ? `: ${nameOf(b)} took its ladder place` : ''}`
-      : kind === SEASON_EVENT.playoff ? (a === 1 ? `Won the Ladder Playoff against ${nameOf(b)}` : `Lost the Ladder Playoff to ${nameOf(b)}`)
+      : kind === SEASON_EVENT.playoff ? (a === 2 ? `Ladder Playoff against ${nameOf(b)} not played: neither side could field ${formatLabel(d)}`
+        : a === 1 ? `Won the Ladder Playoff against ${nameOf(b)}` : `Lost the Ladder Playoff to ${nameOf(b)}`)
       : 'Season change';
     return { key: `${season}:${kind}:${i}`, season, text, kind };
   }).reverse();
@@ -1271,6 +1272,9 @@ export const squadTeams = memoBy((g: Game) => [g.ls, g.players, g.config], (g: G
 export type PlayoffResult = {
   key: string; season: number; d: number; challengerId: number; holderId: number;
   challenger: string; holder: string; score: string; pens: boolean; challengerWon: boolean;
+  /** How it was decided (core PLAYOFF_HOW): 'not-played' = neither side could field its
+   *  format (no score, no penalties; the holder keeps its place). */
+  how: 'played' | 'penalties' | 'walkover' | 'not-played';
   /** One sentence, e.g. "Ladder Playoff: Oldwharf Youth Oaks beat Kilnbrook Youth Kites 2–1 and take the ladder place". */
   text: string;
 };
@@ -1292,14 +1296,27 @@ export function cooldownText(ls: LeagueState, t: Pick<ClubTeam, 't' | 'cd'>): st
 
 /** One stored playoff result (ls.po tuple) as text. Names are the permanent full names. */
 export function playoffResult(ls: LeagueState, p: readonly number[]): PlayoffResult {
-  const [season, d, ch, ho, cg, hg, pens, win] = p;
+  const [season, d, ch, ho, cg, hg, code, win] = p;
   const nm = (id: number) => { const t = findTeam(ls, id); return t ? teamName(ls, t) : 'a former team'; };
   const challenger = nm(ch), holder = nm(ho), challengerWon = win === ch;
+  const how: PlayoffResult['how'] = code === PLAYOFF_HOW.noShow ? 'not-played' : code === PLAYOFF_HOW.walkover ? 'walkover'
+    : code === PLAYOFF_HOW.penalties ? 'penalties' : 'played';
   const score = challengerWon ? `${cg}–${hg}` : `${hg}–${cg}`;
-  const how = pens ? `on penalties after ${score}` : score;
-  const text = challengerWon ? `Ladder Playoff: ${challenger} beat ${holder} ${how} and take the ladder place`
-    : `Ladder Playoff: ${holder} beat ${challenger} ${how} and keep the ladder place`;
-  return { key: `${season}:${d}`, season, d, challengerId: ch, holderId: ho, challenger, holder, score: `${cg}–${hg}`, pens: pens === 1, challengerWon, text };
+  const fmt = formatLabel(d);
+  let text: string;
+  if (how === 'not-played') {
+    // L2: neither side could field a team. Nothing was played, nobody won on penalties.
+    text = `Ladder Playoff not played: neither ${challenger} nor ${holder} could field ${fmt}, so ${holder} keep the ladder place`;
+  } else if (how === 'walkover') {
+    const loser = challengerWon ? holder : challenger;
+    text = challengerWon ? `Ladder Playoff: ${challenger} beat ${holder} on a walkover (${loser} could not field ${fmt}) and take the ladder place`
+      : `Ladder Playoff: ${holder} beat ${challenger} on a walkover (${loser} could not field ${fmt}) and keep the ladder place`;
+  } else {
+    const res = how === 'penalties' ? `on penalties after ${score}` : score;
+    text = challengerWon ? `Ladder Playoff: ${challenger} beat ${holder} ${res} and take the ladder place`
+      : `Ladder Playoff: ${holder} beat ${challenger} ${res} and keep the ladder place`;
+  }
+  return { key: `${season}:${d}`, season, d, challengerId: ch, holderId: ho, challenger, holder, score: `${cg}–${hg}`, pens: how === 'penalties', how, challengerWon, text };
 }
 
 /** Ladder Playoff of youth department d (department card, team page). */

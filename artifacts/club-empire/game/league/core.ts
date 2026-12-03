@@ -18,7 +18,7 @@ import { closeScorerSeason, creditMatch, reconcileCareers, scorerKey, seniorScor
 import { hashInts, poisson, RNG, stream, unit } from './rng';
 import { expectedGoals, ladder, strengthInputs, teamStrength, type StrengthInputs } from './strength';
 import {
-  LS_REV, RESULT_FLAGS, SEASON_EVENT, SEASON_FLAGS, TROPHY_KIND,
+  LS_REV, PLAYOFF_HOW, RESULT_FLAGS, SEASON_EVENT, SEASON_FLAGS, TROPHY_KIND,
   type ClubTeam, type DivState, type LeagueState, type Row5, type TeamSeason,
 } from './types';
 
@@ -85,8 +85,10 @@ function setTier(ls: LeagueState, t: ClubTeam, ladder: boolean, cfg: LeagueConfi
  *  re-lettered: ladder teams by division (within one division they keep last season's
  *  order, R3b: less letter flicker), then waiting ladder teams, then Development teams by
  *  age (id). Slots stay a permutation of 0..g.teams[d]-1; ids, names and histories never
- *  change. `prevPos` is kept for callers; the order no longer depends on it. */
-export function relabel(ls: LeagueState, d: number, cfg: LeagueConfig, prev: Set<number>, prevPos: Map<number, number>) {
+ *  change. `prev` = the ladder teams that count as registered (their division orders them).
+ *  `prevPos` is kept for callers; the order no longer depends on it. With `emit` false no
+ *  season event is written (startSeason emits the net change once, see there). */
+export function relabel(ls: LeagueState, d: number, cfg: LeagueConfig, prev: Set<number>, prevPos: Map<number, number>, emit = true) {
   void prevPos;
   const act = activeTeams(ls, d);
   const bySlot = (a: ClubTeam, b: ClubTeam) => a.s - b.s || a.id - b.id;
@@ -97,7 +99,7 @@ export function relabel(ls: LeagueState, d: number, cfg: LeagueConfig, prev: Set
   ];
   order.forEach((t, i) => {
     if (t.s === i) return;
-    seasonEvent(ls, cfg, SEASON_EVENT.relabel, t, t.s, i);
+    if (emit) seasonEvent(ls, cfg, SEASON_EVENT.relabel, t, t.s, i);
     t.s = i;
   });
 }
@@ -288,7 +290,12 @@ export function startSeason(g: Game, ls: LeagueState, cfg: LeagueConfig, prev: S
   const inputs = strengthInputs(g);
   for (let d = 0; d < YOUTH_DEPTS; d++) {
     const bottom = cfg.divisions[d], F = cfg.format[d];
-    relabel(ls, d, cfg, prev, prevPos);
+    // Letters are settled twice, events once (QA L3): a provisional pass orders the slots
+    // assignTiers reads (free ladder places go to the oldest Development teams), the final
+    // pass below runs after withdrawals and registration, so a team that withdrew is a
+    // WAITING ladder team and never keeps a letter ahead of a registered team.
+    const slotBefore = new Map(activeTeams(ls, d).map(t => [t.id, t.s]));
+    relabel(ls, d, cfg, prev, prevPos, false);
     assignTiers(ls, d, cfg);
     const active = activeTeams(ls, d);
     const bySlot = (a: ClubTeam, b: ClubTeam) => a.s - b.s || a.id - b.id;
@@ -345,6 +352,13 @@ export function startSeason(g: Game, ls: LeagueState, cfg: LeagueConfig, prev: S
       D.ref = Math.max(1, Math.round(st(t) * 1000));
       groups.push(D);
     });
+    // Final letters: registered ladder teams by their division this season, then waiting
+    // ladder teams (incl. withdrawn ones), then Development teams. One event per net change.
+    relabel(ls, d, cfg, new Set(regs.map(t => t.id)), prevPos, false);
+    for (const t of activeTeams(ls, d).sort((a, b) => a.s - b.s)) {
+      const was = slotBefore.get(t.id);
+      if (was !== undefined && was !== t.s) seasonEvent(ls, cfg, SEASON_EVENT.relabel, t, was, t.s);
+    }
   }
   ls.divs = groups;
   ls.cal.round = 0;
@@ -681,8 +695,9 @@ function flagSeason(t: ClubTeam, season: number, flags: number) {
 /**
  * Ladder Playoff (owner-approved, R3b): at season end the best eligible Development group
  * winner of department d plays the club's lowest-placed ladder team once, on neutral ground.
- * A draw is decided on penalties (50 %). Only when every ladder place is taken (otherwise
- * assignTiers fills a free place anyway). The winner holds the ladder place next season
+ * A draw is decided on penalties (50 %). A side that cannot field its format loses on a
+ * walkover; if NEITHER can, nothing is played and the holder keeps its place (PLAYOFF_HOW).
+ * Only when every ladder place is taken (otherwise assignTiers fills a free place anyway). The winner holds the ladder place next season
  * (devSwapPlace 'keep': in the division the ladder team earned); a ladder team that loses
  * drops to the Development League with a `devSwapCooldown`-season cooldown. The result is
  * stored in ls.po and as season events; it does not count in tables, totals or records.
@@ -697,18 +712,23 @@ function ladderPlayoff(g: Game, ls: LeagueState, cfg: LeagueConfig, d: number, o
   const ho = hold.t;
   const ctx = matchdayContext(g, ls, cfg);
   const cs = ctx.strengthOf.get(ch.id) ?? null, hs = ctx.strengthOf.get(ho.id) ?? null;
-  let cg: number, hg: number;
-  if (cs === null || hs === null) {
+  let cg: number, hg: number, how: number, chWins: boolean;
+  if (cs === null && hs === null) {
+    // Neither side can field its format: no match, no penalties, no coin toss. The holder
+    // keeps its place because nobody took it (L2: honest "not played", never "0-0 on pens").
+    cg = 0; hg = 0; how = PLAYOFF_HOW.noShow; chWins = false;
+  } else if (cs === null || hs === null) {
     cg = cs === null ? 0 : cfg.forfeitGoals; hg = hs === null ? 0 : cfg.forfeitGoals;
+    how = PLAYOFF_HOW.walkover; chWins = cs !== null;
   } else {
     const rng = stream(hashInts(ls.seed, RNG.playoff, d, season, 0));
     cg = poisson(rng, expectedGoals(cfg.goalBase[d], cs, hs));
     hg = poisson(rng, expectedGoals(cfg.goalBase[d], hs, cs));
+    how = cg === hg ? PLAYOFF_HOW.penalties : PLAYOFF_HOW.played;
+    chWins = cg > hg || (how === PLAYOFF_HOW.penalties && unit(hashInts(ls.seed, RNG.playoff, d, season, 1)) < 0.5);
   }
-  const pens = cg === hg ? 1 : 0;
-  const chWins = cg > hg || (pens === 1 && (cs !== null || hs !== null) && unit(hashInts(ls.seed, RNG.playoff, d, season, 1)) < 0.5);
-  pushRing(ls.po ?? (ls.po = []), [season, d, ch.id, ho.id, cg, hg, pens, chWins ? ch.id : ho.id], cfg.playoffs);
-  seasonEvent(ls, cfg, SEASON_EVENT.playoff, ch, chWins ? 1 : 0, ho.id, season);
+  pushRing(ls.po ?? (ls.po = []), [season, d, ch.id, ho.id, cg, hg, how, chWins ? ch.id : ho.id], cfg.playoffs);
+  seasonEvent(ls, cfg, SEASON_EVENT.playoff, ch, how === PLAYOFF_HOW.noShow ? 2 : chWins ? 1 : 0, ho.id, season);
   if (!chWins) return;
   const div = cfg.devSwapPlace === 'keep' ? ho.div : cfg.divisions[d];
   delete ch.t; ch.div = div; ch.best = Math.min(ch.best, div);

@@ -203,8 +203,15 @@ export type LeagueState = {
 
 /** Ladder Playoff (season end, one neutral match): [season, dept, challenger id (Development
  *  group winner), holder id (lowest-placed ladder team), challenger goals, holder goals,
- *  penalties (1 = a draw decided on penalties), winner id]. */
+ *  how (PLAYOFF_HOW), winner id]. */
 export type PlayoffResult = [number, number, number, number, number, number, number, number];
+/** How a Ladder Playoff was decided (PlayoffResult[6]):
+ *  played = in normal time; penalties = a draw decided on penalties (50 %);
+ *  walkover = one side could not field its format: the other side wins (score 3-0 / 0-3,
+ *  not a played match); noShow = NEITHER side could field its format: nothing is played, no
+ *  coin toss, the holder simply keeps its ladder place (score stored 0-0, never shown as a
+ *  result). Values 0/1 are the original encoding (older saves read the same). */
+export const PLAYOFF_HOW = { played: 0, penalties: 1, walkover: 2, noShow: 3 } as const;
 
 /** [md, dept, won, drawn, lost, walkovers conceded, goals for, goals against]. Older entries
  *  have only the first 6 numbers (no goals). */
@@ -253,7 +260,8 @@ export type TopScorer = [number, number, number, number, number, number, string]
  *  not field its format (a = division it left, 0 = Development); toLadder / toDevelopment:
  *  a = division entered (0 = Development), b = team it swapped with (0 = none);
  *  relabel: letters follow the standing, a = old slot, b = new slot;
- *  playoff: team id = challenger, a = 1 challenger won / 0 holder won, b = holder id (the
+ *  playoff: team id = challenger, a = 1 challenger won / 0 holder won / 2 not played
+ *  (neither side could field its format; the holder kept its place), b = holder id (the
  *  score is in ls.po). */
 export type SeasonEvent = [number, number, number, number, number, number];
 export const SEASON_EVENT = { blocked: 1, movedDown: 2, withdrew: 3, toLadder: 4, toDevelopment: 5, relabel: 6, playoff: 7 } as const;
