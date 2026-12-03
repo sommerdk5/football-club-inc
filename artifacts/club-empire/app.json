@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Football Club Inc",
-    "slug": "club-empire",
+    "slug": "football-club-inc",
+    "owner": "kimsommers-team",
     "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -58,6 +59,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7d603f09-ae69-4ba3-9e46-22ea68f3f4f1"
+      }
     }
   }
 }
