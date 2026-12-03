@@ -26,7 +26,7 @@ Klubfølelse (C-features, godkendt af ejer), bag `UI_EXTRAS` i `game/league/view
 - **C4 "Top Scorer of the Season"** (core `seasonTopScorer`, `ls.tsc`, `rec[d].scorer`): Trophies-kort med løbende førere pr. afdeling og vindere pr. sæson ("7 goals in 10 matches"), kriteriet står altid under ("Most league goals in the season; ties go to fewer matches. League matches only …"). Squad-afdelingskortet viser "TOP SCORER SO FAR". Scorer-rekorden står i Record book.
 - **A2 bogstaver efter placering** (`ls.sev`): holdsiden viser "↺ Was Youth B last season · letters follow the standing", og History-fanen har kortet "Season changes" (bogstavskift, blokeret oprykning med hvilket hold der har pladsen, rykket ned, trukket, til/fra Development League).
 
-Development League i UI'en (core lægger resultater i `ls.dsm`, ikke i `recent`): én række pr. Development-hold, resultat fra holdets form, **ingen score** (findes ikke i core; opfindes ikke) og W/D/L lig core-opsummeringen. I sammenfoldet hub foldes Development-holdene ind i afdelingens opsummeringslinje ("+12 teams (10 Development) · 7W 3D 2L"), så en afdeling aldrig fylder mere end to rækker; tryk folder afdelingen ud, og et tryk mere åbner Development-listen. Holdsidens History viser Development-sæsoner som "Development League · 2nd" og gruppesejre som "GROUP WIN". Development-gruppesejre er ikke pokaler i skabet.
+Development League i UI'en (**forældet efter integrationen: core gemmer nu scoren i `ls.dr`, og UI'en viser den; se "Integration med core L1-finish" nederst.** Oprindeligt:) (core lægger resultater i `ls.dsm`, ikke i `recent`): én række pr. Development-hold, resultat fra holdets form, **ingen score** (findes ikke i core; opfindes ikke) og W/D/L lig core-opsummeringen. I sammenfoldet hub foldes Development-holdene ind i afdelingens opsummeringslinje ("+12 teams (10 Development) · 7W 3D 2L"), så en afdeling aldrig fylder mere end to rækker; tryk folder afdelingen ud, og et tryk mere åbner Development-listen. Holdsidens History viser Development-sæsoner som "Development League · 2nd" og gruppesejre som "GROUP WIN". Development-gruppesejre er ikke pokaler i skabet.
 
 **Squad › Team view = ligaens fordeling (åbent punkt 5 løst):** holdkortene bygges med samme `allocate(leagueOrder, format-first)` som kampdagen; hver spiller står som "Youth A · starter/bench" eller i "Training squad · no team yet". Motorens `p.team` røres ikke (check: spillere uændrede, hver spiller præcis én gang, rosters = allokering). Senior bruger stadig motorens visning.
 
@@ -143,7 +143,7 @@ Tidligere stod der både "banneret varer 6 s" og "højst 2 s senere". Det præci
 - De fem afdelinger som sammenklappelige sektioner; overskriften viser antal hold og spillere. Den valgte afdeling er åben, resten lukket.
 - En åben afdeling viser A–C-stigeholdene direkte: holdnavn fremtrædende + rolle-chip (A/B/C) + division og placering + spillere/format. Tryk på holdet viser truppen (ligaens fordeling, starter/bench), "›" åbner holdsiden. Spillere uden hold står under "Training squad".
 - Alle øvrige hold ligger i en indlejret, lukket "Development League"-sektion med antal og opsummering (fx "3 group leaders" eller "best: 2nd in its group"); åbnet vises 20 ad gangen ("Show 20 more").
-- Permanente navne: `teamIdentity()` i `views.ts` er det eneste sted, navn og rolle bestemmes. I dag er navnet "Youth A" og rollen bogstavet (pladsholder); når core lander permanente navne, ændres kun den funktion.
+- Permanente navne: `teamIdentity()` i `views.ts` er det eneste sted, navn og rolle bestemmes. **Integreret:** navnet er nu core's permanente navn ("Oldwharf Oaks"), rollen A/B/C/Dev vises som chip (se "Integration med core L1-finish").
 - "Train <hold>" (som før L1: samme CostBtn, pris og handling) står på hvert foldet-ud hold, både A–C og Development-hold; checken bekræfter, at handlingen rammer præcis holdets spillere for alle hold ved 5–100 hold.
 - Valgt spiller i Team view: kortet åbner lige under spillerens række (også fra en anden afdeling; afdelingen følger med). Screenshot 22.
 - Ydelse: `teamOverview()` er memoiseret på (ls, players, config, Senior-division, unlocked) og giver samme reference på tværs af ticks; hver sektion er `React.memo`, og kun en åben sektion får roster-renderen. Lange lister pagineres (20) i stedet for en indlejret FlatList i ScrollView.
@@ -166,3 +166,45 @@ Opstartsrenders (1–13) sker under indlæsning (load, offline-afregning, fonts,
 Nye screenshots: `20-overview-005-teams`, `20-overview-020-teams`, `20-overview-040-teams`, `20-overview-060-teams`, `20-overview-100-teams`, `21-overview-100-dev-open`; `16-mid-squad-team-view` viser nu overblikket med Youth A's trup åbnet. Alle 25 screenshots er lavet igen (0 konsolfejl), inkl. nyt `22-mid-team-view-player-card` (spillerkort under rækken) og `16-mid-squad-team-view` med "Train Youth A".
 
 Seneste verifikation: `pnpm test --require-db` 35 PASS, 0 FAIL, 1 SKIP (league-ui-data 1567 assertions); iOS- og web-export exit 0.
+
+## Integration med core L1-finish (claude/league-l1-core 9a51b42, a7fcefe, 878e031)
+
+Merge: `origin/claude/league-l1-core` (878e031) er merget ind i `claude/league-l1-ui` (merge-commit 4c03ebd), derefter UI-commit bbe71d8 og et docs/screenshot-commit. Ingen PR, intet til main, ingen produktions-DB, ingen RevenueCat/AdMob/Apple/EAS-ændringer, ingen ændring af annoncefrekvens eller offline-kampe.
+
+### Konflikter og løsning (begge adfærder bevaret)
+
+| Fil | Konflikt | Løsning |
+|---|---|---|
+| `game/league/index.ts` | export-linjen fra `./core`: UI tilføjede `type AmbitionContext`, core tilføjede `playoffEligible` | Begge eksporteret i samme linje |
+| `game/league-corrupt.check.ts` | imports + slutningen af `storage()`: UI's lsq-junk-test (`preserveLeagueCopies`) mod core's old-build-test (`oldBuild`, `BACKUP_KEY`) | Begge test-blokke beholdt, imports slået sammen |
+| `game/league/core.ts` `teamAmbition` | auto-merget uden konflikt | UI's `ctx: AmbitionContext`-argument, 'stay-up', Senior-tekster og "Win the Youth League" er intakte; core's Development-tekster ("…to reach the Ladder Playoff", "(Ladder Playoff from season N)") og uændrede keys er med |
+| `game/league/migrate.ts` | auto-merget | UI's lsq-sanering står uændret |
+
+Core-checks efter merge (før UI-ændringer): 33 PASS, 0 FAIL, 1 SKIP; adPolicy-tal uændrede.
+
+### Hvad UI'en nu viser
+
+- **Permanente holdnavne overalt** (core `names.ts`): `teamIdentity(ls, t)` i `views.ts` er stadig det ENESTE sted, der bestemmer navn og rolle: `name` = kort permanent navn ("Oldwharf Oaks"), `full` = med afdeling ("Oldwharf Youth Oaks", til sætninger/banner/VoiceOver), `role` = rolle-chip (A/B/C eller Dev), `slot` = det gamle "Youth A". `teamName(ls, t)` = `teamIdentity(...).full`; alle tidligere `teamName(t)`-kald (resultater, banner, walkover-advarsler, promote-advarsel, rekorder, trofæer, karriere-ophold, sæsonhændelser, Squad-allokering) går nu gennem den. Rækker viser kort navn + `RoleChip`; holdsiden viser det fulde navn stort, header-titlen det korte, og "Plays as Youth C this season"/"Development League this season" under navnet. Tabeller viser eget hold med kort permanent navn i stedet for "Harbourside FC A". Header-kicker: `DIV n · NAVN` (division først, så kun navnet afkortes på smalle skærme).
+- **Development-resultater med score** (core `ls.dr`): hub-rækker (også i foldet-ud Development-sektion), afdelingskortets Development-liste (seneste score + modstander pr. hold) og holdsidens Results-fane (ladder `recent` + `dr` flettet). Gamle saves uden `ls.dr` falder tilbage til de score-løse rækker fra formen (aldrig opfundet). Mål pr. matchday = core's `dsm`-mål (check).
+- **Ladder Playoff**: `ladderPlayoffView(g, d)` giver (a) fixture "hvis sæsonen sluttede nu" (bedste kvalificerede Development-gruppeleder mod laveste ladder-hold, samme rækkefølge som core), (b) seneste resultat fra `ls.po` med score og evt. straffespark, (c) cooldowns "Can challenge again in N seasons" fra `ClubTeam.cd`. Vises på afdelingskortet (eget "Ladder Playoff"-kort + ⏳-linje på Development-holdet), på holdsiden (⏳-linje i headeren, playoff-kort med fixture/resultat, History: honours + sæsonhændelse "Lost the Ladder Playoff to …"/"took its ladder place"), i hubben på den matchday der afsluttede sæsonen (kort "Ladder Playoff · Season N") og som note i matchday-banneret (`matchdayMoments().playoffs`). Event 7 og flag 256/512 er oversat.
+- **Honours** (core `seasonHonours(t)`): History-fanen har et "Honours"-kort, nyeste først; "Champions – promotion blocked" har sin egen stiplede stil, og sæsonrækken siger "… · promotion blocked".
+- **Milepæls-toast** (core betaler $60 i alt én gang pr. klub i advance()/act()): `milestonePayoutToast(før, efter, g)` laver "Club milestone: first match · +$5" for nye betalte flag. Den bruger den eksisterende ikke-blokerende toast-kanal (`notify`, `pointerEvents="none"`, placeret over banneret), rører ikke `banner`, bannerets timing eller `InterstitialPacer` (som kun læser `banner`). Ingen toast for flag der fandtes ved indlæsning, for badge-only (liga oprettet på gammel save, $0) eller for $0-milepæle; kommer en walkover-advarsel i samme opdatering, vises milepælen bagefter. League-koden læser stadig aldrig `g.claimed`/`cash` (league-purchase-guarden): flaglisterne gives ind af `GameContext`.
+- Uændret: overblikket (5/20/40/60/100 hold), "Train <hold>" pr. hold, ingen nye features ud over ovenstående.
+
+### Verifikation (faktisk kørt)
+
+- `pnpm test --require-db` (DATABASE_URL=postgres://postgres@localhost:5434/heliumdb, isoleret Postgres i /var/tmp/fci-pg2): **35 PASS, 0 FAIL, 1 SKIP** (capture-office-baseline, by design). typecheck PASS, shop-integration PASS, league-ui-data **1716 assertions** (før integrationen 1567; ny sektion 11: navne, playoff, cooldown, honours, Development-scores, toast).
+- `check:adPolicy` efter UI-ændringerne: identiske tal med før merge: idle 59→59, 29→29, 19→19; busy 59→59, 29→29, 19→19; ekstra forsinkelse maks 1 s / 40 s / 1 s, gennemsnit 1,00 / 1,47 / 2,07 / 0,68 s.
+- `npx expo export --platform ios` og `--platform web`: begge exit 0.
+- Screenshots: alle 36 genereret (25 eksisterende + 11 nye), **0 page-fejl og 0 console-errors** (harnessen fanger nu også `console.error`). Render-tællinger i overblikket: opstart 12–14 pr. sektion, **0 ekstra renders i 5 s med ticks** i alle sektioner ved 5/20/40/60/100 hold.
+- Visuelt tjekket ved 390 pt: lange navne ("Gorsefield Children Greens", "Ashcombe Green Children Pioneers", "Tannery Row Children Stags") ombrydes på holdsiden i stedet for at blive skåret; resultatrækker viser kort navn + chip på én linje, division/modstander på linjen under (afkortes med … ved lange modstandernavne). Header-kickeren afkorter navnet, aldrig divisionen.
+
+### Nye screenshots
+
+`23-names-longest-team-page`, `23-names-department-tiles`, `24-dev-results-department`, `25-dev-team-results`, `26-playoff-hub-season-end`, `27-playoff-department`, `28-playoff-team-winner`, `29-playoff-team-cooldown`, `29b-playoff-team-cooldown-history`, `30-blocked-honour-history`, `31-milestone-toast`; overblik ved 5/20/40/60/100 hold er genereret igen (`20-overview-*`, `21-overview-100-dev-open`). Liste med beskrivelser: `screenshots-l1/README.md`. Playoff-saves er syntetiske som i `league-careers.check.ts` §7 (devMatch 0,4 kun under opbygningen af savet, så Development-gruppesejre er hyppige); den store klub (`24-…`) har en ægte playoff med standardconfig.
+
+### Åbne punkter fra integrationen
+
+- I den fulde ligatabel (holdsiden) afkortes lange navne med … (både eget hold og puljeklubber) – samme mønster som før, kolonnerne P/W/D/L/GD/Pts har forrang.
+- Navnefordeling (core): i mid-game-klubben hedder alle fire A-hold "… Hares"/"Stags" (fx Elmstead Stags, Stillwater Hares, Dovecote Hares, Oldwharf Hares). Ikke en fejl, men den affine mapping giver ofte samme kælenavn for nabo-id'er; ordlisterne er frosne, så kun core kan vurdere det.
+- Fixture "if the season ended now" er en UI-projektion af core's regel (pointorden, målforskel, mål, id); core's endelige valg bruger også `ref` som tiebreak. Kan i sjældne pointlige tilfælde vise et andet hold end det, der faktisk spiller.

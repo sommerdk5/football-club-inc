@@ -180,7 +180,7 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   // Without Senior, the kicker is the best-placed team.
   const y = playActive(clubWith(32, [20, 20, 0, 0, 0]), 2);
   const yA = activeTeams(y.ls!, 1).filter(t => registeredIds(y.ls!).has(t.id) && t.t !== 1);
-  ok(yA.some(t => headerKicker(y) === `${teamIdentityName(y.ls!, t)!.toUpperCase()} · DIV ${t.div}`), `kicker = best team by permanent name (${headerKicker(y)})`);
+  ok(yA.some(t => headerKicker(y) === `DIV ${t.div} · ${teamIdentityName(y.ls!, t)!.toUpperCase()}`), `kicker = best team by permanent name (${headerKicker(y)})`);
 }
 
 // --- 6. Tables, zones, team page, trophies ------------------------------------------------

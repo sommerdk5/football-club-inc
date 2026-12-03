@@ -709,7 +709,8 @@ export function headerKicker(g: Game): string {
     // Higher department first, then higher division, then better position.
     if (!best || t.d > best.t.d || (t.d === best.t.d && (D.div < best.div || (D.div === best.div && pos < best.pos)))) best = { t, div: D.div, pos };
   }
-  return best ? `${teamIdentity(ls, best.t).name.toUpperCase()} · DIV ${best.div}` : leagueName(0).toUpperCase();
+  // Division first: on narrow headers the permanent name is what truncates, never the division.
+  return best ? `DIV ${best.div} · ${teamIdentity(ls, best.t).name.toUpperCase()}` : leagueName(0).toUpperCase();
 }
 export const headerKickerCached = memoBy((g: Game) => [g.ls, g.league.division, g.unlocked, g.teams, g.club.name], headerKicker);
 
@@ -1295,7 +1296,7 @@ export function playoffResult(ls: LeagueState, p: readonly number[]): PlayoffRes
   const nm = (id: number) => { const t = findTeam(ls, id); return t ? teamName(ls, t) : 'a former team'; };
   const challenger = nm(ch), holder = nm(ho), challengerWon = win === ch;
   const score = challengerWon ? `${cg}–${hg}` : `${hg}–${cg}`;
-  const how = `${score}${pens ? ' on penalties' : ''}`;
+  const how = pens ? `on penalties after ${score}` : score;
   const text = challengerWon ? `Ladder Playoff: ${challenger} beat ${holder} ${how} and take the ladder place`
     : `Ladder Playoff: ${holder} beat ${challenger} ${how} and keep the ladder place`;
   return { key: `${season}:${d}`, season, d, challengerId: ch, holderId: ho, challenger, holder, score: `${cg}–${hg}`, pens: pens === 1, challengerWon, text };

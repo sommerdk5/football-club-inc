@@ -125,7 +125,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
                   <Text style={{ flexShrink: 1, fontFamily: F.s, fontSize: 14, color: c.foreground }} numberOfLines={1}>{t.display}</Text>
                   <RoleChip role={t.role} />
                 </View>
-                <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }} numberOfLines={1}>{t.status}{t.latest ? ` · ${t.latest.res === 'W' ? 'beat' : t.latest.res === 'D' ? 'drew with' : 'lost to'} ${t.latest.opponent}` : ''}</Text>
+                <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }} numberOfLines={1}>{t.status.replace(`${DEV_LABEL} · `, '')}{t.latest ? ` · ${t.latest.res === 'W' ? 'beat' : t.latest.res === 'D' ? 'drew with' : 'lost to'} ${t.latest.opponent}` : ''}</Text>
                 {t.cooldown && <Text style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>⏳ {t.cooldown}</Text>}
               </View>
               {t.latest && <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{t.latest.score}</Text>}

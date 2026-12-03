@@ -71,6 +71,7 @@ for (const sc of scenarios.filter((x) => !process.env.FCI_ONLY || x.key.startsWi
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     await page.goto(base + shot.route);
     await page.waitForTimeout(shot.wait ?? 3500);
     // Optional taps (testID or visible text) and an element to scroll into view.
@@ -110,4 +111,22 @@ for (const sc of scenarios.filter((x) => !process.env.FCI_ONLY || x.key.startsWi
 await browser.close();
 server.close();
 writeFileSync(join(outDir, 'index.json'), JSON.stringify(index, null, 2));
+// Short human index (README.md): one line per screenshot, with page/console error counts.
+const readme = [
+  '# League UI screenshots (L1-b)',
+  '',
+  'Web renders (react-native-web, Playwright, 390 x 844 pt @2x) of synthetic saves built by',
+  '`artifacts/club-empire/scripts/screenshot-harness/saves.ts` with the real engine and league core.',
+  'Not iOS device screenshots (fonts, blur and native tabs differ). Each PNG also has a tall',
+  '`-full.png` render of the whole scroll content. Regenerate:',
+  '`NODE_PATH=$(npm root -g) node artifacts/club-empire/scripts/screenshot-harness/run.mjs`.',
+  '',
+  '| Screenshot | Route | What it shows | Errors |',
+  '|---|---|---|---|',
+  ...index.map((x) => `| \`${x.file}\` | \`${x.route}\` | ${x.note.replace(/\|/g, '/')}${x.renders ? ` (extra renders in 5 s of ticks: ${Object.entries(x.renders.extraPerSection).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''} | ${x.errors.length} |`),
+  '',
+  `Total: ${index.length} screenshots, ${index.reduce((n, x) => n + x.errors.length, 0)} page/console errors.`,
+  '',
+];
+writeFileSync(join(outDir, 'README.md'), readme.join('\n'));
 console.log(`screenshots in ${outDir}`);

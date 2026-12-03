@@ -108,10 +108,11 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, flexShrink: 1 }} numberOfLines={1}>{r.display}</Text>
           <RoleChip role={r.role} />
-          {!r.development && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{r.friendly ? 'Friendly' : `Div ${r.div}`}</Text>}
           {r.tag && <Tag text={r.tag} />}
         </View>
-        {r.scored && <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground }} numberOfLines={1}>{r.home ? 'vs' : 'at'} {r.opponent}</Text>}
+        <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground }} numberOfLines={1}>
+          {r.friendly ? 'Friendly' : r.development ? 'Development' : `Div ${r.div}`}{r.scored ? ` · ${r.home ? 'vs' : 'at'} ${r.opponent}` : ''}
+        </Text>
         {r.walkover === 'conceded' && (
           <Text style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>⚠ Walkover{r.short ? ` · only ${r.short.have} of ${r.short.need} players` : ''}</Text>
         )}
