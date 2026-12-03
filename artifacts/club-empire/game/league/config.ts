@@ -1,0 +1,115 @@
+// Every youth-league tunable lives in this ONE object. It is code, not save data: changing a
+// value takes effect for every save on the next build (validation/repair clamps stored
+// divisions to the current ranges).
+//
+// Status legend (owner decisions of 3 December 2026, see 08-beslutningsstatus.md):
+//   [APPROVED]     owner-approved rule
+//   [PROVISIONAL]  configurable starting value, NOT final; expect tuning
+//   [TECH]         technical limit (save size / performance), not a gameplay decision
+//
+// Index convention for per-department arrays: 0 Children, 1 Youth, 2 Talent, 3 Academy.
+// Senior (4) is the existing g.league and is unchanged in L1 (G1, G11).
+
+export const YOUTH_DEPTS = 4;
+
+export const LEAGUE_CONFIG = {
+  // --- Structure -------------------------------------------------------------------------
+  /** [APPROVED] Players needed to field a side: Children 5v5, Youth 8v8, Talent/Academy 11v11 (owner addendum). */
+  format: [5, 8, 11, 11],
+  /** [APPROVED as starting point, G2] Divisions per youth league (Division 1 = top). */
+  divisions: [5, 10, 10, 10],
+  /** [APPROVED, G3] Teams per group: double round robin = 2 * (6 - 1) = 10 matchdays = 50 active minutes. */
+  teamsPerGroup: 6,
+  /** [APPROVED, G4] Promoted / relegated per group; the bottom division promotes two. */
+  promote: 1,
+  relegate: 1,
+  promoteFromBottom: 2,
+  /** [APPROVED invariant] Own teams never meet: every group holds exactly ONE club team.
+   *  [PROVISIONAL value, R3] Club teams allowed per division above the bottom: 1 = reserve rule
+   *  (a sibling blocks promotion). R3 studies > 1, i.e. parallel groups in every division (no
+   *  blocking); the data model (DivState.grp) and validation already support it. The bottom
+   *  division always uses parallel groups. */
+  maxClubTeamsPerDivision: 1,
+  /** [APPROVED, G8] Walkover score when a registered team cannot field `format` players. */
+  forfeitGoals: 3,
+  /** [APPROVED, G7] Unregistered teams that can field a side play a friendly each matchday. */
+  friendlies: true,
+  /** [APPROVED, T2 + G7 interpretation] The league start (new club or first load of an old
+   *  save) is season 1's start: teams that can field their format register at once in the
+   *  bottom division. false = every existing team plays friendlies until season 2. */
+  registerAtLeagueStart: true,
+  /** [PROVISIONAL, G5] Registered LADDER teams per department. Owner does not want a permanent
+   *  cap; nothing in the data model assumes <= 3 (lists, not fixed slots). */
+  maxLeagueTeamsPerDept: 3,
+  /** [RESERVED, R3 - not owner-approved; NOT implemented in L1-a] "Development League" for
+   *  teams beyond the ladder teams: matched division-0 groups (DivState.ref), no ladder, no
+   *  trophies, no milestones. The data model reserves ClubTeam.t and DivState.ref; switching
+   *  this on is an ls.rev bump to 2 (forward migration from rev 1 is a no-op, a rev-1 build
+   *  freezes rev 2). Must stay false in rev 1: those teams are training squads (G5). */
+  developmentLeague: false,
+  /** [PROVISIONAL, R3] Player allocation. 'best-first': each team in league order gets up to
+   *  teamSize best players before the next team. 'format-first': every team first gets its
+   *  `format` (best first), then benches fill in the same order (fewer walkovers, R3 §4). */
+  allocation: 'best-first' as 'best-first' | 'format-first',
+  /** [PROVISIONAL, G7/R3] Friendly opponents (named pool clubs). null = prototype rule: bottom
+   *  division ladder strength. A number = that multiple of the team's own strength (R3
+   *  recommends 0.8: 52-56 % wins instead of 90-97 %). */
+  friendlyStrength: null as number | null,
+
+  // --- Strength (G6, G10) ------------------------------------------------------------------
+  /** [PROVISIONAL, G6] Median opponent strength in the bottom / top division ("tuned" ladder). */
+  juniorBottom: [1.0, 1.0, 1.0, 1.0],
+  juniorTop: [3.6, 4.8, 6.0, 7.2],
+  /** [PROVISIONAL] Rating span per department: a player at the department entry level rates 1,
+   *  at the promotion cap `span`. With DEFAULT_CONFIG.promotion this is level - entry + 1. */
+  ratingSpan: [3, 4, 5, 6],
+  /** [PROVISIONAL, G10] Coach bonus: +coachPerSlack per unit of coaching capacity above need, cap +15 %. */
+  coachPerSlack: 0.2,
+  coachCap: 0.15,
+  /** [PROVISIONAL, G10] Facility bonus (pitch, clubhouse, kit), cap +15 %. Max total x1.3225. */
+  pitchPerLevel: 0.02,
+  clubhousePerLevel: 0.01,
+  equipmentPerSlack: 0.1,
+  facilityCap: 0.15,
+  /** [PROVISIONAL] Goals per match base (smaller formats score more), home advantage, opponent spread. */
+  goalBase: [1.7, 1.55, 1.4, 1.4],
+  homeAdvantage: 1.05,
+  opponentSpread: 0.25,
+
+  // --- One-time milestones (Ø1 protection, R3 §10) --------------------------------------------
+  /** [APPROVED mechanism] Club-level one-time flags in the EXISTING g.claimed (never in `ls`,
+   *  never per team/slot/season), set in the same state transition as the cash. A league that
+   *  started on an existing save (pre-league teams, cm = -1) gets them as badges without cash.
+   *  [PROVISIONAL amounts, Ø1: $60 total]. `when` = the ls.ms milestone that triggers it. */
+  milestones: [
+    { key: 'ls.kickoff', when: 'first-match', reward: 5 },
+    { key: 'ls.youth-win', when: 'first-win', reward: 10 },
+    { key: 'ls.two-leagues', when: 'two-leagues', reward: 20 },
+    { key: 'ls.first-trophy', when: 'first-title', reward: 25 },
+    { key: 'ls.four-leagues', when: 'four-leagues', reward: 0 },
+  ] as { key: string; when: string; reward: number }[],
+  /** [PROVISIONAL] Pay/flag milestones in advance(). OFF in L1-a: writing g.claimed or cash
+   *  would move the golden economy numbers; L1-c switches it on together with the UI. */
+  milestonePayouts: false,
+
+  // --- Storage caps (T4) ----------------------------------------------------------------------
+  /** [TECH, T4] Detailed seasons kept per team; older seasons live on in totals, top seasons,
+   *  trophies, records and best finishes, which are permanent. */
+  histSeasons: 40,
+  /** [TECH] Best seasons kept per team (permanent). */
+  topSeasons: 3,
+  /** [TECH] Club-wide recent results ring. */
+  recentResults: 80,
+  /** [TECH] Form string length. */
+  form: 5,
+  /** [TECH] Quarantined defective `ls` copies kept inside the save (T3). */
+  quarantineKeep: 1,
+  /** [TECH] Upper bound on matchdays played in one advance() call (catch-up safety; the rest is skipped, never queued). */
+  maxMatchdaysPerAdvance: 2_000,
+};
+
+export type LeagueConfig = typeof LEAGUE_CONFIG;
+
+export const rounds = (cfg: LeagueConfig) => 2 * (cfg.teamsPerGroup - 1);
+export const bottomDivision = (cfg: LeagueConfig, d: number) => cfg.divisions[d];
+export const LEAGUE_NAMES = ['Local League', 'Youth League', 'Talent League', 'Academy League', 'Professional League'] as const;
