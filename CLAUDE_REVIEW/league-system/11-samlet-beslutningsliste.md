@@ -10,6 +10,19 @@ Kilder:
 
 Hver beslutning er sorteret efter, **hvornår der skal svares.** Del A blokerer L1. Del B og C kan vente til L2/L3.
 
+## Status efter ejerens svar, runde 4: alle A1–A13 er godkendt
+
+| Punkt | Status og præcisering |
+|---|---|
+| A1 | ✅ |
+| A2 | ✅ med justering: højst ét eget hold pr. afdeling i Division 1. Rykker A ned, og B kvalificerer sig til oprykning, overtager B pladsen. Det er præstationen, der tæller, ikke bogstavet, så bogstaverne fordeles efter placering ved hver sæsonstart. Håndteringen af blokerede oprykninger undersøges (R3b) |
+| A3 | ✅ Development League skal være et meningsfuldt sportsligt tilbud med resultater, historik og gruppesejre |
+| A4, A5, A6, A8, A9, A11, A13 | ✅ |
+| A7 | ✅ Brugerfladen skal også kontrolleres ved meget store klubber |
+| A10 | ✅ som udgangspunkt. Værdierne forbliver konfigurerbare, og balancen kontrolleres med flere simuleringer |
+| A12 / C1–C6 | ✅ Alle seks indgår i L1. **Højst prioriteret: C1, C2, C3 og C5.** C4 hedder "Top Scorer of the Season", og kriteriet vises, indtil der findes flere spillerstatistikker |
+| Langsigtet | En egentlig spillerhistorik (karriere, kampe, mål, titler, personlige rekorder og præstationer) og klublegender (R2b/R2c) |
+
 ## Status efter ejerens svar (3. december 2026, runde 3)
 
 | Punkt | Status |
