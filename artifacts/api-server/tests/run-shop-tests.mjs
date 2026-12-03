@@ -8,7 +8,9 @@ import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 // Each integration file is bundled separately and run in its own Node test process.
-const entries = ['shop.integration.ts', 'hardening.integration.ts', 'shopSessionDomains.integration.ts'];
+const entries = [
+  'shop.integration.ts', 'hardening.integration.ts', 'shopSessionDomains.integration.ts', 'ownership.integration.ts',
+];
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../../..');
@@ -66,7 +68,7 @@ try {
     outfile: stagingServer, bundle: true, platform: 'node', format: 'cjs', external: ['pg-native'],
   });
   staging = await createStagingDatabase();
-  const result = spawnSync(process.execPath, ['--test', ...outputs], {
+  const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...outputs], {
     stdio: 'inherit',
     // The bundled app cannot resolve the pino-pretty worker transport, so use the
     // production (plain JSON) logger and keep request logs out of the TAP output.
@@ -75,6 +77,7 @@ try {
       NODE_ENV: 'production',
       LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent',
       SHOP_TEST_STAGING_SERVER: stagingServer,
+      SHOP_ACTIVATION_SCRIPT: join(here, '../scripts/shop-activation.mjs'),
       ...(staging ? { SHOP_TEST_STAGING_DATABASE_URL: staging.url } : {}),
     },
   });

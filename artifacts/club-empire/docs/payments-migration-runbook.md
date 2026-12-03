@@ -70,7 +70,7 @@ Mål: Et rigtigt StoreKit-sandboxkøb fra TestFlight testes ende-til-ende, uden 
 2. **Webhook-hemmelighed:** Generér en ny test-hemmelighed til `REVENUECAT_WEBHOOK_SECRET` på test-backenden. Genbrug aldrig produktionens.
 3. **RevenueCat:** Peg en **sandbox**-webhook (app-filter `app70ace5ecfe`, events `initial_purchase`, `non_renewing_purchase`, `cancellation`, `refund_reversed`) mod test-backendens URL. Produktions-webhooken forbliver på produktions-URL'en.
 4. **App-build:** Byg TestFlight-buildet med `EXPO_PUBLIC_DOMAIN` = test-backendens domæne.
-5. **Produktionens værn:** Produktionsserveren har `ENABLE_APPLE_PRODUCTION_PURCHASES=true`. Når sandbox-events alligevel rammer den, besvares de med `200 {"ignored":true}`, logges som `sandbox_event_on_production_server` og krediterer intet. Dækket af testen *payments integrity*.
+5. **Produktionens værn** *(opdateret 2026-12-03, fase 2)*: Sandbox-events, der rammer produktion, leveres kun til wallets uden miljø eller bundet til `SANDBOX` (testøkonomien, som App Review bruger). En wallet bundet til `PRODUCTION` krediteres aldrig af sandbox (200 `ignored`, log `sandbox_event_for_production_wallet`). Flaget styrer det ikke længere. Nødstop: `SANDBOX_TEST_ECONOMY=off`. Dækket af `hardening` *wallet environment isolation* og `ownership.integration.ts`.
 6. **Testforløb:**
    1. Køb en pakke. Kreditten skal anvendes og ackes.
    2. Brug en del af pengene.
@@ -105,3 +105,32 @@ Mulighed C (refusionsmisbrug) og filtreringen af `cancel_reason` bruger kun eksi
 
 - `alert = "refund_abuse_flag"` (warn): en wallet har mindst 2 refunderede, claimede køb på 90 dage. Det er kun til opfølgning hos support. Der er ingen automatisk straf.
 - `reason = "cancellation_not_refund"` (warn): RevenueCat har sendt en `CANCELLATION` uden refusionsårsag. Det er uventet for vores produkter. Gem payloaden (uden headers) og se [revenuecat-event-verification.md](revenuecat-event-verification.md).
+
+## 9. Migration 0002: wallet-miljø, Remove Ads-ejerskab og aktivering (fase 2, 2026-12-03)
+
+**Filer:** `lib/db/migrations/0002_wallet_environment_ownership_activation.up.sql` / `.down.sql`. Køres **efter** 0001 og **før** deploy af backend med fase 2. Baggrund: `payments-app-review-and-activation.md`.
+
+| Objekt | Ændring | Kompatibilitet |
+|---|---|---|
+| `club_empire_shop_wallets.environment` | Ny nullable kolonne | Gammel backend ignorerer den |
+| `club_empire_shop_webhook_events.purchaser_key` + indeks | Ny nullable kolonne | samme |
+| `club_empire_shop_ad_claims.purchaser_key` + unikt indeks `(purchaser_key, reward_day)` | Ny nullable kolonne (NULL er ikke unik) | samme |
+| `club_empire_shop_ad_free_owners` | Ny tabel (FK til wallets) | Ny |
+| `club_empire_shop_ownership_transfers` | Ny tabel | Ny |
+| `club_empire_shop_activation` | Ny tabel, **tom** efter migration (live-køb forbliver slukket) | Ny |
+| `club_empire_shop_webhook_health` | Ny tabel, tom | Ny |
+
+**Backfill (i samme transaktion):** wallets med mindst én `PRODUCTION`-event bindes `PRODUCTION`, wallets med kun sandbox-events `SANDBOX`; `purchaser_key` sættes på Remove Ads-events; ejer-rækker oprettes fra de tidligste købs-events. Ingen eksisterende række slettes.
+
+**Udførelse (ejer):** som §3 med `0002_…up.sql`, efter `0001`. Er produktions-DB'en tidligere end 0001, køres 0001 først. Idempotent og i én transaktion.
+
+**Verifikation:**
+```sql
+SELECT environment, count(*) FROM club_empire_shop_wallets GROUP BY 1;                 -- NULL/SANDBOX/PRODUCTION
+SELECT count(*) FROM club_empire_shop_activation;                                     -- 0 (live-køb slukket)
+SELECT to_regclass('public.club_empire_shop_ad_free_owners'), to_regclass('public.club_empire_shop_ownership_transfers'),
+       to_regclass('public.club_empire_shop_webhook_health');                         -- ingen NULL
+```
+`GET /api/shop/status` → `schemaReady:true`, `productionPurchasesBlockedReason:"flag_off"` (eller senere kontakt).
+
+**Rollback:** rul backend tilbage (den gamle bruger ingen af objekterne). Kun hvis objekterne skal væk: eksportér de nye tabeller, kør `down.sql`. Det fjerner også aktiveringsposten, dvs. live-køb slås **fra** (fail closed), og Remove Ads-ejerskab efter transfers går tabt (genopbygges ikke af backfill).

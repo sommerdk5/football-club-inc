@@ -5,7 +5,7 @@
 
 ## Sådan er der verificeret (vigtigt forbehold)
 
-- Arbejdsmiljøets netværk **blokerer revenuecat.com** (WebFetch: DNS-fejl; curl: proxy 403). Siderne kunne derfor ikke hentes og læses i deres helhed.
+- Arbejdsmiljøets netværk **blokerede revenuecat.com** ved første gennemgang. *(2026-12-03, fase 2: siderne er nu hentet med curl; de citater, fase 2 bygger på, er ordrette og står i `payments-app-review-and-activation.md` §0.)*
 - Verifikationen bygger på **websøgning begrænset til revenuecat.com**. Søgemaskinen returnerer uddrag af de officielle sider. Citaterne nedenfor er gengivet, som søgeresultatet viste dem. De er **ikke** sammenholdt ord for ord med den levende side.
 - Alt, der kun kan afgøres af en rigtig event fra appens eget projekt, står under **"kræver ejerens sandbox-log"**. Der er ikke gættet.
 
@@ -75,11 +75,11 @@ Koden behandler kun `INITIAL_PURCHASE`, `NON_RENEWING_PURCHASE`, `CANCELLATION` 
 | Type | Docs | Hvorfor det er sikkert at ignorere |
 |---|---|---|
 | `TEST` | *Sendt fra dashboardets testværktøj*. Bruger en købslignende eksempel-payload. | Koden returnerer `{ test: true }` **før** al miljø-, produkt- og DB-logik. TEST kan aldrig kreditere, heller ikke med et ægte produkt-id og `PRODUCTION`. Det er testet ("dashboard connection test is not a purchase"). |
-| `TRANSFER` | *"A transfer of transactions and entitlements was initiated between App User ID(s)."* Sendes kun til modtageren og indeholder `transferred_from`/`transferred_to`. | Den flytter ikke kontanter (kontanter ligger i gemmefilen). Se dog risikoen nedenfor. |
+| `TRANSFER` | *"A transfer of transactions and entitlements was initiated between App User ID(s). The webhook is sent only for the destination user …"* Felter `transferred_from`/`transferred_to` (Always), `environment` (Sometimes), ingen `app_user_id`. | **Opdateret 2026-12-03 (fase 2):** behandles nu. Den flytter kun Remove Ads-ejerskab (aldrig kontanter), inden for samme miljø, til præcis én kendt wallet, idempotent og rækkefølge-uafhængigt. Se `payments-app-review-and-activation.md` §2. |
 | `RENEWAL`, `PRODUCT_CHANGE`, `UNCANCELLATION`, `EXPIRATION`, `BILLING_ISSUE`, `SUBSCRIPTION_PAUSED`, `SUBSCRIPTION_EXTENDED` | Abonnementshændelser | Ingen abonnementer i appen |
 | Øvrige typer i docs (fx `TEMPORARY_ENTITLEMENT_GRANT`, `INVOICE_ISSUANCE`, `VIRTUAL_CURRENCY_TRANSACTION`, `EXPERIMENT_ENROLLMENT`, `SUBSCRIBER_ALIAS`) | Er ikke bekræftet enkeltvis i søgeresultaterne | Ukendte typer giver aldrig kredit (allowlist og ikke blocklist) |
 
-**Kendt begrænsning (TRANSFER):** Flyttes et køb til et andet App User ID, kan en senere refusion komme med det nye `app_user_id`. Koden ser det som `mismatch` (200, ignoreret) og laver **ingen** clawback. Det går ud over butikken, ikke spilleren. Det er ikke ændret her.
+**Kendt begrænsning (TRANSFER):** Flyttes et køb til et andet App User ID, kan en senere refusion komme med det nye `app_user_id`. Koden ser det som `mismatch` (200, ignoreret) og laver **ingen** clawback. Det går ud over butikken, ikke spilleren. Det er ikke ændret her. *(Opdateret 2026-12-03, fase 2: for Remove Ads følger refusionen nu køberen via `purchaser_key`, uanset wallet. For kontantpakker er begrænsningen uændret: kontanter flyttes aldrig.)*
 
 ## Kræver ejerens sandbox-log
 
@@ -101,6 +101,8 @@ Følgende kan kun afgøres med rigtige events fra RevenueCat-dashboardets event-
 - **Aktivering** er det øjeblik, produktions-webhook-hemmeligheden og RevenueCats Production-webhook kommer på. Det kræver ejerens separate godkendelse.
 - Indtil punkt 3 og 4 er bekræftet, er fejlretningen spillervenlig. En ægte refusion med uventet `cancel_reason` giver en manglende clawback (log `cancellation_not_refund`), aldrig et forkert fradrag. Overvåg loggen for den tekst fra aktivering, til en rigtig refusion er set.
 
+**Opdateret 2026-12-03 (fase 2):** "Flag `true` uden produktionshemmelighed" er ikke længere hviletilstanden, og flaget styrer ikke længere sandbox-kreditering. Sandbox adskilles nu pr. wallet (testøkonomi), og live-køb kræver fem kontakter, herunder ejerens aktiveringspost og en verificeret Production-webhook. Se `payments-app-review-and-activation.md` §1 og §3 og `CLAUDE_REVIEW/testflight/08-betalinger-raekkefoelge.md`.
+
 ## Identitet og gendannelse (D5)
 
 **Hvordan en wallet identificeres:** Appen har en anonym shop-session `{ appUserId, token }` pr. API-domæne. `appUserId` (`ce_<uuid>`) er både serverens wallet-id (`club_empire_shop_wallets.app_user_id`) og RevenueCats App User ID (`Purchases.logIn`). Serveren genkender appen via `sha256(token)`, og webhooks via `app_user_id`. Hvert køb står i `club_empire_shop_transactions` med `transaction_id` (Apples) og `app_user_id`. Serveren sletter aldrig en wallet eller en transaktion.
@@ -111,7 +113,7 @@ Følgende kan kun afgøres med rigtige events fra RevenueCat-dashboardets event-
 | Opgradering fra 1.1.0 → staging-build A → produktions-build B | A starter sin egen staging-wallet og rører ikke v1-sessionen. B overtager den oprindelige wallet (R11 løst) | Automatisk |
 | Enheden har kørt `238e840` (v1 lagt under staging) | Repareres: staging-indgangen renses, produktion overtager v1-sessionen | Automatisk |
 | Produktion svarer 401, eller der findes allerede en nyere produktions-wallet | Den gamle session ligger i `retired` og synkroniseres stadig: kontanter og refusionsjusteringer hentes | Automatisk |
-| Remove Ads købt på en wallet, der ikke er den aktuelle | Entitlement følger Apple-kvitteringen i RevenueCat | **"Restore purchases"** i shoppen (`Purchases.restorePurchases`). RevenueCat flytter købet efter projektets *Transfer behavior* (ikke inspiceret eller ændret her; ejeren bør bekræfte, at den er standard "Transfer to new App User ID") |
+| Remove Ads købt på en wallet, der ikke er den aktuelle | Entitlement følger Apple-kvitteringen i RevenueCat | **"Restore purchases"** i shoppen (`Purchases.restorePurchases`). RevenueCat flytter købet efter projektets *Transfer behavior* (ikke inspiceret eller ændret her; ejeren bør bekræfte, at den er standard "Transfer to new App User ID"). Serveren flytter ejerskab og sponsorbonus med den verificerede `TRANSFER` |
 | Slettet og geninstalleret app | iOS sletter AsyncStorage, dvs. både gemmefil og sessioner. Der oprettes en ny wallet | Remove Ads: Restore. Kontantkøb, der allerede var hentet, lå i den slettede gemmefil. Et køb, der **ikke** nåede at blive hentet, ligger stadig på serveren: se support-opslag |
 | Gendannelse fra iCloud-/iTunes-backup | AsyncStorage gendannes sammen med gemmefilen | Automatisk |
 
@@ -126,4 +128,4 @@ FROM club_empire_shop_webhook_events WHERE transaction_id = $1 ORDER BY occurred
 
 `acknowledged_at IS NULL` og `reversed_at IS NULL` betyder, at kontanterne aldrig nåede en gemmefil. Der findes **ingen** endpoint, der flytter en kredit til en anden wallet. Kompensation sker i dag manuelt (fx at Apple refunderer). Et sikkert "link to new wallet"-endpoint, der kræver begge tokens, er foreslået, men ikke implementeret.
 
-**Kendt begrænsning (server-side Remove Ads-perk):** Serverens `adFreeEntitled` (sponsorbonus for ad-free-købere) følger den wallet, købs-eventen blev leveret til. `TRANSFER`-events ignoreres. Ender Remove Ads på en anden wallet end den aktuelle (geninstallation, nedgradering), er selve reklamefriheden intakt via RevenueCat, men "Collect sponsor bonus" svarer 403 på den nye wallet. Spilleren mister en daglig bonus, ikke købet.
+**Løst 2026-12-03 (fase 2), se `payments-app-review-and-activation.md` §2. Tidligere tekst:** **Kendt begrænsning (server-side Remove Ads-perk):** Serverens `adFreeEntitled` (sponsorbonus for ad-free-købere) følger den wallet, købs-eventen blev leveret til. `TRANSFER`-events ignoreres. Ender Remove Ads på en anden wallet end den aktuelle (geninstallation, nedgradering), er selve reklamefriheden intakt via RevenueCat, men "Collect sponsor bonus" svarer 403 på den nye wallet. Spilleren mister en daglig bonus, ikke købet.

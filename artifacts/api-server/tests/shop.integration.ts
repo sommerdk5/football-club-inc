@@ -70,12 +70,16 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     base = await listen(server);
   };
   const users: string[] = [];
+  let activationInserted = false;
+  // The 1.2.0+ app sends its version on every shop request (1.1.0 sends none).
+  let appVersion: string | null = '1.2.0';
   const request = async (path: string, token?: string, body?: unknown) => {
     const response = await fetch(base + path, {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
         'content-type': 'application/json',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(appVersion ? { 'x-club-empire-app-version': appVersion } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
@@ -183,12 +187,32 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     assert.equal(
       (await request('/webhook/revenuecat/production', productionTestAuthorization, { event: productionProbe })).status,
       503,
-      'production event is retained for retry while the separate server switch is off',
+      'a production event without a locked quote is retained for retry',
     );
     assert.equal((await request('/credits', session.token)).body.credits.length, 0);
     process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
-    const productionStatus = await request('/status');
+    // Flag + secret are not enough: the owner's activation record is switch 3.
+    let productionStatus = await request('/status');
+    assert.equal(productionStatus.body.appleProductionPurchasesEnabled, false);
+    assert.equal(productionStatus.body.productionPurchasesBlockedReason, 'not_activated');
+    await pool.query(`INSERT INTO club_empire_shop_activation (environment, min_app_version, activated_at, activated_by)
+      VALUES ('PRODUCTION', '1.2.0', now(), 'synthetic-test') ON CONFLICT (environment) DO UPDATE
+      SET min_app_version = '1.2.0', revoked_at = NULL`);
+    activationInserted = true;
+    productionStatus = await request('/status');
     assert.equal(productionStatus.body.appleProductionPurchasesEnabled, true, JSON.stringify(productionStatus));
+    // 1.1.0 (no version header) and older versions are never offered live purchases,
+    // and are refused before payment (the quote is locked before the Apple sheet).
+    for (const version of [null, '1.1.0', '1.1.9']) {
+      appVersion = version;
+      const old = await request('/status');
+      assert.equal(old.body.appleProductionPurchasesEnabled, false);
+      assert.equal(old.body.productionPurchasesBlockedReason, 'update_required');
+      const refused = await request('/quotes', session.token, { productId: 'club_empire_cash_small_v1', referenceRate: 4.45 });
+      assert.equal(refused.status, 426);
+      assert.equal(refused.body.code, 'update_required');
+    }
+    appVersion = '1.2.0';
     assert.equal(
       (await request('/webhook/revenuecat', 'wrong-production-secret', { event: productionProbe })).status,
       401,
@@ -446,10 +470,14 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
     assert.equal(adFreeEventResponse.body.ignored, true, JSON.stringify(adFreeEventResponse));
     const adFreeStatus = await request('/ads/status', adFreeSession.token);
     assert.equal(adFreeStatus.body.adFreeEntitled, true, JSON.stringify(adFreeStatus));
+    // The sandbox purchase bound this wallet to the isolated test economy; the
+    // production switch does not change that (and cannot leak it into production).
+    const boundEnv = await pool.query(
+      'SELECT environment FROM club_empire_shop_wallets WHERE app_user_id = $1', [adFreeSession.appUserId]);
+    assert.equal(boundEnv.rows[0].environment, 'SANDBOX');
     process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
-    assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, false,
-      'sandbox Remove Ads cannot authorize a direct reward when production purchases are enabled');
-    assert.equal((await request('/ads/ad-free-claim', adFreeSession.token, {})).status, 403);
+    assert.equal((await request('/ads/status', adFreeSession.token)).body.adFreeEntitled, true,
+      'sandbox Remove Ads stays valid inside the SANDBOX-bound test wallet');
     process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'false';
     const directClaims = await Promise.all(Array.from({ length: 6 }, () =>
       request('/ads/ad-free-claim', adFreeSession.token, {})));
@@ -629,6 +657,8 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
   } finally {
     // Only delete this run's anonymous fixtures; existing game/wallet data is untouched.
     try {
+      if (activationInserted) await pool.query(`DELETE FROM club_empire_shop_activation WHERE activated_by = 'synthetic-test'`);
+      await pool.query('DELETE FROM club_empire_shop_webhook_health');
       for (const table of [
         'club_empire_shop_adjustments',
         'club_empire_shop_ad_claims',
@@ -636,6 +666,7 @@ test('sandbox locked quotes: all products, replay, concurrency, retry and owners
         'club_empire_shop_webhook_events',
         'club_empire_shop_transactions',
         'club_empire_shop_quotes',
+        'club_empire_shop_ad_free_owners',
         'club_empire_shop_wallets',
       ]) {
         await pool.query(`DELETE FROM ${table} WHERE app_user_id = ANY($1::text[])`, [users]);

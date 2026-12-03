@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import { getAppleStoreEnvironment } from '@workspace/apple-store-environment';
 import { SAVE_KEY } from '@/game/savePersistence';
 import {
   clawbackAmountFromSaveJson,
@@ -12,8 +14,11 @@ import {
   createShopSessionManager,
   normalizeShopOrigin,
   ShopHttpError,
+  shopSessionSlot,
+  walletBoundToOtherEnvironment,
   type ShopSession,
   type ShopSessionManager,
+  type ShopStoreEnvironment,
 } from '@/game/shopSessionCore';
 
 export type { ShopSession } from '@/game/shopSessionCore';
@@ -45,7 +50,20 @@ export type ShopPurchaseStatus = {
   schemaReady: boolean;
   webhookConfigured: boolean;
   appleProductionPurchasesEnabled: boolean;
+  /** Why live purchases are off (e.g. 'update_required' for an app older than the minimum). */
+  productionPurchasesBlockedReason?: string | null;
+  minAppVersion?: string | null;
+  /** false when the owner paused the sandbox (TestFlight / App Review) test economy. */
+  sandboxTestEconomy?: boolean;
 };
+
+/**
+ * Sent on every shop request. The server only offers live purchases to app
+ * versions at or above the owner's activation minimum, and refuses quotes
+ * from older versions (1.1.0 sends no header) before the Apple sheet opens.
+ */
+export const SHOP_APP_VERSION_HEADER = 'x-club-empire-app-version';
+const appVersion = Constants.expoConfig?.version ?? null;
 
 function shopOrigin() {
   const origin = normalizeShopOrigin(process.env.EXPO_PUBLIC_DOMAIN);
@@ -67,6 +85,7 @@ export async function shopRequest<T>(
     headers: {
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
+      ...(appVersion ? { [SHOP_APP_VERSION_HEADER]: appVersion } : {}),
       ...init.headers,
     },
   });
@@ -99,46 +118,82 @@ async function createRemoteShopSession(): Promise<ShopSession> {
   return created;
 }
 
-// One manager per API origin: sessions are stored per origin (see game/shopSessionCore.ts).
-// Only the production origin (LEGACY_SHOP_SESSION_ORIGINS) adopts the pre-origin v1
-// session; a staging/dev build always starts its own wallet and never sends that token.
+let storeEnvironmentPromise: Promise<ShopStoreEnvironment> | null = null;
+/**
+ * The build's store environment, read once from the native module. Anything
+ * but a verified sandbox receipt (unknown, Android, Expo Go) uses the
+ * production slot, exactly like before per-environment slots existed.
+ */
+export function shopStoreEnvironment(): Promise<ShopStoreEnvironment> {
+  storeEnvironmentPromise ??= getAppleStoreEnvironment()
+    .then((env): ShopStoreEnvironment => (env === 'sandbox' ? 'sandbox' : 'production'))
+    .catch((): ShopStoreEnvironment => 'production');
+  return storeEnvironmentPromise;
+}
+
+// One manager per API origin and store environment: sessions are stored per
+// slot (see game/shopSessionCore.ts). Only the production slot of the production
+// origin (LEGACY_SHOP_SESSION_ORIGINS) adopts the pre-origin v1 session; a
+// staging/dev build or a sandbox slot always starts its own wallet.
 const managers = new Map<string, ShopSessionManager>();
-export function shopSessionManager(): ShopSessionManager {
-  const origin = shopOrigin();
-  let manager = managers.get(origin);
+export function shopSessionManagerFor(environment: ShopStoreEnvironment): ShopSessionManager {
+  const slot = shopSessionSlot(shopOrigin(), environment);
+  let manager = managers.get(slot);
   if (!manager) {
-    manager = createShopSessionManager(AsyncStorage, origin, createRemoteShopSession);
-    managers.set(origin, manager);
+    manager = createShopSessionManager(AsyncStorage, slot, createRemoteShopSession);
+    managers.set(slot, manager);
   }
   return manager;
 }
 
-/** This API origin's saved anonymous shop session, without creating one. */
-export async function getExistingShopSession(): Promise<ShopSession | null> {
-  return shopSessionManager().getExisting();
+/** The session manager of the running build's store environment. */
+export async function shopSessionManager(): Promise<ShopSessionManager> {
+  return shopSessionManagerFor(await shopStoreEnvironment());
 }
 
-/** This API origin's session, created if missing (never validated: no extra request). */
+/** Every slot of this API origin (background sync drains all of them). */
+export function allShopSessionManagers(): ShopSessionManager[] {
+  return (['production', 'sandbox'] as const).map((environment) => shopSessionManagerFor(environment));
+}
+
+/** This build's saved anonymous shop session, without creating one. */
+export async function getExistingShopSession(): Promise<ShopSession | null> {
+  return (await shopSessionManager()).getExisting();
+}
+
+/** This build's session, created if missing (never validated: no extra request). */
 export async function getShopSession(): Promise<ShopSession> {
-  return shopSessionManager().getOrCreate();
+  return (await shopSessionManager()).getOrCreate();
 }
 
 /**
- * This API origin's session, confirmed by the server. If the server does not
+ * This build's session, confirmed by the server. If the server does not
  * recognise it (401), it is retired (kept and still synced) and replaced once.
- * Call this BEFORE configuring RevenueCat or starting a purchase, so the
- * RevenueCat App User ID always equals the wallet the quote is locked to.
+ * If the server bound it to the other store environment (a TestFlight wallet
+ * on an App Store install, or the reverse), it is retired the same way, since
+ * the server would refuse its quotes. Call this BEFORE configuring RevenueCat
+ * or starting a purchase, so the RevenueCat App User ID always equals the
+ * wallet the quote is locked to.
  */
-export async function getVerifiedShopSession(): Promise<ShopSession> {
-  const { session } = await shopSessionManager().withSession((candidate) =>
+export async function getVerifiedShopSession(
+  storeEnvironment?: ShopStoreEnvironment,
+): Promise<ShopSession> {
+  const environment = storeEnvironment ?? await shopStoreEnvironment();
+  const manager = shopSessionManagerFor(environment);
+  const { session, value } = await manager.withSession((candidate) =>
+    shopRequest<{ walletEnvironment?: unknown }>('/quotes/pending', candidate));
+  if (!walletBoundToOtherEnvironment(value?.walletEnvironment, environment)) return session;
+  await manager.retire(session);
+  const { session: fresh } = await manager.withSession((candidate) =>
     shopRequest<unknown>('/quotes/pending', candidate));
-  return session;
+  return fresh;
 }
 
 export async function getShopPurchaseStatus(): Promise<ShopPurchaseStatus> {
   const status = await shopRequest<ShopPurchaseStatus>('/status');
   if (
     !status ||
+    (status.sandboxTestEconomy !== undefined && typeof status.sandboxTestEconomy !== 'boolean') ||
     typeof status.schemaReady !== 'boolean' ||
     typeof status.webhookConfigured !== 'boolean' ||
     typeof status.appleProductionPurchasesEnabled !== 'boolean'
@@ -152,10 +207,15 @@ export async function createCashShopQuote(
   session: ShopSession,
   productId: string,
   referenceRate: number,
+  storeEnvironment?: ShopStoreEnvironment,
 ): Promise<CashShopQuote> {
   const quote = await shopRequest<CashShopQuote>('/quotes', session, {
     method: 'POST',
-    body: JSON.stringify({ productId, referenceRate }),
+    body: JSON.stringify({
+      productId,
+      referenceRate,
+      storeEnvironment: storeEnvironment ?? await shopStoreEnvironment(),
+    }),
   });
   if (
     !quote ||
@@ -175,10 +235,15 @@ export async function verifyCashShopQuote(
   session: ShopSession,
   quoteId: string,
   productId: string,
+  storeEnvironment?: ShopStoreEnvironment,
 ): Promise<CashShopQuote> {
   const quote = await shopRequest<CashShopQuote>('/quotes/verify', session, {
     method: 'POST',
-    body: JSON.stringify({ quoteId, productId }),
+    body: JSON.stringify({
+      quoteId,
+      productId,
+      storeEnvironment: storeEnvironment ?? await shopStoreEnvironment(),
+    }),
   });
   if (
     !quote ||

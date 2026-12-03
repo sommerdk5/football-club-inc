@@ -10,7 +10,9 @@ import {
   SHOP_SESSIONS_UNREADABLE_KEY,
   ShopHttpError,
   ShopSessionStoreTooNewError,
+  shopSessionSlot,
   syncAllShopSessions,
+  walletBoundToOtherEnvironment,
   type ShopSession,
   type ShopSessionStorage,
 } from './shopSessionCore';
@@ -559,4 +561,38 @@ for (const variant of ['current', 'retired', 'production-has-new-wallet'] as con
   assert.deepEqual(state.retired, [old]);
 }
 
-console.log('Shop session checks passed: per-origin sessions, production-only legacy adoption, transition matrix M1-M12, 401 recreate-once, concurrency, retired wallets drained, storage errors fail closed.');
+// M13. Store-environment slots (F-01 test economy): TestFlight/App Review (sandbox)
+// and App Store (production) builds on the same device never share a wallet.
+{
+  assert.equal(shopSessionSlot(PRODUCTION, 'production'), PRODUCTION, 'production slot keeps the existing key');
+  assert.equal(shopSessionSlot(PRODUCTION, 'sandbox'), `${PRODUCTION}#sandbox`);
+  for (const [bound, env, expected] of [
+    ['SANDBOX', 'production', true], ['PRODUCTION', 'sandbox', true],
+    ['SANDBOX', 'sandbox', false], ['PRODUCTION', 'production', false],
+    [null, 'production', false], [undefined, 'sandbox', false], ['garbage', 'production', false],
+  ] as const) {
+    assert.equal(walletBoundToOtherEnvironment(bound, env), expected, `${bound} on ${env}`);
+  }
+  const production = fakeServer('prd');
+  const v1 = { appUserId: 'ce_prd_v1', token: 'prd-v1' };
+  production.wallets.set(v1.token, v1.appUserId);
+  const storage = memoryStorage({ [SHOP_SESSION_LEGACY_KEY]: JSON.stringify(v1) });
+  const sandbox = createShopSessionManager(storage, shopSessionSlot(PRODUCTION, 'sandbox'), production.create);
+  const live = createShopSessionManager(storage, shopSessionSlot(PRODUCTION, 'production'), production.create);
+  assert.equal(sandbox.ownsLegacy, false, 'the sandbox slot never adopts the v1 production wallet');
+  const testWallet = await sandbox.getOrCreate();
+  assert.notEqual(testWallet.token, v1.token);
+  assert.deepEqual(await live.getOrCreate(), v1, 'the App Store build keeps the original wallet');
+  assert.deepEqual(await sandbox.getOrCreate(), testWallet, 'each slot keeps its own wallet');
+  // A TestFlight wallet found in the production slot (server says SANDBOX) is retired,
+  // still synced, and replaced; nothing is deleted.
+  assert.equal(await live.retire(v1), true);
+  const fresh = await live.getOrCreate();
+  assert.notEqual(fresh.token, v1.token);
+  const drained: string[] = [];
+  await syncAllShopSessions(live, async (session) => { drained.push(session.token); });
+  assert.deepEqual(drained, [v1.token, fresh.token]);
+  assert.equal(storage.data.get(SHOP_SESSION_LEGACY_KEY), JSON.stringify(v1), 'v1 key untouched');
+}
+
+console.log('Shop session checks passed: per-origin sessions, production-only legacy adoption, transition matrix M1-M13 (incl. store-environment slots), 401 recreate-once, concurrency, retired wallets drained, storage errors fail closed.');

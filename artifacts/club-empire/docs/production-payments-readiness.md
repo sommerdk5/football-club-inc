@@ -54,7 +54,7 @@ The development API preview returns `schemaReady: true` but `webhookConfigured: 
 
 ## Production-only crediting and refund clawback (owner-approved, 2026-12-03)
 
-- **Production-only crediting:** when `ENABLE_APPLE_PRODUCTION_PURCHASES=true`, only App Store `PRODUCTION` events credit cash or count toward ad-free status. Sandbox/TestFlight and RevenueCat Test Store events are answered `200 {"ignored":true}` (so RevenueCat stops retrying) and logged with `reason: sandbox_event_on_production_server`; they are not stored. The flag alone decides this (fail closed even if the production secret is missing). `/shop/status` reports `sandboxCreditsAccepted`. With the flag off, sandbox behaviour is unchanged (TestFlight test server).
+- **Production-only crediting** *(superseded 2026-12-03, phase 2: replaced by per-wallet environment isolation, see `docs/payments-app-review-and-activation.md`; the flag no longer decides sandbox crediting)*: when `ENABLE_APPLE_PRODUCTION_PURCHASES=true`, only App Store `PRODUCTION` events credit cash or count toward ad-free status. Sandbox/TestFlight and RevenueCat Test Store events are answered `200 {"ignored":true}` (so RevenueCat stops retrying) and logged with `reason: sandbox_event_on_production_server`; they are not stored. The flag alone decides this (fail closed even if the production secret is missing). `/shop/status` reports `sandboxCreditsAccepted`. With the flag off, sandbox behaviour is unchanged (TestFlight test server).
 - **Refund before claim** (unacknowledged credit): withheld from `/shop/credits` and its quote cancelled; a later `REFUND_REVERSED` releases it. A refund delivered before its purchase is recorded (200) and applied when the purchase arrives.
 - **Refund after claim:** a per-transaction state machine (`docs/payments-refund-state-machine.md`) keeps an adjustment ledger (`club_empire_shop_adjustments`). A refund yields exactly one clawback via `GET /shop/adjustments`; the app removes at most its positive whole-number balance (never below 0) and acknowledges the amount it actually removed (`POST /shop/adjustments/ack`). If Apple reverses the refund, exactly that amount is restored, once. Repeated, parallel and out-of-order events converge on the latest store state.
 - **Automatic sync:** `components/ShopSync.tsx` applies credits, clawbacks and restorations on app start, resume, shop open and about every 12 minutes (jitter, backoff), only when a shop session exists; offline failures are silent.
@@ -63,6 +63,17 @@ The development API preview returns `schemaReady: true` but `webhookConfigured: 
 - **Refusionsmisbrug** (brug først, refundér bagefter): mulighed C er implementeret (log-alarm `refund_abuse_flag` ved ≥ 2 refunderede, claimede køb på 90 dage; ingen straf). B og A er ikke implementeret. Se `docs/refund-abuse-options.md`.
 - **Åbne RevenueCat-punkter, der kræver ejerens sandbox-log:** se `docs/revenuecat-event-verification.md`.
 - **RevenueCat:** the webhooks must include `cancellation` and `refund_reversed` (steps 1–2 below) for clawbacks to happen.
+
+## Phase 2 update (2026-12-03): App Review, Remove Ads ownership, activation guard
+
+Supersedes the "production-only crediting" bullet above and manual steps 3–4 below. Details, official Apple/RevenueCat citations and the test matrix: `docs/payments-app-review-and-activation.md`.
+
+- **F-01 / App Review:** every wallet is bound server-side to the store environment of its first verified purchase (`wallets.environment`). Sandbox purchases (TestFlight, App Review) are delivered inside that isolated test economy; they are refused for `PRODUCTION` wallets, and cash never moves between wallets. The reviewer tests the same binary that is released; there are no reviewer accounts or special rules. Sandbox purchase mode is now on by default in every build (`EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=false` opts out); emergency stop: `SANDBOX_TEST_ECONOMY=off`.
+- **Remove Ads ownership:** per purchaser (`original_transaction_id`), moved only by authenticated RevenueCat `TRANSFER` events, replayed in event-time order; the daily sponsor bonus is limited per purchaser per day.
+- **Live purchases need five switches:** `ENABLE_APPLE_PRODUCTION_PURCHASES=true`, `REVENUECAT_PRODUCTION_WEBHOOK_SECRET`, an owner activation record (`pnpm --filter @workspace/api-server run shop:activation`), a verified Production webhook (authenticated `TEST` or real event received), and app version ≥ the activation's minimum (header `x-club-empire-app-version`; 1.1.0 gets 426 before payment). `/shop/status` reports `productionPurchasesBlockedReason`.
+- **Verified production purchases are always delivered**, also while live purchases are switched off (Apple has charged the player). The old 503 "retain while switch off" behaviour is gone.
+- **Migration:** `lib/db/migrations/0002_wallet_environment_ownership_activation.{up,down}.sql` (additive; runbook §9).
+- **RevenueCat (owner, unchanged here):** add `transfer` to both webhooks' event lists; keep Sandbox Testing Access "Anybody" and Transfer behavior "Transfer to new App User ID"; a Sandbox webhook must reach the production API before App Review submission.
 
 ## Verification completed
 

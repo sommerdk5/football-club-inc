@@ -56,7 +56,7 @@ claimed + active:
 | Kredit hentet og gemt, refusion lander før ack | Ack accepteres, og reconcile opretter clawback. |
 | Clawback trukket tilbage, men klienten havde allerede anvendt den | Ack registreres alligevel, og reconcile opretter en restore af det rapporterede beløb. |
 | Fuldt brugt (fratrukket 0) | Restore = 0 afsluttes uden klienten, så der gives intet "gratis". |
-| Remove Ads | Senest verificerede event: refusion → `adFreeRevoked: true` (appen slår remembered ad-free fra). Køb/genindsættelse → `adFreeEntitled: true`, og appen genaktiverer kun det, som serveren selv har slået fra. |
+| Remove Ads | Senest verificerede event **for køberen** (`purchaser_key` = miljø + `original_transaction_id`, se `payments-app-review-and-activation.md` §2): refusion → `adFreeRevoked: true` (appen slår remembered ad-free fra). Køb/genindsættelse → `adFreeEntitled: true`, og appen genaktiverer kun det, som serveren selv har slået fra. Signalet gælder den wallet, der **nu** ejer købet (flyttes kun af verificerede `TRANSFER`-events), og refusionen følger køberen uanset hvilken wallet RevenueCat sender den til. |
 
 ## 4. Klientens synkronisering
 
@@ -92,7 +92,8 @@ Den kører kun, hvis der allerede findes en shop-session, så der oprettes aldri
 **Ingen forældreløse køb:** En session slettes aldrig. `ShopSync` synkroniserer både `current` og alle `retired`-sessioner (op til 5) for domænet:
 - En retired wallet, der igen bliver genkendt (fx efter en midlertidigt fejlkonfigureret server), får stadig sine kreditter og justeringer hentet.
 - En retired session, der stadig fejler, ignoreres.
-- Remove Ads-signalet følger kun den aktuelle session, fordi den svarer til RevenueCat-identiteten.
+- Remove Ads-signalet følger kun den aktuelle session i buildets eget store-miljø, fordi den svarer til RevenueCat-identiteten.
+- Sandbox-events rører aldrig en wallet, der er bundet til `PRODUCTION` (heller ikke refusioner); se `payments-app-review-and-activation.md` §1.
 - 401 i baggrundssynkroniseringen gør den aktuelle session retired, men opretter ikke en ny. Det sker først ved næste shop- eller sponsorhandling.
 
 Svarer serveren 401, kender den ikke wallet'en. Køb til den wallet kan så ikke krediteres nogen steder, før serveren kender den igen. Den nye session gør det ikke værre, og den gamle bevares, til det sker.

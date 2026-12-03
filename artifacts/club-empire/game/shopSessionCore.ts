@@ -63,6 +63,39 @@ type SessionStore = {
 };
 
 /** HTTP error from the shop API, carrying the status (401 = session not recognised). */
+/**
+ * Store environment of the running build, as the native module reports it
+ * (TestFlight and App Review run in Apple's sandbox; App Store installs in
+ * production). The server binds each wallet to the environment of its first
+ * verified purchase and never mixes the two, so the app keeps one session slot
+ * per store environment: sandbox purchases never reuse the production wallet.
+ */
+export type ShopStoreEnvironment = 'sandbox' | 'production';
+
+/**
+ * Storage slot of an origin's sessions for a store environment. Production
+ * keeps the plain origin key (so existing sessions and the R11 legacy adoption
+ * are unchanged); sandbox gets its own `origin#sandbox` slot, which never
+ * adopts the v1 (production) session.
+ */
+export function shopSessionSlot(origin: string, environment: ShopStoreEnvironment): string {
+  return environment === 'sandbox' ? `${origin}#sandbox` : origin;
+}
+
+/**
+ * True when the server has bound this wallet to the OTHER store environment
+ * (e.g. a TestFlight wallet on a device that now runs the App Store build).
+ * Such a wallet is retired (still synced, nothing is lost) and a fresh one is
+ * used, because the server refuses quotes for it (409) before any payment.
+ */
+export function walletBoundToOtherEnvironment(
+  walletEnvironment: unknown,
+  environment: ShopStoreEnvironment,
+): boolean {
+  if (walletEnvironment !== 'SANDBOX' && walletEnvironment !== 'PRODUCTION') return false;
+  return walletEnvironment !== environment.toUpperCase();
+}
+
 export class ShopHttpError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {

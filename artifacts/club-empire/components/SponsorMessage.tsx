@@ -176,7 +176,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
       const adUnits = await getAdUnits();
       // The server issues a one-time nonce and enforces the same 24-hour cooldown.
       // A session the server no longer recognises (401) is retired and replaced once.
-      const { value: nonce } = await shopSessionManager().withSession((session) =>
+      const { value: nonce } = await (await shopSessionManager()).withSession((session) =>
         shopRequest<{ appUserId: string; nonce: string }>('/ads/nonce', session, { method: 'POST' }));
       const ads = await loadAdsModule();
       const ad: RewardedAdInstance = ads.RewardedAd.createForAdRequest(adUnits.rewarded, {

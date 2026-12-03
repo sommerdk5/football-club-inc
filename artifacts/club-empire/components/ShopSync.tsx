@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useGame } from '@/context/GameContext';
 import { getAdState, rememberAdFree } from '@/components/adState';
 import {
+  allShopSessionManagers,
   shopSessionManager,
   syncShopAdjustments,
   syncVerifiedCredits,
@@ -42,16 +43,31 @@ export function ShopSync() {
 
     const syncOnce = createExclusiveRunner(async () => {
       const apply = (...args: Parameters<typeof applyVerifiedShopCredit>) => applyRef.current(...args);
-      // Current session of this API origin plus retired ones (wallets the server
-      // stopped recognising are still drained, so paid credits are never lost).
-      await syncAllShopSessions(shopSessionManager(), async (session, isCurrent) => {
+      // Every slot of this API origin (production and sandbox store environment),
+      // each with its current session plus retired ones (wallets the server
+      // stopped recognising or bound to the other environment are still
+      // drained, so paid credits are never lost).
+      const active = await shopSessionManager();
+      for (const manager of allShopSessionManagers()) {
+        if (manager === active) continue;
+        await syncAllShopSessions(manager, async (session) => {
+          await syncVerifiedCredits(
+            session,
+            (id, productId, amount) => apply(id, productId, amount),
+            (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
+          );
+          await syncShopAdjustments(session, apply);
+        }).catch(() => undefined);
+      }
+      await syncAllShopSessions(active, async (session, isCurrent) => {
         await syncVerifiedCredits(
           session,
           (id, productId, amount) => apply(id, productId, amount),
           (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
         );
         const { adFree: signal } = await syncShopAdjustments(session, apply);
-        // Remove Ads follows the RevenueCat identity, i.e. the current session only.
+        // Remove Ads follows the RevenueCat identity, i.e. the current session of
+        // the running build's store environment only.
         if (!isCurrent) return;
         const revokedByServer = (await AsyncStorage.getItem(AD_FREE_REVOKED_BY_SERVER_KEY)) === '1';
         const next = adFreeAfterServerSignal(getAdState().adFree, revokedByServer, signal);

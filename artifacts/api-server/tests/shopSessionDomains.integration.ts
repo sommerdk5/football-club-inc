@@ -82,6 +82,7 @@ after(async () => {
       'club_empire_shop_webhook_events',
       'club_empire_shop_transactions',
       'club_empire_shop_quotes',
+      'club_empire_shop_ad_free_owners',
       'club_empire_shop_wallets',
     ]) {
       await pool.query(`DELETE FROM ${table} WHERE app_user_id = ANY($1::text[])`, [productionUsers]);
@@ -300,17 +301,19 @@ test('corrupt store and reinstall: the original wallet stays reachable', async (
   assert.equal(lookup.rows[0]?.app_user_id, reinstall.legacy.appUserId, 'support lookup by transaction id');
 });
 
-test('R12 step 1: ENABLE without the production webhook secret closes sandbox crediting and keeps live purchases off', async () => {
+test('R12 step 1: ENABLE without the production webhook secret keeps live purchases off; the test economy stays isolated', async () => {
   const savedProductionSecret = process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET;
   delete process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET;
   process.env.ENABLE_APPLE_PRODUCTION_PURCHASES = 'true';
   try {
     const status = await call(PRODUCTION, '/status');
-    assert.equal(status.sandboxCreditsAccepted, false, 'sandbox/TestFlight events no longer credit production');
     assert.equal(status.appleProductionPurchasesEnabled, false, 'no App Store build (old or new) enables live purchases');
+    assert.equal(status.productionPurchasesBlockedReason, 'webhook_secret_missing');
+    assert.equal(status.walletEnvironmentIsolation, true);
     assert.equal(status.sandboxOnly, true);
 
-    // A TestFlight (sandbox) purchase reaching production: acknowledged, never credited.
+    // A TestFlight / App Review (sandbox) purchase in a fresh wallet is delivered
+    // inside the isolated test economy and binds that wallet to SANDBOX.
     const wallet = await createWallet(PRODUCTION);
     const productId = 'club_empire_cash_small_v1';
     const quote = await call(PRODUCTION, '/quotes', wallet, { productId, referenceRate: 4.45 });
@@ -320,8 +323,10 @@ test('R12 step 1: ENABLE without the production webhook secret closes sandbox cr
       environment: 'SANDBOX', store: 'APP_STORE', app_id: 'app70ace5ecfe',
       app_user_id: wallet.appUserId, product_id: productId, purchased_at_ms: Date.now(),
     };
-    assert.equal((await call(PRODUCTION, '/webhook/revenuecat', WEBHOOK_AUTH, { event })).ignored, true);
-    assert.deepEqual((await call(PRODUCTION, '/credits', wallet)).credits, []);
+    assert.equal((await call(PRODUCTION, '/webhook/revenuecat', WEBHOOK_AUTH, { event })).ignored, false);
+    assert.equal((await call(PRODUCTION, '/credits', wallet)).credits.length, 1);
+    const bound = await pool.query('SELECT environment FROM club_empire_shop_wallets WHERE app_user_id = $1', [wallet.appUserId]);
+    assert.equal(bound.rows[0].environment, 'SANDBOX');
     // A production event cannot even authenticate without the production secret.
     await assert.rejects(
       call(PRODUCTION, '/webhook/revenuecat', WEBHOOK_AUTH, { event: { ...event, id: randomUUID(), environment: 'PRODUCTION' } }),

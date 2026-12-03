@@ -14,13 +14,17 @@ import {
   findCashShopPack,
 } from '@workspace/api-zod';
 import {
+  clubEmpireShopActivation,
   clubEmpireShopAdClaims,
+  clubEmpireShopAdFreeOwners,
   clubEmpireShopAdjustments,
   clubEmpireShopAdNonces,
+  clubEmpireShopOwnershipTransfers,
   clubEmpireShopQuotes,
   clubEmpireShopTransactions,
   clubEmpireShopWallets,
   clubEmpireShopWebhookEvents,
+  clubEmpireShopWebhookHealth,
   clubEmpireShopWebhookSecrets,
   db,
 } from '@workspace/db';
@@ -183,15 +187,155 @@ export function constantTimeTextEquals(left: string, right: string) {
   return timingSafeEqual(leftDigest, rightDigest);
 }
 
+export type StoreEnvironment = 'SANDBOX' | 'PRODUCTION';
+
 /**
- * Owner decision: once ENABLE_APPLE_PRODUCTION_PURCHASES=true, this server only
- * credits real App Store production purchases. Sandbox/TestFlight and
- * RevenueCat Test Store events are acknowledged but never credit. This reads
- * the flag alone (fail closed): a missing production secret must not reopen
- * sandbox crediting on a production server.
+ * Sandbox test economy (App Review F-01, docs/payments-app-review-and-activation.md).
+ * Sandbox events (App Review, TestFlight) credit and entitle only wallets that
+ * are SANDBOX-bound or not yet bound (they then become SANDBOX-bound); they
+ * never credit a PRODUCTION-bound wallet. Isolation is per wallet, bound
+ * server-side from the verified event environment, never from the client.
+ * Emergency switch: SANDBOX_TEST_ECONOMY=off ignores every sandbox event.
  */
+export function sandboxTestEconomyEnabled() {
+  return process.env.SANDBOX_TEST_ECONOMY !== 'off';
+}
+
+/** @deprecated name kept for /shop/status compatibility: sandbox credits go to sandbox wallets only. */
 export function sandboxCreditsAccepted() {
-  return process.env.ENABLE_APPLE_PRODUCTION_PURCHASES !== 'true';
+  return sandboxTestEconomyEnabled();
+}
+
+/** Header the 1.2.0+ app sends on every shop request (1.1.0 and older send none). */
+export const APP_VERSION_HEADER = 'x-club-empire-app-version';
+const APP_VERSION_PATTERN = /^\d{1,4}(\.\d{1,4}){0,3}$/;
+
+/** Numeric dotted comparison ("1.10.0" > "1.9.9"); missing parts count as 0. */
+export function compareAppVersions(left: string, right: string) {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff) return diff < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+export function clientAppVersion(req: Request): string | null {
+  const value = (req.get(APP_VERSION_HEADER) ?? '').trim();
+  return APP_VERSION_PATTERN.test(value) ? value : null;
+}
+
+function appleProductionSwitchesConfigured() {
+  return process.env.ENABLE_APPLE_PRODUCTION_PURCHASES === 'true' &&
+    Boolean(process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET);
+}
+
+type ShopQueryExecutorBase = Pick<typeof db, 'select'>;
+
+/** The owner's live-purchase activation record (not revoked), or null. */
+export async function activeProductionActivation(tx: ShopQueryExecutorBase = db) {
+  const [row] = await tx
+    .select()
+    .from(clubEmpireShopActivation)
+    .where(and(eq(clubEmpireShopActivation.environment, 'PRODUCTION'), isNull(clubEmpireShopActivation.revokedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
+async function webhookHealth(environment: StoreEnvironment) {
+  const [row] = await db
+    .select()
+    .from(clubEmpireShopWebhookHealth)
+    .where(eq(clubEmpireShopWebhookHealth.environment, environment))
+    .limit(1);
+  return row ?? null;
+}
+
+async function recordWebhookHealth(environment: StoreEnvironment, kind: 'test' | 'event') {
+  const now = new Date();
+  try {
+    await db.insert(clubEmpireShopWebhookHealth)
+      .values({ environment, ...(kind === 'test' ? { lastTestAt: now } : { lastEventAt: now }) })
+      .onConflictDoUpdate({
+        target: clubEmpireShopWebhookHealth.environment,
+        set: kind === 'test' ? { lastTestAt: now } : { lastEventAt: now },
+      });
+  } catch (error) {
+    logger.warn({ reason: 'webhook_health_not_recorded', environment, err: (error as Error).name }, 'Webhook health not recorded');
+  }
+}
+
+export type ProductionGateReason =
+  | 'flag_off'
+  | 'webhook_secret_missing'
+  | 'not_activated'
+  | 'webhook_unverified'
+  | 'update_required';
+
+/**
+ * Live (Apple production) purchases are offered only when ALL independent
+ * switches are on (docs/payments-app-review-and-activation.md §3):
+ *  1. ENABLE_APPLE_PRODUCTION_PURCHASES=true (server config),
+ *  2. REVENUECAT_PRODUCTION_WEBHOOK_SECRET set (server secret),
+ *  3. an owner activation record in the database (scripts/shop-activation.mjs),
+ *  4. a RevenueCat Production TEST event authenticated with that secret was
+ *     received (proves RevenueCat can deliver to this server), and
+ *  5. the client sends an app version >= the activation's minimum.
+ * This only decides what the app OFFERS before payment. Verified production
+ * purchase events are always credited (a paid purchase is never refused).
+ */
+export async function productionPurchaseGate(appVersion: string | null): Promise<{
+  enabled: boolean;
+  reason: ProductionGateReason | null;
+  minAppVersion: string | null;
+}> {
+  if (process.env.ENABLE_APPLE_PRODUCTION_PURCHASES !== 'true') return { enabled: false, reason: 'flag_off', minAppVersion: null };
+  if (!process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET) {
+    return { enabled: false, reason: 'webhook_secret_missing', minAppVersion: null };
+  }
+  const activation = await activeProductionActivation();
+  if (!activation) return { enabled: false, reason: 'not_activated', minAppVersion: null };
+  const health = await webhookHealth('PRODUCTION');
+  if (!health?.lastTestAt && !health?.lastEventAt) {
+    return { enabled: false, reason: 'webhook_unverified', minAppVersion: activation.minAppVersion };
+  }
+  if (!appVersion || compareAppVersions(appVersion, activation.minAppVersion) < 0) {
+    return { enabled: false, reason: 'update_required', minAppVersion: activation.minAppVersion };
+  }
+  return { enabled: true, reason: null, minAppVersion: activation.minAppVersion };
+}
+
+/**
+ * Quote endpoints: refuse BEFORE payment (the quote is locked before the
+ * Apple sheet opens, also in 1.1.0) when live purchases are activated and the
+ * app is older than the activation's minimum version, or when the wallet is
+ * bound to the other store environment than the one the app reports.
+ */
+async function quotePreconditions(req: Request, wallet: { environment: string | null }) {
+  const activation = await activeProductionActivation();
+  const version = clientAppVersion(req);
+  if (activation && (!version || compareAppVersions(version, activation.minAppVersion) < 0)) {
+    return {
+      status: 426,
+      body: {
+        error: 'Please update the app to make purchases. No payment was taken.',
+        code: 'update_required',
+        minAppVersion: activation.minAppVersion,
+      },
+    };
+  }
+  const hint = typeof req.body?.storeEnvironment === 'string' ? req.body.storeEnvironment.toUpperCase() : null;
+  if (hint === 'SANDBOX' && !sandboxTestEconomyEnabled()) {
+    return { status: 503, body: { error: 'Test purchases are paused.', code: 'sandbox_purchases_paused' } };
+  }
+  if ((hint === 'SANDBOX' || hint === 'PRODUCTION') && wallet.environment && wallet.environment !== hint) {
+    return {
+      status: 409,
+      body: { error: 'This shop wallet belongs to the other store environment.', code: 'wallet_environment_mismatch' },
+    };
+  }
+  return null;
 }
 
 export type ShopAdjustmentKind = 'clawback' | 'restore';
@@ -204,11 +348,6 @@ export type ShopAdjustmentKind = 'clawback' | 'restore';
 export function shopAdjustmentId(kind: ShopAdjustmentKind, transactionId: string, cycle: number) {
   const digest = createHash('sha256').update(`${kind}:${cycle}:${transactionId}`, 'utf8').digest('hex').slice(0, 40);
   return `${kind === 'clawback' ? 'refund' : 'restore'}_${digest}`;
-}
-
-function appleProductionPurchaseGateConfigured() {
-  return process.env.ENABLE_APPLE_PRODUCTION_PURCHASES === 'true' &&
-    Boolean(process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET);
 }
 
 async function sandboxWebhookAuthorized(token: string) {
@@ -250,45 +389,50 @@ function revenueCatStoreMatchesEnvironment(environment: string, store: string, a
 
 type ShopQueryExecutor = Pick<typeof db, 'select'>;
 
-async function latestAdFreeEntitlementEvent(appUserId: string, tx: ShopQueryExecutor = db) {
-  const environmentFilter = appleProductionPurchaseGateConfigured()
-    ? and(
-      eq(clubEmpireShopWebhookEvents.environment, 'PRODUCTION'),
-      eq(clubEmpireShopWebhookEvents.store, 'APP_STORE'),
-      eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_APPLE_APP_ID),
-      eq(clubEmpireShopWebhookEvents.productId, APPLE_AD_FREE_PRODUCT_ID),
-    )
-    : or(
-      and(
-        eq(clubEmpireShopWebhookEvents.environment, 'SANDBOX'),
-        eq(clubEmpireShopWebhookEvents.store, 'APP_STORE'),
-        eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_APPLE_APP_ID),
-        eq(clubEmpireShopWebhookEvents.productId, APPLE_AD_FREE_PRODUCT_ID),
-      ),
-      and(
-        eq(clubEmpireShopWebhookEvents.environment, 'SANDBOX'),
-        eq(clubEmpireShopWebhookEvents.store, 'TEST_STORE'),
-        eq(clubEmpireShopWebhookEvents.appId, REVENUECAT_TEST_STORE_APP_ID),
-        eq(clubEmpireShopWebhookEvents.productId, TEST_AD_FREE_PRODUCT_ID),
-      ),
-    );
-  const [event] = await tx
-    .select({
-      eventType: clubEmpireShopWebhookEvents.eventType,
-      occurredAt: clubEmpireShopWebhookEvents.occurredAt,
-    })
-    .from(clubEmpireShopWebhookEvents)
-    .where(and(
-      eq(clubEmpireShopWebhookEvents.appUserId, appUserId),
-      environmentFilter,
-      inArray(clubEmpireShopWebhookEvents.eventType, [
-        ...AD_FREE_GRANT_EVENT_TYPES,
-        ...REVENUECAT_REVERSAL_EVENT_TYPES,
-      ]),
-    ))
-    .orderBy(desc(clubEmpireShopWebhookEvents.occurredAt), desc(clubEmpireShopWebhookEvents.receivedAt))
+const AD_FREE_STATE_EVENT_TYPES = [...AD_FREE_GRANT_EVENT_TYPES, ...REVENUECAT_REVERSAL_EVENT_TYPES];
+
+/**
+ * Remove Ads state of a wallet: the purchasers it currently owns
+ * (club_empire_shop_ad_free_owners; moved only by verified TRANSFER events)
+ * and, per purchaser, the latest grant/refund/reinstatement event. A SANDBOX
+ * purchaser never entitles a PRODUCTION wallet (test economy isolation).
+ */
+async function adFreeState(
+  wallet: { appUserId: string; environment: string | null },
+  tx: ShopQueryExecutor = db,
+): Promise<{ entitled: boolean; revoked: boolean; purchaserKey: string | null }> {
+  const owners = await tx
+    .select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey, environment: clubEmpireShopAdFreeOwners.environment })
+    .from(clubEmpireShopAdFreeOwners)
+    .where(eq(clubEmpireShopAdFreeOwners.appUserId, wallet.appUserId));
+  let revoked = false;
+  for (const owner of owners) {
+    if (wallet.environment === 'PRODUCTION' && owner.environment !== 'PRODUCTION') continue;
+    const [latest] = await tx
+      .select({ eventType: clubEmpireShopWebhookEvents.eventType })
+      .from(clubEmpireShopWebhookEvents)
+      .where(and(
+        eq(clubEmpireShopWebhookEvents.purchaserKey, owner.purchaserKey),
+        inArray(clubEmpireShopWebhookEvents.eventType, AD_FREE_STATE_EVENT_TYPES),
+      ))
+      .orderBy(desc(clubEmpireShopWebhookEvents.occurredAt), desc(clubEmpireShopWebhookEvents.receivedAt))
+      .limit(1);
+    if (latest && AD_FREE_GRANT_EVENT_TYPES.has(latest.eventType)) {
+      return { entitled: true, revoked: false, purchaserKey: owner.purchaserKey };
+    }
+    if (latest?.eventType === 'CANCELLATION') revoked = true;
+  }
+  return { entitled: false, revoked, purchaserKey: null };
+}
+
+async function latestPurchaserClaim(purchaserKey: string, tx: ShopQueryExecutor = db) {
+  const [claim] = await tx
+    .select({ createdAt: clubEmpireShopAdClaims.createdAt })
+    .from(clubEmpireShopAdClaims)
+    .where(eq(clubEmpireShopAdClaims.purchaserKey, purchaserKey))
+    .orderBy(desc(clubEmpireShopAdClaims.createdAt))
     .limit(1);
-  return event;
+  return claim;
 }
 
 async function latestAdClaim(appUserId: string, tx: ShopQueryExecutor = db) {
@@ -373,7 +517,7 @@ router.post('/shop/session', shopRateLimiters.session, async (_req, res) => {
 });
 
 // Non-sensitive deployment probe: never returns credentials or wallet data.
-router.get('/shop/status', async (_req, res) => {
+router.get('/shop/status', async (req, res) => {
   let schemaReady = false;
   try {
     await db.select({
@@ -393,22 +537,38 @@ router.get('/shop/status', async (_req, res) => {
       appliedAmount: clubEmpireShopAdjustments.appliedAmount,
       withdrawnAt: clubEmpireShopAdjustments.withdrawnAt,
     }).from(clubEmpireShopAdjustments).limit(0);
-    await db.select({ eventId: clubEmpireShopWebhookEvents.eventId })
-      .from(clubEmpireShopWebhookEvents).limit(0);
+    await db.select({
+      eventId: clubEmpireShopWebhookEvents.eventId,
+      purchaserKey: clubEmpireShopWebhookEvents.purchaserKey,
+    }).from(clubEmpireShopWebhookEvents).limit(0);
+    await db.select({ environment: clubEmpireShopWallets.environment }).from(clubEmpireShopWallets).limit(0);
+    await db.select({ purchaserKey: clubEmpireShopAdClaims.purchaserKey }).from(clubEmpireShopAdClaims).limit(0);
+    await db.select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey }).from(clubEmpireShopAdFreeOwners).limit(0);
+    await db.select({ eventId: clubEmpireShopOwnershipTransfers.eventId }).from(clubEmpireShopOwnershipTransfers).limit(0);
+    await db.select({ environment: clubEmpireShopActivation.environment }).from(clubEmpireShopActivation).limit(0);
+    await db.select({ environment: clubEmpireShopWebhookHealth.environment }).from(clubEmpireShopWebhookHealth).limit(0);
     schemaReady = true;
   } catch {
     // Publishing, not startup DDL, owns schema changes.
   }
   const webhookConfigured = Boolean(process.env.REVENUECAT_WEBHOOK_SECRET);
-  const appleProductionPurchasesEnabled =
-    schemaReady && appleProductionPurchaseGateConfigured();
+  const gate = schemaReady
+    ? await productionPurchaseGate(clientAppVersion(req))
+    : { enabled: false, reason: null, minAppVersion: null };
+  const appleProductionPurchasesEnabled = schemaReady && gate.enabled;
   return res.status(schemaReady && webhookConfigured ? 200 : 503).json({
     protocol: 'locked-cash-v1',
     sandboxOnly: !appleProductionPurchasesEnabled,
     schemaReady,
     webhookConfigured,
     appleProductionPurchasesEnabled,
+    // Why live purchases are not offered to THIS app version (null when they are).
+    productionPurchasesBlockedReason: appleProductionPurchasesEnabled ? null : gate.reason,
+    minAppVersion: gate.minAppVersion,
+    // Sandbox purchases credit only isolated sandbox wallets (test economy).
+    sandboxTestEconomy: sandboxTestEconomyEnabled(),
     sandboxCreditsAccepted: sandboxCreditsAccepted(),
+    walletEnvironmentIsolation: true,
     ready: schemaReady && webhookConfigured,
   });
 });
@@ -419,6 +579,8 @@ router.post('/shop/quotes', shopRateLimiters.quote, async (req, res) => {
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
     return res.status(503).json({ error: 'Cash purchases are paused until the RevenueCat webhook is secured.' });
   }
+  const refused = await quotePreconditions(req, wallet);
+  if (refused) return res.status(refused.status).json(refused.body);
 
   const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
   const referenceRate =
@@ -492,6 +654,8 @@ router.post('/shop/quotes/verify', shopRateLimiters.quote, async (req, res) => {
   if (!process.env.REVENUECAT_WEBHOOK_SECRET) {
     return res.status(503).json({ error: 'Cash purchases are paused until the RevenueCat webhook is secured.' });
   }
+  const refused = await quotePreconditions(req, wallet);
+  if (refused) return res.status(refused.status).json(refused.body);
 
   const quoteId = typeof req.body?.quoteId === 'string' ? req.body.quoteId : '';
   const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
@@ -544,6 +708,8 @@ router.get('/shop/quotes/pending', async (req, res) => {
   return res.json({
     quotes,
     cashPurchasesReady: Boolean(process.env.REVENUECAT_WEBHOOK_SECRET),
+    // Bound server-side by the first verified purchase (null = not bound yet).
+    walletEnvironment: wallet.environment ?? null,
   });
 });
 
@@ -962,7 +1128,7 @@ router.get('/shop/adjustments', async (req, res) => {
   const wallet = await getWalletFromRequest(req);
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
-  const [rows, entitlementEvent] = await Promise.all([
+  const [rows, adFree] = await Promise.all([
     db
       .select({
         adjustmentId: clubEmpireShopAdjustments.id,
@@ -983,12 +1149,12 @@ router.get('/shop/adjustments', async (req, res) => {
         clubEmpireShopAdjustments.cycle,
         clubEmpireShopAdjustments.kind,
       ),
-    latestAdFreeEntitlementEvent(wallet.appUserId),
+    adFreeState(wallet),
   ]);
   return res.json({
     adjustments: rows,
-    adFreeRevoked: entitlementEvent?.eventType === 'CANCELLATION',
-    adFreeEntitled: !!entitlementEvent && AD_FREE_GRANT_EVENT_TYPES.has(entitlementEvent.eventType),
+    adFreeRevoked: adFree.revoked,
+    adFreeEntitled: adFree.entitled,
   });
 });
 
@@ -1110,11 +1276,17 @@ router.get('/shop/ads/status', async (req, res) => {
   if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
 
   const now = new Date();
-  const [claim, entitlementEvent] = await Promise.all([
+  const [walletClaim, adFree] = await Promise.all([
     latestAdClaim(wallet.appUserId),
-    latestAdFreeEntitlementEvent(wallet.appUserId),
+    adFreeState(wallet),
   ]);
-  const adFreeEntitled = !!entitlementEvent && AD_FREE_GRANT_EVENT_TYPES.has(entitlementEvent.eventType);
+  const adFreeEntitled = adFree.entitled;
+  // The ad-free bonus is once per purchaser per day: a restore on another
+  // wallet/device does not reset the cooldown.
+  const purchaserClaim = adFree.purchaserKey ? await latestPurchaserClaim(adFree.purchaserKey) : undefined;
+  const claim = [walletClaim, purchaserClaim]
+    .filter((c): c is { createdAt: Date } => !!c)
+    .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())[0];
   const cooldownUntil = claim
     ? new Date(claim.createdAt.getTime() + SPONSOR_REWARD_COOLDOWN_MS)
     : null;
@@ -1133,21 +1305,31 @@ router.post('/shop/ads/ad-free-claim', async (req, res) => {
   const now = new Date();
   const result = await db.transaction(async (tx) => {
     const [lockedWallet] = await tx
-      .select({ appUserId: clubEmpireShopWallets.appUserId })
+      .select({ appUserId: clubEmpireShopWallets.appUserId, environment: clubEmpireShopWallets.environment })
       .from(clubEmpireShopWallets)
       .where(eq(clubEmpireShopWallets.appUserId, wallet.appUserId))
       .for('update')
       .limit(1);
     if (!lockedWallet) return { kind: 'missing' as const };
 
-    const entitlementEvent = await latestAdFreeEntitlementEvent(wallet.appUserId, tx);
-    if (!entitlementEvent || !AD_FREE_GRANT_EVENT_TYPES.has(entitlementEvent.eventType)) {
-      return { kind: 'not_entitled' as const };
-    }
+    const adFree = await adFreeState(lockedWallet, tx);
+    if (!adFree.entitled || !adFree.purchaserKey) return { kind: 'not_entitled' as const };
+    // Serialise claims of the same purchaser across wallets/devices.
+    const [owner] = await tx
+      .select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey })
+      .from(clubEmpireShopAdFreeOwners)
+      .where(eq(clubEmpireShopAdFreeOwners.purchaserKey, adFree.purchaserKey))
+      .for('update')
+      .limit(1);
+    if (!owner) return { kind: 'not_entitled' as const };
 
-    const recent = await latestAdClaim(wallet.appUserId, tx);
-    if (recent && now.getTime() - recent.createdAt.getTime() < SPONSOR_REWARD_COOLDOWN_MS) {
-      return { kind: 'cooldown' as const, createdAt: recent.createdAt };
+    for (const recent of [
+      await latestAdClaim(wallet.appUserId, tx),
+      await latestPurchaserClaim(adFree.purchaserKey, tx),
+    ]) {
+      if (recent && now.getTime() - recent.createdAt.getTime() < SPONSOR_REWARD_COOLDOWN_MS) {
+        return { kind: 'cooldown' as const, createdAt: recent.createdAt };
+      }
     }
 
     const transactionId = `adfree_${randomUUID()}`;
@@ -1159,6 +1341,7 @@ router.post('/shop/ads/ad-free-claim', async (req, res) => {
         cashAmount: TEST_AD_REWARD_CASH,
         rewardDay: now.toISOString().slice(0, 10),
         createdAt: now,
+        purchaserKey: adFree.purchaserKey,
       })
       .onConflictDoNothing()
       .returning({ transactionId: clubEmpireShopAdClaims.transactionId });
@@ -1299,9 +1482,13 @@ async function handleRevenueCatWebhook(
   const environment = typeof event.environment === 'string'
     ? event.environment.toUpperCase()
     : '';
+  if (type === 'TRANSFER') return handleRevenueCatTransfer(req, res, event, token, environment, productionOnly);
+
   let validHeader = false;
+  let testScope: StoreEnvironment | null = null;
   if (productionOnly) {
     validHeader = productionWebhookAuthorized(token);
+    if (validHeader && type === 'TEST') testScope = 'PRODUCTION';
     if (validHeader && type !== 'TEST' && environment !== 'PRODUCTION') {
       return res.status(400).json({ error: 'Production webhook only accepts Production events.' });
     }
@@ -1311,6 +1498,7 @@ async function handleRevenueCatWebhook(
       Promise.resolve(productionWebhookAuthorized(token)),
     ]);
     validHeader = sandboxValid || productionValid;
+    testScope = productionValid ? 'PRODUCTION' : sandboxValid ? 'SANDBOX' : null;
   } else if (environment === 'SANDBOX') {
     validHeader = await sandboxWebhookAuthorized(token);
   } else if (environment === 'PRODUCTION') {
@@ -1318,14 +1506,20 @@ async function handleRevenueCatWebhook(
   }
   if (!validHeader) return res.status(401).json({ error: 'Invalid webhook authorization.' });
 
-  // RevenueCat's dashboard connection test is not a purchase.
-  if (type === 'TEST') return res.json({ received: true, test: true });
-  if (!sandboxCreditsAccepted() && environment !== 'PRODUCTION') {
-    // Production server: sandbox, TestFlight and Test Store events never credit
-    // or change entitlements. Answer 200 so RevenueCat does not retry forever.
+  // RevenueCat's dashboard connection test is not a purchase. An authenticated
+  // TEST records that RevenueCat can reach this server for that environment
+  // (switch 4 of the live-purchase gate).
+  if (type === 'TEST') {
+    if (testScope) await recordWebhookHealth(testScope, 'test');
+    return res.json({ received: true, test: true });
+  }
+  if (environment === 'PRODUCTION') await recordWebhookHealth('PRODUCTION', 'event');
+  if (environment !== 'PRODUCTION' && !sandboxTestEconomyEnabled()) {
+    // Emergency switch: the sandbox test economy is off. Answer 200 so
+    // RevenueCat does not retry; nothing is stored or credited.
     (req.log ?? logger).info(
-      { reason: 'sandbox_event_on_production_server', eventType: type, environment },
-      'RevenueCat non-production event ignored',
+      { reason: 'sandbox_test_economy_off', eventType: type, environment },
+      'RevenueCat sandbox event ignored',
     );
     return res.json({ received: true, ignored: true });
   }
@@ -1362,13 +1556,17 @@ async function handleRevenueCatWebhook(
     );
     return res.status(503).json({ error });
   };
-  if (
-    environment === 'PRODUCTION' &&
-    REVENUECAT_PURCHASE_EVENT_TYPES.has(type) &&
-    productId !== APPLE_AD_FREE_PRODUCT_ID &&
-    !appleProductionPurchaseGateConfigured()
-  ) {
-    return retainForRetry('production_purchases_disabled', 'Apple production purchases are disabled.');
+  if (environment === 'PRODUCTION' && REVENUECAT_PURCHASE_EVENT_TYPES.has(type)) {
+    const gate = await productionPurchaseGate(null);
+    if (gate.reason && gate.reason !== 'update_required') {
+      // Apple has already charged: a verified production purchase is ALWAYS
+      // delivered. The gate only decides what the app offers before payment;
+      // reaching here while it is closed needs the owner's attention.
+      (req.log ?? logger).warn(
+        { reason: 'production_event_while_inactive', gate: gate.reason, eventType: type, productId },
+        'Verified production purchase received while live purchases are not active; delivering it',
+      );
+    }
   }
 
   const eventId = typeof event.id === 'string' ? event.id : '';
@@ -1388,28 +1586,94 @@ async function handleRevenueCatWebhook(
   }
 
   const [wallet] = await db
-    .select({ appUserId: clubEmpireShopWallets.appUserId })
+    .select({ appUserId: clubEmpireShopWallets.appUserId, environment: clubEmpireShopWallets.environment })
     .from(clubEmpireShopWallets)
     .where(eq(clubEmpireShopWallets.appUserId, appUserId))
     .limit(1);
   if (!wallet) {
     return retainForRetry('wallet_missing', 'Purchase identity is not available yet; retry delivery.');
   }
+  const eventEnvironment = environment as StoreEnvironment;
+  // Test economy isolation: a sandbox event never touches a PRODUCTION wallet.
+  const refuseSandboxForProductionWallet = () => {
+    (req.log ?? logger).warn(
+      { reason: 'sandbox_event_for_production_wallet', eventType: type, store, productId },
+      'Sandbox event for a production wallet ignored',
+    );
+    return res.json({ received: true, ignored: true });
+  };
+  if (eventEnvironment === 'SANDBOX' && wallet.environment === 'PRODUCTION') return refuseSandboxForProductionWallet();
 
   const occurredAt = new Date(eventTimestampMs);
   if (AD_FREE_PRODUCT_IDS.has(productId)) {
-    await db.insert(clubEmpireShopWebhookEvents).values({
-      eventId,
-      transactionId,
-      appUserId,
-      productId,
-      eventType: type,
-      environment,
-      store,
-      appId,
-      occurredAt,
-    }).onConflictDoNothing();
-    // Remove Ads is granted only by RevenueCat CustomerInfo's active entitlement.
+    const originalTransactionId = typeof event.original_transaction_id === 'string' && event.original_transaction_id
+      ? event.original_transaction_id.slice(0, 255)
+      : null;
+    const outcome = await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ environment: clubEmpireShopWallets.environment })
+        .from(clubEmpireShopWallets)
+        .where(eq(clubEmpireShopWallets.appUserId, appUserId))
+        .for('update')
+        .limit(1);
+      if (eventEnvironment === 'SANDBOX' && locked?.environment === 'PRODUCTION') return 'refused' as const;
+      // The purchaser: Apple's original transaction (stable across restores),
+      // else the transaction; a refund that only carries a transaction id
+      // reuses the purchaser of the purchase with that transaction id.
+      let purchaserKey = `${eventEnvironment}:${originalTransactionId ?? transactionId}`;
+      const [knownOwner] = await tx.select({ key: clubEmpireShopAdFreeOwners.purchaserKey })
+        .from(clubEmpireShopAdFreeOwners)
+        .where(eq(clubEmpireShopAdFreeOwners.purchaserKey, purchaserKey)).limit(1);
+      if (!knownOwner) {
+        const [sameTransaction] = await tx.select({ key: clubEmpireShopWebhookEvents.purchaserKey })
+          .from(clubEmpireShopWebhookEvents)
+          .where(and(
+            eq(clubEmpireShopWebhookEvents.transactionId, transactionId),
+            eq(clubEmpireShopWebhookEvents.environment, eventEnvironment),
+            isNotNull(clubEmpireShopWebhookEvents.purchaserKey),
+          ))
+          .limit(1);
+        if (sameTransaction?.key) purchaserKey = sameTransaction.key;
+      }
+      await tx.insert(clubEmpireShopWebhookEvents).values({
+        eventId,
+        transactionId,
+        appUserId,
+        productId,
+        eventType: type,
+        environment,
+        store,
+        appId,
+        occurredAt,
+        purchaserKey,
+      }).onConflictDoNothing();
+      if (REVENUECAT_PURCHASE_EVENT_TYPES.has(type)) {
+        if (!locked?.environment) {
+          await tx.update(clubEmpireShopWallets).set({ environment: eventEnvironment })
+            .where(eq(clubEmpireShopWallets.appUserId, appUserId));
+        } else if (locked.environment !== eventEnvironment) {
+          (req.log ?? logger).warn(
+            { reason: 'production_event_for_sandbox_wallet', eventType: type, productId },
+            'Paid production purchase on a sandbox-bound wallet; delivered',
+          );
+        }
+        const [created] = await tx.insert(clubEmpireShopAdFreeOwners).values({
+          purchaserKey,
+          appUserId,
+          environment: eventEnvironment,
+          productId,
+          originalAppUserId: appUserId,
+          purchasedAt: occurredAt,
+          ownerSince: occurredAt,
+        }).onConflictDoNothing().returning({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey });
+        // A TRANSFER that RevenueCat delivered before this purchase event is applied now.
+        if (created) await replayAdFreeOwnership(tx, eventEnvironment, [purchaserKey]);
+      }
+      return 'recorded' as const;
+    });
+    if (outcome === 'refused') return refuseSandboxForProductionWallet();
+    // Remove Ads itself is granted by RevenueCat CustomerInfo; this only drives
+    // the server-side refund signal and the ad-free sponsor bonus.
     return res.json({ received: true, ignored: true });
   }
 
@@ -1464,6 +1728,13 @@ async function handleRevenueCatWebhook(
   if (!pack) return res.json({ received: true, ignored: true });
   const credited = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
+    const [lockedWallet] = await tx
+      .select({ environment: clubEmpireShopWallets.environment })
+      .from(clubEmpireShopWallets)
+      .where(eq(clubEmpireShopWallets.appUserId, appUserId))
+      .for('update')
+      .limit(1);
+    if (eventEnvironment === 'SANDBOX' && lockedWallet?.environment === 'PRODUCTION') return 'refused' as const;
     const [previous] = await tx
       .select({
         transactionId: clubEmpireShopTransactions.transactionId,
@@ -1511,6 +1782,18 @@ async function handleRevenueCatWebhook(
     // Never acknowledge a paid event we have not retained. RevenueCat must retry.
     if (!quote || purchasedAtMs < quote.createdAt.getTime()) return 'pending';
 
+    // Bind the wallet to the verified environment of its first purchase.
+    if (!lockedWallet?.environment) {
+      await tx.update(clubEmpireShopWallets).set({ environment: eventEnvironment })
+        .where(eq(clubEmpireShopWallets.appUserId, appUserId));
+    } else if (lockedWallet.environment !== eventEnvironment) {
+      // Only PRODUCTION into a SANDBOX wallet can reach here: Apple charged, so deliver.
+      (req.log ?? logger).warn(
+        { reason: 'production_event_for_sandbox_wallet', eventType: type, productId },
+        'Paid production purchase on a sandbox-bound wallet; delivered',
+      );
+    }
+
     await tx.insert(clubEmpireShopWebhookEvents).values({
       eventId,
       transactionId,
@@ -1546,6 +1829,7 @@ async function handleRevenueCatWebhook(
     return 'credited';
   });
 
+  if (credited === 'refused') return refuseSandboxForProductionWallet();
   if (credited === 'pending') {
     return retainForRetry('quote_missing', 'Purchase is awaiting its locked quote; retry delivery.');
   }
@@ -1553,6 +1837,149 @@ async function handleRevenueCatWebhook(
     received: true,
     ignored: credited === 'duplicate' || credited === 'mismatch',
   });
+}
+
+/**
+ * RevenueCat TRANSFER (docs: "A transfer of transactions and entitlements was
+ * initiated between App User ID(s)", fields transferred_from/transferred_to;
+ * environment only "Sometimes"). Sent when a customer restores purchases on
+ * another App User ID (default transfer behaviour). Verified by the webhook
+ * secret; it moves only Remove Ads ownership (never cash credits) from the
+ * source wallets to the single known destination wallet, within one
+ * environment, and only forward in time. Never driven by a client request.
+ */
+/**
+ * Recomputes the current Remove Ads owner wallet of each purchaser by
+ * replaying every applicable verified TRANSFER of the same store environment
+ * in event-time order, starting from the wallet of the verified purchase.
+ * Replaying (instead of applying each event once) makes the result
+ * independent of webhook delivery order, duplicates and retries. Returns how
+ * many purchasers changed wallet.
+ */
+async function replayAdFreeOwnership(tx: ShopTransactionExecutor, environment: StoreEnvironment, purchaserKeys: string[]) {
+  if (!purchaserKeys.length) return 0;
+  const owners = await tx.select().from(clubEmpireShopAdFreeOwners)
+    .where(and(
+      inArray(clubEmpireShopAdFreeOwners.purchaserKey, purchaserKeys),
+      eq(clubEmpireShopAdFreeOwners.environment, environment),
+    ))
+    .orderBy(clubEmpireShopAdFreeOwners.purchaserKey)
+    .for('update');
+  if (!owners.length) return 0;
+  const earliest = owners.reduce((min, row) => row.purchasedAt < min ? row.purchasedAt : min, owners[0].purchasedAt);
+  const transfers = await tx.select({
+    from: clubEmpireShopOwnershipTransfers.fromAppUserIds,
+    to: clubEmpireShopOwnershipTransfers.toAppUserId,
+    occurredAt: clubEmpireShopOwnershipTransfers.occurredAt,
+  })
+    .from(clubEmpireShopOwnershipTransfers)
+    .where(and(
+      eq(clubEmpireShopOwnershipTransfers.environment, environment),
+      isNotNull(clubEmpireShopOwnershipTransfers.toAppUserId),
+      gt(clubEmpireShopOwnershipTransfers.occurredAt, earliest),
+    ))
+    .orderBy(clubEmpireShopOwnershipTransfers.occurredAt, clubEmpireShopOwnershipTransfers.eventId);
+  const parsed = transfers.map((row) => {
+    let from: string[] = [];
+    try { from = JSON.parse(row.from) as string[]; } catch { from = []; }
+    return { from: new Set(from), to: row.to as string, occurredAt: row.occurredAt };
+  });
+  let changed = 0;
+  for (const owner of owners) {
+    let current = owner.originalAppUserId;
+    let since = owner.purchasedAt;
+    for (const transfer of parsed) {
+      if (transfer.occurredAt <= owner.purchasedAt) continue;
+      if (transfer.from.has(current) && transfer.to !== current) {
+        current = transfer.to;
+        since = transfer.occurredAt;
+      }
+    }
+    if (current === owner.appUserId) continue;
+    await tx.update(clubEmpireShopAdFreeOwners)
+      .set({ appUserId: current, ownerSince: since, updatedAt: new Date() })
+      .where(eq(clubEmpireShopAdFreeOwners.purchaserKey, owner.purchaserKey));
+    await tx.update(clubEmpireShopWallets).set({ environment })
+      .where(and(eq(clubEmpireShopWallets.appUserId, current), isNull(clubEmpireShopWallets.environment)));
+    changed += 1;
+  }
+  return changed;
+}
+
+async function handleRevenueCatTransfer(
+  req: Request,
+  res: Response,
+  event: Record<string, unknown>,
+  token: string,
+  environment: string,
+  productionOnly: boolean,
+) {
+  const sandboxValid = productionOnly ? false : await sandboxWebhookAuthorized(token);
+  const productionValid = productionWebhookAuthorized(token);
+  let scope: StoreEnvironment | null = null;
+  if (environment === 'PRODUCTION') scope = productionValid ? 'PRODUCTION' : null;
+  else if (environment === 'SANDBOX') scope = sandboxValid ? 'SANDBOX' : null;
+  else if (!environment) scope = productionValid ? 'PRODUCTION' : sandboxValid ? 'SANDBOX' : null;
+  if (!scope) return res.status(401).json({ error: 'Invalid webhook authorization.' });
+  if (scope === 'SANDBOX' && !sandboxTestEconomyEnabled()) return res.json({ received: true, ignored: true });
+
+  const eventId = typeof event.id === 'string' ? event.id : '';
+  const ids = (value: unknown) => Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 180).slice(0, 50)
+    : [];
+  const from = ids(event.transferred_from);
+  const to = ids(event.transferred_to);
+  const timestampMs = event.event_timestamp_ms;
+  if (!eventId || eventId.length > 180 || !from.length || !to.length ||
+      !Number.isSafeInteger(timestampMs) || (timestampMs as number) <= 0 ||
+      (timestampMs as number) > Date.now() + 60_000) {
+    return res.status(400).json({ error: 'RevenueCat transfer event is incomplete.' });
+  }
+  const occurredAt = new Date(timestampMs as number);
+  const log = req.log ?? logger;
+
+  const result = await db.transaction(async (tx) => {
+    const [fresh] = await tx.insert(clubEmpireShopOwnershipTransfers)
+      .values({ eventId, environment: scope, fromAppUserIds: JSON.stringify(from), toAppUserId: null, moved: 0, occurredAt })
+      .onConflictDoNothing()
+      .returning({ eventId: clubEmpireShopOwnershipTransfers.eventId });
+    if (!fresh) return { moved: 0, reason: 'duplicate' };
+    const destinations = await tx
+      .select({ appUserId: clubEmpireShopWallets.appUserId, environment: clubEmpireShopWallets.environment })
+      .from(clubEmpireShopWallets)
+      .where(inArray(clubEmpireShopWallets.appUserId, to))
+      .for('update');
+    if (destinations.length !== 1) return { moved: 0, reason: 'transfer_destination_unknown' };
+    const destination = destinations[0];
+    if (destination.environment && destination.environment !== scope) {
+      return { moved: 0, reason: 'transfer_environment_mismatch' };
+    }
+    const sources = from.filter((id) => id !== destination.appUserId);
+    if (!sources.length) return { moved: 0, reason: 'transfer_no_source' };
+    // Only now is the event applicable: it names one known destination wallet.
+    await tx.update(clubEmpireShopOwnershipTransfers)
+      .set({ toAppUserId: destination.appUserId })
+      .where(eq(clubEmpireShopOwnershipTransfers.eventId, eventId));
+    const candidates = await tx
+      .select({ purchaserKey: clubEmpireShopAdFreeOwners.purchaserKey })
+      .from(clubEmpireShopAdFreeOwners)
+      .where(and(
+        eq(clubEmpireShopAdFreeOwners.environment, scope),
+        or(
+          inArray(clubEmpireShopAdFreeOwners.appUserId, [...sources, destination.appUserId]),
+          inArray(clubEmpireShopAdFreeOwners.originalAppUserId, sources),
+        ),
+      ));
+    const moved = await replayAdFreeOwnership(tx, scope, candidates.map((row) => row.purchaserKey));
+    await tx.update(clubEmpireShopOwnershipTransfers)
+      .set({ moved })
+      .where(eq(clubEmpireShopOwnershipTransfers.eventId, eventId));
+    return { moved, reason: moved ? null : 'transfer_nothing_to_move' };
+  });
+  if (result.reason && result.reason !== 'duplicate') {
+    log.info({ reason: result.reason, environment: scope }, 'RevenueCat TRANSFER moved no Remove Ads ownership');
+  }
+  return res.json({ received: true, ignored: result.moved === 0 });
 }
 
 router.post('/shop/webhook/revenuecat', (req, res) => handleRevenueCatWebhook(req, res));
