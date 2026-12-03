@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEPARTMENTS } from '@/game/config';
-import { capacities, count, economy, leagueEligibility, matchSeconds, matchdayForecast, nextOpponent, recruitInterval, winChance } from '@/game/engine';
+import { capacities, count, economy, leagueEligibility, matchSeconds, matchdayForecast, nextOpponent, recruitInterval, recruitPrice, winChance } from '@/game/engine';
 import { clock, fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Stat, tap } from '@/components/ui';
@@ -26,7 +26,7 @@ export default function ClubScreen() {
   const cap = capacities(game);
   const el = leagueEligibility(game);
   const total = count(game);
-  const cost = game.config.recruitCost;
+  const cost = recruitPrice(game);
   const full = total >= cap.total;
   const recOwned = ownsOffice(game, 'recruitment');
   const auto = recOwned && !game.recruitmentPaused;
@@ -45,6 +45,7 @@ export default function ClubScreen() {
           </Text>
           <Muted>Income {money(offlineSummary.income)} · Operating costs {money(offlineSummary.expenses)}</Muted>
           <Muted>New players: {offlineSummary.recruited} · Recruitment cost {money(offlineSummary.recruitmentCost)}</Muted>
+          {offlineSummary.waived > 0 && <Muted>Offline costs never push cash below zero: {money(offlineSummary.waived)} was waived.</Muted>}
           {offlineSummary.discardedSeconds > 0 && <Muted>The 2-hour limit was reached. Remaining time gives no income, costs or recruits.</Muted>}
           {offlineSummary.clockChanged && <Muted>The clock moved backwards. Previously settled time was not counted again.</Muted>}
           <Muted>{offlineTimeSource === 'server' ? 'Time checked with the server.' : 'No server time available; using the device clock.'} No matches or seasons run offline.</Muted>
@@ -88,8 +89,8 @@ export default function ClubScreen() {
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1.3, gap: 6 }}>
-          <Btn testID="recruit" label="Sign a player" sub={`${money(cost)} · ${total}/${cap.total}`}
-            disabled={full || game.cash < cost}
+          <Btn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`}
+            disabled={full || (cost > 0 && game.cash < cost)}
             reason={full ? 'Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business.' : `Need ${money(cost - game.cash)} more`}
             onPress={() => dispatch({ type: 'recruit' })} />
           {auto ? <Bar value={frac} color={c.turf} height={5} /> : null}
