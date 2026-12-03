@@ -1,0 +1,117 @@
+{
+ "label": "10min",
+ "playedSeconds": 600,
+ "playedHours": 0.17,
+ "seed": 7,
+ "policy": "manager (game/sim.ts autopilot, acts every match interval)",
+ "stage": 1,
+ "stageConditions": {
+  "stage2_anyOf": {
+   "talentUnlocked": false,
+   "stadiumOwned": false,
+   "pitchesGte4": false
+  },
+  "stage3_allOf": {
+   "stadiumOwned": false,
+   "seniorUnlocked": false,
+   "standLevelsGte16": false,
+   "bestDivLte12OrOffices5": false
+  },
+  "stage4_allOf": {
+   "bestDivLte4OrHQ": false,
+   "standLevelsGte40": false
+  }
+ },
+ "league": {
+  "season": 1,
+  "division": 20,
+  "best": 20,
+  "seasonsPlayed": 0
+ },
+ "fans": 20,
+ "fanCeiling": 500,
+ "cash": 55,
+ "netPerSecond": 8.75,
+ "players": 10,
+ "departments": [
+  {
+   "name": "Children",
+   "unlocked": true,
+   "teams": 1,
+   "players": 10
+  },
+  {
+   "name": "Youth",
+   "unlocked": false,
+   "teams": 0,
+   "players": 0
+  },
+  {
+   "name": "Talent",
+   "unlocked": false,
+   "teams": 0,
+   "players": 0
+  },
+  {
+   "name": "Academy",
+   "unlocked": false,
+   "teams": 0,
+   "players": 0
+  },
+  {
+   "name": "Senior",
+   "unlocked": false,
+   "teams": 0,
+   "players": 0
+  }
+ ],
+ "facilities": {
+  "coaches": 3,
+  "balls": 15,
+  "equipment": 15,
+  "lockers": 2,
+  "pitch": 1,
+  "clubhouse": 2,
+  "recruitment": 0,
+  "social": 0
+ },
+ "stadiumOwned": false,
+ "stadium": {
+  "north": 0,
+  "south": 0,
+  "east": 0,
+  "west": 0,
+  "vip": 0,
+  "toilets": 0,
+  "food": 0,
+  "shop": 0,
+  "parking": 0,
+  "staff": 0,
+  "marketing": 0
+ },
+ "standLevels": 0,
+ "offices": {
+  "owned": [],
+  "count": 0,
+  "headquarters": false
+ },
+ "academyLevel": 0,
+ "visualStages": {
+  "pitch": 1,
+  "clubhouse": 1,
+  "lockers": 1,
+  "academy": 0,
+  "parking": 0,
+  "shop": 0,
+  "food": 0,
+  "stands": {
+   "north": 0,
+   "south": 0,
+   "east": 0,
+   "west": 0
+  },
+  "floodlights": false,
+  "stadium": 0
+ },
+ "save": "{\"version\":2,\"club\":{\"name\":\"Evergreen FC\",\"shortName\":\"EFC\",\"primary\":\"#147D50\",\"secondary\":\"#FFD466\",\"crest\":\"shield\"},\"cash\":54.5,\"players\":[{\"id\":1,\"name\":\"Alejandro Márquez Flores\",\"nationality\":\"ES\",\"department\":0,\"team\":0,\"level\":3},{\"id\":2,\"name\":\"Eduardo Ferreira\",\"nationality\":\"BR\",\"department\":0,\"team\":0,\"level\":2},{\"id\":3,\"name\":\"Igor Fernandes\",\"nationality\":\"BR\",\"department\":0,\"team\":0,\"level\":1},{\"id\":4,\"name\":\"Suzuki Masato\",\"nationality\":\"JP\",\"department\":0,\"team\":0,\"level\":1},{\"id\":5,\"name\":\"João Moreira\",\"nationality\":\"PT\",\"department\":0,\"team\":0,\"level\":1},{\"id\":6,\"name\":\"Mori Riku\",\"nationality\":\"JP\",\"department\":0,\"team\":0,\"level\":1},{\"id\":7,\"name\":\"Elias Poulsen\",\"nationality\":\"DK\",\"department\":0,\"team\":0,\"level\":1},{\"id\":8,\"name\":\"Park Min-seok\",\"nationality\":\"KR\",\"department\":0,\"team\":0,\"level\":1},{\"id\":9,\"name\":\"Zheng Bo\",\"nationality\":\"CN\",\"department\":0,\"team\":0,\"level\":1},{\"id\":10,\"name\":\"Bruno Cardoso\",\"nationality\":\"BR\",\"department\":0,\"team\":0,\"level\":1}],\"teams\":[1,0,0,0,0],\"unlocked\":[true,false,false,false,false],\"facilities\":{\"coaches\":3,\"balls\":15,\"equipment\":15,\"lockers\":2,\"pitch\":1,\"clubhouse\":2,\"recruitment\":0,\"social\":0},\"stadium\":{\"north\":0,\"south\":0,\"east\":0,\"west\":0,\"vip\":0,\"toilets\":0,\"food\":0,\"shop\":0,\"parking\":0,\"staff\":0,\"marketing\":0},\"stadiumOwned\":false,\"offices\":{},\"recruitmentPaused\":false,\"fans\":20,\"campaign\":false,\"sponsorReadyAt\":0,\"problemStreak\":0,\"league\":{\"division\":20,\"season\":1,\"round\":0,\"matchTimer\":0,\"growth\":1,\"opponents\":[{\"name\":\"Northgate Albion\",\"color\":\"#C1292E\",\"strength\":1.1456138759601115},{\"name\":\"Ashford United\",\"color\":\"#D7263D\",\"strength\":1.4123189773267508},{\"name\":\"Redcliff Rangers\",\"color\":\"#C1292E\",\"strength\":1.2877115063488485},{\"name\":\"Northgate Athletic\",\"color\":\"#C1292E\",\"strength\":0.9229987638938426},{\"name\":\"Crownhill FC\",\"color\":\"#D7263D\",\"strength\":1.6697060688123107},{\"name\":\"Pinecrest Town\",\"color\":\"#FF5D8F\",\"strength\":0.7898031344577671}],\"table\":[{\"name\":\"Evergreen FC\",\"color\":\"#147D50\",\"club\":true,\"p\":0,\"w\":0,\"d\":0,\"l\":0,\"gf\":0,\"ga\":0,\"pts\":0},{\"name\":\"Northgate Albion\",\"color\":\"#C1292E\",\"club\":false,\"p\":0,\"w\":0,\"d\":0,\"l\":0,\"gf\":0,\"ga\":0,\"pts\":0},{\"name\":\"Ashford United\",\"color\":\"#D7263D\",\"club\":false,\"p\":0,\"w\":0,\"d\":0,\"l\":0,\"gf\":0,\"ga\":0,\"pts\":0},{\"name\":\"Redcliff Rangers\",\"color\":\"#C1292E\",\"club\":false,\"p\":0,\"w\":0,\"d\":0,\"l\":0,\"gf\":0,\"ga\":0,\"pts\":0},{\"name\":\"Northgate Athletic\",\"color\":\"#C1292E\",\"club\":false,\"p\":0,\"w\":0,\"d\":0,\"l\":0,\"gf\":0,\"ga\":0,\"pts\":0},{\"name\":\"Crownhill FC\",\"color\":\"#D7263D\",\"club\":false,\"p\":0,\"w\":0,\"d\":0,\"l\":0,\"gf\":0,\"ga\":0,\"pts\":0},{\"name\":\"Pinecrest Town\",\"color\":\"#FF5D8F\",\"club\":false,\"p\":0,\"w\":0,\"d\":0,\"l\":0,\"gf\":0,\"ga\":0,\"pts\":0}],\"reports\":[],\"history\":[],\"best\":20,\"liftedSeason\":1},\"events\":[],\"eventId\":0,\"rng\":4230236799,\"identitySeed\":1531249830,\"claimed\":[\"ten-players\",\"first-level\"],\"activeSeconds\":600,\"recruitProgress\":0,\"lastSeen\":7,\"clockDebtSeconds\":0,\"nextId\":11,\"shopReceiptIds\":[],\"testAdClaimedAt\":0,\"cashShopRateHistory\":[{\"activeSeconds\":300,\"netCashPerMinute\":8.75},{\"activeSeconds\":600,\"netCashPerMinute\":8.75}],\"stock\":{\"water\":0,\"soda\":0,\"beer\":0,\"hotdog\":0,\"burger\":0,\"scarf\":0,\"cap\":0,\"shirt\":0},\"config\":{\"fees\":[1,3,2,0.5,0],\"teamSize\":[10,15,15,20,25],\"promotion\":[3,6,10,15],\"upgradeBase\":[2,4,7,10,18],\"upgradeGrowth\":1.075,\"departmentGrowth\":2.2,\"prices\":{\"coach\":8,\"balls\":3,\"equipment\":3,\"locker\":10,\"pitch\":25,\"clubhouse\":20,\"recruitment\":60,\"social\":45,\"department\":25,\"team\":25,\"stadium\":150,\"stand\":30,\"vip\":150,\"toilets\":15,\"food\":20,\"shop\":60,\"parking\":12,\"staff\":18,\"marketing\":70,\"campaign\":12},\"costGrowth\":1.45,\"officePrices\":{\"hr\":35,\"finance\":1,\"scouting\":90,\"maintenance\":45,\"marketing\":120,\"sponsorship\":150,\"ticket\":180,\"commercial\":220,\"logistics\":140,\"headquarters\":750},\"officeEffects\":{\"coachHire\":0.1,\"coachWage\":0.05,\"facilityUpkeep\":0.05,\"recruitSpeed\":0.2,\"maintenance\":0.1,\"fans\":0.1,\"sponsors\":0.1,\"tickets\":0.05,\"merchandise\":0.1,\"stockBuy\":0.1,\"headquarters\":0.05},\"coachWage\":0.25,\"maintenancePerPlayer\":0.04,\"facilityUpkeep\":0.1,\"seniorWage\":0.02,\"socialIncome\":0.25,\"transferPerLevel\":0.5,\"seniorStartAge\":18,\"seniorWageRaise\":0.05,\"retirementFromAge\":33,\"retirementRisk\":[0.1,0.2,0.35,0.6,1],\"recruitSeconds\":45,\"recruitCost\":2,\"offlineHours\":2,\"matchMinutes\":5,\"matchesPerSeason\":12,\"divisions\":20,\"teamsPerDivision\":7,\"divisionBase\":1.2,\"divisionSteepness\":1.25,\"opponentGrowth\":0.05,\"opponentGrowthCap\":1.6,\"opponentMatch\":0.6,\"moneyGrowth\":1.4,\"prizeBase\":40,\"seasonSponsor\":30,\"tvBase\":2,\"startingFans\":20,\"fanBase\":500,\"fanAttendance\":0.6,\"ticketPrice\":0.5,\"baseCapacity\":40,\"standCapacity\":60,\"vipSeats\":10,\"vipMultiplier\":8,\"baseService\":50,\"serviceCapacity\":150,\"staffCapacity\":200,\"parkingRatio\":0.4,\"parkingPerLevel\":40,\"cleaningPerSpectator\":0.05,\"staffWage\":0.3,\"sponsorPerMarketing\":0.5,\"marketingFans\":2,\"campaignBoost\":0.4,\"youthGate\":0.3,\"goodsBuy\":{\"water\":0.5,\"soda\":1,\"beer\":2,\"hotdog\":2,\"burger\":3,\"scarf\":4,\"cap\":5,\"shirt\":10},\"goodsSell\":{\"water\":2,\"soda\":3,\"beer\":5,\"hotdog\":6,\"burger\":8,\"scarf\":12,\"cap\":15,\"shirt\":30},\"goodsDemand\":{\"water\":0.04,\"soda\":0.035,\"beer\":0.03,\"hotdog\":0.0125,\"burger\":0.008,\"scarf\":0.006,\"cap\":0.004,\"shirt\":0.0025},\"stockPerLevel\":100,\"stockoutPenalty\":0.15,\"adIntervalMinutes\":10,\"rewardMin\":500,\"rewardMax\":1000,\"rewardCooldownMinutes\":60,\"rewardNetMinutes\":10}}"
+}

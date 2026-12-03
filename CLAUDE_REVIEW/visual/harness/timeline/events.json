@@ -1,0 +1,42 @@
+{
+ "seed": 7,
+ "policy": "manager",
+ "events": [
+  {
+   "atHours": 0.5,
+   "event": "stage 1 -> 2"
+  },
+  {
+   "atHours": 6.67,
+   "event": "stadium built"
+  },
+  {
+   "atHours": 10.58,
+   "event": "best division 16"
+  },
+  {
+   "atHours": 20.58,
+   "event": "stage 2 -> 3"
+  },
+  {
+   "atHours": 20.58,
+   "event": "best division 12"
+  },
+  {
+   "atHours": 25.58,
+   "event": "best division 8"
+  },
+  {
+   "atHours": 30.58,
+   "event": "stage 3 -> 4"
+  },
+  {
+   "atHours": 30.58,
+   "event": "best division 4"
+  },
+  {
+   "atHours": 38.58,
+   "event": "best division 1"
+  }
+ ]
+}
