@@ -170,3 +170,7 @@ Ikke en del af build A, men den isolerede test **dækker dem ikke**:
 | Gate 1: build A må bygges | | | | |
 | Gate 2: build A godkendt | | | | |
 | Gate 3: build B / produktionsflag | | | | |
+
+### Tillæg 2026-12-04: Team ID-spørgsmål og eksportkontrol (build A)
+- **Team ID-prompt trods `--non-interactive`:** årsag verificeret i eas-cli 27.11.0 (`SetUpProvisioningProfile.runAsync` → `tryAuthenticateAppStoreWithEasAscApiKeyAsync`): den til appen knyttede ASC API-nøgle (65X6PGAJ46) har intet Apple Team i Expo, så `resolveAppleTeamAsync` spørger; `promptAsync` viser spørgsmål når stdin er en TTY. Løsning: `set EXPO_APPLE_TEAM_ID=<Team ID>` før build. Med `--freeze-credentials` kun læsende profilkontrol hos Apple; fejl i Apple-opslaget → advarsel + lokal validering; capability-sync sker ikke i dette forløb.
+- **`ITSAppUsesNonExemptEncryption`:** ejerens valg **B** – ingen ændring i app-konfigurationen. Efter upload besvares eksportkontrol manuelt i App Store Connect (appen bruger kun standard-HTTPS via iOS → fritaget; ejerens vurdering). Skal gøres for hver build, før den kan testes.
