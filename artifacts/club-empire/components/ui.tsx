@@ -6,9 +6,11 @@ import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, wi
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
-import { economy, leagueEligibility, matchSeconds, suggestions } from '@/game/engine';
+import { economy, suggestions } from '@/game/engine';
+import { headerKickerCached, hudMatchday } from '@/game/league/views';
 import { clock, money, useGameActions, useGameSelector, useGameSnapshot, useGameUi, type Banner } from '@/context/GameContext';
 import { affordable } from '@/game/gameViews';
+import { shallowEqual } from '@/game/gameStore';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -82,15 +84,31 @@ function HeaderCash() {
   return <CashTicker cash={useGameSelector((g) => g.cash)} />;
 }
 
-/** Per-second HUD (net, kick-off clock, quick actions). Deliberately follows the tick. */
+/** Matchday pill (U5): "MATCHDAY n · m:ss" for the shared calendar; no Senior lock state.
+ *  Follows the tick on its own; only primitives are selected, so it re-renders once a second. */
+function MatchdayPill() {
+  const c = useColors();
+  const { label, value, frac, warn, waiting, a11y } = useGameSelector(hudMatchday, shallowEqual);
+  return (
+    <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7 }}
+      accessibilityLabel={a11y} accessibilityHint="Opens the matchday results"
+      style={({ pressed }) => [s.hudPill, { backgroundColor: c.navySoft, flex: 1, opacity: pressed ? 0.8 : 1 }]}>
+      {warn && <Text style={[s.hudLabel, { color: c.rose }]}>⚠</Text>}
+      <Text style={[s.hudLabel, { color: waiting ? '#FFF8ECB8' : c.accent }]} numberOfLines={1}>{label}</Text>
+      <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{value}</Text>
+      <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#FFF8EC22', overflow: 'hidden' }}>
+        <View style={{ width: `${frac * 100}%`, height: 6, backgroundColor: waiting ? c.accent : c.primary, borderRadius: 3 }} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Per-second HUD (net, matchday clock, quick actions). Deliberately follows the tick. */
 function Hud() {
   const c = useColors();
   const { dispatch } = useGameActions();
   const game = useGameSelector((g) => g);
   const eco = economy(game);
-  const el = leagueEligibility(game);
-  const left = matchSeconds(game) - game.league.matchTimer;
-  const frac = el.eligible ? Math.min(1, game.league.matchTimer / matchSeconds(game)) : Math.min(1, el.seniorCount / Math.max(1, el.minimum));
   const sug = suggestions(game);
   return (
     <View style={{ gap: 8, marginTop: 10 }}>
@@ -99,15 +117,7 @@ function Hud() {
           <Text style={[s.hudLabel, { color: c.accent }]}>NET</Text>
           <Text style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{money(eco.net)}/min</Text>
         </View>
-        <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7 }}
-          accessibilityLabel={el.eligible ? `Kick-off in ${clock(left)}` : `Senior squad ${el.seniorCount} of ${el.minimum}. League locked.`}
-          style={({ pressed }) => [s.hudPill, { backgroundColor: c.navySoft, flex: 1, opacity: pressed ? 0.8 : 1 }]}>
-          <Text style={[s.hudLabel, { color: el.eligible ? c.accent : '#FFF8ECB8' }]}>{el.eligible ? 'KICK-OFF' : 'SENIOR XI'}</Text>
-          <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{el.eligible ? clock(left) : `${el.seniorCount}/${el.minimum}`}</Text>
-          <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#FFF8EC22', overflow: 'hidden' }}>
-            <View style={{ width: `${frac * 100}%`, height: 6, backgroundColor: el.eligible ? c.primary : c.accent, borderRadius: 3 }} />
-          </View>
-        </Pressable>
+        <MatchdayPill />
       </View>
       {sug.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -129,6 +139,59 @@ function Hud() {
 }
 
 export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
+  if (banner.kind === 'matchday' && banner.summary) return <MatchdayBanner banner={banner} bottom={bottom} />;
+  return <SingleBanner banner={banner} bottom={bottom} />;
+}
+
+/** One banner per shared matchday (U2/U7): W/D/L counts, one headline, one consequence line,
+ *  Senior income only. Tap opens League › Matchday; swipe/timeout dismisses. */
+function MatchdayBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
+  const c = useColors();
+  const { dismissBanner } = useGameActions();
+  const m = banner.summary!;
+  const pop = useSharedValue(0.6);
+  useEffect(() => { pop.value = 0.6; pop.value = withSpring(1, { damping: 7, stiffness: 160 }); }, [banner.key, pop]);
+  const popSt = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  useAnnounce('banner', m.a11y, String(banner.key));
+  const open = () => { tap(); dismissBanner(); router.push({ pathname: '/league', params: { view: 'matchday', md: String(m.md) } }); };
+  const single = m.single;
+  return (
+    <Animated.View key={banner.key} entering={FadeInDown.springify().damping(14)} exiting={FadeOutDown.duration(220)}
+      style={[s.banner, { bottom, backgroundColor: c.secondary, borderColor: c.navySoft }]}>
+      <Pressable testID="banner-matchday" onPress={open} accessibilityRole="button" accessibilityLabel={m.a11y} accessibilityHint="Opens all results"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Animated.View style={[popSt, s.scoreBox, { backgroundColor: single ? (single.res === 'W' ? c.turfDark : single.res === 'L' ? c.destructive : c.navySoft) : c.navySoft }]}>
+          {single ? (<>
+            <Text style={s.score}>{single.gf}<Text style={{ opacity: 0.6 }}>–</Text>{single.ga}</Text>
+            <Text style={s.scoreSub}>{single.res === 'W' ? 'WIN' : single.res === 'L' ? 'LOSS' : 'DRAW'}</Text>
+          </>) : (<>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              {([['W', m.w, c.turfDark], ['D', m.d, c.mutedForeground], ['L', m.l, c.destructive]] as const).map(([k, n, bg]) => (
+                <View key={k} style={{ minWidth: 26, alignItems: 'center', backgroundColor: bg, borderRadius: 7, paddingHorizontal: 4, paddingVertical: 2 }}>
+                  <Text style={{ fontFamily: F.b, fontSize: 16, color: '#FFF8EC', fontVariant: ['tabular-nums'] }}>{n}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={s.scoreSub}>W · D · L</Text>
+          </>)}
+        </Animated.View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.accent }}>MATCHDAY {m.md}</Text>
+          <Text style={{ fontFamily: F.b, fontSize: 15, color: c.secondaryForeground }} numberOfLines={2}>{m.headline}</Text>
+          {m.consequence && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.secondaryForeground, opacity: 0.85 }} numberOfLines={1}>{m.consequence}</Text>}
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          {m.seniorAmount !== null && (
+            <Text style={{ fontFamily: F.b, fontSize: 17, color: m.seniorAmount >= 0 ? c.mint : c.rose }}>{m.seniorAmount >= 0 ? '+' : ''}{money(m.seniorAmount)}</Text>
+          )}
+          <Text style={{ fontFamily: F.s, fontSize: 11, color: c.accent }}>All results ›</Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function SingleBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const c = useColors();
   const { dismissBanner } = useGameActions();
   const e = banner.event;
@@ -180,7 +243,8 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
   const insets = useSafeAreaInsets();
   const { message, banner } = useGameUi();
   const club = useGameSelector((g) => g.club);
-  const division = useGameSelector((g) => g.league.division);
+  // U6: Senior's division if Senior exists, else the best-placed team (memoised on refs).
+  const kicker = useGameSelector(headerKickerCached);
   const top = Platform.OS === 'web' ? 67 : insets.top;
   const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
   useAnnounce('toast', message);
@@ -189,7 +253,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
       <View style={s.row}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={40} />
         <View style={{ flex: 1, marginLeft: 6 }}>
-          <Text style={[s.kicker, { color: c.accent }]}>{title.toUpperCase()}{`  ·  DIV ${division}`}</Text>
+          <Text style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
           <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
         </View>
         <HeaderCash />

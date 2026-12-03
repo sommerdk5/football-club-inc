@@ -10,7 +10,7 @@ import { activeTeams, registeredIds, standings } from './league/core';
 import { clubWith, playActive, PERIOD } from './league/testSupport';
 import {
   departmentLeague, growTheMatchday, headerKicker, headerKickerCached, hubForGame, hubView, hudMatchday, matchdayResults, matchdaySummary,
-  MAX_COLLAPSED_ROWS, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
+  MAX_COLLAPSED_ROWS, devKey, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
 } from './league/views';
 
 let checks = 0;
@@ -50,7 +50,7 @@ const eq = <T>(a: T, b: T, msg: string) => { assert.deepEqual(a, b, msg); checks
 // --- 2. Collapse rule (A7): never more than 12 rows when collapsed; one tap expands -------
 const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | 'D' | 'L' = 'W'): ResultRow => ({
   key: `${d}:${s}`, teamId: d * 100 + s + 1, d, s, name: `T${d}${s}`, div: 3 + s, opponent: 'X', home: true, gf: res === 'L' ? 0 : 2, ga: res === 'W' ? 0 : res === 'D' ? 2 : 1,
-  res, walkover: news === 'walkover' ? 'conceded' : null, friendly: false, pos: 1, move: 0, zone: null, tag: null, news, short: null, senior: d === 4, amount: d === 4 ? 100 : null, a11y: 'x',
+  res, walkover: news === 'walkover' ? 'conceded' : null, friendly: false, development: false, pos: 1, move: 0, zone: null, tag: null, news, short: null, senior: d === 4, amount: d === 4 ? 100 : null, a11y: 'x',
 });
 {
   // 60 teams, every one with news: the worst case.
@@ -74,6 +74,17 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   const q = hubView(quiet, { md: 2, filter: 'all', expanded: new Set(), activeTeams: 16 });
   eq(q.visibleRows, 8, '4 departments x (best + summary)');
   eq(q.groups[0].summary, { teams: 3, w: 2, d: 0, l: 1 }, 'summary row counts W/D/L');
+  // Development League (unbounded teams): one compact row per department, one tap expands.
+  const dev: ResultRow[] = [...quiet];
+  for (const d of [3, 2, 1, 0]) for (let s = 0; s < 40; s++) dev.push({ ...fake(d, 10 + s, s % 4 === 0 ? 'walkover' : null, s % 3 === 0 ? 'L' : 'W'), div: 0, development: true });
+  const dv = hubView(dev, { md: 3, filter: 'all', expanded: new Set(), activeTeams: 200 });
+  ok(dv.visibleRows <= MAX_COLLAPSED_ROWS, `160 development teams still <= 12 rows (${dv.visibleRows})`);
+  for (const gr of dv.groups) eq([gr.dev?.teams, gr.dev?.rows.length], [40, 0], 'compact Development League row');
+  eq(dv.counts, q.counts, 'W/D/L counts ignore the Development League (A7)');
+  const dvOpen = hubView(dev, { md: 3, filter: 'all', expanded: new Set([devKey(2)]), activeTeams: 200 });
+  eq(dvOpen.groups.find(x => x.d === 2)!.dev!.rows.length, 40, 'one tap expands the Development League section');
+  const dvSum = matchdaySummary(dev, 3)!;
+  eq(dvSum.results, quiet.length, 'banner counts ladder teams only');
   // 8 rows or fewer: full list.
   const small = hubView(quiet.slice(0, 8), { md: 2, filter: 'all', expanded: new Set(), activeTeams: 8 });
   ok(!small.collapsed && small.visibleRows === 8, 'no folding at 8 rows');

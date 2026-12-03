@@ -20,6 +20,15 @@ import { LS_REV, RESULT_FLAGS, SEASON_FLAGS, TROPHY_KIND, type ClubTeam, type Di
 
 const CFG = LEAGUE_CONFIG;
 
+/** Optional club-feel extras (R2 C1–C6): proposed to the owner, NOT approved yet. Off by
+ *  default; flipping a flag only shows/hides UI, it never touches the save, economy or ads. */
+export const UI_EXTRAS = { nextAmbition: false };
+
+/** Development League (R3/A1–A3): division-0 groups or teams marked t = 1. No ladder, no
+ *  promotion; the UI shows them as one compact, expandable section per department. */
+export const isDevelopment = (div: number | null | undefined, t?: Pick<ClubTeam, 't'>) => div === 0 || t?.t === 1;
+export const DEV_LABEL = 'Development League';
+
 /** Display order of departments in every list: Senior first (the commercial engine), then down. */
 export const DEPT_ORDER = [4, 3, 2, 1, 0] as const;
 /** Collapsed matchday list: hard cap on visible rows (A7) and the size from which it folds (U3). */
@@ -58,6 +67,7 @@ export function memoBy<G, R>(keys: (g: G) => readonly unknown[], fn: (g: G) => R
 export type Zone = 'up' | 'down' | null;
 
 export function zoneOf(d: number, div: number, pos: number, n: number, cfg: LeagueConfig = CFG): Zone {
+  if (div < 1) return null; // Development League: no promotion or relegation
   const bottom = cfg.divisions[d];
   const up = div === bottom ? cfg.promoteFromBottom : cfg.promote;
   if (div > 1 && pos <= up) return 'up';
@@ -66,6 +76,7 @@ export function zoneOf(d: number, div: number, pos: number, n: number, cfg: Leag
 }
 
 export function zoneLegend(d: number, div: number, cfg: LeagueConfig = CFG): { up: string; down: string } {
+  if (div < 1) return { up: 'No promotion: matched opponents', down: 'Nobody goes down' };
   const bottom = cfg.divisions[d];
   const up = div === bottom ? cfg.promoteFromBottom : cfg.promote;
   return {
@@ -150,6 +161,8 @@ export type ResultRow = {
   res: Res;
   walkover: 'conceded' | 'received' | null;
   friendly: boolean;
+  /** Development League result (no ladder): folded into its own compact section. */
+  development: boolean;
   /** Table position after the matchday (final position on a season's last matchday). */
   pos: number | null;
   /** Places gained (+) or lost (-) on this matchday; null when unknown. */
@@ -204,7 +217,7 @@ function positionIn(ls: LeagueState, D: DivState, id: number, clubName: string) 
 /** True when the Senior side played on the latest shared matchday. */
 export function seniorPlayedLatest(g: Game, ls: LeagueState): boolean {
   const r = g.league.reports[g.league.reports.length - 1];
-  if (!r || ls.cal.md <= 0) return false;
+  if (!r || r.activeAt === undefined || ls.cal.md <= 0) return false;
   return Math.abs(r.activeAt - (ls.cal.next - matchSeconds(g))) < 0.01;
 }
 
@@ -254,7 +267,9 @@ export function matchdayResults(g: Game): ResultRow[] {
           const n = D.m.length;
           pos = positionIn(ls, D, id, clubName);
           zone = zoneOf(D.d, D.div, pos, n);
-          const delta = roundDelta(ls, D, ls.cal.round - 1, goals, CFG);
+          // Development groups use matched opponents (DivState.ref): places moved are not
+          // reconstructed there (no ladder, nothing to move towards).
+          const delta = D.div >= 1 ? roundDelta(ls, D, ls.cal.round - 1, goals, CFG) : null;
           if (delta) {
             const prev = { ...D, r: D.r.map((v, i) => v - delta[i]) };
             const played = rowOf(prev, D.m.indexOf(id));
@@ -281,7 +296,7 @@ export function matchdayResults(g: Game): ResultRow[] {
     const res = resOf(gf, ga);
     rows.push({
       key: `${lastMd}:${id}`, teamId: id, d: t.d, s: t.s, name: teamName(t), div, opponent, home: (flags & RESULT_FLAGS.home) !== 0,
-      gf, ga, res, walkover, friendly, pos, move, zone, tag, news, short, senior: false, amount: null, a11y: '',
+      gf, ga, res, walkover, friendly, development: !friendly && isDevelopment(div, t), pos, move, zone, tag, news, short, senior: false, amount: null, a11y: '',
     });
   }
 
@@ -293,7 +308,7 @@ export function matchdayResults(g: Game): ResultRow[] {
     const pos = ended ? h.position : sortTable(g.league.table).findIndex(x => x.club) + 1;
     rows.push({
       key: `${lastMd}:senior`, teamId: t?.id ?? 0, d: 4, s: 0, name: 'Senior', div: rep.division, opponent: rep.opponent, home: true,
-      gf: rep.gf, ga: rep.ga, res: resOf(rep.gf, rep.ga), walkover: null, friendly: false, pos: pos || null, move: null,
+      gf: rep.gf, ga: rep.ga, res: resOf(rep.gf, rep.ga), walkover: null, friendly: false, development: false, pos: pos || null, move: null,
       zone: ended ? (h.promoted ? 'up' : h.relegated ? 'down' : null) : null,
       tag: ended ? (h.position === 1 ? 'CHAMPIONS' : h.promoted ? 'PROMOTED' : h.relegated ? 'RELEGATED' : 'SEASON OVER') : pos === 1 ? 'TOP' : null,
       news: ended ? 'final' : null, short: null, senior: true, amount: rep.net, a11y: '',
@@ -301,14 +316,15 @@ export function matchdayResults(g: Game): ResultRow[] {
   }
 
   const rank = (d: number) => DEPT_ORDER.indexOf(d as 4);
-  rows.sort((a, b) => rank(a.d) - rank(b.d) || Number(a.friendly) - Number(b.friendly) || (a.div ?? 99) - (b.div ?? 99) || a.s - b.s);
+  const tier = (r: ResultRow) => (r.friendly ? 2 : r.development ? 1 : 0);
+  rows.sort((a, b) => rank(a.d) - rank(b.d) || tier(a) - tier(b) || (a.div ?? 99) - (b.div ?? 99) || a.s - b.s);
   for (const r of rows) r.a11y = resultSentence(r);
   return rows;
 }
 
 /** One VoiceOver sentence per result row (04 §7). */
 export function resultSentence(r: ResultRow): string {
-  const where = r.friendly ? 'Friendly' : r.senior ? `${leagueName(4)} division ${r.div}` : `${leagueName(r.d)} division ${r.div}`;
+  const where = r.friendly ? 'Friendly' : r.development ? DEV_LABEL : r.senior ? `${leagueName(4)} division ${r.div}` : `${leagueName(r.d)} division ${r.div}`;
   const how = r.walkover === 'conceded' ? `Lost ${r.gf} to ${r.ga} by walkover` : r.walkover === 'received' ? `Won ${r.gf} to ${r.ga} by walkover` : `${verb[r.res]} ${r.gf} to ${r.ga}`;
   const parts = [`${r.name}, ${where}. ${how} ${r.home ? 'against' : 'at'} ${r.opponent}`];
   if (r.short) parts[0] += `, only ${r.short.have} of ${r.short.need} players`;
@@ -333,6 +349,9 @@ export type HubGroup = {
   /** Rows folded into the summary line (0 = no summary line). */
   hidden: number;
   summary: { teams: number; w: number; d: number; l: number } | null;
+  /** Development League section of this department ("Development League · 4 teams · 3W 1D"):
+   *  folded into one row until expanded (any number of teams). */
+  dev: { teams: number; w: number; d: number; l: number; rows: ResultRow[]; expanded: boolean } | null;
   expanded: boolean;
 };
 export type HubView = {
@@ -349,10 +368,12 @@ export type HubView = {
   seniorAmount: number | null;
 };
 
+/** Key used in `expanded` for a department's Development League section. */
+export const devKey = (d: number) => 100 + d;
 const newsRank = (n: News) => (n === 'walkover' ? 3 : n === 'final' ? 2 : n === 'debut' ? 1 : 0);
 
 export function countWDL(rows: readonly ResultRow[]) {
-  const ladder = rows.filter(r => !r.friendly);
+  const ladder = rows.filter(r => !r.friendly && !r.development);
   const use = ladder.length ? ladder : rows;
   return { w: use.filter(r => r.res === 'W').length, d: use.filter(r => r.res === 'D').length, l: use.filter(r => r.res === 'L').length };
 }
@@ -379,15 +400,21 @@ export function hubView(results: readonly ResultRow[], opts: { md: number; filte
   const groups: HubGroup[] = [];
   for (const d of depts) {
     if (filter !== 'all' && filter !== d) continue;
-    const all = byDept.get(d)!;
+    const everything = byDept.get(d)!;
+    const devRows = everything.filter(r => r.development);
+    const all = everything.filter(r => !r.development);
+    // Development teams: one compact row per department; one tap (expanded) shows them all.
+    const devOpen = opts.expanded.has(devKey(d));
+    const dev = devRows.length ? { teams: devRows.length, ...countWDL(devRows), rows: devOpen ? devRows : [], expanded: devOpen } : null;
     const expanded = !collapsed || opts.expanded.has(d);
-    if (expanded) { groups.push({ d, label: DEPARTMENTS[d], rows: all, hidden: 0, summary: null, expanded: collapsed }); continue; }
+    if (!all.length) { groups.push({ d, label: DEPARTMENTS[d], rows: [], hidden: 0, summary: null, dev, expanded: true }); continue; }
+    if (expanded) { groups.push({ d, label: DEPARTMENTS[d], rows: all, hidden: 0, summary: null, dev, expanded: collapsed }); continue; }
     const [best, ...rest] = all;
     const news = rest.filter(r => r.news);
     const shown = [best, ...news];
-    groups.push({ d, label: DEPARTMENTS[d], rows: shown, hidden: all.length - shown.length, summary: null, expanded: false });
+    groups.push({ d, label: DEPARTMENTS[d], rows: shown, hidden: all.length - shown.length, summary: null, dev, expanded: false });
   }
-  const visible = () => groups.reduce((n, gr) => n + gr.rows.length + (gr.hidden > 0 ? 1 : 0), 0);
+  const visible = () => groups.reduce((n, gr) => n + gr.rows.length + (gr.hidden > 0 ? 1 : 0) + (gr.dev ? 1 + gr.dev.rows.length : 0), 0);
   if (collapsed) {
     // Fold the lowest-priority news rows, preferring groups that already have a summary line.
     while (visible() > maxRows) {
@@ -407,7 +434,7 @@ export function hubView(results: readonly ResultRow[], opts: { md: number; filte
   for (const gr of groups) {
     if (gr.hidden > 0) {
       const shownKeys = new Set(gr.rows.map(r => r.key));
-      const folded = byDept.get(gr.d)!.filter(r => !shownKeys.has(r.key));
+      const folded = byDept.get(gr.d)!.filter(r => !r.development && !shownKeys.has(r.key));
       gr.summary = { teams: folded.length, ...countWDL(folded) };
     }
   }
@@ -450,9 +477,11 @@ const lineFor = (r: ResultRow) => r.walkover === 'conceded' ? `${r.name} lost by
 
 export function matchdaySummary(results: readonly ResultRow[], md: number): MatchdaySummary | null {
   if (!results.length) return null;
-  const ladder = results.filter(r => !r.friendly);
+  // A7: the banner counts ladder teams and Senior only (no friendlies, no Development League),
+  // unless nothing else played (early game: Children A's friendlies).
+  const ladder = results.filter(r => !r.friendly && !r.development);
   const counted = ladder.length ? ladder : [...results];
-  const { w, d, l } = countWDL(results);
+  const { w, d, l } = countWDL(counted);
   const champ = counted.find(r => r.tag === 'CHAMPIONS');
   const promo = counted.find(r => r.tag === 'PROMOTED');
   const senior = counted.find(r => r.senior);
@@ -539,7 +568,7 @@ export function headerKicker(g: Game): string {
   for (const D of ls.divs) {
     const id = D.m.find(x => x > 0)!;
     const t = findTeam(ls, id);
-    if (!t) continue;
+    if (!t || isDevelopment(D.div, t)) continue;
     const pos = positionIn(ls, D, id, g.club.name);
     // Higher department first, then higher division, then better position.
     if (!best || t.d > best.t.d || (t.d === best.t.d && (D.div < best.div || (D.div === best.div && pos < best.pos)))) best = { t, div: D.div, pos };
@@ -606,6 +635,8 @@ export type NextMatch = { round: number; opponent: string; home: boolean; winPct
 export type TeamSummary = {
   id: number; d: number; s: number; name: string; registered: boolean; div: number; pos: number | null; n: number;
   form: string; roster: number; need: number; status: string; ambition: string; zone: Zone;
+  /** Development League team (matched opponents, no ladder). */
+  development: boolean;
 };
 
 function nextMatchOf(g: Game, ls: LeagueState, D: DivState, id: number, strength: number | null): NextMatch | null {
@@ -616,7 +647,7 @@ function nextMatchOf(g: Game, ls: LeagueState, D: DivState, id: number, strength
   const p = pair.find(([h, a]) => h === me || a === me);
   if (!p) return null;
   const home = p[0] === me, oi = home ? p[1] : p[0], oid = D.m[oi];
-  const os = oid > 0 ? null : poolStrength(CFG, ls.seed, D.d, D.div, -oid - 1, ls.cal.season);
+  const os = oid > 0 || D.div < 1 ? null : poolStrength(CFG, ls.seed, D.d, D.div, -oid - 1, ls.cal.season);
   const base = CFG.goalBase[D.d];
   const winPct = strength === null || os === null ? null
     : winProbability(expectedGoals(base, home ? strength * CFG.homeAdvantage : strength, home ? os : os * CFG.homeAdvantage),
@@ -636,6 +667,8 @@ export type DeptLeagueView = {
   d: number; league: string; format: string; season: number; round: number; rounds: number; players: number;
   teams: TeamSummary[]; warnings: WalkoverRisk[];
   tables: { teamId: number; label: string; rows: TableRow[]; legend: { up: string; down: string }; next: NextMatch | null }[];
+  /** Development League teams of the department, as one compact section. */
+  dev: { teams: TeamSummary[]; w: number; d: number; l: number } | null;
 };
 
 /** League card of a youth department (Squad tab). Null for Senior or without a league. */
@@ -659,14 +692,16 @@ export function departmentLeague(g: Game, d: number): DeptLeagueView | null {
     const pos = D ? positionIn(ls, D, t.id, g.club.name) : null;
     const n = D ? D.m.length : CFG.teamsPerGroup;
     const div = D ? D.div : t.div;
-    const status = registered
-      ? `Division ${div} · ${ordinal(pos!)} of ${n}`
+    const development = registered && isDevelopment(div, t);
+    const status = development ? `${DEV_LABEL} · ${ordinal(pos!)} of ${n}`
+      : registered ? `Division ${div} · ${ordinal(pos!)} of ${n}`
       : roster >= need ? `Friendlies until Season ${ls.cal.season + 1}` : `Needs ${need - roster} more ${need - roster === 1 ? 'player' : 'players'} to play`;
     teams.push({
       id: t.id, d, s: t.s, name: teamName(t), registered, div, pos, n, form: t.form, roster, need, status,
-      ambition: ambitionFor(t, registered, div, pos, n, ls.cal.season), zone: pos ? zoneOf(d, div, pos, n) : null,
+      ambition: development ? `Win the group: it goes into ${teamName(t)}'s history` : ambitionFor(t, registered, div, pos, n, ls.cal.season),
+      zone: pos ? zoneOf(d, div, pos, n) : null, development,
     });
-    if (D) {
+    if (D && !development) {
       const strength = teamStrength(CFG, inputs, d, (rosters.get(t.id) ?? []).map(p => p.level));
       tables.push({ teamId: t.id, label: `${teamName(t)} · Div ${D.div}`, rows: youthTable(g, ls, D), legend: zoneLegend(d, D.div), next: nextMatchOf(g, ls, D, t.id, strength) });
     }
@@ -674,7 +709,10 @@ export function departmentLeague(g: Game, d: number): DeptLeagueView | null {
   const warnings = teams.filter(t => t.registered && t.roster < need).map(t => ({
     teamId: t.id, d, name: t.name, have: t.roster, need, text: `${t.name} has ${t.roster}/${need} players – next match is a walkover`,
   }));
-  return { d, league: leagueName(d), format: formatLabel(d), season: ls.cal.season, round: ls.cal.round, rounds: rounds(CFG), players: players.length, teams, warnings, tables };
+  const devTeams = teams.filter(t => t.development);
+  const devForm = devTeams.map(t => t.form.slice(-1)).join('');
+  const dev = devTeams.length ? { teams: devTeams, w: (devForm.match(/[WX]/g) ?? []).length, d: (devForm.match(/D/g) ?? []).length, l: (devForm.match(/[LF]/g) ?? []).length } : null;
+  return { d, league: leagueName(d), format: formatLabel(d), season: ls.cal.season, round: ls.cal.round, rounds: rounds(CFG), players: players.length, teams, warnings, tables, dev };
 }
 
 export type RecentRow = { key: string; res: Res; score: string; opponent: string; home: boolean; label: string; walkover: boolean; friendly: boolean; a11y: string };
@@ -707,7 +745,7 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
   const pos = D ? positionIn(ls, D, id, g.club.name) : null;
   const row = D ? rowOf(D, D.m.indexOf(id)) : null;
   const played = row ? row[0] + row[1] + row[2] : 0;
-  const pool = D ? D.m.filter(x => x < 0).map(x => poolStrength(CFG, ls.seed, D.d, D.div, -x - 1, ls.cal.season)) : [];
+  const pool = D && D.div >= 1 ? D.m.filter(x => x < 0).map(x => poolStrength(CFG, ls.seed, D.d, D.div, -x - 1, ls.cal.season)) : [];
   const recent = ls.recent.filter(r => r[1] === id).slice(-6).reverse().map((r): RecentRow => {
     const [md, , gf, ga, opp, flags] = r;
     const friendly = (flags & RESULT_FLAGS.friendly) !== 0, wo = (flags & (RESULT_FLAGS.forfeitLoss | RESULT_FLAGS.walkoverWin)) !== 0;
@@ -723,7 +761,7 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
     const pts = h[3] * 3 + h[4];
     return { key: `${h[0]}`, season: h[0], text: `Div ${h[1]} · ${ordinal(h[2])} · ${h[3]}W ${h[4]}D ${h[5]}L · ${pts} pts`, tag, tone };
   });
-  const status = D ? `${leagueName(t.d)} · Division ${D.div}` : t.x !== undefined ? `Team dissolved in Season ${t.x}`
+  const status = D ? (isDevelopment(D.div, t) ? `${leagueName(t.d)} · ${DEV_LABEL}` : `${leagueName(t.d)} · Division ${D.div}`) : t.x !== undefined ? `Team dissolved in Season ${t.x}`
     : roster.length >= CFG.format[t.d] ? `Plays friendlies until Season ${ls.cal.season + 1}, then enters Division ${CFG.divisions[t.d]}`
     : `Needs ${CFG.format[t.d] - roster.length} more players to play (${formatLabel(t.d)})`;
   return {

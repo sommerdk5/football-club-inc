@@ -11,6 +11,8 @@ import { DEPT_COLORS } from '@/components/Grounds';
 import { PlayerNationality } from '@/components/PlayerNationality';
 import { confirmDestructive } from '@/components/confirm';
 import { COUNTRY_LABELS } from '@/game/playerNames';
+import { DepartmentLeague } from '@/components/DepartmentLeague';
+import { formatLabel, leagueName, promotionWarning } from '@/game/league/views';
 
 type Amt = 1 | 5 | 10 | 'max';
 const AMTS: readonly Amt[] = [1, 5, 10, 'max'];
@@ -86,6 +88,12 @@ function SquadScreen() {
   const nextUnlocked = !isLast && g.unlocked[dept + 1];
   const eligible = isLast ? [] : players.filter((p) => p.level >= (cfg.promotion[dept] ?? Infinity));
   const teams = g.teams[dept] ?? 0;
+  // 07 §3.5: warn before a promotion takes a registered team below its format (no hard lock).
+  const allWarning = eligible.length && nextUnlocked ? promotionWarning(g, eligible.map((p) => p.id)) : null;
+  const oneWarning = selected && nextUnlocked && eligible.some((p) => p.id === selected.id) ? promotionWarning(g, [selected.id]) : null;
+  const warnText = (w: string | null) => w && (
+    <Text accessibilityRole="alert" style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>⚠ {w}</Text>
+  );
 
   const upgradeBtn = (ps: Player[], label: string, id: string) => {
     const cost = costFor(g, ps, amt);
@@ -123,6 +131,7 @@ function SquadScreen() {
         </Card>
       ) : (
         <>
+          {!isLast && <DepartmentLeague game={g} d={dept} />}
           <Seg options={['department', 'team'] as const} value={view} onChange={setView} labels={['Department view', 'Team view']} />
           <Card title="Upgrade amount"><Seg options={AMTS} value={amt} onChange={setAmt} labels={['x1', 'x5', 'x10', 'Max']} /></Card>
 
@@ -146,6 +155,7 @@ function SquadScreen() {
                       );
                     }} />); })()}
               </View>
+              {warnText(oneWarning)}
             </Card>
           )}
 
@@ -156,7 +166,8 @@ function SquadScreen() {
                 disabled={eligible.length === 0 || !nextUnlocked} reason={eligible.length ? promoReason : isLast ? promoReason : `No one has reached level ${cfg.promotion[dept]} yet`}
                 onPress={() => dispatch({ type: 'promote', ids: eligible.map((p) => p.id) })} />
             </View>
-            {!isLast && <Muted>Free promotion at level {cfg.promotion[dept]}. Membership income: {money(cfg.fees[dept])} per player/min. Development only — no league matches.</Muted>}
+            {warnText(allWarning)}
+            {!isLast && <Muted>Free promotion at level {cfg.promotion[dept]}. Membership income: {money(cfg.fees[dept])} per player/min. Plays in the {leagueName(dept)} ({formatLabel(dept)}); the best players play automatically.</Muted>}
             {isLast && <Muted>Your only league squad. Maximum 25 seniors; your best 11 determine match strength.</Muted>}
             {isLast && players.length > 0 && (() => {
               const out = retiringPlayers(g);

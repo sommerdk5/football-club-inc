@@ -59,6 +59,10 @@ assert.equal(interstitialDecision({ ...idle, purchaseInProgress: true }), 'wait'
 assert.equal(interstitialDecision({ ...idle, msSinceInteraction: 1_000 }), 'wait', 'never during a gameplay action');
 assert.equal(interstitialDecision({ ...idle, matchBannerVisible: true }), 'wait', 'wait until the result is closed');
 assert.equal(interstitialDecision({ ...idle, rewardedShowing: true }), 'wait');
+// L1-b: the matchday summary (banner or the League › Matchday results) counts as banner visible.
+assert.equal(interstitialDecision({ ...idle, matchdaySummaryVisible: true }), 'wait', 'no ad between matchday results');
+assert.equal(interstitialDecision({ ...idle, matchdaySummaryVisible: false }), 'show');
+assert.equal(interstitialDecision({ ...idle, matchesSinceLast: 1, matchdaySummaryVisible: true }), 'not_due', 'the summary never makes an ad due');
 assert.equal(interstitialDecision({ ...idle, appActive: false }), 'wait');
 
 // Sponsor message: same cooldown for ad viewers and ad-free owners.
@@ -103,6 +107,17 @@ assert.equal(rewardSourceAllowed('ad_free', true, true), true);
   const more = matchdays(clubWith(71, [40, 60, 60, 80, 20], { senior: true }), 20);
   assert.equal(more.youth, 20);
   assert.ok(more.senior <= a.senior, 'more youth teams never give more ads');
+  // 07 §6 test case: 1 Senior + 12 youth results on one matchday => +1; no Senior => +0.
+  const big = clubWith(73, [60, 90, 90, 120, 20], { senior: true });
+  const before = big.eventId, md0 = big.ls!.cal.md;
+  const after = advance(big, 300);
+  const youthResults = after.ls!.recent.filter(r => r[0] === md0).length;
+  assert.ok(youthResults >= 12, `>= 12 youth results on the matchday (${youthResults})`);
+  assert.equal(countNewSeniorMatches(after.events, before), 1, '1 Senior + 12 youth results => +1');
+  const youthOnly = clubWith(74, [60, 90, 90, 120, 0]);
+  const yb = youthOnly.eventId, ya = advance(youthOnly, 300);
+  assert.ok(ya.ls!.cal.md === youthOnly.ls!.cal.md + 1, 'youth matchday played');
+  assert.equal(countNewSeniorMatches(ya.events, yb), 0, 'no Senior => +0');
 }
 
 console.log('adPolicy checks passed');
