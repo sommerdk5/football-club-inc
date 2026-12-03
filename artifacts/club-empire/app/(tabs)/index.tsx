@@ -90,7 +90,7 @@ export default function ClubScreen() {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1.3, gap: 6 }}>
           <Btn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`}
-            disabled={full || game.cash < cost}
+            disabled={full || (cost > 0 && game.cash < cost)}
             reason={full ? 'Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business.' : `Need ${money(cost - game.cash)} more`}
             onPress={() => dispatch({ type: 'recruit' })} />
           {auto ? <Bar value={frac} color={c.turf} height={5} /> : null}
