@@ -29,7 +29,7 @@ import {
   getShopPurchaseStatus,
   resetCashShopQuoteAttempt,
   verifyCashShopQuote,
-  syncShopReversals,
+  syncShopAdjustments,
   syncVerifiedCredits,
   type ShopSession,
 } from '@/components/shopApi';
@@ -94,10 +94,9 @@ export function CashShop() {
       (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
     );
     try {
-      // Refunds of already-claimed packs (clamped at 0). Ad-free status here
+      // Refund clawbacks/restorations of claimed packs. Ad-free status here
       // stays with RevenueCat CustomerInfo, which drops refunded entitlements.
-      await syncShopReversals(identity, (reversalId, productId, cashAmount) =>
-        applyVerifiedShopCredit(reversalId, productId, cashAmount, 'reversal'));
+      await syncShopAdjustments(identity, applyVerifiedShopCredit);
     } catch {
       // Retried on the next sync; never blocks crediting.
     }

@@ -50,10 +50,6 @@ export const clubEmpireShopTransactions = pgTable(
     reversedAt: timestamp('reversed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }),
-    // Set once the client has applied (and saved) the clawback of a refunded
-    // credit it had already claimed. A reversal is pending while
-    // reversed_at and acknowledged_at are set and this is null.
-    reversalAcknowledgedAt: timestamp('reversal_acknowledged_at', { withTimezone: true }),
   },
   (table) => [
     index('club_empire_shop_pending_idx').on(table.appUserId, table.acknowledgedAt),
@@ -109,4 +105,37 @@ export const clubEmpireShopAdNonces = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('club_empire_shop_ad_nonces_user_idx').on(table.appUserId, table.expiresAt)],
+);
+
+/**
+ * Append-only ledger of refund adjustments to cash credits the client had
+ * already claimed (see docs/payments-refund-state-machine.md).
+ * kind 'clawback': remove up to requested_amount (client reports the amount
+ * it actually removed, clamped at 0, in applied_amount). kind 'restore':
+ * give back exactly the applied_amount of the clawback with the same cycle
+ * after a refund was reversed. At most one open clawback (no restore of the
+ * same cycle) exists per transaction; the webhook advisory lock serialises it.
+ */
+export const clubEmpireShopAdjustments = pgTable(
+  'club_empire_shop_adjustments',
+  {
+    id: varchar('id', { length: 48 }).primaryKey(),
+    transactionId: varchar('transaction_id', { length: 255 }).notNull(),
+    appUserId: varchar('app_user_id', { length: 180 })
+      .notNull()
+      .references(() => clubEmpireShopWallets.appUserId),
+    productId: varchar('product_id', { length: 200 }).notNull(),
+    kind: varchar('kind', { length: 10 }).notNull(),
+    cycle: integer('cycle').notNull(),
+    requestedAmount: integer('requested_amount').notNull(),
+    appliedAmount: integer('applied_amount'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+    acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('club_empire_shop_adjustments_cycle_unique')
+      .on(table.transactionId, table.kind, table.cycle),
+    index('club_empire_shop_adjustments_pending_idx').on(table.appUserId, table.acknowledgedAt),
+  ],
 );

@@ -6,10 +6,8 @@ import {
   getAdState,
   loadMatchesSinceInterstitial,
   loadRememberedAdFree,
-  rememberAdFree,
   saveMatchesSinceInterstitial,
 } from '@/components/adState';
-import { getExistingShopSession, shopRequest } from '@/components/shopApi';
 import {
   AD_REQUEST_OPTIONS,
   ADS_SUPPORTED,
@@ -50,20 +48,6 @@ export function InterstitialPacer() {
     });
     void (async () => {
       await loadRememberedAdFree();
-      // A refunded Remove Ads purchase revokes the remembered ad-free status
-      // before the shop is next opened. Only an explicit server-verified refund
-      // revokes; any error keeps the remembered status.
-      if (getAdState().adFree) {
-        try {
-          const session = await getExistingShopSession();
-          if (session) {
-            const result = await shopRequest<{ adFreeRevoked?: boolean }>('/reversals', session);
-            if (result?.adFreeRevoked === true) await rememberAdFree(false);
-          }
-        } catch {
-          // Offline or no shop service: keep the remembered status.
-        }
-      }
       matches.current = await loadMatchesSinceInterstitial();
       loaded.current = true;
       try {

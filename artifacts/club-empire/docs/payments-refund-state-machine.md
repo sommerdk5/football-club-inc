@@ -1,0 +1,70 @@
+# Refusioner og tilbageførte refusioner – tilstandsmaskine
+
+**Dato:** 2026-12-03 · **Gælder:** kontantpakker (consumables) og Remove Ads.
+**Kode:** `artifacts/api-server/src/routes/shop.ts` (`reconcileRefundState`, `/shop/adjustments`), `artifacts/club-empire/game/shopCredit.ts`, `game/shopSyncCore.ts`, `components/ShopSync.tsx`.
+**Tabel:** `club_empire_shop_adjustments` (se `lib/db/migrations/0001_shop_refund_adjustments.up.sql`).
+
+## 1. Antagelser om RevenueCat (kilder)
+
+Netværket i dette arbejdsmiljø kunne ikke nå revenuecat.com. Antagelserne bygger derfor på RevenueCats dokumentation, som jeg kender den. De **skal bekræftes** i RevenueCat-dashboardets event-log for sandbox, før produktionen åbnes:
+
+- RevenueCat, *Event Types and Fields*: <https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields>
+  - `CANCELLATION`: sendes også for køb, der ikke er abonnementer, når de refunderes. `cancel_reason` er `CUSTOMER_SUPPORT` ved Apple-refusion. En consumable har ingen anden form for annullering, så **enhver `CANCELLATION` = refunderet**.
+  - `REFUND_REVERSED`: Apple har tilbageført en refusion, den tidligere har givet (App Store Server Notification `REFUND_REVERSED`, kun App Store). Købet er **genindsat**.
+  - `NON_RENEWING_PURCHASE` / `INITIAL_PURCHASE`: køb. Remove Ads (non-consumable) forventes som `NON_RENEWING_PURCHASE`.
+  - `event_timestamp_ms` bruges til rækkefølge. `id` er unik pr. event, og samme event kan leveres flere gange.
+- Apple, *App Store Server Notifications – notificationType*: <https://developer.apple.com/documentation/appstoreservernotifications/notificationtype> (`REFUND`, `REFUND_REVERSED`).
+- RevenueCat, *Webhooks* (gentagelser ved fejl og ingen garanteret rækkefølge): <https://www.revenuecat.com/docs/integrations/webhooks>
+
+Hele mappingen ligger i **én konstant**: `REVENUECAT_REFUND_STATE_BY_EVENT_TYPE` i `shop.ts` (`CANCELLATION → refunded`, `REFUND_REVERSED → reinstated`). Viser loggen andre eventtyper, er det det eneste sted, der skal ændres.
+
+## 2. Tilstande pr. transaktion
+
+Butikstilstanden afledes altid af **hele event-loggen** (`club_empire_shop_webhook_events`): Den seneste refusionsrelaterede event efter `event_timestamp_ms` (ved lighed `received_at`, derefter `event_id`) afgør, om købet er `refunded` eller `active`. Derfor giver levering i vilkårlig rækkefølge og gentagelser samme slutresultat.
+
+Klienttilstanden er, om kreditten er **claimed** (`acknowledged_at` sat via `/shop/credits/ack`).
+
+| Butik \ klient | Ikke claimed | Claimed |
+|---|---|---|
+| active | Kreditten vises i `/shop/credits` | Intet at gøre |
+| refunded | Kreditten tilbageholdes, quoten annulleres | Præcis én **åben clawback** |
+
+Efter hver event, hver kredit-ack og hver adjustment-ack kører `reconcileRefundState` under transaktionens advisory lock. Den flytter ledgeren mod målet:
+
+```
+claimed + refunded:
+  ingen åben clawback            -> opret clawback(cycle n+1, requested = kreditbeløb)
+  åben clawback trukket tilbage   -> genaktivér den (samme id)
+claimed + active:
+  åben clawback, ikke anvendt     -> træk den tilbage (withdrawn_at); vises ikke længere
+  åben clawback, anvendt (X)      -> opret restore(cycle n, beløb = X); X = 0 afsluttes straks
+```
+
+- **Clawback:** Klienten trækker `min(beløb, heltal af positiv saldo)` fra. Saldoen kommer aldrig under 0, og en saldo, der allerede er negativ, røres ikke. Den gemmer `refund_<id>=<fratrukket>` i `shopReceiptIds` og acker med det **faktisk fratrukne** beløb. Serveren gemmer `min(rapporteret, requested)`.
+- **Restore:** Giver præcis det gemte `applied_amount` tilbage, aldrig mere. Klienten gemmer `restore_<id>`. Restore kan ikke trækkes tilbage. En ny refusion starter en ny cyklus.
+- **Én åben clawback pr. transaktion.** Hver cyklus har sine egne id'er, `(transaction_id, kind, cycle)` er unik, og id'et er deterministisk (`sha256(kind:cycle:transaction)`).
+
+## 3. Kanttilfælde
+
+| Situation | Resultat |
+|---|---|
+| Gentaget webhook (samme `id`) | Event-insert er `ON CONFLICT DO NOTHING` → `ignored: true`. Ingen ny ledger-række. |
+| Parallelle webhooks | Advisory lock pr. `transaction_id` serialiserer dem. Resultatet afhænger kun af event-mængden. |
+| Refusion → genindsættelse → refusion | Cyklus 1: clawback + restore. Cyklus 2: ny clawback. Netto trækkes ét kreditbeløb (clampet). |
+| Genindsættelse leveres før refusionen | Senest efter tidsstempel vinder → `active` → ingen clawback. |
+| Refusion leveres før købet | Eventen gemmes (200, ingen retry). Købet registreres, når det kommer, og kreditten tilbageholdes straks. En senere `REFUND_REVERSED` frigiver kreditten. |
+| Kredit hentet og gemt, refusion lander før ack | Ack accepteres, og reconcile opretter clawback. |
+| Clawback trukket tilbage, men klienten havde allerede anvendt den | Ack registreres alligevel, og reconcile opretter en restore af det rapporterede beløb. |
+| Fuldt brugt (fratrukket 0) | Restore = 0 afsluttes uden klienten, så der gives intet "gratis". |
+| Remove Ads | Senest verificerede event: refusion → `adFreeRevoked: true` (appen slår remembered ad-free fra). Køb/genindsættelse → `adFreeEntitled: true`, og appen genaktiverer kun det, som serveren selv har slået fra. |
+
+## 4. Klientens synkronisering
+
+`components/ShopSync.tsx` (monteret i `app/_layout.tsx`) kører credits + adjustments + ad-free-signal i disse tilfælde:
+
+- ved appstart, når spillet er klar
+- når appen bliver aktiv
+- hvert ca. 12. minut (±3 min jitter, fordobling ved fejl op til 60 min, mindst 30 s mellem kørsler)
+- når shoppen åbnes (`CashShop.tsx`)
+
+Den kører kun, hvis der allerede findes en shop-session, så der oprettes aldrig en wallet. Kørsler er single-flight. Fejl og offline-tilstand ignoreres stille (`console.warn` kun i dev), og alt forbliver på serveren, indtil næste kørsel lykkes. Spillet afhænger aldrig af den.

@@ -9,7 +9,7 @@ import { act, advance, createGame, reconcile, type Game, type GameEvent, type Of
 import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
 import { loadSave, SAVE_KEY, startNewClub as startNewClubSlot, UnreadableSaveError } from '@/game/savePersistence';
 import { gameNow, refreshGameClock } from '@/components/gameClock';
-import { applyShopCredit, applyShopReversal } from '@/game/shopCredit';
+import { applyShopClawback, applyShopCredit, applyShopRestore, type ShopLedgerKind } from '@/game/shopCredit';
 import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
@@ -41,8 +41,8 @@ interface GameCtx {
   reset: () => void;
   retry: () => void;
   notify: (m: string) => void;
-  /** kind 'reversal': a server-verified refund clawback (id = reversalId), clamped at 0. */
-  applyVerifiedShopCredit: (transactionId: string, productId: string, cashAmount: number, kind?: 'credit' | 'reversal') => Promise<boolean>;
+  /** kind 'clawback' / 'restore': a server-verified refund adjustment (id = adjustmentId). */
+  applyVerifiedShopCredit: (transactionId: string, productId: string, cashAmount: number, kind?: ShopLedgerKind) => Promise<boolean>;
   /** Grants the sponsor-message cash for a test-ad SDK reward or an ad-free direct claim. */
   claimSponsorMessage: (source: 'test_sdk_earned') => Promise<boolean>;
   sponsorMessageClaimedAt: number;
@@ -324,13 +324,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     transactionId: string,
     productId: string,
     amount: number,
-    kind: 'credit' | 'reversal' = 'credit',
+    kind: ShopLedgerKind = 'credit',
   ) => {
     if (settling.current) return false;
     const current = gameRef.current;
     if (!current) return false;
-    const credited = kind === 'reversal'
-      ? applyShopReversal(current, transactionId, productId, amount)
+    const credited = kind === 'clawback' ? applyShopClawback(current, transactionId, productId, amount)
+      : kind === 'restore' ? applyShopRestore(current, transactionId, productId, amount)
       : applyShopCredit(current, transactionId, productId, amount, Date.now());
     if (!credited) return false;
     if (credited !== current) commit(credited, false);

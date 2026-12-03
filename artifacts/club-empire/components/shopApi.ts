@@ -1,4 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SAVE_KEY } from '@/game/savePersistence';
+import {
+  clawbackAmountFromSaveJson,
+  syncAdjustmentsCore,
+  syncCreditsCore,
+  type ShopAdFreeSignal,
+  type ShopLedgerApply,
+  type ShopRequest,
+} from '@/game/shopSyncCore';
 
 const SHOP_SESSION_KEY = 'club-empire/shop/session/v1';
 
@@ -206,6 +215,12 @@ export async function getPendingCashShopAttempts(
   return response;
 }
 
+function sessionRequest(session: ShopSession): ShopRequest {
+  return <T,>(path: string, body?: unknown) => shopRequest<T>(path, session, body === undefined
+    ? {}
+    : { method: 'POST', body: JSON.stringify(body) });
+}
+
 /**
  * Pulls server-verified credits (store receipts and AdMob SSV rewards), applies each
  * one to the save and acknowledges only those that were saved. Returns the
@@ -216,61 +231,27 @@ export async function syncVerifiedCredits(
   apply: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>,
   isKnownProduct: (productId: string) => boolean,
 ): Promise<string[]> {
-  const response = await shopRequest<{ credits: PendingShopCredit[] }>('/credits', session);
-  const acknowledged: string[] = [];
-  const applied: string[] = [];
-  for (const credit of response.credits ?? []) {
-    if (!isKnownProduct(credit.productId)) continue;
-    if (!Number.isSafeInteger(credit.cashAmount) || credit.cashAmount < 1) continue;
-    if (await apply(credit.transactionId, credit.productId, credit.cashAmount)) {
-      acknowledged.push(credit.transactionId);
-      applied.push(credit.productId);
-    }
-  }
-  if (acknowledged.length) {
-    await shopRequest('/credits/ack', session, {
-      method: 'POST',
-      body: JSON.stringify({ transactionIds: acknowledged }),
-    });
-  }
-  return applied;
+  return syncCreditsCore(
+    sessionRequest(session),
+    (id, productId, cashAmount) => apply(id, productId, cashAmount),
+    isKnownProduct,
+  );
 }
 
-export type PendingShopReversal = {
-  reversalId: string;
-  transactionId: string;
-  productId: string;
-  cashAmount: number;
-};
+/** Reads how much an applied clawback removed, from the persisted save. */
+async function readSavedClawback(clawbackId: string) {
+  return clawbackAmountFromSaveJson(await AsyncStorage.getItem(SAVE_KEY), clawbackId);
+}
 
 /**
- * Pulls server-verified refunds of credits this save already claimed, applies
- * each clawback to the save (clamped at 0, idempotent via the save's receipt
- * history) and acknowledges only those that were saved. adFreeRevoked reports
- * a refunded Remove Ads purchase; the caller revokes the remembered ad-free
- * status.
+ * Pulls refund clawbacks/restorations of credits this save already claimed,
+ * applies them in order (clawbacks clamped at 0, idempotent via the save's
+ * receipt history), acknowledges what was saved and reports the verified
+ * Remove Ads signal.
  */
-export async function syncShopReversals(
+export async function syncShopAdjustments(
   session: ShopSession,
-  apply: (reversalId: string, productId: string, cashAmount: number) => Promise<boolean>,
-): Promise<{ applied: number; adFreeRevoked: boolean }> {
-  const response = await shopRequest<{ reversals?: PendingShopReversal[]; adFreeRevoked?: boolean }>(
-    '/reversals',
-    session,
-  );
-  const acknowledged: string[] = [];
-  for (const reversal of response?.reversals ?? []) {
-    if (typeof reversal?.reversalId !== 'string' || typeof reversal.productId !== 'string') continue;
-    if (!Number.isSafeInteger(reversal.cashAmount) || reversal.cashAmount < 1) continue;
-    if (await apply(reversal.reversalId, reversal.productId, reversal.cashAmount)) {
-      acknowledged.push(reversal.reversalId);
-    }
-  }
-  if (acknowledged.length) {
-    await shopRequest('/reversals/ack', session, {
-      method: 'POST',
-      body: JSON.stringify({ reversalIds: acknowledged }),
-    });
-  }
-  return { applied: acknowledged.length, adFreeRevoked: response?.adFreeRevoked === true };
+  apply: ShopLedgerApply,
+): Promise<{ applied: number; adFree: ShopAdFreeSignal }> {
+  return syncAdjustmentsCore(sessionRequest(session), apply, readSavedClawback);
 }
