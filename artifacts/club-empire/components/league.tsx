@@ -74,16 +74,16 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground }} numberOfLines={1}>{r.name}</Text>
-          <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{r.friendly ? 'Friendly' : `Div ${r.div}`}</Text>
+          <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{r.friendly ? 'Friendly' : r.development ? 'Development' : `Div ${r.div}`}</Text>
           {r.tag && <Tag text={r.tag} />}
         </View>
-        <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground }} numberOfLines={1}>{r.home ? 'vs' : 'at'} {r.opponent}</Text>
+        {r.scored && <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground }} numberOfLines={1}>{r.home ? 'vs' : 'at'} {r.opponent}</Text>}
         {r.walkover === 'conceded' && (
           <Text style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>⚠ Walkover{r.short ? ` · only ${r.short.have} of ${r.short.need} players` : ''}</Text>
         )}
       </View>
       <View style={{ alignItems: 'center', minWidth: 36 }}>
-        <Text style={{ fontFamily: F.b, fontSize: 17, color: c.foreground, fontVariant: ['tabular-nums'] }}>{r.gf}–{r.ga}</Text>
+        {r.scored && <Text style={{ fontFamily: F.b, fontSize: 17, color: c.foreground, fontVariant: ['tabular-nums'] }}>{r.gf}–{r.ga}</Text>}
         {r.walkover && <Text style={{ fontFamily: F.b, fontSize: 9, letterSpacing: 1, color: r.walkover === 'conceded' ? c.destructive : c.mutedForeground }}>W/O</Text>}
       </View>
       <ResChip res={r.res} />
@@ -97,17 +97,17 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
 });
 
 /** Folded departments: "● CHILDREN · 4 teams · 3W 1D" — one tap expands. 44 pt. */
-export function SummaryRow({ d, label, title, s, onPress }: { d: number; label: string; title?: string; s: { teams: number; w: number; d: number; l: number }; onPress: () => void }) {
+export function SummaryRow({ d, label, title, s, onPress }: { d: number; label: string; title?: string; s: { teams: number; w: number; d: number; l: number; dev?: number }; onPress: () => void }) {
   const c = useColors();
   const parts = [s.w && `${s.w}W`, s.d && `${s.d}D`, s.l && `${s.l}L`].filter(Boolean).join(' ');
   const words = [s.w && `${s.w} won`, s.d && `${s.d} drew`, s.l && `${s.l} lost`].filter(Boolean).join(', ');
   return (
     <Pressable testID={`summary-${d}`} accessibilityRole="button" accessibilityState={{ expanded: false }}
-      accessibilityLabel={`${label}: ${s.teams} ${title ? '' : 'more '}${s.teams === 1 ? 'team' : 'teams'}, ${words}`} accessibilityHint="Shows every result"
+      accessibilityLabel={`${label}: ${s.teams} ${title ? '' : 'more '}${s.teams === 1 ? 'team' : 'teams'}${s.dev ? `, ${s.dev} of them in the Development League` : ''}, ${words}`} accessibilityHint="Shows every result"
       onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ width: 4, height: 24, borderRadius: 2, backgroundColor: DEPT_COLORS[d] }} />
-      <Text style={{ flex: 1, fontFamily: F.s, fontSize: 13, color: c.foreground }}>{title ? `${title} · ` : '+'}{s.teams} {s.teams === 1 ? 'team' : 'teams'}{parts ? ` · ${parts}` : ''}</Text>
+      <Text style={{ flex: 1, fontFamily: F.s, fontSize: 13, color: c.foreground }}>{title ? `${title} · ` : '+'}{s.teams} {s.teams === 1 ? 'team' : 'teams'}{s.dev ? ` (${s.dev} Development)` : ''}{parts ? ` · ${parts}` : ''}</Text>
       <Text style={{ fontFamily: F.b, fontSize: 12, color: c.primary }}>Show all ›</Text>
     </Pressable>
   );

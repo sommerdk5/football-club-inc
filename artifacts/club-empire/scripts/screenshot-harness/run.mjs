@@ -72,10 +72,24 @@ for (const sc of scenarios) {
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(base + shot.route);
     await page.waitForTimeout(shot.wait ?? 3500);
+    // Optional taps (testID or visible text) and an element to scroll into view.
+    if (shot.focusBefore) {
+      await page.getByTestId(shot.focusBefore).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.waitForTimeout(400);
+    }
+    for (const c of shot.clicks ?? []) {
+      const el = c.testId ? page.getByTestId(c.testId).first() : page.getByText(c.text, { exact: true }).first();
+      await el.click();
+      await page.waitForTimeout(700);
+    }
+    if (shot.focus) {
+      await page.getByTestId(shot.focus).first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(500);
+    }
     const file = join(outDir, `${shot.name}.png`);
     await page.screenshot({ path: file, fullPage: false });
     // Full scroll content: the app scrolls inside a ScrollView, so also capture a tall render.
-    await page.setViewportSize({ width: 390, height: 2400 });
+    await page.setViewportSize({ width: 390, height: 4000 });
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(outDir, `${shot.name}-full.png`) });
     index.push({ file: `${shot.name}.png`, full: `${shot.name}-full.png`, scenario: sc.key, route: shot.route, note: shot.note, errors });

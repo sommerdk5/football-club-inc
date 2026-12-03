@@ -18,6 +18,7 @@ import { setAdState } from '@/components/adState';
 import { leagueHold } from '@/game/leagueStatus';
 import {
   DEV_LABEL, departmentLeague, devKey, growTheMatchday, matchdayMoments, hubForGame, hudMatchday, tableWindow, teamIdOf, trophyCabinet, usableLeague, walkoverRisks,
+  topScorers,
 } from '@/game/league/views';
 import { LEAGUE_CONFIG, rounds } from '@/game/league/config';
 
@@ -122,10 +123,10 @@ function MatchdayHub() {
               <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>
                 MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}
               </Text>
-              <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, color: c.secondaryForeground }} numberOfLines={2}>
+              <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, lineHeight: 25, color: c.secondaryForeground }}>
                 {lines[0] ?? 'Sign Children players to enter the Local League'}
               </Text>
-              {lines[1] && <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.85 }} numberOfLines={2}>{lines[1]}</Text>}
+              {lines[1] && <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.85 }}>{lines[1]}</Text>}
             </View>
             <MatchdayRing />
           </View>
@@ -213,6 +214,7 @@ function Trophies() {
   const c = useColors();
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const t = trophyCabinet(game);
+  const scorers = topScorers(game);
   if (!t) return <Card><Muted>Trophies appear here once your teams play in a league.</Muted></Card>;
   return (
     <>
@@ -275,6 +277,31 @@ function Trophies() {
             ))}
           </View>
           <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>Badges are for pride only: no cash, no ads.</Text>
+        </Card>
+      )}
+      {scorers && (scorers.races.length > 0 || scorers.winners.length > 0) && (
+        <Card kicker="Top Scorer of the Season" title="Goals decide it">
+          {scorers.races.map((r) => (
+            <View key={r.key} accessible accessibilityLabel={r.a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
+              <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: DEPT_COLORS[r.d] }} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{r.name}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · leading Season {r.season} so far</Text>
+              </View>
+              <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground, maxWidth: 140, textAlign: 'right' }}>{r.text}</Text>
+            </View>
+          ))}
+          {scorers.winners.map((r) => (
+            <View key={r.key} accessible accessibilityLabel={r.a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
+              <Text style={{ fontFamily: F.b, fontSize: 16, color: c.primaryEdge }}>★</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{r.name}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · Season {r.season}</Text>
+              </View>
+              <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground, maxWidth: 140, textAlign: 'right' }}>{r.text}</Text>
+            </View>
+          ))}
+          <Muted>{scorers.rule} League matches only: walkovers and friendlies never count.</Muted>
         </Card>
       )}
       <Card kicker="Record book" title="Club records">

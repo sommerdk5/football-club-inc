@@ -178,7 +178,7 @@ function MatchdayBanner({ banner, bottom }: { banner: Banner; bottom: number }) 
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.accent }}>MATCHDAY {m.md}</Text>
           <Text style={{ fontFamily: F.b, fontSize: 15, color: c.secondaryForeground }} numberOfLines={2}>{m.headline}</Text>
-          {m.consequence && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.secondaryForeground, opacity: 0.85 }} numberOfLines={1}>{m.consequence}</Text>}
+          {m.consequence && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.secondaryForeground, opacity: 0.85 }} numberOfLines={2}>{m.consequence}</Text>}
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           {m.seniorAmount !== null && (

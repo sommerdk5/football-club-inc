@@ -53,6 +53,9 @@ function TeamScreen() {
                 <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 24, color: c.secondaryForeground }}>{t.name}</Text>
                 {t.pos && <Text style={{ fontFamily: F.b, fontSize: 22, color: c.accent }}>{ordinal(t.pos)}</Text>}
               </View>
+              {t.formerly && (
+                <Text accessibilityLabel={`${t.formerly}. Letters follow the standing each season.`} style={{ fontFamily: F.s, fontSize: 12, color: c.accent }}>↺ {t.formerly} · letters follow the standing</Text>
+              )}
               <Text style={{ fontFamily: F.m, fontSize: 13, color: c.secondaryForeground, opacity: 0.85 }}>
                 {t.registered ? `${t.pts} pts · ${t.played} played · ${t.toPlay} to play` : t.status}
               </Text>
@@ -100,7 +103,7 @@ function TeamScreen() {
 
         {tab === 'results' && (
           <Card kicker="Recent" title="Results">
-            {t.recent.length === 0 ? <Muted>No matches yet.</Muted> : t.recent.map((r) => (
+            {t.recent.length === 0 ? <Muted>{t.div === 0 ? `${t.name} plays the Development League: its form above shows the latest results (scores are not kept there).` : 'No matches yet.'}</Muted> : t.recent.map((r) => (
               <View key={r.key} accessible accessibilityLabel={r.a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderTopWidth: 1, borderColor: c.border }}>
                 <ResChip res={r.res} />
                 <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{r.score}</Text>
@@ -114,6 +117,16 @@ function TeamScreen() {
           </Card>
         )}
 
+        {tab === 'history' && t.events.length > 0 && (
+          <Card kicker="Season changes" title="What changed and why">
+            {t.events.slice(0, 8).map((e) => (
+              <View key={e.key} accessible accessibilityLabel={`Season ${e.season}. ${e.text}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>S{e.season}</Text>
+                <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>{e.text}</Text>
+              </View>
+            ))}
+          </Card>
+        )}
         {tab === 'history' && (
           <Card kicker="The long climb" title="Season history">
             {t.history.length === 0 ? <Muted>Season {t.season} is under way. Finished seasons land here.</Muted> : t.history.map((h) => (

@@ -11,7 +11,10 @@ import { clubWith, playActive, PERIOD } from './league/testSupport';
 import {
   departmentLeague, growTheMatchday, headerKicker, headerKickerCached, hubForGame, hubView, hudMatchday, matchdayResults, matchdaySummary,
   MAX_COLLAPSED_ROWS, devKey, matchdayMoments, promotionWarning, tableWindow, teamDetail, trophyCabinet, walkoverRisks, walkoverRisksCached, zoneOf, type ResultRow,
+  careerLine, careerOf, formerLetter, squadTeams, teamEvents, topScorerRace, topScorers, TOP_SCORER_RULE,
 } from './league/views';
+import { allocate, leagueOrder } from './league/core';
+import { SEASON_EVENT } from './league/types';
 
 let checks = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); checks++; };
@@ -79,10 +82,15 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   for (const d of [3, 2, 1, 0]) for (let s = 0; s < 40; s++) dev.push({ ...fake(d, 10 + s, s % 4 === 0 ? 'walkover' : null, s % 3 === 0 ? 'L' : 'W'), div: 0, development: true });
   const dv = hubView(dev, { md: 3, filter: 'all', expanded: new Set(), activeTeams: 200 });
   ok(dv.visibleRows <= MAX_COLLAPSED_ROWS, `160 development teams still <= 12 rows (${dv.visibleRows})`);
-  for (const gr of dv.groups) eq([gr.dev?.teams, gr.dev?.rows.length], [40, 0], 'compact Development League row');
+  for (const gr of dv.groups) eq([gr.dev, gr.summary?.teams, gr.summary?.dev], [null, 43, 40], 'collapsed: Development teams fold into the department summary line');
+  eq(dv.visibleRows, 8, 'still best + one summary line per department');
   eq(dv.counts, q.counts, 'W/D/L counts ignore the Development League (A7)');
-  const dvOpen = hubView(dev, { md: 3, filter: 'all', expanded: new Set([devKey(2)]), activeTeams: 200 });
-  eq(dvOpen.groups.find(x => x.d === 2)!.dev!.rows.length, 40, 'one tap expands the Development League section');
+  const dvDept = hubView(dev, { md: 3, filter: 'all', expanded: new Set([2]), activeTeams: 200 });
+  eq([dvDept.groups.find(x => x.d === 2)!.dev?.teams, dvDept.groups.find(x => x.d === 2)!.dev?.rows.length], [40, 0], 'expanded department: one compact Development League row');
+  const dvOpen = hubView(dev, { md: 3, filter: 'all', expanded: new Set([2, devKey(2)]), activeTeams: 200 });
+  eq(dvOpen.groups.find(x => x.d === 2)!.dev!.rows.length, 40, 'one more tap expands the Development League section');
+  const dvChip = hubView(dev, { md: 3, filter: 2, expanded: new Set(), activeTeams: 200 });
+  eq([dvChip.groups[0].dev?.teams, dvChip.groups[0].rows.length], [40, 4], 'department chip: ladder rows + compact Development row');
   const dvSum = matchdaySummary(dev, 3)!;
   eq(dvSum.results, quiet.length, 'banner counts ladder teams only');
   // 8 rows or fewer: full list.
@@ -117,7 +125,7 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
 {
   // Youth: 23 players = Youth A 15 (team size) + Youth B 8 (format): two registered teams.
   const promo = createGame(1).config.promotion;
-  let g = clubWith(21, [10, 23, 0, 0, 0], { level: (d, i) => (d === 1 ? (i < 2 ? promo[1] : promo[0] + 1) : 2) });
+  let g = clubWith(21, [10, 16, 0, 0, 0], { level: (d, i) => (d === 1 ? (i < 2 ? promo[1] : promo[0] + 1) : 2) });
   g = { ...g, unlocked: [true, true, true, false, false] };
   const ls = g.ls!;
   const youth = activeTeams(ls, 1).filter(t => registeredIds(ls).has(t.id));
@@ -246,6 +254,95 @@ const fake = (d: number, s: number, news: ResultRow['news'] = null, res: 'W' | '
   const ya = old.ls!.teams.find(t => t.d === 1 && t.s === 0)!;
   ok((teamDetail(old, ya.id)!.ambition ?? '').length > 10, 'Next ambition on the team page');
   ok(departmentLeague(old, 1)!.teams.every(t => t.ambition.length > 10), 'Next ambition per team on the department card');
+}
+
+// --- 9. Core L1 additions: Development League rows, careers (C1), top scorer (C4), A2 letters
+{
+  // A7 at scale: 40-60 teams playing incl. the Development League.
+  let g = clubWith(33, [150, 240, 240, 300, 22], { senior: true });
+  g = playActive(g, 3);
+  const ls = g.ls!;
+  const playing = registeredIds(ls).size;
+  ok(playing >= 40 && playing <= 70, `40-60+ youth teams in competition (${playing})`);
+  const rows = matchdayResults(g);
+  const dev = rows.filter(r => r.development);
+  const lastMd = ls.cal.md - 1;
+  const dsm = (ls.dsm ?? []).filter(x => x[0] === lastMd).reduce((n, x) => n + x[2] + x[3] + x[4], 0);
+  ok(dsm > 20, `Development results summarised by core (${dsm})`);
+  eq(dev.length, dsm, 'one Development row per Development result (from ls.dsm + form)');
+  ok(dev.every(r => !r.scored && !/ to /.test(r.a11y)), 'Development rows never invent a score');
+  const counts = { w: dev.filter(r => r.res === 'W').length, d: dev.filter(r => r.res === 'D').length, l: dev.filter(r => r.res === 'L').length };
+  const sums = (ls.dsm ?? []).filter(x => x[0] === lastMd).reduce((a, x) => ({ w: a.w + x[2], d: a.d + x[3], l: a.l + x[4] }), { w: 0, d: 0, l: 0 });
+  eq(counts, sums, 'Development W/D/L equals the core summary');
+  const hub = hubForGame(g, 'all', new Set()).view;
+  const visible = hub.groups.reduce((n, gr) => n + gr.rows.length + (gr.hidden > 0 ? 1 : 0) + (gr.dev ? 1 + gr.dev.rows.length : 0), 0);
+  ok(visible <= MAX_COLLAPSED_ROWS, `hub stays <= 12 rows with ${rows.length} results (${visible})`);
+  const t0 = performance.now();
+  for (let i = 0; i < 20; i++) { matchdayResults(g); departmentLeague(g, 3); }
+  ok((performance.now() - t0) / 20 < 15, 'results + a big department card < 15 ms');
+  const sum = matchdaySummary(rows, ls.cal.md)!;
+  eq(sum.results, rows.filter(r => !r.friendly && !r.development).length, 'banner counts ladder teams + Senior only');
+
+  // Squad team view = the league allocation (open point 5).
+  const before = JSON.stringify(g.players);
+  for (let d = 0; d < 4; d++) {
+    const sq = squadTeams(g).get(d)!;
+    const alloc = allocate(g, d, leagueOrder(ls, d), LEAGUE_CONFIG.allocation, LEAGUE_CONFIG.format[d]);
+    eq(sq.teams.map(t => t.players.map(p => p.id)), leagueOrder(ls, d).map(t => (alloc.get(t.id) ?? []).map(p => p.id)), `squad teams = league allocation (dept ${d})`);
+    const ids = [...sq.teams.flatMap(t => t.players), ...sq.spare].map(p => p.id);
+    eq(new Set(ids).size, g.players.filter(p => p.department === d).length, `every player listed once (dept ${d})`);
+    ok(g.players.filter(p => p.department === d).every(p => sq.label.has(p.id)), `every player has a team label (dept ${d})`);
+  }
+  eq(JSON.stringify(g.players), before, 'squad view never writes engine p.team');
+  ok(squadTeams(g) === squadTeams({ ...g, activeSeconds: g.activeSeconds + 1 }), 'squad teams memoised across ticks');
+
+  // C1: careers. Pre-league players are "Tracked from …"; a new Children recruit is homegrown.
+  const anyOld = g.players.find(p => p.department === 2)!;
+  const co = careerOf(g, anyOld.id)!;
+  ok(co && !co.fullPath && co.trail.startsWith('Tracked from Talent') && !co.homegrown, 'pre-league player: tracked from, never homegrown');
+  let h = playActive(clubWith(51, [12, 0, 0, 0, 0]), 1);
+  const kid: Player = { id: h.nextId, name: 'Ola Westgaard', nationality: 'ZZ', department: 0, team: 0, level: 6 };
+  h = { ...h, players: [...h.players, kid], nextId: h.nextId + 1 };
+  eq(careerOf(h, kid.id), null, 'no career before the league has seen the player');
+  h = playActive(h, 2);
+  const kc = careerOf(h, kid.id)!;
+  ok(kc.homegrown && kc.fullPath && kc.trail === 'Children', 'new Children recruit is HOMEGROWN');
+  h = { ...h, unlocked: [true, true, false, false, false], players: h.players.map(p => (p.id === kid.id ? { ...p, department: 1 } : p)) };
+  h = playActive(h, 1);
+  const kc2 = careerOf(h, kid.id)!;
+  eq(kc2.trail, 'Children → Youth', 'career trail follows the departments');
+  ok(kc2.homegrown && kc2.stints.length === 2, 'still homegrown, two spells');
+  ok(/HOMEGROWN|Children → Youth/.test(careerLine(h, kid.id)!.text + (careerLine(h, kid.id)!.homegrown ? 'HOMEGROWN' : '')), 'row line');
+
+  // C4: Top Scorer of the Season with the criterion.
+  const race = topScorerRace(g, 3);
+  ok(race && /^\d+ goals? in \d+ match(es)?$/.test(race.text), `race text "${race?.text}"`);
+  const old = playActive(clubWith(41, [25, 30, 30, 45, 0]), 24);
+  const ts = topScorers(old)!;
+  ok(ts.winners.length >= 4, 'Top Scorer of the Season per department after a finished season');
+  ok(ts.winners.every(w => /^\d+ goals? in \d+ match(es)?$/.test(w.text) && w.name.length > 0), 'winner lines "12 goals in 10 matches"');
+  eq(ts.rule, TOP_SCORER_RULE, 'criterion shown');
+  ok(trophyCabinet(old)!.records.some(r => r.key.startsWith('scorer:')), 'scorer record in the record book');
+
+  // A2: letters follow the standing; the team page keeps the id and says what changed.
+  let swap: Game | null = null;
+  for (let seed = 60; seed < 90 && !swap; seed++) {
+    let x = clubWith(seed, [10, 30, 0, 0, 0]);
+    for (let i = 0; i < 6 && !swap; i++) {
+      x = playActive(x, 10);
+      if ((x.ls!.sev ?? []).some(e => e[1] === SEASON_EVENT.relabel && e[3] === 1 && e[0] === x.ls!.cal.season)) swap = x;
+    }
+  }
+  ok(swap, 'found an A/B letter change');
+  if (swap) {
+    const e = swap.ls!.sev!.filter(x => x[1] === SEASON_EVENT.relabel && x[3] === 1).pop()!;
+    const t = swap.ls!.teams.find(x => x.id === e[2])!;
+    eq(t.s, e[5], 'team now carries the new letter');
+    const det = teamDetail(swap, t.id)!;
+    ok(det.formerly && /^Was Youth [A-Z] last season$/.test(det.formerly), `former letter shown (${det.formerly})`);
+    ok(teamEvents(swap, t.id).some(x => /letters follow the standing/.test(x.text)), 'season change listed');
+    eq(formerLetter(swap, t.id), det.formerly, 'same text everywhere');
+  }
 }
 
 console.log(`league-ui-data checks passed (${checks} assertions)`);

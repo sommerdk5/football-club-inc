@@ -12,7 +12,7 @@ import { PlayerNationality } from '@/components/PlayerNationality';
 import { confirmDestructive } from '@/components/confirm';
 import { COUNTRY_LABELS } from '@/game/playerNames';
 import { DepartmentLeague } from '@/components/DepartmentLeague';
-import { formatLabel, leagueName, promotionWarning } from '@/game/league/views';
+import { careerLine, careerOf, formatLabel, leagueName, promotionWarning, squadTeams, topScorerRace } from '@/game/league/views';
 
 type Amt = 1 | 5 | 10 | 'max';
 const AMTS: readonly Amt[] = [1, 5, 10, 'max'];
@@ -31,6 +31,8 @@ function costFor(g: Game, ps: Player[], amt: Amt): number | null {
 type RowProps = {
   id: number; name: string; nationality?: string; department: number; level: number;
   detail: string; retiring: boolean; veteranNote: string | null; ready: boolean; on: boolean;
+  /** C1: league-tracked path from Children (never assumed). */
+  homegrown: boolean; career: string | null;
   onToggle: (id: number) => void;
 };
 
@@ -38,11 +40,11 @@ type RowProps = {
  * One squad row. Memoised on primitive props so the per-second game tick only
  * re-renders rows whose visible content changed (the game object is cloned every tick).
  */
-const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, level, detail, retiring, veteranNote, ready, on, onToggle }: RowProps) {
+const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, level, detail, retiring, veteranNote, ready, on, homegrown, career, onToggle }: RowProps) {
   const c = useColors();
   return (
     <Pressable testID={`player-${id}`} accessibilityRole="button"
-      accessibilityLabel={`${name}, ${COUNTRY_LABELS[nationality ?? 'ZZ']}, level ${level}`}
+      accessibilityLabel={`${name}, ${COUNTRY_LABELS[nationality ?? 'ZZ']}, level ${level}${homegrown ? ', homegrown' : ''}. ${detail}.${career ? ` ${career}.` : ''}`}
       accessibilityState={{ expanded: on }} onPress={() => { tap(); onToggle(id); }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: on ? c.muted : 'transparent' }}>
       <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: DEPT_COLORS[department], alignItems: 'center', justifyContent: 'center' }}>
@@ -51,9 +53,15 @@ const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, l
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.s, fontSize: 15, color: c.foreground }}>{name}</Text>
+          {homegrown && (
+            <View style={{ backgroundColor: c.turfSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+              <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 0.8, color: c.primaryEdge }}>HOMEGROWN</Text>
+            </View>
+          )}
           <PlayerNationality nationality={nationality} />
         </View>
         <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{detail}</Text>
+        {career && <Text numberOfLines={2} style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{career}</Text>}
         {retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.destructive }}>Retires after this season</Text>}
         {veteranNote !== null && <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{veteranNote}</Text>}
       </View>
@@ -110,13 +118,21 @@ function SquadScreen() {
 
   const promoReason = isLast ? 'Senior is the top department' : !nextUnlocked ? `Unlock ${DEPARTMENTS[dept + 1]} first` : `Reach level ${cfg.promotion[dept]} to promote`;
 
-  const row = (p: Player) => (
+  // Open point 5: league teams come from the league's own allocation (who actually plays).
+  const leagueTeams = !isLast ? squadTeams(g).get(dept) ?? null : null;
+  const row = (p: Player) => {
+    const cl = careerLine(g, p.id);
+    return (
     <PlayerRow key={p.id} id={p.id} name={p.name} nationality={p.nationality} department={p.department} level={p.level}
-      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `Team ${p.team + 1} · next level ${money(upgradeCost(g, p))}`}
+      homegrown={!!cl?.homegrown} career={cl?.text ?? null}
+      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `${leagueTeams?.label.get(p.id) ?? `Team ${p.team + 1}`} · next level ${money(upgradeCost(g, p))}`}
       retiring={p.department === 4 && !!p.retiring}
       veteranNote={p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 ? `Veteran · may retire from ${cfg.retirementFromAge}, by 38 at the latest` : null}
       ready={!isLast && p.level >= cfg.promotion[dept]} on={p.id === sel} onToggle={toggleSel} />
-  );
+    );
+  };
+  const selCareer = selected ? careerOf(g, selected.id) : null;
+  const race = topScorerRace(g, dept);
 
   return (
     <Screen title="Squad">
@@ -156,6 +172,19 @@ function SquadScreen() {
                     }} />); })()}
               </View>
               {warnText(oneWarning)}
+              {selCareer ? (
+                <View testID="player-career" accessible accessibilityLabel={selCareer.a11y} style={{ gap: 4, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
+                  <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.2, color: c.primaryEdge }}>{selCareer.homegrown ? 'HOMEGROWN · CAREER' : 'CAREER'}</Text>
+                  <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{selCareer.trail}</Text>
+                  {selCareer.stints.map((st) => (
+                    <Text key={st.key} style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
+                      {st.dept}{st.team ? ` (${st.team})` : ''} · from Season {st.from} · {st.apps} {st.apps === 1 ? 'match' : 'matches'}, {st.goals} {st.goals === 1 ? 'goal' : 'goals'}
+                    </Text>
+                  ))}
+                  {selCareer.season && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.foreground }}>{selCareer.season}</Text>}
+                  {!selCareer.fullPath && <Muted>Tracked since the league first saw this player; earlier steps are not recorded.</Muted>}
+                </View>
+              ) : <Muted>Career tracking starts at the next matchday.</Muted>}
             </Card>
           )}
 
@@ -167,6 +196,14 @@ function SquadScreen() {
                 onPress={() => dispatch({ type: 'promote', ids: eligible.map((p) => p.id) })} />
             </View>
             {warnText(allWarning)}
+            {race && (
+              <View accessible accessibilityLabel={race.a11y} style={{ gap: 2 }}>
+                <Text style={{ fontFamily: F.s, fontSize: 13, color: c.foreground }}>
+                  <Text style={{ fontFamily: F.b, color: c.primaryEdge }}>TOP SCORER SO FAR </Text>{race.name} · {race.text}
+                </Text>
+                <Muted>Top Scorer of the Season: most league goals; ties go to fewer matches.</Muted>
+              </View>
+            )}
             {!isLast && <Muted>Free promotion at level {cfg.promotion[dept]}. Membership income: {money(cfg.fees[dept])} per player/min. Plays in the {leagueName(dept)} ({formatLabel(dept)}); the best players play automatically.</Muted>}
             {isLast && <Muted>Your only league squad. Maximum 25 seniors; your best 11 determine match strength.</Muted>}
             {isLast && players.length > 0 && (() => {
@@ -185,7 +222,21 @@ function SquadScreen() {
             </Card>
           ) : (
             <>
-              {Array.from({ length: teams }).map((_, t) => {
+              {leagueTeams ? (<>
+                {leagueTeams.teams.map((t) => (
+                  <Card key={t.id} title={t.name} kicker={t.status}
+                    right={<Text style={{ fontFamily: F.s, color: t.players.length < t.need ? c.destructive : c.mutedForeground }}>{t.players.length}/{cfg.teamSize[dept]}</Text>}>
+                    {upgradeBtn(t.players, `Train ${t.name}`, `upgrade-team-${t.id}`)}
+                    {t.players.length === 0 ? <Muted>No players yet: needs {t.need} to play.</Muted> : t.players.map(row)}
+                  </Card>
+                ))}
+                {leagueTeams.spare.length > 0 && (
+                  <Card title="Training squad" kicker="No team yet">
+                    {leagueTeams.spare.map(row)}
+                  </Card>
+                )}
+                <Muted>Teams are picked like on matchday: every team first gets {formatLabel(dept).split('v')[0]} starters (best first), then the benches fill. Letters follow the league standing each season.</Muted>
+              </>) : Array.from({ length: teams }).map((_, t) => {
                 const tp = players.filter((p) => p.team === t);
                 return (
                   <Card key={t} title={`Team ${t + 1}`} right={<Text style={{ fontFamily: F.s, color: c.mutedForeground }}>{teamCount(g, dept, t)}/{cfg.teamSize[dept]}</Text>}>
@@ -194,7 +245,7 @@ function SquadScreen() {
                   </Card>
                 );
               })}
-              <Muted>{isLast ? 'Senior has one team only.' : 'The next team is organized automatically, at no extra cost, as players join.'}</Muted>
+              {!leagueTeams && <Muted>{isLast ? 'Senior has one team only.' : 'The next team is organized automatically, at no extra cost, as players join.'}</Muted>}
             </>
           )}
         </>

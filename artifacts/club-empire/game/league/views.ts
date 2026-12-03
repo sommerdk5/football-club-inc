@@ -10,20 +10,20 @@
 //  - Nothing here writes the game or `ls`.
 
 import { DEPARTMENTS } from '../config';
-import { canPromote, clubStrength, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type Game } from '../engine';
+import { canPromote, clubStrength, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type Game, type Player } from '../engine';
 import { poolClubColor, poolClubLabel } from './clubs';
 import { LEAGUE_CONFIG, LEAGUE_NAMES, YOUTH_DEPTS, rounds, type LeagueConfig } from './config';
 import { activeTeams, allocate, leagueOrder, pairings, points, poolStrength, registeredIds, rowOf, standings, teamLetter } from './core';
+import { careerTotals, isHomegrown, seasonTopScorer } from './careers';
 import { hashInts, poisson, RNG, stream } from './rng';
 import { expectedGoals, strengthInputs, teamStrength } from './strength';
-import { LS_REV, RESULT_FLAGS, SEASON_FLAGS, TROPHY_KIND, type ClubTeam, type DivState, type LeagueState, type RecordSlot } from './types';
+import { LS_REV, RESULT_FLAGS, SEASON_EVENT, SEASON_FLAGS, TROPHY_KIND, type Career, type ClubTeam, type DivState, type LeagueState, type RecordSlot } from './types';
 
 const CFG = LEAGUE_CONFIG;
 
 /** Club-feel features (R2 C1–C6), approved by the owner as part of L1. Display-only switches:
- *  they never touch the save, economy, RNG or ads. C1 (Homegrown + career trail) and C4 (Top
- *  Scorer of the Season) need per-player data the core does not record yet. */
-export const UI_EXTRAS = { nextAmbition: true, clubFirsts: true, records: true, goals: true, badges: true };
+ *  they never touch the save, economy, RNG or ads. C1/C4 read the core's careers (ls.car). */
+export const UI_EXTRAS = { nextAmbition: true, clubFirsts: true, records: true, goals: true, badges: true, careers: true, topScorer: true };
 
 /** Development League (R3/A1–A3): division-0 groups or teams marked t = 1. No ladder, no
  *  promotion; the UI shows them as one compact, expandable section per department. */
@@ -164,6 +164,9 @@ export type ResultRow = {
   friendly: boolean;
   /** Development League result (no ladder): folded into its own compact section. */
   development: boolean;
+  /** False for Development rows: core keeps only a per-department summary (ls.dsm) and the
+   *  team's form, so the score is not known and never invented. */
+  scored: boolean;
   /** Table position after the matchday (final position on a season's last matchday). */
   pos: number | null;
   /** Places gained (+) or lost (-) on this matchday; null when unknown. */
@@ -297,8 +300,30 @@ export function matchdayResults(g: Game): ResultRow[] {
     const res = resOf(gf, ga);
     rows.push({
       key: `${lastMd}:${id}`, teamId: id, d: t.d, s: t.s, name: teamName(t), div, opponent, home: (flags & RESULT_FLAGS.home) !== 0,
-      gf, ga, res, walkover, friendly, development: !friendly && isDevelopment(div, t), pos, move, zone, tag, news, short, senior: false, amount: null, a11y: '',
+      gf, ga, res, walkover, friendly, development: !friendly && isDevelopment(div, t), scored: true, pos, move, zone, tag, news, short, senior: false, amount: null, a11y: '',
     });
+  }
+
+  // Development League (core: not in `recent`, one summary per department in ls.dsm): one
+  // row per Development team that played, result from its form, no score.
+  for (const sm of ls.dsm ?? []) {
+    if (sm[0] !== lastMd) continue;
+    const d = sm[1];
+    let left = sm[2] + sm[3] + sm[4];
+    const dev = activeTeams(ls, d).filter(t => t.t === 1 && t.form.length > 0).sort((a, b) => a.s - b.s || a.id - b.id);
+    for (const t of dev) {
+      if (left-- <= 0) break;
+      const ch = t.form[t.form.length - 1];
+      const res: Res = ch === 'W' || ch === 'X' ? 'W' : ch === 'D' ? 'D' : 'L';
+      const walkover = ch === 'F' ? 'conceded' : ch === 'X' ? 'received' : null;
+      const D = groups.get(t.id);
+      const pos = D && !seasonEnded ? positionIn(ls, D, t.id, clubName) : null;
+      rows.push({
+        key: `${lastMd}:${t.id}`, teamId: t.id, d, s: t.s, name: teamName(t), div: 0, opponent: 'a matched opponent', home: false,
+        gf: 0, ga: 0, res, walkover, friendly: false, development: true, scored: false, pos, move: null, zone: null,
+        tag: pos === 1 ? 'TOP' : null, news: walkover === 'conceded' ? 'walkover' : null, short: null, senior: false, amount: null, a11y: '',
+      });
+    }
   }
 
   if (seniorPlayedLatest(g, ls)) {
@@ -309,7 +334,7 @@ export function matchdayResults(g: Game): ResultRow[] {
     const pos = ended ? h.position : sortTable(g.league.table).findIndex(x => x.club) + 1;
     rows.push({
       key: `${lastMd}:senior`, teamId: t?.id ?? 0, d: 4, s: 0, name: 'Senior', div: rep.division, opponent: rep.opponent, home: true,
-      gf: rep.gf, ga: rep.ga, res: resOf(rep.gf, rep.ga), walkover: null, friendly: false, development: false, pos: pos || null, move: null,
+      gf: rep.gf, ga: rep.ga, res: resOf(rep.gf, rep.ga), walkover: null, friendly: false, development: false, scored: true, pos: pos || null, move: null,
       zone: ended ? (h.promoted ? 'up' : h.relegated ? 'down' : null) : null,
       tag: ended ? (h.position === 1 ? 'CHAMPIONS' : h.promoted ? 'PROMOTED' : h.relegated ? 'RELEGATED' : 'SEASON OVER') : pos === 1 ? 'TOP' : null,
       news: ended ? 'final' : null, short: null, senior: true, amount: rep.net, a11y: '',
@@ -326,8 +351,9 @@ export function matchdayResults(g: Game): ResultRow[] {
 /** One VoiceOver sentence per result row (04 §7). */
 export function resultSentence(r: ResultRow): string {
   const where = r.friendly ? 'Friendly' : r.development ? DEV_LABEL : r.senior ? `${leagueName(4)} division ${r.div}` : `${leagueName(r.d)} division ${r.div}`;
-  const how = r.walkover === 'conceded' ? `Lost ${r.gf} to ${r.ga} by walkover` : r.walkover === 'received' ? `Won ${r.gf} to ${r.ga} by walkover` : `${verb[r.res]} ${r.gf} to ${r.ga}`;
-  const parts = [`${r.name}, ${where}. ${how} ${r.home ? 'against' : 'at'} ${r.opponent}`];
+  const how = !r.scored ? (r.walkover === 'conceded' ? 'Lost by walkover' : r.walkover === 'received' ? 'Won by walkover' : verb[r.res])
+    : r.walkover === 'conceded' ? `Lost ${r.gf} to ${r.ga} by walkover` : r.walkover === 'received' ? `Won ${r.gf} to ${r.ga} by walkover` : `${verb[r.res]} ${r.gf} to ${r.ga}`;
+  const parts = [r.scored ? `${r.name}, ${where}. ${how} ${r.home ? 'against' : 'at'} ${r.opponent}` : `${r.name}, ${where}. ${how}`];
   if (r.short) parts[0] += `, only ${r.short.have} of ${r.short.need} players`;
   parts[0] += '.';
   if (r.pos) {
@@ -349,11 +375,16 @@ export type HubGroup = {
   rows: ResultRow[];
   /** Rows folded into the summary line (0 = no summary line). */
   hidden: number;
-  summary: { teams: number; w: number; d: number; l: number } | null;
+  /** Folded rows of the department. While the hub is collapsed, the Development teams fold
+   *  in here too (`dev` = how many of `teams` are Development teams), so a department never
+   *  takes more than two rows: best team + this line. */
+  summary: { teams: number; w: number; d: number; l: number; dev?: number } | null;
   /** Development League section of this department ("Development League · 4 teams · 3W 1D"):
    *  folded into one row until expanded (any number of teams). */
   dev: { teams: number; w: number; d: number; l: number; rows: ResultRow[]; expanded: boolean } | null;
   expanded: boolean;
+  /** Development rows folded into `summary` (collapsed hub only). */
+  folded?: ResultRow[];
 };
 export type HubView = {
   /** Number of the matchday shown (1-based), 0 = none played yet. */
@@ -413,9 +444,10 @@ export function hubView(results: readonly ResultRow[], opts: { md: number; filte
     const [best, ...rest] = all;
     const news = rest.filter(r => r.news);
     const shown = [best, ...news];
-    groups.push({ d, label: DEPARTMENTS[d], rows: shown, hidden: all.length - shown.length, summary: null, dev, expanded: false });
+    // Collapsed: the Development teams join the department's summary line (no extra row).
+    groups.push({ d, label: DEPARTMENTS[d], rows: shown, hidden: all.length - shown.length, summary: null, dev: null, expanded: false, folded: devRows });
   }
-  const visible = () => groups.reduce((n, gr) => n + gr.rows.length + (gr.hidden > 0 ? 1 : 0) + (gr.dev ? 1 + gr.dev.rows.length : 0), 0);
+  const visible = () => groups.reduce((n, gr) => n + gr.rows.length + (gr.hidden > 0 || gr.folded?.length ? 1 : 0) + (gr.dev ? 1 + gr.dev.rows.length : 0), 0);
   if (collapsed) {
     // Fold the lowest-priority news rows, preferring groups that already have a summary line.
     while (visible() > maxRows) {
@@ -433,11 +465,14 @@ export function hubView(results: readonly ResultRow[], opts: { md: number; filte
     }
   }
   for (const gr of groups) {
-    if (gr.hidden > 0) {
+    const devFolded = gr.folded ?? [];
+    if (gr.hidden > 0 || devFolded.length) {
       const shownKeys = new Set(gr.rows.map(r => r.key));
       const folded = byDept.get(gr.d)!.filter(r => !r.development && !shownKeys.has(r.key));
-      gr.summary = { teams: folded.length, ...countWDL(folded) };
+      const a = countWDL(folded), b = countWDL(devFolded);
+      gr.summary = { teams: folded.length + devFolded.length, w: (folded.length ? a.w : 0) + b.w, d: (folded.length ? a.d : 0) + b.d, l: (folded.length ? a.l : 0) + b.l, ...(devFolded.length ? { dev: devFolded.length } : {}) };
     }
+    delete gr.folded;
   }
   const senior = results.find(r => r.senior);
   return {
@@ -784,6 +819,10 @@ export type TeamDetail = {
   recent: RecentRow[]; history: HistoryRow[];
   /** C2 "Next ambition" (null when the feature is off). */
   ambition: string | null;
+  /** A2: season events of this team (letter changes, blocked promotions, tier moves). */
+  events: TeamEvent[];
+  /** "Was Youth B last season" right after a letter change. */
+  formerly: string | null;
   totals: { played: number; w: number; d: number; l: number; titles: number; promotions: number; bestDiv: number };
   senior: boolean;
 };
@@ -820,7 +859,9 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
   const history = [...t.hist].reverse().map((h): HistoryRow => {
     const [tag, tone] = seasonTag(h[8]);
     const pts = h[3] * 3 + h[4];
-    return { key: `${h[0]}`, season: h[0], text: `Div ${h[1]} · ${ordinal(h[2])} · ${h[3]}W ${h[4]}D ${h[5]}L · ${pts} pts`, tag, tone };
+    const where = h[1] === 0 ? DEV_LABEL : `Div ${h[1]}`;
+    const devWin = h[8] & SEASON_FLAGS.devGroupWin ? 'GROUP WIN' : null;
+    return { key: `${h[0]}`, season: h[0], text: `${where} · ${ordinal(h[2])} · ${h[3]}W ${h[4]}D ${h[5]}L · ${pts} pts`, tag: tag ?? devWin, tone: tone ?? (devWin ? 'gold' : null) };
   });
   const status = D ? (isDevelopment(D.div, t) ? `${leagueName(t.d)} · ${DEV_LABEL}` : `${leagueName(t.d)} · Division ${D.div}`) : t.x !== undefined ? `Team dissolved in Season ${t.x}`
     : roster.length >= CFG.format[t.d] ? `Plays friendlies until Season ${ls.cal.season + 1}, then enters Division ${CFG.divisions[t.d]}`
@@ -830,7 +871,7 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
     played, toPlay: D ? Math.max(0, rounds(CFG) - ls.cal.round) : 0, pts: row ? points(row) : 0, form: t.form, registered: !!D, status,
     strength, divAvg: pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : null, roster: roster.length, need: CFG.format[t.d],
     table: D ? youthTable(g, ls, D) : [], legend: D ? zoneLegend(t.d, D.div) : null, next: D ? nextMatchOf(g, ls, D, id, strength) : null,
-    recent, history,
+    recent, history, events: teamEvents(g, id), formerly: formerLetter(g, id),
     ambition: !UI_EXTRAS.nextAmbition || t.x !== undefined ? null : D && isDevelopment(D.div, t) ? `Win the group: it goes into ${teamName(t)}'s history`
       : ambitionFor(t, !!D, D ? D.div : t.div, pos, n, ls.cal.season),
     totals: { played: t.tot[0] + t.tot[1] + t.tot[2], w: t.tot[0], d: t.tot[1], l: t.tot[2], titles: t.ttl[0], promotions: t.ttl[1], bestDiv: t.best },
@@ -862,7 +903,7 @@ function seniorDetail(g: Game, ls: LeagueState, t: ClubTeam): TeamDetail {
     strength: clubStrength(g), divAvg: avg, roster: g.players.filter(p => p.department === 4).length, need: el.minimum,
     table, legend: { up: L.division > 1 ? 'Champion goes up' : 'Winner is champion', down: L.division < g.config.divisions ? 'Last place goes down' : 'Lowest division: nobody goes down' },
     next: el.eligible ? { round: L.round + 1, opponent: opp.name, home: true, winPct: winChance(g), walkover: false } : null,
-    recent, history,
+    recent, history, events: [], formerly: null,
     ambition: !UI_EXTRAS.nextAmbition ? null : !el.eligible ? 'Field 11 Seniors to resume league football'
       : L.division === 1 ? 'Win the Professional League' : `Finish 1st to reach Division ${L.division - 1}`,
     totals: { played: L.history.length * g.config.matchesPerSeason + L.round, w: 0, d: 0, l: 0, titles: t.ttl[0], promotions: t.ttl[1], bestDiv: L.best },
@@ -920,7 +961,7 @@ export function trophyCabinet(g: Game): TrophyView | null {
   if (!ls) return null;
   const nameOf = (id: number) => { const t = id > 0 ? findTeam(ls, id) : undefined; return t ? teamName(t) : 'Former team'; };
   const reserveOf = (id: number) => (findTeam(ls, id)?.s ?? 0) > 0;
-  const items: (TrophyItem & { d: number; last: number })[] = ls.arc.tro.map(c => {
+  const items: (TrophyItem & { d: number; last: number })[] = ls.arc.tro.filter(c => c[1] !== TROPHY_KIND.devGroup).map(c => {
     const [id, kind, d, div, count, first, last] = c;
     const title = kind === TROPHY_KIND.title ? (div === 1 ? `${leagueName(d)} champions` : `Division ${div} title`) : `Promoted from Div ${div}`;
     return {
@@ -952,6 +993,7 @@ export function trophyCabinet(g: Game): TrophyView | null {
   if (ub) records.push({ key: 'unbeaten', label: 'Longest unbeaten run', value: plural(ub.v[0], 'match', 'matches'), sub: `${nameOf(ub.v[1])} · S${ub.v[2]}` });
   const sp = bestOf('seasonPts');
   if (sp) records.push({ key: 'seasonPts', label: 'Most points in a season', value: `${sp.v[0]} pts`, sub: `${nameOf(sp.v[1])} · S${sp.v[2]}` });
+  records.push(...scorerRecords(g));
   const senior = ls.arc.best[4];
   if (senior.length) records.push({ key: 'senior', label: 'Highest Senior finish', value: `${ordinal(senior[1])} · Div ${senior[0]}`, sub: `Season ${senior[2]}` });
   // C5 goals: per finished season, youth leagues won (any division) and Division 1 titles.
@@ -988,3 +1030,178 @@ export function trophyCabinet(g: Game): TrophyView | null {
     shelves, records, empty: items.length === 0,
   };
 }
+
+// ---------------------------------------------------------------------------
+// C1 Homegrown + career trail, C4 Top Scorer of the Season (core: ls.car / ls.tsc)
+// ---------------------------------------------------------------------------
+/** Shown with every Top Scorer line, so the award is never a mystery. */
+export const TOP_SCORER_RULE = 'Most league goals in the season; ties go to fewer matches.';
+
+const careerIndex = memoBy((g: Game) => [g.ls], (g: Game): Map<number, Career> => {
+  const ls = usableLeague(g);
+  return new Map((ls?.car ?? []).map(c => [c.id, c]));
+});
+
+export type CareerView = {
+  /** Tracked by the league from Children (never assumed for players that existed before). */
+  homegrown: boolean;
+  /** False when the path before `k` is unknown (o = 1): the trail says "Tracked from …". */
+  fullPath: boolean;
+  /** "Children → Youth → Talent" or "Tracked from Youth → Talent". */
+  trail: string;
+  apps: number;
+  goals: number;
+  /** One line per department spell, oldest first. */
+  stints: { key: string; dept: string; team: string | null; from: number; apps: number; goals: number }[];
+  /** Current-season league numbers of the current department ("7 goals in 6 matches"). */
+  season: string | null;
+  a11y: string;
+};
+
+const goalsIn = (goals: number, apps: number) => `${plural(goals, 'goal')} in ${plural(apps, 'match', 'matches')}`;
+
+/** Career of one current player, or null when the league has not seen the player yet (a
+ *  career starts at the next matchday). Nothing is invented: unknown paths are labelled. */
+export function careerOf(g: Game, playerId: number): CareerView | null {
+  if (!UI_EXTRAS.careers) return null;
+  const ls = usableLeague(g);
+  const c = careerIndex(g).get(playerId);
+  if (!ls || !c || !c.st.length) return null;
+  const depts: number[] = [];
+  for (const s of c.st) if (depts[depts.length - 1] !== s[0]) depts.push(s[0]);
+  const fullPath = c.o !== 1;
+  const names = depts.map(d => DEPARTMENTS[d]);
+  const trail = fullPath ? names.join(' → ') : `Tracked from ${names.join(' → ')}`;
+  const [apps, goals] = careerTotals(c);
+  const cur = c.st[c.st.length - 1];
+  const seasonKey = cur[0] === 4 ? g.league.season : ls.cal.season;
+  const season = c.cs[0] === seasonKey && c.cs[1] > 0 ? `This season: ${goalsIn(c.cs[2], c.cs[1])}` : null;
+  const homegrown = isHomegrown(c);
+  const stints = c.st.map((s, i) => {
+    const t = s[1] > 0 ? findTeam(ls, s[1]) : undefined;
+    return { key: `${i}:${s[0]}`, dept: DEPARTMENTS[s[0]], team: t ? (t.d === 4 ? 'Senior' : `first team ${DEPARTMENTS[t.d]} ${teamLetter(t.s)}`) : null, from: s[2], apps: s[3], goals: s[4] };
+  });
+  const a11y = `${homegrown ? 'Homegrown. ' : ''}Career: ${trail.replace(/ → /g, ', then ')}. ${plural(apps, 'league match', 'league matches')}, ${plural(goals, 'goal')}.`;
+  return { homegrown, fullPath, trail, apps, goals, stints, season, a11y };
+}
+
+/** Compact row data for the squad list: chip + one-line trail. Cheap (map lookup). */
+export function careerLine(g: Game, playerId: number): { homegrown: boolean; text: string } | null {
+  const v = careerOf(g, playerId);
+  if (!v) return null;
+  return { homegrown: v.homegrown, text: `${v.trail} · ${plural(v.apps, 'app')} · ${plural(v.goals, 'goal')}` };
+}
+
+export type TopScorerLine = { key: string; d: number; dept: string; season: number; name: string; playerId: number; goals: number; apps: number; text: string; current: boolean; a11y: string };
+
+/** C4: the current race (leader so far) of department d, or null when nobody has scored. */
+export function topScorerRace(g: Game, d: number): TopScorerLine | null {
+  const ls = usableLeague(g);
+  if (!ls || !UI_EXTRAS.topScorer) return null;
+  const key = d === 4 ? g.league.season : ls.cal.season;
+  const c = seasonTopScorer(ls, d, key);
+  if (!c) return null;
+  const text = goalsIn(c.cs[2], c.cs[1]);
+  return { key: `race:${d}`, d, dept: DEPARTMENTS[d], season: key, name: c.n, playerId: c.id, goals: c.cs[2], apps: c.cs[1], text, current: true,
+    a11y: `Top scorer so far this season in ${DEPARTMENTS[d]}: ${c.n}, ${text}.` };
+}
+
+/** C4: Top Scorer of the Season per department (latest finished season first) + the races. */
+export function topScorers(g: Game): { races: TopScorerLine[]; winners: TopScorerLine[]; rule: string } | null {
+  const ls = usableLeague(g);
+  if (!ls || !UI_EXTRAS.topScorer) return null;
+  const races = DEPT_ORDER.map(d => topScorerRace(g, d)).filter((x): x is TopScorerLine => !!x);
+  const winners = [...(ls.tsc ?? [])].reverse().slice(0, 10).map(([season, d, pid, goals, apps, , name]): TopScorerLine => {
+    const text = goalsIn(goals, apps);
+    return { key: `${season}:${d}`, d, dept: DEPARTMENTS[d], season, name, playerId: pid, goals, apps, text, current: false,
+      a11y: `Top Scorer of the Season, ${DEPARTMENTS[d]}, season ${season}: ${name}, ${text}.` };
+  });
+  return { races, winners, rule: TOP_SCORER_RULE };
+}
+
+/** Name of a player id from careers, alumni or the scorer list (records store ids only). */
+function playerNameIn(ls: LeagueState, id: number): string {
+  return ls.car?.find(c => c.id === id)?.n ?? ls.alu?.find(a => a[0] === id)?.[1] ?? ls.tsc?.find(t => t[2] === id)?.[6] ?? 'Former player';
+}
+
+/** Scorer records (most league goals by one player in a season) per department. */
+export function scorerRecords(g: Game): RecordItem[] {
+  const ls = usableLeague(g);
+  if (!ls || !UI_EXTRAS.topScorer) return [];
+  const out: RecordItem[] = [];
+  ls.rec.forEach((R, d) => {
+    const v = R.scorer;
+    if (!v || !v.length) return;
+    out.push({ key: `scorer:${d}`, label: `Most goals in a season · ${DEPARTMENTS[d]}`, value: plural(v[0], 'goal'), sub: `${playerNameIn(ls, v[1])} · S${v[2]} · ${plural(v[4], 'match', 'matches')}` });
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Season events (A2 letters by standing, blocked promotions, tier moves)
+// ---------------------------------------------------------------------------
+export type TeamEvent = { key: string; season: number; text: string; kind: number };
+
+/** Honest season events of one team, newest first. Team names use today's letters, except
+ *  the letter change itself, which names both letters. */
+export function teamEvents(g: Game, id: number): TeamEvent[] {
+  const ls = usableLeague(g);
+  if (!ls) return [];
+  const nameOf = (tid: number) => { const t = tid > 0 ? findTeam(ls, tid) : undefined; return t ? teamName(t) : 'another team'; };
+  return (ls.sev ?? []).filter(e => e[2] === id).map(([season, kind, , d, a, b], i): TeamEvent => {
+    const dept = DEPARTMENTS[d];
+    const text = kind === SEASON_EVENT.relabel ? `Became ${dept} ${teamLetter(b)} (was ${dept} ${teamLetter(a)}): letters follow the standing`
+      : kind === SEASON_EVENT.blocked ? `Earned Division ${a}, but ${nameOf(b)} holds the club's place there`
+      : kind === SEASON_EVENT.movedDown ? `Moved to Division ${a}: ${nameOf(b)} kept the club's place`
+      : kind === SEASON_EVENT.withdrew ? `Withdrew: could not field ${formatLabel(d)}`
+      : kind === SEASON_EVENT.toLadder ? `Joined the ladder in Division ${a}`
+      : kind === SEASON_EVENT.toDevelopment ? `Moved to the ${DEV_LABEL}`
+      : 'Season change';
+    return { key: `${season}:${kind}:${i}`, season, text, kind };
+  }).reverse();
+}
+
+/** "Was Youth B last season" when the letter changed at the latest season start. */
+export function formerLetter(g: Game, id: number): string | null {
+  const ls = usableLeague(g);
+  if (!ls) return null;
+  const e = [...(ls.sev ?? [])].reverse().find(x => x[2] === id && x[1] === SEASON_EVENT.relabel);
+  if (!e || e[0] < ls.cal.season) return null;
+  return `Was ${DEPARTMENTS[e[3]]} ${teamLetter(e[4])} last season`;
+}
+
+// ---------------------------------------------------------------------------
+// Squad › Team view: the league's allocation is the source of truth (open point 5)
+// ---------------------------------------------------------------------------
+export type SquadTeam = { id: number; name: string; status: string; players: Player[]; starters: number; need: number };
+export type SquadTeams = { teams: SquadTeam[]; spare: Player[]; label: Map<number, string> };
+
+/** Who plays for which league team right now (same allocation as the matchday), plus a
+ *  per-player label for the department list. Engine `p.team` is not used. */
+export const squadTeams = memoBy((g: Game) => [g.ls, g.players, g.config], (g: Game) => {
+  const out = new Map<number, SquadTeams>();
+  const ls = usableLeague(g);
+  if (!ls) return out;
+  const reg = registeredIds(ls);
+  const groups = new Map<number, DivState>();
+  for (const D of ls.divs) groups.set(D.m.find(x => x > 0)!, D);
+  for (let d = 0; d < YOUTH_DEPTS; d++) {
+    const order = leagueOrder(ls, d, reg);
+    const rosters = allocate(g, d, order, CFG.allocation, CFG.format[d]);
+    const need = CFG.format[d];
+    const used = new Set<number>();
+    const label = new Map<number, string>();
+    const teams: SquadTeam[] = order.map(t => {
+      const players = rosters.get(t.id) ?? [];
+      const D = groups.get(t.id);
+      const name = teamName(t);
+      players.forEach((p, i) => { used.add(p.id); label.set(p.id, `${name} · ${i < need ? 'starter' : 'bench'}`); });
+      const status = D ? (isDevelopment(D.div, t) ? DEV_LABEL : `Division ${D.div}`) : players.length >= need ? 'Friendlies' : `Needs ${need - players.length} more to play`;
+      return { id: t.id, name, status, players, starters: Math.min(need, players.length), need };
+    });
+    const spare = g.players.filter(p => p.department === d && !used.has(p.id)).sort((a, b) => b.level - a.level || a.id - b.id);
+    for (const p of spare) label.set(p.id, 'Training squad · no team yet');
+    out.set(d, { teams, spare, label });
+  }
+  return out;
+});
