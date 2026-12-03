@@ -1,4 +1,5 @@
 import { createGame, parseSave, type Game } from './engine';
+import { quarantineOk } from './league/migrate';
 
 // Save slot handling, kept free of React Native so it can be checked with a fake
 // storage. Rules:
@@ -44,21 +45,44 @@ export class UnreadableSaveError extends Error {
 const isEmpty = (raw: string | null): raw is null | '' => raw === null || raw === '';
 const message = (error: unknown) => error instanceof Error ? error.message : 'Save could not be read.';
 
+/** FNV-1a of a string, hex (distinguishes two different copies with the same time stamp). */
+function fnv(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
+
 /**
  * League (L1) safety copies, best effort (a failure never blocks loading; the quarantined
  * copy is also inside the save itself, g.lsq):
- *  - every quarantined `ls` copy gets its own storage key (idempotent);
+ *  - every VALID quarantined `ls` copy gets its own storage key (idempotent). Copies are read
+ *    from the loaded game AND from the raw save text, so a valid copy the loader trimmed
+ *    (lsq is capped at quarantineKeep) is still kept; junk entries are never written;
+ *  - a different copy with the same time stamp never overwrites an existing key: it gets
+ *    `${at}-${hash}` instead;
  *  - the first time a pre-league save is loaded, its raw text is kept under PRE_LEAGUE_KEY.
  */
 export async function preserveLeagueCopies(storage: SaveStorage, raw: string, game: Game, warn: (message: string, error: unknown) => void = () => {}) {
-  // One entry at a time: an invalid entry (not an object) is skipped and a failing copy never
-  // stops the copies of later entries.
-  for (const q of Array.isArray(game.lsq) ? (game.lsq as unknown[]) : []) {
-    if (!q || typeof q !== 'object' || Array.isArray(q)) continue;
+  let rawList: unknown[] = [];
+  try {
+    const parsed = JSON.parse(raw) as { lsq?: unknown };
+    if (parsed && Array.isArray(parsed.lsq)) rawList = parsed.lsq;
+  } catch { /* the game itself was parsed from this text; nothing more to read */ }
+  const seen = new Set<string>();
+  // One entry at a time: an invalid entry is skipped and a failing copy never stops the
+  // copies of later entries.
+  for (const q of [...rawList, ...(Array.isArray(game.lsq) ? (game.lsq as unknown[]) : [])]) {
+    if (!quarantineOk(q)) continue;
     try {
-      const key = `${LEAGUE_QUARANTINE_PREFIX}${Math.floor(Number((q as { at?: unknown }).at) || 0)}`;
       const value = JSON.stringify(q);
-      if ((await storage.getItem(key)) !== value) await storage.setItem(key, value);
+      if (seen.has(value)) continue;
+      seen.add(value);
+      const key = `${LEAGUE_QUARANTINE_PREFIX}${Math.floor(q.at) || 0}`;
+      const there = await storage.getItem(key);
+      if (there === value) continue;
+      if (isEmpty(there)) { await storage.setItem(key, value); continue; }
+      const alt = `${key}-${fnv(value)}`;
+      if ((await storage.getItem(alt)) !== value) await storage.setItem(alt, value);
     } catch (error) {
       warn('Quarantined league data could not be copied', error);
     }

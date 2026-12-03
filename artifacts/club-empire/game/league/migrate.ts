@@ -293,10 +293,23 @@ export function salvageMilestones(v: unknown): Record<string, number> {
 // ---------------------------------------------------------------------------
 export type LeagueLoadStatus = 'created' | 'ok' | 'migrated' | 'repaired' | 'quarantined' | 'frozen';
 
+/** A quarantined copy in the shape quarantine() / restoreQuarantinedLeague() write it:
+ *  { at: finite number, errors: string[], ls: the preserved value (any JSON, also null) }.
+ *  Anything else in g.lsq is junk (hand edits, damage) and is never kept or copied. */
+export const quarantineOk = (q: unknown): q is LeagueQuarantine =>
+  isObj(q) && fin(q.at) && Array.isArray(q.errors) && q.errors.every(e => typeof e === 'string') && 'ls' in q && q.ls !== undefined;
+
+/** The valid quarantined copies of a raw lsq value, newest `quarantineKeep` (QA L6: junk never
+ *  displaces a valid copy, and the list stays within its cap). Older valid copies that are
+ *  trimmed here still get their own storage key: preserveLeagueCopies reads them from the RAW
+ *  save text before the trimmed save is ever written. */
+export function keptQuarantine(lsq: unknown, cfg: LeagueConfig = LEAGUE_CONFIG): LeagueQuarantine[] {
+  return (Array.isArray(lsq) ? (lsq as unknown[]).filter(quarantineOk) : []).slice(-Math.max(1, cfg.quarantineKeep));
+}
+
 function quarantine(g: Game, raw: unknown, errors: string[], cfg: LeagueConfig) {
   const entry: LeagueQuarantine = { at: Number.isFinite(g.lastSeen) ? g.lastSeen : 0, errors: errors.slice(0, 20), ls: raw };
-  const kept = Array.isArray(g.lsq) ? g.lsq.filter(q => isObj(q)) : [];
-  g.lsq = [...kept, entry].slice(-Math.max(1, cfg.quarantineKeep));
+  g.lsq = keptQuarantine([...(Array.isArray(g.lsq) ? g.lsq : []), entry], cfg);
 }
 
 /** Keeps the league calendar deadline sane after a load: an older build may have played on
@@ -309,9 +322,9 @@ function syncCalendar(g: Game, ls: LeagueState, period: number) {
 /** Runs the load pipeline IN PLACE on a freshly parsed game (parseSave owns it).
  *  Writes only g.ls / g.lsq. */
 export function migrateLeagueOnLoad(g: Game, period: number, cfg: LeagueConfig = LEAGUE_CONFIG): LeagueLoadStatus {
-  // Quarantine list: an array of objects only (junk elements such as null are dropped, so the
-  // storage copies of the valid entries are always written).
-  if (g.lsq !== undefined) g.lsq = Array.isArray(g.lsq) ? (g.lsq as unknown[]).filter(isObj) as LeagueQuarantine[] : [];
+  // Quarantine list: valid copies only, newest quarantineKeep (junk such as null, {} or
+  // {at: "x"} is dropped; see keptQuarantine for why no valid copy is lost).
+  if (g.lsq !== undefined) g.lsq = keptQuarantine(g.lsq, cfg);
   if (g.ls === undefined) { g.ls = createLeague(g, period, cfg, true); return 'created'; }
   const raw: unknown = g.ls;
   let status: LeagueLoadStatus = 'ok';
@@ -354,7 +367,7 @@ export function migrateLeague(input: Game, period: number, cfg: LeagueConfig = L
  */
 export function restoreQuarantinedLeague(input: Game, period: number, index?: number, cfg: LeagueConfig = LEAGUE_CONFIG):
   { ok: true; game: Game; status: LeagueLoadStatus } | { ok: false; game: Game; reason: string } {
-  const list = Array.isArray(input.lsq) ? input.lsq : [];
+  const list = Array.isArray(input.lsq) ? input.lsq.filter(quarantineOk) : [];
   const i = index ?? list.length - 1;
   const entry = list[i];
   if (!entry) return { ok: false, game: input, reason: 'No quarantined league data.' };

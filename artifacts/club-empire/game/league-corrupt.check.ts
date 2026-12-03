@@ -180,6 +180,45 @@ async function storage() {
   await preserveLeagueCopies(direct, json(good), { ...good, lsq: [null, 5, { ...entry, at: 88 }] as any }, (m) => warned.push(m));
   assert.ok(direct.data.has(`${LEAGUE_QUARANTINE_PREFIX}88`), 'valid entry after null still copied');
   assert.deepEqual(warned, [], 'invalid entries are skipped silently');
+  // Object junk in lsq (QA l1-qa-final L6): {} and {at:"x",ls:5} used to be kept in the save,
+  // written to league-quarantine:0 and never trimmed. Now only valid copies are kept (newest
+  // quarantineKeep), junk is never written, and no valid copy is lost: one that is trimmed
+  // from the save still gets its own storage key (read from the raw save text).
+  {
+    const keep = LEAGUE_CONFIG.quarantineKeep;
+    const v1 = { at: 70, errors: ['older'], ls: { rev: 1 } }, v2 = { at: 71, errors: ['newer'], ls: null };
+    const st = new FakeStorage();
+    st.data.set(SAVE_KEY, json({ ...clone(good), lsq: [{}, v1, { at: 'x', ls: 5 }, { foo: 1 }, { at: 5, errors: [1], ls: 1 }, v2, { at: 6, errors: [] }] }));
+    const r = await loadSave(st, 0);
+    assert.equal(r.kind, 'loaded');
+    const lsq = (r as { game: Game }).game.lsq!;
+    assert.ok(lsq.length <= keep && lsq.every(q => typeof q.at === 'number' && Array.isArray(q.errors) && 'ls' in q), `lsq trimmed to ${keep} valid copies (${json(lsq)})`);
+    assert.equal(json(lsq.at(-1)), json(v2), 'newest valid copy kept in the save');
+    assert.equal(st.data.get(`${LEAGUE_QUARANTINE_PREFIX}70`), json(v1), 'trimmed valid copy still has its own key');
+    assert.equal(st.data.get(`${LEAGUE_QUARANTINE_PREFIX}71`), json(v2), 'kept valid copy has its own key');
+    const qkeys = [...st.data.keys()].filter(k => k.startsWith(LEAGUE_QUARANTINE_PREFIX)).sort();
+    assert.deepEqual(qkeys, [`${LEAGUE_QUARANTINE_PREFIX}70`, `${LEAGUE_QUARANTINE_PREFIX}71`], 'junk is never written (no league-quarantine:0 / :5 / :6)');
+    const n = st.writes.length;
+    st.data.set(SAVE_KEY, json((r as { game: Game }).game));
+    await loadSave(st, 0);
+    assert.deepEqual(st.writes.slice(n).filter(k => k.startsWith(LEAGUE_QUARANTINE_PREFIX)), [], 'reload writes no quarantine key again');
+    // A fresh quarantine with junk around a valid copy: the valid copy and the new one survive.
+    const q = new FakeStorage();
+    q.data.set(SAVE_KEY, json({ ...clone(good), ls: 'garbage', lsq: [{}, v1, { at: 'x', ls: 5 }] }));
+    const qr = await loadSave(q, 0);
+    const ql = (qr as { game: Game }).game.lsq!;
+    assert.ok(ql.length <= keep && ql.at(-1)!.ls === 'garbage', 'new quarantine copy is the newest entry');
+    assert.equal(q.data.get(`${LEAGUE_QUARANTINE_PREFIX}70`), json(v1), 'older valid copy kept in storage');
+    assert.ok(q.data.has(`${LEAGUE_QUARANTINE_PREFIX}${good.lastSeen}`), 'new copy in storage');
+    // Same time stamp, different copy: never overwrites the stored one.
+    const c = new FakeStorage();
+    const other = { at: 70, errors: ['other'], ls: 'different' };
+    c.data.set(`${LEAGUE_QUARANTINE_PREFIX}70`, json(other));
+    c.data.set(SAVE_KEY, json({ ...clone(good), lsq: [v1] }));
+    await loadSave(c, 0);
+    assert.equal(c.data.get(`${LEAGUE_QUARANTINE_PREFIX}70`), json(other), 'existing copy with the same time stamp untouched');
+    assert.ok([...c.data.entries()].some(([k, v]) => k.startsWith(`${LEAGUE_QUARANTINE_PREFIX}70-`) && v === json(v1)), 'second copy under its own key');
+  }
   // An OLDER build (the base before the league: same SAVE_KEY / BACKUP_KEY, no PRE_LEAGUE_KEY)
   // opens the league save, writes its backup, plays 3 h and saves. Nothing may lose league
   // data: ls/lsq and the 'ls.*' claimed flags stay byte-identical in the primary and in the
