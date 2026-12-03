@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390"><title>Trophy cabinet</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,'Inter Display',-apple-system,'SF Pro Text',Helvetica,Arial,sans-serif;background:#EEF1E2;color:#14213D;width:390px;min-height:844px;position:relative;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.status{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px;color:#FFF8EC;font-weight:600;font-size:15px}
+.header{background:#14213D;border-radius:0 0 26px 26px;padding:0 14px 12px}
+.row{display:flex;align-items:center;gap:8px}
+.kicker{font-weight:700;font-size:11px;letter-spacing:1.6px}
+.club{font-weight:700;font-size:19px;color:#FFF8EC}
+.cash{font-weight:700;font-size:24px;color:#FFF8EC}
+.pill{display:flex;align-items:center;gap:8px;border-radius:999px;padding:7px 12px;background:#24345E;min-height:44px}
+.hl{font-weight:700;font-size:10px;letter-spacing:1.2px;color:#F4C430}
+.hv{font-weight:700;font-size:13px;color:#FFF8EC}
+.track{flex:1;height:6px;border-radius:3px;background:#FFF8EC22;overflow:hidden}.track i{display:block;height:6px;border-radius:3px;background:#1B7A43}
+.content{padding:14px 14px 110px;display:flex;flex-direction:column;gap:12px}
+.card{background:#FFFBF0;border:1px solid #D6D6BE;border-bottom-width:3px;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.dark{background:#14213D;border-color:#24345E;color:#FFF8EC}
+.ck{font-weight:700;font-size:11px;letter-spacing:1.6px;color:#1B7A43}
+.h{font-weight:700;font-size:16px}
+.muted{font-size:13px;line-height:19px;color:#5E6253}
+.seg{display:flex;background:#E3E3CF;border-radius:999px;padding:3px}
+.seg div{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-weight:600;font-size:12px;color:#5E6253;min-height:38px;display:flex;align-items:center;justify-content:center}
+.seg .on{background:#14213D;color:#FFF8EC}
+.chips{display:flex;gap:6px;overflow:hidden}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border-radius:999px;padding:0 12px;height:36px;background:#E3E3CF;font-weight:600;font-size:12px;color:#14213D;border:1px solid transparent}
+.chip.on{background:#14213D;color:#FFF8EC}
+.chip .n{font-weight:700;font-size:11px;opacity:.75}
+.dot{width:9px;height:9px;border-radius:3px;flex:none}
+.res{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#FFF8EC;flex:none}
+.W{background:#2E7F45}.D{background:#5E6253}.L{background:#B3261E}
+.form{display:flex;gap:4px}.form .res{width:22px;height:22px;border-radius:6px;font-size:11px}
+.mrow{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 0;border-top:1px solid #D6D6BE}
+.mrow:first-of-type{border-top:none}
+.stripe{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.tname{font-weight:700;font-size:14px}
+.tsub{font-size:12px;color:#5E6253;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{font-weight:700;font-size:17px;width:44px;text-align:right}
+.pos{width:46px;text-align:right;font-weight:600;font-size:12px;color:#5E6253}
+.up{color:#2E7F45}.down{color:#B3261E}
+.chev{color:#5E6253;font-size:18px;width:10px}
+.grp{font-weight:700;font-size:10px;letter-spacing:1.4px;color:#5E6253;display:flex;align-items:center;gap:6px;margin-top:4px}
+.tag{white-space:nowrap;border-radius:999px;padding:2px 8px;font-weight:700;font-size:10px;letter-spacing:.6px}
+.btn{border-radius:999px;padding:11px 16px;text-align:center;font-weight:700;font-size:15px;border-bottom:3px solid}
+.btn.ghost{background:#E3E3CF;border-color:#D6D6BE;color:#14213D}
+.btn.primary{background:#1B7A43;border-color:#12592F;color:#FFF8EC}
+.bar{height:8px;border-radius:4px;background:#E3E3CF;overflow:hidden}.bar i{display:block;height:8px;border-radius:4px}
+table{width:100%;border-collapse:separate;border-spacing:0 2px;font-size:12px}
+th{font-weight:700;font-size:10px;color:#5E6253;text-align:center;padding:0 0 4px}
+td{text-align:center;padding:7px 0;font-weight:500}
+td.cl{text-align:left;font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+tr.me td{background:#FFF0BF;font-weight:700}
+td:first-child{border-left:3px solid transparent;border-radius:10px 0 0 10px;font-weight:700;width:38px;white-space:nowrap;text-align:left;padding-left:6px}
+td:last-child{border-radius:0 10px 10px 0;font-weight:700}
+tr.pz td:first-child{border-left-color:#2E7F45} tr.rz td:first-child{border-left-color:#B3261E}
+tr.cut td{border-bottom:1px dashed #D6D6BE}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:83px;background:rgba(255,251,240,.94);border-top:1px solid #D6D6BE;display:flex;padding-top:8px;backdrop-filter:blur(10px)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:11px;color:#5E6253}
+.tab.on{color:#1B7A43}
+.banner{position:fixed;left:12px;right:12px;bottom:95px;border-radius:20px;padding:12px;border:2px solid #24345E;border-bottom-width:5px;background:#14213D;box-shadow:0 6px 12px rgba(20,33,61,.25);color:#FFF8EC}
+.anno{position:absolute;right:-2px;background:#7B2CBF;color:#fff;font:700 10px/1 Inter,sans-serif;border-radius:999px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff}
+.navbar{display:flex;align-items:center;gap:8px;padding:2px 0 10px}
+.back{color:#F4C430;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+.trophy{background:#FFFBF0;border:1px solid #D6D6BE;border-bottom-width:3px;border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.trophy.locked{background:#E3E3CF;border-style:dashed;border-bottom-width:1px}
+.tt{font-weight:700;font-size:11px;line-height:14px}.ts{font-size:10px;color:#5E6253;line-height:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{flex:1}.stat .l{font-weight:500;font-size:11px;color:#5E6253;letter-spacing:.6px}.stat .v{font-weight:700;font-size:18px}
+</style></head><body><div class="header"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="row"><svg width="40" height="40" viewBox="0 0 100 100"><path d="M10 8 H90 V48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#1E5AA8" stroke="#FFF8EC" stroke-width="8" stroke-linejoin="round"/><rect x="22" y="44" width="56" height="6" fill="#FFF8EC" opacity=".5"/><text x="50" y="58" text-anchor="middle" font-family="Inter" font-weight="700" font-size="24" fill="#FFF8EC">HAR</text></svg><div style="flex:1;margin-left:6px"><div class="kicker" style="color:#F4C430">LEAGUE · SENIOR DIV 14</div><div class="club">Harbourside FC</div></div><div class="cash">$48.6K</div></div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><div class="row">
+   <div class="pill"><span class="hl">NET</span><span class="hv" style="color:#9BE5AE">+$1.9K/min</span></div>
+   <div class="pill" style="flex:1"><span class="hl">MATCHDAY 9</span><span class="hv">3:42</span><div class="track"><i style="width:26%"></i></div></div>
+  </div></div></div>
+  <div class="content">
+   <div class="seg"><div>Matchday</div><div class="on">Trophies</div></div>
+   <div class="card dark"><div class="kicker" style="color:#F4C430">TROPHY CABINET · 4 SEASONS</div>
+     <div class="row" style="gap:6px"><div style="flex:1;background:#24345E;border-radius:12px;padding:8px 10px"><div class="hl" style="font-size:9px">TITLES</div><div class="hv" style="font-size:20px">6</div></div><div style="flex:1;background:#24345E;border-radius:12px;padding:8px 10px"><div class="hl" style="font-size:9px">PROMOTIONS</div><div class="hv" style="font-size:20px">7</div></div><div style="flex:1;background:#24345E;border-radius:12px;padding:8px 10px"><div class="hl" style="font-size:9px">MATCHES</div><div class="hv" style="font-size:20px">312</div></div></div>
+     <div style="font-size:12px;opacity:.75">Latest: Children A · Local League Div 4 champions, Season 3</div></div>
+   <div class="card" style="gap:8px"><div class="row"><span class="stripe" style="background:#14213D;height:18px"></span><div style="flex:1" class="h">Senior</div><span style="font-weight:600;font-size:12px;color:#5E6253">1 trophy</span></div><div class="grid3"><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M8 2l2 7M16 2l-2 7" stroke="#14213D" stroke-width="1.4"/><circle cx="12" cy="15" r="6" fill="#E9EEF6" stroke="#14213D" stroke-width="1.2"/><text x="12" y="18" font-size="7" font-weight="700" text-anchor="middle" fill="#14213D" font-family="Inter">▲</text></svg><div class="tt" >Promoted</div><div class="ts">Pro League Div 15 · S3</div></div><div class="trophy locked"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#CDD0C4" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#CDD0C4" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" style="color:#4F5346">Div 14 title</div><div class="ts">Not won yet</div></div><div class="trophy locked"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#CDD0C4" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#CDD0C4" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" style="color:#4F5346">National Cup</div><div class="ts">Coming later</div></div></div></div>
+   <div class="card" style="gap:8px"><div class="row"><span class="stripe" style="background:#E4482F;height:18px"></span><div style="flex:1" class="h">Talent</div><span style="font-weight:600;font-size:12px;color:#5E6253">1 trophy</span></div><div class="grid3"><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#D8DDE6" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#D8DDE6" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" >Runners-up</div><div class="ts">Talent League Div 7 · S3</div></div><div class="trophy locked"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#CDD0C4" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#CDD0C4" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" style="color:#4F5346">Div 6 title</div><div class="ts">Not won yet</div></div><div></div></div></div>
+   <div class="card" style="gap:8px"><div class="row"><span class="stripe" style="background:#FF8A3D;height:18px"></span><div style="flex:1" class="h">Youth</div><span style="font-weight:600;font-size:12px;color:#5E6253">3 trophies</span></div><div class="grid3"><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#F4C430" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#F4C430" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" >Champions</div><div class="ts">Youth League Div 9 · S2</div></div><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#F4C430" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#F4C430" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" >Champions</div><div class="ts">Youth League Div 8 · S3</div></div><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M8 2l2 7M16 2l-2 7" stroke="#14213D" stroke-width="1.4"/><circle cx="12" cy="15" r="6" fill="#E9EEF6" stroke="#14213D" stroke-width="1.2"/><text x="12" y="18" font-size="7" font-weight="700" text-anchor="middle" fill="#14213D" font-family="Inter">▲</text></svg><div class="tt" >Promoted</div><div class="ts">Youth B · Div 10 · S3</div></div></div></div>
+   <div class="card" style="gap:8px"><div class="row"><span class="stripe" style="background:#F4C430;height:18px"></span><div style="flex:1" class="h">Children</div><span style="font-weight:600;font-size:12px;color:#5E6253">6 trophies</span></div><div class="grid3"><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#F4C430" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#F4C430" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" >Champions</div><div class="ts">Local League Div 5 · S1</div></div><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#F4C430" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#F4C430" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" >Champions</div><div class="ts">Local League Div 4 · S3</div></div><div class="trophy "><svg width="34" height="34" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H4a3 3 0 003 4.5M17 5h3a3 3 0 01-3 4.5" fill="#F4C430" stroke="#14213D" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 14v4M8 21h8M9 18h6v3H9z" fill="#F4C430" stroke="#14213D" stroke-width="1.2"/></svg><div class="tt" >Champions</div><div class="ts">Children C · Div 5 · S3</div></div><div class="trophy" style="justify-content:center;background:#EEF1E2"><div style="font-weight:700;font-size:15px">+3</div><div class="ts">Show all</div></div></div></div>
+   <div class="card"><div><div class="ck">CLUB RECORDS</div><div class="h">Record book</div></div>
+     <div class="row" style="min-height:44px;border-top:1px solid #D6D6BE"><div style="flex:1"><div style="font-size:11px;font-weight:600;color:#5E6253;letter-spacing:.4px">BIGGEST WIN</div><div style="font-weight:600;font-size:14px">Children C 9–0 Holloway Park Kids</div></div><span class="muted" style="font-size:12px">S3 MD 4</span></div><div class="row" style="min-height:44px;border-top:1px solid #D6D6BE"><div style="flex:1"><div style="font-size:11px;font-weight:600;color:#5E6253;letter-spacing:.4px">LONGEST UNBEATEN RUN</div><div style="font-weight:600;font-size:14px">Youth A · 14 matches</div></div><span class="muted" style="font-size:12px">S2–S3</span></div><div class="row" style="min-height:44px;border-top:1px solid #D6D6BE"><div style="flex:1"><div style="font-size:11px;font-weight:600;color:#5E6253;letter-spacing:.4px">TOP SCORER, ALL TEAMS</div><div style="font-weight:600;font-size:14px">Mika Danvers · 41 goals</div></div><span class="muted" style="font-size:12px">Children → Talent</span></div><div class="row" style="min-height:44px;border-top:1px solid #D6D6BE"><div style="flex:1"><div style="font-size:11px;font-weight:600;color:#5E6253;letter-spacing:.4px">HIGHEST SENIOR FINISH</div><div style="font-weight:600;font-size:14px">5th · Pro League Div 14</div></div><span class="muted" style="font-size:12px">S4</span></div></div>
+  </div><nav class="tabbar"><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Club</div><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20c1-4 11-4 12 0M10 20c1-4 11-4 12 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>Squad</div><div class="tab on"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>League</div><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 6V4h6v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Business</div><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16" cy="12" r="1.4" fill="currentColor"/></svg>More</div></nav></body></html>

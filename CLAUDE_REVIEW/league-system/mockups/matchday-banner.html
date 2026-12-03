@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=390"><title>Shared matchday banner</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,'Inter Display',-apple-system,'SF Pro Text',Helvetica,Arial,sans-serif;background:#EEF1E2;color:#14213D;width:390px;min-height:844px;position:relative;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.status{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px;color:#FFF8EC;font-weight:600;font-size:15px}
+.header{background:#14213D;border-radius:0 0 26px 26px;padding:0 14px 12px}
+.row{display:flex;align-items:center;gap:8px}
+.kicker{font-weight:700;font-size:11px;letter-spacing:1.6px}
+.club{font-weight:700;font-size:19px;color:#FFF8EC}
+.cash{font-weight:700;font-size:24px;color:#FFF8EC}
+.pill{display:flex;align-items:center;gap:8px;border-radius:999px;padding:7px 12px;background:#24345E;min-height:44px}
+.hl{font-weight:700;font-size:10px;letter-spacing:1.2px;color:#F4C430}
+.hv{font-weight:700;font-size:13px;color:#FFF8EC}
+.track{flex:1;height:6px;border-radius:3px;background:#FFF8EC22;overflow:hidden}.track i{display:block;height:6px;border-radius:3px;background:#1B7A43}
+.content{padding:14px 14px 110px;display:flex;flex-direction:column;gap:12px}
+.card{background:#FFFBF0;border:1px solid #D6D6BE;border-bottom-width:3px;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.dark{background:#14213D;border-color:#24345E;color:#FFF8EC}
+.ck{font-weight:700;font-size:11px;letter-spacing:1.6px;color:#1B7A43}
+.h{font-weight:700;font-size:16px}
+.muted{font-size:13px;line-height:19px;color:#5E6253}
+.seg{display:flex;background:#E3E3CF;border-radius:999px;padding:3px}
+.seg div{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-weight:600;font-size:12px;color:#5E6253;min-height:38px;display:flex;align-items:center;justify-content:center}
+.seg .on{background:#14213D;color:#FFF8EC}
+.chips{display:flex;gap:6px;overflow:hidden}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border-radius:999px;padding:0 12px;height:36px;background:#E3E3CF;font-weight:600;font-size:12px;color:#14213D;border:1px solid transparent}
+.chip.on{background:#14213D;color:#FFF8EC}
+.chip .n{font-weight:700;font-size:11px;opacity:.75}
+.dot{width:9px;height:9px;border-radius:3px;flex:none}
+.res{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#FFF8EC;flex:none}
+.W{background:#2E7F45}.D{background:#5E6253}.L{background:#B3261E}
+.form{display:flex;gap:4px}.form .res{width:22px;height:22px;border-radius:6px;font-size:11px}
+.mrow{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 0;border-top:1px solid #D6D6BE}
+.mrow:first-of-type{border-top:none}
+.stripe{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.tname{font-weight:700;font-size:14px}
+.tsub{font-size:12px;color:#5E6253;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{font-weight:700;font-size:17px;width:44px;text-align:right}
+.pos{width:46px;text-align:right;font-weight:600;font-size:12px;color:#5E6253}
+.up{color:#2E7F45}.down{color:#B3261E}
+.chev{color:#5E6253;font-size:18px;width:10px}
+.grp{font-weight:700;font-size:10px;letter-spacing:1.4px;color:#5E6253;display:flex;align-items:center;gap:6px;margin-top:4px}
+.tag{white-space:nowrap;border-radius:999px;padding:2px 8px;font-weight:700;font-size:10px;letter-spacing:.6px}
+.btn{border-radius:999px;padding:11px 16px;text-align:center;font-weight:700;font-size:15px;border-bottom:3px solid}
+.btn.ghost{background:#E3E3CF;border-color:#D6D6BE;color:#14213D}
+.btn.primary{background:#1B7A43;border-color:#12592F;color:#FFF8EC}
+.bar{height:8px;border-radius:4px;background:#E3E3CF;overflow:hidden}.bar i{display:block;height:8px;border-radius:4px}
+table{width:100%;border-collapse:separate;border-spacing:0 2px;font-size:12px}
+th{font-weight:700;font-size:10px;color:#5E6253;text-align:center;padding:0 0 4px}
+td{text-align:center;padding:7px 0;font-weight:500}
+td.cl{text-align:left;font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+tr.me td{background:#FFF0BF;font-weight:700}
+td:first-child{border-left:3px solid transparent;border-radius:10px 0 0 10px;font-weight:700;width:38px;white-space:nowrap;text-align:left;padding-left:6px}
+td:last-child{border-radius:0 10px 10px 0;font-weight:700}
+tr.pz td:first-child{border-left-color:#2E7F45} tr.rz td:first-child{border-left-color:#B3261E}
+tr.cut td{border-bottom:1px dashed #D6D6BE}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:83px;background:rgba(255,251,240,.94);border-top:1px solid #D6D6BE;display:flex;padding-top:8px;backdrop-filter:blur(10px)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:11px;color:#5E6253}
+.tab.on{color:#1B7A43}
+.banner{position:fixed;left:12px;right:12px;bottom:95px;border-radius:20px;padding:12px;border:2px solid #24345E;border-bottom-width:5px;background:#14213D;box-shadow:0 6px 12px rgba(20,33,61,.25);color:#FFF8EC}
+.anno{position:absolute;right:-2px;background:#7B2CBF;color:#fff;font:700 10px/1 Inter,sans-serif;border-radius:999px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff}
+.navbar{display:flex;align-items:center;gap:8px;padding:2px 0 10px}
+.back{color:#F4C430;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+.trophy{background:#FFFBF0;border:1px solid #D6D6BE;border-bottom-width:3px;border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.trophy.locked{background:#E3E3CF;border-style:dashed;border-bottom-width:1px}
+.tt{font-weight:700;font-size:11px;line-height:14px}.ts{font-size:10px;color:#5E6253;line-height:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{flex:1}.stat .l{font-weight:500;font-size:11px;color:#5E6253;letter-spacing:.6px}.stat .v{font-weight:700;font-size:18px}
+.tabbar{position:fixed}</style></head><body><div class="header"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="row"><svg width="40" height="40" viewBox="0 0 100 100"><path d="M10 8 H90 V48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#1E5AA8" stroke="#FFF8EC" stroke-width="8" stroke-linejoin="round"/><rect x="22" y="44" width="56" height="6" fill="#FFF8EC" opacity=".5"/><text x="50" y="58" text-anchor="middle" font-family="Inter" font-weight="700" font-size="24" fill="#FFF8EC">HAR</text></svg><div style="flex:1;margin-left:6px"><div class="kicker" style="color:#F4C430">LEAGUE · SENIOR DIV 14</div><div class="club">Harbourside FC</div></div><div class="cash">$48.6K</div></div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><div class="row">
+   <div class="pill"><span class="hl">NET</span><span class="hv" style="color:#9BE5AE">+$1.9K/min</span></div>
+   <div class="pill" style="flex:1"><span class="hl">MATCHDAY 9</span><span class="hv">3:42</span><div class="track"><i style="width:26%"></i></div></div>
+  </div></div></div>
+  <div class="content" style="position:relative">
+   <div class="seg"><div class="on">Matchday</div><div>Trophies</div></div>
+   <div class="card dark" style="gap:8px"><div class="row" style="gap:14px"><div style="flex:1;display:flex;flex-direction:column;gap:3px">
+     <div class="kicker" style="color:#F4C430">MATCHDAY 9 OF 14 · 8 FIXTURES</div>
+     <div style="font-weight:700;font-size:20px;line-height:24px">Youth A can clinch the title</div>
+     <div style="font-size:13px;font-weight:500;opacity:.8">Children B needs 1 more player to avoid a walkover</div></div><div style="width:84px;height:84px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none"><svg width="84" height="84" style="position:absolute;inset:0"><circle cx="42" cy="42" r="34" stroke="#ffffff22" stroke-width="7" fill="none"/><circle cx="42" cy="42" r="34" stroke="#F4C430" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="213.62830044410595" stroke-dashoffset="158.0849423286384" transform="rotate(-90 42 42)"/></svg><div style="font-weight:700;font-size:17px;color:#FFF8EC">3:42</div><div style="font-weight:500;font-size:9px;letter-spacing:1px;color:#F4C430">KICK-OFF</div></div></div></div>
+   <div class="chips"><div class="chip on">All <span class="n">8</span></div><div class="chip"><span class="dot" style="background:#F4C430"></span>Children <span class="n">3</span></div><div class="chip"><span class="dot" style="background:#FF8A3D"></span>Youth <span class="n">2</span></div><div class="chip"><span class="dot" style="background:#E4482F"></span>Talent <span class="n">2</span></div><div class="chip"><span class="dot" style="background:#14213D"></span>Senior <span class="n">1</span></div></div>
+   <div class="card" style="gap:6px"><div class="row"><div style="flex:1"><div class="ck">MATCHDAY 8 · FULL TIME</div><div class="h">Results</div></div>
+     <div class="row" style="gap:4px"><div class="res W" style="width:auto;padding:0 8px;height:24px;font-size:12px">4W</div><div class="res D" style="width:auto;padding:0 8px;height:24px;font-size:12px">2D</div><div class="res L" style="width:auto;padding:0 8px;height:24px;font-size:12px">2L</div></div></div>
+     <div class="grp"><span class="dot" style="background:#14213D"></span>SENIOR</div><div class="mrow"><div class="stripe" style="background:#14213D"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Senior <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 14</span></div><div class="tsub">vs Kestrel Town</div></div>
+   <div class="score">2–1</div><div class="res W">W</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">5th</div><div class="up">▲2</div></div><div class="chev">›</div></div><div class="grp"><span class="dot" style="background:#E4482F"></span>TALENT</div><div class="mrow"><div class="stripe" style="background:#E4482F"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Talent A <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 6</span></div><div class="tsub">at Brindle United U19</div></div>
+   <div class="score">1–1</div><div class="res D">D</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">3rd</div><div class="">–</div></div><div class="chev">›</div></div><div class="mrow"><div class="stripe" style="background:#E4482F"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Talent B <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 10</span> <span class="tag" style="background:#FCE0D7;color:#B3261E">▼ DROP</span></div><div class="tsub">vs Saltmarsh Town U19</div></div>
+   <div class="score">0–2</div><div class="res L">L</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">9th</div><div class="down">▼1</div></div><div class="chev">›</div></div><div class="grp"><span class="dot" style="background:#FF8A3D"></span>YOUTH</div><div class="mrow"><div class="stripe" style="background:#FF8A3D"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Youth A <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 7</span> <span class="tag" style="background:#FFF0BF;color:#14213D">TOP</span></div><div class="tsub">vs Northgate Rovers U16</div></div>
+   <div class="score">3–0</div><div class="res W">W</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">1st</div><div class="">–</div></div><div class="chev">›</div></div><div class="mrow"><div class="stripe" style="background:#FF8A3D"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Youth B <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 10</span></div><div class="tsub">at Fenwick Athletic U16</div></div>
+   <div class="score">2–2</div><div class="res D">D</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">6th</div><div class="">–</div></div><div class="chev">›</div></div><div class="grp"><span class="dot" style="background:#F4C430"></span>CHILDREN</div><div class="mrow"><div class="stripe" style="background:#F4C430"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Children A <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 3</span></div><div class="tsub">vs Copper Lane Cubs</div></div>
+   <div class="score">4–1</div><div class="res W">W</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">2nd</div><div class="up">▲1</div></div><div class="chev">›</div></div><div class="mrow"><div class="stripe" style="background:#F4C430"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Children B <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 4</span></div><div class="tsub">at Westmere Sporting</div><div style="font-size:12px;font-weight:600;color:#B3261E">⚠ Walkover · only 4 of 5 players</div></div>
+   <div class="score">0–3<div style="font-size:9px;letter-spacing:1px;color:#B3261E">W/O</div></div><div class="res L">L</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">7th</div><div class="down">▼2</div></div><div class="chev">›</div></div><div class="mrow"><div class="stripe" style="background:#F4C430"></div>
+   <div style="flex:1;min-width:0"><div class="tname">Children C <span style="font-weight:500;font-size:12px;color:#5E6253">· Div 5</span></div><div class="tsub">vs Holloway Park Kids</div></div>
+   <div class="score">5–2</div><div class="res W">W</div>
+   <div class="pos"><div style="color:#14213D;font-weight:700;font-size:13px">3rd</div><div class="up">▲2</div></div><div class="chev">›</div></div>
+     <div class="muted" style="font-size:12px;border-top:1px solid #D6D6BE;padding-top:8px">Senior gate +$2.4K · youth matches pay reputation, not cash</div></div>
+   <div class="card"><div class="row"><div style="flex:1"><div class="ck">SEASON 4</div><div class="h">Title races &amp; danger</div></div></div>
+     <div class="row" style="font-size:13px"><span class="tag" style="background:#FFF0BF">TITLE</span><span style="flex:1;font-weight:600">Youth A · 4 pts clear</span><span class="muted" style="font-size:12px">5 to play</span></div>
+     <div class="row" style="font-size:13px"><span class="tag" style="background:#DCEFD2;color:#2E7F45">▲ UP</span><span style="flex:1;font-weight:600">Children A · 2nd, 1 pt above 3rd</span></div>
+     <div class="row" style="font-size:13px"><span class="tag" style="background:#FCE0D7;color:#B3261E">▼ DOWN</span><span style="flex:1;font-weight:600">Talent B · 9th of 10</span></div></div>
+  </div>
+  <div class="banner"><div class="row" style="gap:12px">
+    <div style="border-radius:14px;background:#24345E;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:3px">
+      <div class="row" style="gap:3px"><div class="res W" style="width:24px;height:24px;font-size:12px">4</div><div class="res D" style="width:24px;height:24px;font-size:12px">2</div><div class="res L" style="width:24px;height:24px;font-size:12px">2</div></div>
+      <div style="font-weight:700;font-size:9px;letter-spacing:1.4px">W · D · L</div></div>
+    <div style="flex:1;min-width:0"><div class="kicker" style="color:#F4C430;font-size:11px;letter-spacing:1.4px">MATCHDAY 8</div>
+      <div style="font-weight:700;font-size:15px">Senior won 2–1</div>
+      <div style="font-weight:500;font-size:12px;opacity:.8">Youth A top · Children B walkover</div></div>
+    <div style="text-align:right"><div style="font-weight:700;font-size:18px;color:#9BE5AE">+$2.4K</div><div style="font-weight:600;font-size:11px;color:#F4C430">All results ›</div></div>
+  </div></div><nav class="tabbar"><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Club</div><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20c1-4 11-4 12 0M10 20c1-4 11-4 12 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>Squad</div><div class="tab on"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>League</div><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 6V4h6v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Business</div><div class="tab "><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16" cy="12" r="1.4" fill="currentColor"/></svg>More</div></nav></body></html>
