@@ -38,8 +38,8 @@
 ## 3. Sikkerhedsgarantier
 
 ### 3.1 Kun i testmiljøet (to lag)
-- **Byggetid:** begge gates kræver `process.env.EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT === 'true' && process.env.EXPO_PUBLIC_DOMAIN !== 'club-empire.replit.app'`. babel-preset-expo inliner `EXPO_PUBLIC_*` ved build, og Metro konstant-folder grenen væk, **før** afhængigheder samles. I en build uden flaget, eller med produktions-API'et, findes `testtools/` og alle dets strenge slet ikke i bundlen (verificeret, §5).
-- **Runtime** (`testEnvironment`): afviser, hvis API-værten mangler eller er `club-empire.replit.app` (normaliseret: `https://`, store bogstaver, sti og port fjernes). På iOS afvises også StoreKit `production`. I en release-build kræves StoreKit **`sandbox`**, så `unknown` afvises også. `unknown` accepteres kun i en `__DEV__`-build (Xcode/Metro). I et afvist miljø returnerer `resolveSaveStorage` produktionslageret uændret og skriver intet, heller ikke hvis der ligger en tidligere iscenesat aktivering på enheden.
+- **Byggetid** *(rettet efter QA-fund L1, se §3.6)*: begge gates kræver `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT === 'true'` **og** `EXPO_PUBLIC_TEST_SAVE_BUILD_GUARD === 'passed'` **og** rå `EXPO_PUBLIC_DOMAIN !== 'club-empire.replit.app'`. Guard-variablen sættes kun af `testSaveBuildPolicy.js` (kaldt fra `metro.config.js`), efter at domænet er normaliseret. babel-preset-expo inliner `EXPO_PUBLIC_*` ved build, og Metro konstant-folder grenen væk, **før** afhængigheder samles. I en build uden flaget, eller med produktions-API'et i en hvilken som helst skrivemåde, findes `testtools/` og alle dets strenge slet ikke i bundlen (verificeret, §5 og §3.6).
+- **Runtime** (`testEnvironment`): afviser, hvis API-værten mangler eller er `club-empire.replit.app` eller et underdomæne af den (normaliseret som byggetids-guarden: skema, login, sti, port, afsluttende punktum, store bogstaver og `www.` fjernes). På iOS afvises også StoreKit `production`. I en release-build kræves StoreKit **`sandbox`**, så `unknown` afvises også. `unknown` accepteres kun i en `__DEV__`-build (Xcode/Metro). I et afvist miljø returnerer `resolveSaveStorage` produktionslageret uændret og skriver intet, heller ikke hvis der ligger en tidligere iscenesat aktivering på enheden.
 
 ### 3.2 Kan ikke overskrive produktions-saven
 - Alt, featuren selv skriver, ligger under `club-empire/test-slot/v1/` (`writeOwn` afviser alt andet).
@@ -59,6 +59,19 @@ Build B bygges uden flaget og mod produktions-API'et. Gaten er dermed falsk to g
 - Et **rigtigt sandbox-køb**, der krediteres, mens en test-save er aktiv, lander i test-saven, ikke i den egne save (samme vej som al anden save-skrivning). Det er kun sandbox og staging. Lav købstests (02 §8) med egen save aktiv.
 - Onboarding-flaget (`club-empire/onboarded`) deles mellem slots. Det er kun UI.
 - Ved `mismatch` (burde ikke kunne ske) skrives backuppen ikke automatisk tilbage. Den ligger på enheden under `club-empire/test-slot/v1/backup/production-save`.
+
+### 3.6 Byggetids-guard (QA L1, rettet)
+QA fandt, at gaten sammenlignede den rå streng, så fx `https://club-empire.replit.app` bundtede loaderen. Rettelsen:
+
+| Lag | Fil | Hvad |
+|---|---|---|
+| Normalisering | `artifacts/club-empire/testSaveBuildPolicy.js` | `normalizeDomain`: fjerner skema (`https://`, `wss://`, `//`), login (`user@`), sti/query/fragment, port, afsluttende punktum, anførselstegn, store bogstaver og `www.`. Tom eller ugyldig vært = produktion (fail-closed). Produktion = `club-empire.replit.app` **og alle underdomæner**. Pladsholderen `SET-STAGING-DOMAIN.invalid` afvises altid |
+| Metro | `artifacts/club-empire/metro.config.js` | Kører guarden, før transform-workers starter. Ikke tilladt → flaget omskrives til `false`, og guard-variablen slettes, så gaten foldes væk. Indgår i Metros cache-nøgle (`cacheVersion`) |
+| Fail-closed i koden | `game/testSaveGate.ts`, `components/testSaveEntry.ts` | Kræver guard-variablen. En bundle, der ikke er gået gennem `metro.config.js`, indeholder aldrig featuren |
+| EAS / app config | `artifacts/club-empire/app.config.js` (sender `app.json` uændret igennem) | I et EAS-build (`EAS_BUILD`/`EAS_BUILD_PROFILE`) **fejler** builden, hvis flaget har en hvilken som helst værdi og profilen ikke er `staging-a`, eller domænet er produktion/tomt/ugyldigt/pladsholder. `metro.config.js` kaster det samme |
+| CI | `scripts/check-test-save-build.mjs` (i `pnpm test` som `test-save-build-guard`) | Normalisering over 28 produktions-skrivemåder + ugyldige/tomme, beslutningstabel, rigtig `expo config` gennem `app.config.js`, `eas.json`-profiler. `--export` (`pnpm test --with-bundle-export`): `expo export` med flag + produktions-skrivemåder → 0 feature-strenge; positiv kontrol med staging-vært; `EAS_BUILD_PROFILE=production` + flag → export fejler |
+
+**Verifikation af rettelsen (på `claude/test-save-loader`, 2026-12-03):** `node scripts/check-test-save-build.mjs --export` → 193 assertions PASS. `expo export --platform ios --clear` med `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT=true` og domænet `https://club-empire.replit.app`, `HTTPS://Club-Empire.replit.app/`, `www.club-empire.replit.app`, `club-empire.replit.app.`, `club-empire.replit.app:443/api`, tomt og pladsholderen: **0 af 10** feature-strenge i hver. Positiv kontrol `fci-staging.example.app`: 10 af 10. `EAS_BUILD_PROFILE=production` + flag: export **fejler** med guard-beskeden. `check:testSave` PASS (gates bundtet over 16 afviste domæner + 3 "uden om guarden"-tilfælde: 0 strenge).
 
 ## 4. Testsaves (generator)
 
@@ -130,4 +143,4 @@ Build A bygges fra det **separate staging-Repl** (importeret fra GitHub), ikke f
    done      # alle skal være 0
    ```
 4. **Enhed:** More har intet kort "Test build: load test save".
-5. Selv hvis flaget ved en fejl er sat i build B, men API'et er produktion, foldes gaten væk ved byggetid. Runtime afviser desuden StoreKit `production`.
+5. Selv hvis flaget ved en fejl er sat i build B, men API'et er produktion (uanset skrivemåde), foldes gaten væk ved byggetid. Bygges B med EAS, fejler builden helt, hvis flaget er sat (§3.6). Runtime afviser desuden StoreKit `production`.

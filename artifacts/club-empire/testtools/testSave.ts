@@ -52,8 +52,14 @@ export type TestSlotMeta = {
 };
 
 const isEmpty = (raw: string | null): raw is null | '' => raw === null || raw === '';
-const normalizeHost = (domain: string | undefined) =>
-  (domain ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/:\d+$/, '').toLowerCase();
+/** Same normalization as testSaveBuildPolicy.js (the build-time guard): scheme, credentials, path, port, trailing dots, case, leading www. */
+export const normalizeHost = (domain: string | undefined) => {
+  let s = (domain ?? '').trim().replace(/^["'`]+|["'`]+$/g, '').trim().toLowerCase();
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/^\/\//, '').split(/[/?#\\]/, 1)[0].replace(/^[^@]*@/, '').replace(/:\d*$/, '').replace(/\.+$/, '');
+  while (s.startsWith('www.')) s = s.slice(4);
+  return s;
+};
+const isProductionHost = (host: string) => PRODUCTION_API_HOSTS.some(p => host === p || host.endsWith(`.${p}`));
 
 /**
  * Runtime environment gate (the build-time flag is checked separately in the gates).
@@ -63,7 +69,7 @@ const normalizeHost = (domain: string | undefined) =>
 export function testEnvironment(domain: string | undefined, store: StoreEnvironment, platform: string, dev = false): TestEnvironment {
   const host = normalizeHost(domain);
   if (!host) return { ok: false, reason: 'This build has no API host configured, so it cannot be told apart from production.' };
-  if (PRODUCTION_API_HOSTS.includes(host)) return { ok: false, reason: `This build talks to the production API (${host}). Test saves are disabled.` };
+  if (isProductionHost(host)) return { ok: false, reason: `This build talks to the production API (${host}). Test saves are disabled.` };
   if (platform === 'ios' && store === 'production') return { ok: false, reason: 'This is an App Store (production) install. Test saves are disabled.' };
   if (platform === 'ios' && store !== 'sandbox' && !dev) return { ok: false, reason: 'StoreKit did not report a sandbox (TestFlight) install. Test saves are disabled.' };
   return { ok: true, host };

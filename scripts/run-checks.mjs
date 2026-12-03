@@ -4,7 +4,10 @@
 // Usage (from the repository root):
 //   pnpm test                 typecheck + game checks + shop integration test
 //   pnpm run test:checks      game checks only (no database needed)
-//   node scripts/run-checks.mjs [--skip-typecheck] [--skip-shop] [--require-db] [--only=<name>]
+//   node scripts/run-checks.mjs [--skip-typecheck] [--skip-shop] [--require-db] [--only=<name>] [--with-bundle-export]
+//
+// test-save-build-guard (scripts/check-test-save-build.mjs) always runs; --with-bundle-export
+// adds its `expo export` stage (flag set + production domain spellings → 0 feature strings).
 //
 // The shop integration test needs DATABASE_URL pointing at an ISOLATED local
 // Postgres database named "heliumdb" (the test itself refuses any other name).
@@ -84,6 +87,14 @@ try {
   }
 } finally {
   rmSync(outDir, { recursive: true, force: true });
+}
+
+if (!only || only === 'test-save-build-guard') {
+  console.log('\n=== test-save-build-guard ===');
+  const t = Date.now();
+  const guardArgs = [join(root, 'scripts/check-test-save-build.mjs'), ...(args.has('--with-bundle-export') ? ['--export'] : [])];
+  const code = run(process.execPath, guardArgs, { cwd: root });
+  record('test-save-build-guard', code === 0 ? 'PASS' : 'FAIL', Date.now() - t, args.has('--with-bundle-export') ? 'with expo export' : '');
 }
 
 if (!args.has('--skip-shop') && (!only || only === 'shop')) {
