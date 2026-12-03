@@ -1,0 +1,55 @@
+# G7-trace: senior, par3dev, aktiv, seed 0, første 1500 aktive minutter
+
+11.0 min: holdplads CB oprettet af motoren
+11.0 min: holdplads YA oprettet af motoren
+15 min (kampdag 3, sæson 1 runde 3): Children B FRIENDLY 4–3 Friendly  [5 spillere]
+19.5 min: holdplads TA oprettet af motoren
+20 min (kampdag 4, sæson 1 runde 4): Children B FRIENDLY 4–1 Friendly  [5 spillere]
+30 min (kampdag 6, sæson 1 runde 6): Children B FRIENDLY 3–2 Friendly  [5 spillere]
+40.8 min: holdplads CC oprettet af motoren
+40.8 min: holdplads AA oprettet af motoren
+45 min (kampdag 9, sæson 1 runde 9): Children C FRIENDLY 1–1 Friendly  [5 spillere]
+50 min (kampdag 10, sæson 2 runde 10): Children C FRIENDLY 4–0 Friendly  [5 spillere]
+50 min: EVENT registered: Children B registered for Local League Division 5.
+50 min: EVENT registered: Children C registered for Local League Division 5.
+55 min (kampdag 11, sæson 2 runde 1): Children C Div 5 1–0 Foxley Celtic U10  [5 spillere]
+55 min (kampdag 11, sæson 2 runde 1): Academy A FRIENDLY 4–0 Friendly  [13 spillere]
+60 min (kampdag 12, sæson 2 runde 2): Academy A FRIENDLY 0–0 Friendly  [16 spillere]
+65 min (kampdag 13, sæson 2 runde 3): Academy A FRIENDLY 2–3 Friendly  [19 spillere]
+69.0 min: holdplads AB oprettet af motoren
+75 min (kampdag 15, sæson 2 runde 5): Academy B FRIENDLY 1–3 Friendly  [11 spillere]
+80 min (kampdag 16, sæson 2 runde 6): Academy B FRIENDLY 1–1 Friendly  [11 spillere]
+85 min (kampdag 17, sæson 2 runde 7): Academy B FRIENDLY 3–4 Friendly  [11 spillere]
+100 min: EVENT withdrawn: Children B withdrew: fewer than 5 players at season start.
+100 min: EVENT withdrawn: Children C withdrew: fewer than 5 players at season start.
+100 min: EVENT registered: Academy A registered for Academy League Division 10.
+100 min: EVENT registered: Academy B registered for Academy League Division 10.
+722.3 min: holdplads AC oprettet af motoren
+725 min (kampdag 145, sæson 15 runde 5): Academy C FRIENDLY 3–0 Friendly  [11 spillere]
+730 min (kampdag 146, sæson 15 runde 6): Academy C FRIENDLY 3–1 Friendly  [11 spillere]
+735 min (kampdag 147, sæson 15 runde 7): Academy C FRIENDLY 2–5 Friendly  [11 spillere]
+750 min: EVENT registered: Academy C registered for Academy League Division 10.
+807.3 min: holdplads AD oprettet af motoren
+810 min (kampdag 162, sæson 17 runde 2): Academy D FRIENDLY 1–4 Friendly  [11 spillere]
+815 min (kampdag 163, sæson 17 runde 3): Academy D FRIENDLY 1–3 Friendly  [11 spillere]
+820 min (kampdag 164, sæson 17 runde 4): Academy D FRIENDLY 0–0 Friendly  [11 spillere]
+850 min: EVENT registered: Academy D registered for Academy League Division 10.
+961.5 min: holdplads AE oprettet af motoren
+965 min (kampdag 193, sæson 20 runde 3): Academy E FRIENDLY 1–1 Friendly  [11 spillere]
+970 min (kampdag 194, sæson 20 runde 4): Academy E FRIENDLY 0–1 Friendly  [11 spillere]
+975 min (kampdag 195, sæson 20 runde 5): Academy E FRIENDLY 0–1 Friendly  [11 spillere]
+1000 min: EVENT registered: Academy E registered for Academy League Division 10.
+1090.8 min: holdplads AF oprettet af motoren
+1095 min (kampdag 219, sæson 22 runde 9): Academy F FRIENDLY 1–0 Friendly  [11 spillere]
+1100 min (kampdag 220, sæson 23 runde 10): Academy F FRIENDLY 1–1 Friendly  [11 spillere]
+1100 min: EVENT registered: Academy F registered for Academy League Division 10.
+1105 min (kampdag 221, sæson 23 runde 1): Academy F Development 0–3 Wexley Town U19  [11 spillere]
+1325 min (kampdag 265, sæson 27 runde 5): Youth A FRIENDLY 0–2 Friendly  [8 spillere]
+1330 min (kampdag 266, sæson 27 runde 6): Youth A FRIENDLY 2–1 Friendly  [8 spillere]
+1381.3 min: holdplads AG oprettet af motoren
+1385 min (kampdag 277, sæson 28 runde 7): Academy G FRIENDLY 0–3 Friendly  [11 spillere]
+1390 min (kampdag 278, sæson 28 runde 8): Academy G FRIENDLY 1–0 Friendly  [11 spillere]
+1395 min (kampdag 279, sæson 28 runde 9): Academy G FRIENDLY 1–2 Friendly  [11 spillere]
+1400 min: EVENT registered: Academy G registered for Academy League Division 10.
+
+Venskabskampe i alt: 63; styrkeforhold eget/modstander median 1.00 (gns 1.00); sejre 37 %; sejre med 4+ mål 3 %.

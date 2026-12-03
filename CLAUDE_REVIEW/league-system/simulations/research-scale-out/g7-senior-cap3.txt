@@ -1,0 +1,36 @@
+# G7-trace: senior, cap3, aktiv, seed 0, første 1500 aktive minutter
+
+11.0 min: holdplads CB oprettet af motoren
+11.0 min: holdplads YA oprettet af motoren
+19.5 min: holdplads TA oprettet af motoren
+40.8 min: holdplads CC oprettet af motoren
+40.8 min: holdplads AA oprettet af motoren
+45 min (kampdag 9, sæson 1 runde 9): Children B FRIENDLY 2–7 Friendly  [10 spillere]
+50 min (kampdag 10, sæson 2 runde 10): Children B FRIENDLY 3–2 Friendly  [10 spillere]
+50 min: EVENT registered: Children B registered for Local League Division 5.
+55 min (kampdag 11, sæson 2 runde 1): Children B Div 5 1–0 Copperton Rangers U10  [7 spillere]
+55 min (kampdag 11, sæson 2 runde 1): Academy A FRIENDLY 3–1 Friendly  [13 spillere]
+60 min (kampdag 12, sæson 2 runde 2): Academy A FRIENDLY 2–0 Friendly  [16 spillere]
+65 min (kampdag 13, sæson 2 runde 3): Academy A FRIENDLY 4–0 Friendly  [19 spillere]
+69.0 min: holdplads AB oprettet af motoren
+100 min: EVENT withdrawn: Children B withdrew: fewer than 5 players at season start.
+100 min: EVENT registered: Academy A registered for Academy League Division 10.
+125 min (kampdag 25, sæson 3 runde 5): Academy B FRIENDLY 0–1 Friendly  [11 spillere]
+130 min (kampdag 26, sæson 3 runde 6): Academy B FRIENDLY 2–1 Friendly  [14 spillere]
+135 min (kampdag 27, sæson 3 runde 7): Academy B FRIENDLY 1–0 Friendly  [16 spillere]
+150 min: EVENT registered: Academy B registered for Academy League Division 10.
+300 min: EVENT withdrawn: Academy B withdrew: fewer than 11 players at season start.
+650 min: EVENT registered: Academy B registered for Academy League Division 10.
+722.3 min: holdplads AC oprettet af motoren
+765 min (kampdag 153, sæson 16 runde 3): Academy C FRIENDLY 4–0 Friendly  [11 spillere]
+770 min (kampdag 154, sæson 16 runde 4): Academy C FRIENDLY 6–1 Friendly  [12 spillere]
+775 min (kampdag 155, sæson 16 runde 5): Academy C FRIENDLY 3–0 Friendly  [13 spillere]
+800 min: EVENT registered: Academy C registered for Academy League Division 10.
+807.3 min: holdplads AD oprettet af motoren
+961.5 min: holdplads AE oprettet af motoren
+1090.8 min: holdplads AF oprettet af motoren
+1325 min (kampdag 265, sæson 27 runde 5): Youth A FRIENDLY 3–0 Friendly  [8 spillere]
+1330 min (kampdag 266, sæson 27 runde 6): Youth A FRIENDLY 4–2 Friendly  [8 spillere]
+1381.3 min: holdplads AG oprettet af motoren
+
+Venskabskampe i alt: 44; styrkeforhold eget/modstander median 1.99 (gns 2.44); sejre 75 %; sejre med 4+ mål 34 %.

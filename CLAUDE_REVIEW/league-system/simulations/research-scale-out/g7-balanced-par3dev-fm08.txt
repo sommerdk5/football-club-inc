@@ -1,0 +1,55 @@
+# G7-trace: balanced, par3dev, aktiv, seed 0, første 1500 aktive minutter
+
+11.0 min: holdplads CB oprettet af motoren
+11.0 min: holdplads YA oprettet af motoren
+15 min (kampdag 3, sæson 1 runde 3): Children B FRIENDLY 6–1 Friendly  [5 spillere]
+19.5 min: holdplads TA oprettet af motoren
+20 min (kampdag 4, sæson 1 runde 4): Children B FRIENDLY 4–0 Friendly  [5 spillere]
+25 min (kampdag 5, sæson 1 runde 5): Children B FRIENDLY 2–1 Friendly  [5 spillere]
+25 min (kampdag 5, sæson 1 runde 5): Youth A FRIENDLY 2–0 Friendly  [10 spillere]
+30 min (kampdag 6, sæson 1 runde 6): Youth A FRIENDLY 2–0 Friendly  [15 spillere]
+31.5 min: holdplads YB oprettet af motoren
+35 min (kampdag 7, sæson 1 runde 7): Youth A FRIENDLY 2–1 Friendly  [8 spillere]
+35 min (kampdag 7, sæson 1 runde 7): Youth B FRIENDLY 0–0 Friendly  [8 spillere]
+36.5 min: holdplads AA oprettet af motoren
+40 min (kampdag 8, sæson 1 runde 8): Youth B FRIENDLY 3–0 Friendly  [8 spillere]
+40 min (kampdag 8, sæson 1 runde 8): Talent A FRIENDLY 2–1 Friendly  [14 spillere]
+45 min (kampdag 9, sæson 1 runde 9): Youth B FRIENDLY 0–0 Friendly  [8 spillere]
+45 min (kampdag 9, sæson 1 runde 9): Talent A FRIENDLY 2–0 Friendly  [14 spillere]
+49.3 min: holdplads TB oprettet af motoren
+50 min (kampdag 10, sæson 2 runde 10): Talent A FRIENDLY 2–2 Friendly  [11 spillere]
+50 min: EVENT registered: Children B registered for Local League Division 5.
+50 min: EVENT registered: Youth A registered for Youth League Division 10.
+50 min: EVENT registered: Talent A registered for Talent League Division 10.
+50 min: EVENT registered: Youth B registered for Youth League Division 10.
+105 min (kampdag 21, sæson 3 runde 1): Academy A FRIENDLY 2–1 Friendly  [18 spillere]
+110 min (kampdag 22, sæson 3 runde 2): Academy A FRIENDLY 1–1 Friendly  [18 spillere]
+115 min (kampdag 23, sæson 3 runde 3): Academy A FRIENDLY 0–0 Friendly  [18 spillere]
+150 min: EVENT registered: Academy A registered for Academy League Division 10.
+550.3 min: holdplads AB oprettet af motoren
+555 min (kampdag 111, sæson 12 runde 1): Academy B FRIENDLY 1–1 Friendly  [11 spillere]
+560 min (kampdag 112, sæson 12 runde 2): Academy B FRIENDLY 3–0 Friendly  [11 spillere]
+565 min (kampdag 113, sæson 12 runde 3): Academy B FRIENDLY 0–2 Friendly  [11 spillere]
+600 min: EVENT registered: Academy B registered for Academy League Division 10.
+650.3 min: holdplads AC oprettet af motoren
+655 min (kampdag 131, sæson 14 runde 1): Academy C FRIENDLY 1–0 Friendly  [11 spillere]
+660 min (kampdag 132, sæson 14 runde 2): Academy C FRIENDLY 1–1 Friendly  [11 spillere]
+665 min (kampdag 133, sæson 14 runde 3): Academy C FRIENDLY 3–0 Friendly  [11 spillere]
+700 min: EVENT registered: Academy C registered for Academy League Division 10.
+800.3 min: holdplads AD oprettet af motoren
+805 min (kampdag 161, sæson 17 runde 1): Academy D FRIENDLY 3–1 Friendly  [11 spillere]
+810 min (kampdag 162, sæson 17 runde 2): Academy D FRIENDLY 3–0 Friendly  [11 spillere]
+815 min (kampdag 163, sæson 17 runde 3): Academy D FRIENDLY 2–2 Friendly  [11 spillere]
+850 min: EVENT registered: Academy D registered for Academy League Division 10.
+950.3 min: holdplads AE oprettet af motoren
+955 min (kampdag 191, sæson 20 runde 1): Academy E FRIENDLY 1–0 Friendly  [11 spillere]
+960 min (kampdag 192, sæson 20 runde 2): Academy E FRIENDLY 2–1 Friendly  [11 spillere]
+965 min (kampdag 193, sæson 20 runde 3): Academy E FRIENDLY 1–2 Friendly  [11 spillere]
+1000 min: EVENT registered: Academy E registered for Academy League Division 10.
+1301.8 min: holdplads AF oprettet af motoren
+1305 min (kampdag 261, sæson 27 runde 1): Academy F FRIENDLY 3–3 Friendly  [11 spillere]
+1310 min (kampdag 262, sæson 27 runde 2): Academy F FRIENDLY 2–2 Friendly  [11 spillere]
+1315 min (kampdag 263, sæson 27 runde 3): Academy F FRIENDLY 4–1 Friendly  [11 spillere]
+1350 min: EVENT registered: Academy F registered for Academy League Division 10.
+
+Venskabskampe i alt: 91; styrkeforhold eget/modstander median 1.25 (gns 1.26); sejre 55 %; sejre med 4+ mål 5 %.

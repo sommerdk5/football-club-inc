@@ -1,0 +1,36 @@
+# G7-trace: balanced, cap3, aktiv, seed 0, første 1500 aktive minutter
+
+11.0 min: holdplads CB oprettet af motoren
+11.0 min: holdplads YA oprettet af motoren
+19.5 min: holdplads TA oprettet af motoren
+25 min (kampdag 5, sæson 1 runde 5): Youth A FRIENDLY 5–0 Friendly  [10 spillere]
+30 min (kampdag 6, sæson 1 runde 6): Youth A FRIENDLY 5–1 Friendly  [15 spillere]
+31.5 min: holdplads YB oprettet af motoren
+35 min (kampdag 7, sæson 1 runde 7): Youth A FRIENDLY 4–0 Friendly  [15 spillere]
+36.5 min: holdplads AA oprettet af motoren
+40 min (kampdag 8, sæson 1 runde 8): Talent A FRIENDLY 2–0 Friendly  [14 spillere]
+45 min (kampdag 9, sæson 1 runde 9): Talent A FRIENDLY 6–0 Friendly  [14 spillere]
+49.3 min: holdplads TB oprettet af motoren
+50 min (kampdag 10, sæson 2 runde 10): Talent A FRIENDLY 5–0 Friendly  [15 spillere]
+50 min: EVENT registered: Youth A registered for Youth League Division 10.
+50 min: EVENT registered: Talent A registered for Talent League Division 10.
+55 min (kampdag 11, sæson 2 runde 1): Academy A FRIENDLY 2–1 Friendly  [14 spillere]
+60 min (kampdag 12, sæson 2 runde 2): Academy A FRIENDLY 9–1 Friendly  [14 spillere]
+65 min (kampdag 13, sæson 2 runde 3): Academy A FRIENDLY 5–0 Friendly  [14 spillere]
+100 min: EVENT registered: Academy A registered for Academy League Division 10.
+450.3 min: holdplads AB oprettet af motoren
+554.8 min: holdplads AC oprettet af motoren
+555 min (kampdag 111, sæson 12 runde 1): Academy B FRIENDLY 7–0 Friendly  [20 spillere]
+560 min (kampdag 112, sæson 12 runde 2): Academy B FRIENDLY 11–0 Friendly  [20 spillere]
+565 min (kampdag 113, sæson 12 runde 3): Academy B FRIENDLY 5–0 Friendly  [20 spillere]
+600 min: EVENT registered: Academy B registered for Academy League Division 10.
+655 min (kampdag 131, sæson 14 runde 1): Academy C FRIENDLY 5–0 Friendly  [15 spillere]
+660 min (kampdag 132, sæson 14 runde 2): Academy C FRIENDLY 11–0 Friendly  [15 spillere]
+665 min (kampdag 133, sæson 14 runde 3): Academy C FRIENDLY 8–1 Friendly  [15 spillere]
+700 min: EVENT registered: Academy C registered for Academy League Division 10.
+700.3 min: holdplads AD oprettet af motoren
+800.3 min: holdplads AE oprettet af motoren
+1050.3 min: holdplads AF oprettet af motoren
+1400.3 min: holdplads AG oprettet af motoren
+
+Venskabskampe i alt: 49; styrkeforhold eget/modstander median 6.09 (gns 5.35); sejre 90 %; sejre med 4+ mål 69 %.
