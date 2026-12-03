@@ -103,6 +103,9 @@ assert.equal(rewardSourceAllowed('ad_free', true, true), true);
   const more = matchdays(clubWith(71, [40, 60, 60, 80, 20], { senior: true }), 20);
   assert.equal(more.youth, 20);
   assert.ok(more.senior <= a.senior, 'more youth teams never give more ads');
+  const huge = matchdays(clubWith(71, [150, 225, 225, 300, 20], { senior: true }), 20); // 60 youth teams, 45 in the Development League
+  assert.equal(huge.youth, 20);
+  assert.ok(huge.senior <= a.senior, '60 youth teams never give more ads');
 }
 
 console.log('adPolicy checks passed');

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import type { Game } from './engine';
 import {
-  activeTeams, allocate, blockFingerprint, createLeague, LEAGUE_CONFIG, ladder, leagueOrder, NAME_BLOCKS, pairings, playMatchdays,
-  poolClubName, poolSize, registeredIds, RESULT_FLAGS, rounds, SEASON_FLAGS, standings,
+  activeTeams, allocate, blockFingerprint, createLeague, divisionCap, groupPoolStrength, LEAGUE_CONFIG, ladder, leagueOrder, NAME_BLOCKS, pairings, playMatchdays,
+  poolClubName, poolSize, registeredIds, RESULT_FLAGS, rounds, SEASON_EVENT, SEASON_FLAGS, standings, TROPHY_KIND,
   type DivState, type LeagueConfig, type LeagueState,
 } from './league';
 import type { NameBlock } from './league/clubs';
@@ -90,7 +90,7 @@ assert.equal(poolSize(1), 120);
 function run(label: string, c: LeagueConfig, counts: number[], seasons: number) {
   let g: Game = clubWith(40 + seasons, counts);
   g.ls = createLeague(g, PERIOD, c, false);
-  let sharedAbove = 0, promotedFromBottom = 0, blocked = 0, movedDown = 0;
+  let sharedAbove = 0, promotedFromBottom = 0, blocked = 0, movedDown = 0, devSeasons = 0, devWins = 0;
   for (let s = 0; s < seasons; s++) {
     g = { ...g, ls: playMatchdays(g, R, c) };
     const ls = g.ls!;
@@ -98,18 +98,30 @@ function run(label: string, c: LeagueConfig, counts: number[], seasons: number) 
     assert.deepEqual(problems, [], `${label} season ${s}: ${problems.join('; ')}`);
     for (let d = 0; d < 4; d++) {
       const reg = activeTeams(ls, d).filter(t => registeredIds(ls).has(t.id));
-      assert.ok(reg.length <= c.maxLeagueTeamsPerDept, `${label}: registered cap`);
+      assert.ok(reg.filter(t => t.t !== 1).length <= c.maxLeagueTeamsPerDept, `${label}: ladder teams`);
+      if (c.developmentLeague && c.allocation === 'format-first') assert.equal(reg.length, activeTeams(ls, d).length, `${label}: every team with a side plays (no cap)`);
       const per = new Map<number, number>();
       for (const D of ls.divs.filter(x => x.d === d)) per.set(D.div, (per.get(D.div) ?? 0) + 1);
       for (const [div, n] of per) {
-        if (div < c.divisions[d]) assert.ok(n <= c.maxClubTeamsPerDivision, `${label}: ${n} club teams in dept ${d} div ${div}`);
-        if (div < c.divisions[d] && n > 1) sharedAbove++;
+        assert.ok(n <= divisionCap(c, d, div), `${label}: ${n} club teams in dept ${d} div ${div}`);
+        if (div >= 1 && div < c.divisions[d] && n > 1) sharedAbove++;
       }
+      // Letters follow the standing: A is the highest-placed ladder team.
+      const ladderRegs = reg.filter(t => t.t !== 1).sort((a, b) => a.s - b.s);
+      for (let i = 1; i < ladderRegs.length; i++) assert.ok(ladderRegs[i - 1].div <= ladderRegs[i].div, `${label}: letters by division`);
+      for (const t of activeTeams(ls, d)) if (t.t === 1) assert.ok(t.s >= c.maxLeagueTeamsPerDept, `${label}: D+ are Development teams`);
     }
   }
   for (const t of g.ls!.teams.filter(x => x.d < 4)) {
     for (let i = 0; i < t.hist.length; i++) {
       const [season, div, pos, , , , , , flags] = t.hist[i];
+      if (div === 0) {
+        devSeasons++;
+        assert.ok(!(flags & (SEASON_FLAGS.promoted | SEASON_FLAGS.relegated | SEASON_FLAGS.champion)), `${label}: no promotion/relegation/title in the Development League`);
+        assert.equal(!!(flags & SEASON_FLAGS.devGroupWin), pos === 1, `${label}: group win = first place`);
+        if (pos === 1) devWins++;
+        continue;
+      }
       const bottom = c.divisions[t.d], up = div === bottom ? c.promoteFromBottom : c.promote;
       if (pos <= up && div > 1) assert.ok(flags & (SEASON_FLAGS.promoted | SEASON_FLAGS.blocked), `${label}: pos ${pos} in div ${div} goes up or is blocked`);
       if (pos > up) assert.ok(!(flags & SEASON_FLAGS.promoted), `${label}: pos ${pos} never promoted`);
@@ -119,24 +131,98 @@ function run(label: string, c: LeagueConfig, counts: number[], seasons: number) 
       if (flags & SEASON_FLAGS.blocked) blocked++;
       if (flags & SEASON_FLAGS.movedDown) movedDown++;
       const next = t.hist[i + 1];
-      if (!next || next[0] !== season + 1) continue;
+      if (!next || next[0] !== season + 1 || next[1] === 0) continue;
       if (flags & SEASON_FLAGS.promoted) assert.equal(next[1], div - 1, `${label}: promoted = one division up`);
       else if (flags & SEASON_FLAGS.movedDown) assert.ok(next[1] > div, `${label}: moved down`);
       else if (flags & SEASON_FLAGS.relegated) assert.equal(next[1], div + 1, `${label}: relegated = one division down`);
       else assert.equal(next[1], div, `${label}: stays`);
     }
+    if (t.dw) assert.equal(t.dw, g.ls!.arc.tro.filter(x => x[0] === t.id && x[1] === TROPHY_KIND.devGroup).reduce((n, x) => n + x[4], 0), 'group wins archived');
   }
-  return { sharedAbove, promotedFromBottom, blocked, movedDown, g };
+  // Blocked/moved-down seasons are recorded as season events with the sibling (honest UI).
+  const ev = g.ls!.sev ?? [];
+  for (const e of ev) if (e[1] === SEASON_EVENT.blocked || e[1] === SEASON_EVENT.movedDown) assert.ok(e[5] > 0 && e[5] !== e[2], 'blocked by another own team');
+  return { sharedAbove, promotedFromBottom, blocked, movedDown, devSeasons, devWins, g };
 }
 const base = run('default', cfg, [30, 45, 45, 60, 0], 40);
-assert.ok(base.promotedFromBottom > 0, 'second place in the bottom division goes up');
 const wide = { ...cfg, maxLeagueTeamsPerDept: 6, maxClubTeamsPerDivision: 2 };
-const big = run('cap 6 / 2 per division', wide, [60, 90, 90, 120, 0], 40);
-assert.ok(big.g.ls!.divs.filter(D => D.d === 0).length > 3, 'more than 3 league teams per department');
+const big = run('6 ladder teams / 2 per division', wide, [60, 90, 90, 120, 0], 40);
+assert.ok(big.g.ls!.divs.filter(D => D.d === 0 && D.div > 0).length > 3, 'more than 3 ladder teams per department (configurable)');
 assert.ok(big.sharedAbove > 0, 'parallel club groups above the bottom division');
-const ff = run('format-first', { ...cfg, allocation: 'format-first' as const }, [25, 30, 30, 50, 0], 20);
+const reserve = run('reserve rule (1 per division)', { ...cfg, maxClubTeamsPerDivision: 1 }, [30, 45, 45, 60, 0], 40);
+assert.ok(reserve.blocked > 0 && reserve.movedDown >= 0, 'reserve rule blocks some promotions');
+const dev = run('development (8 teams per department)', cfg, [80, 120, 120, 160, 0], 30);
+assert.ok(dev.devSeasons > 0 && dev.devWins > 0, 'Development seasons and group wins');
+const bestFirst = run('best-first', { ...cfg, allocation: 'best-first' as const }, [25, 30, 30, 50, 0], 20);
+{ // G4: the bottom division promotes two (synthetic second place).
+  const g = clubWith(78, [10, 0, 0, 0, 0], { level: () => 3 });
+  const ls = clone(g.ls!);
+  const D = ls.divs[0], id = D.m.find(x => x > 0)!;
+  let k = 0;
+  D.r = D.m.flatMap(x => (x > 0 ? [8, 0, 1, 30, 5] : k++ === 0 ? [9, 0, 0, 40, 0] : [1, 0, 8, 5, 30]));
+  ls.cal.round = R - 1;
+  const after = playMatchdays({ ...g, ls } as Game, 1)!;
+  const t = after.teams.find(x => x.id === id)!;
+  assert.equal(t.hist.at(-1)![2], 2, 'second');
+  assert.ok(t.hist.at(-1)![8] & SEASON_FLAGS.promoted, 'second place in the bottom division goes up');
+  assert.equal(t.div, cfg.divisions[0] - 1);
+}
 console.log(`league-table: default ${JSON.stringify({ blocked: base.blocked, movedDown: base.movedDown, up2: base.promotedFromBottom })}, ` +
-  `cap6 ${JSON.stringify({ shared: big.sharedAbove, blocked: big.blocked })}, format-first groups ${ff.g.ls!.divs.length}`);
+  `6/2 ${JSON.stringify({ shared: big.sharedAbove, blocked: big.blocked })}, reserve ${JSON.stringify({ blocked: reserve.blocked, movedDown: reserve.movedDown })}, ` +
+  `development ${JSON.stringify({ seasons: dev.devSeasons, groupWins: dev.devWins, rate: +(dev.devWins / Math.max(1, dev.devSeasons)).toFixed(2) })}, best-first groups ${bestFirst.g.ls!.divs.length}`);
+
+// 5b. Development League details: matched opponents, no records, no ladder results ring.
+{
+  const ls = dev.g.ls!;
+  const devGroups = ls.divs.filter(D => D.div === 0);
+  assert.ok(devGroups.length >= 4 * 5, 'D+ of every department play');
+  for (const D of devGroups) assert.ok(D.ref! >= 1, 'reference strength stored');
+  const devIds = new Set(ls.teams.filter(t => t.t === 1).map(t => t.id));
+  assert.ok(ls.recent.every(r => !devIds.has(r[1])), 'Development results are not in the ladder ring');
+  assert.ok((ls.dsm ?? []).length > 0, 'Development summaries per department');
+  for (const R of ls.rec) for (const k of ['bigWin', 'bigLoss', 'winStreak', 'unbeaten', 'seasonPts', 'seasonGoals'] as const) {
+    const x = R[k];
+    if (x.length) assert.ok(!devIds.has(x[1]) || ls.teams.find(t => t.id === x[1])!.hist.some(h => h[1] > 0), `record ${k} from a ladder season`);
+  }
+  // Opponents are matched: a Development group's pool clubs are around the team's strength.
+  const D = devGroups[0];
+  const pool = D.m.filter(x => x < 0).map(x => groupPoolStrength(cfg, ls.seed, D, -x - 1, ls.cal.season));
+  const mid = [...pool].sort((a, b) => a - b)[2];
+  assert.ok(mid > (D.ref! / 1000) * 0.6 && mid < (D.ref! / 1000) * 1.6, 'matched opponents');
+}
+
+// 5c. A2: sporting outcome beats the letter. A (Division 1) goes down, B wins Division 2:
+// B takes the Division 1 place and becomes "A". If A stays up instead, B is blocked, and
+// the block is recorded with the reason.
+function twoTeams(aLast: boolean) {
+  const g = clubWith(77, [20, 0, 0, 0, 0], { level: () => 3 });
+  const ls = clone(g.ls!);
+  const [A, B] = activeTeams(ls, 0).sort((x, y) => x.s - y.s);
+  const DA = ls.divs.find(D => D.m.includes(A.id))!, DB = ls.divs.find(D => D.m.includes(B.id))!;
+  A.div = DA.div = 1; B.div = DB.div = 2; DA.grp = DB.grp = 0;
+  const rows = (D: DivState, own: number[], other: number[]) => { D.r = D.m.flatMap(x => (x > 0 ? own : other)); };
+  rows(DA, aLast ? [0, 0, 9, 0, 40] : [5, 0, 4, 20, 20], aLast ? [5, 0, 4, 20, 10] : [4, 0, 5, 15, 15]);
+  rows(DB, [9, 0, 0, 40, 0], [3, 0, 6, 10, 20]);
+  ls.cal.round = R - 1;
+  return { g: { ...g, ls } as Game, A: A.id, B: B.id };
+}
+{
+  const { g, A, B } = twoTeams(true);
+  const after = playMatchdays(g, 1)!;
+  const a = after.teams.find(t => t.id === A)!, b = after.teams.find(t => t.id === B)!;
+  assert.deepEqual([b.div, a.div], [1, 2], 'B goes up, A goes down');
+  assert.deepEqual([b.s, a.s], [0, 1], 'letters follow the standing: B is now "A"');
+  assert.ok((after.sev ?? []).some(e => e[1] === SEASON_EVENT.relabel && e[2] === B && e[4] === 1 && e[5] === 0), 'letter change recorded');
+  assert.ok(a.hist.at(-1)![8] & SEASON_FLAGS.relegated && b.hist.at(-1)![8] & SEASON_FLAGS.promoted, 'histories stay with the teams');
+}
+{
+  const { g, A, B } = twoTeams(false);
+  const after = playMatchdays(g, 1)!;
+  const a = after.teams.find(t => t.id === A)!, b = after.teams.find(t => t.id === B)!;
+  assert.deepEqual([a.div, b.div], [1, 2], 'A stays up: B cannot join it in Division 1');
+  assert.ok(b.hist.at(-1)![8] & SEASON_FLAGS.blocked, 'B blocked');
+  assert.ok((after.sev ?? []).some(e => e[1] === SEASON_EVENT.blocked && e[2] === B && e[4] === 1 && e[5] === A), 'blocked event with reason (A holds the place)');
+}
 
 // 6. Registration only at season start; waiting teams play friendlies outside the table.
 {
@@ -160,25 +246,27 @@ console.log(`league-table: default ${JSON.stringify({ blocked: base.blocked, mov
   assert.equal(g.ls!.teams.find(t => t.id === B.id)!.fr[0], B.fr[0] + left, 'a friendly every matchday until then (the last one included)');
 }
 
-// 7. friendlyStrength (R3): matched opponents make friendlies competitive.
+// 7. friendlyStrength (R3, A6): matched opponents make friendlies competitive.
 {
   const winRate = (c: LeagueConfig) => {
     let w = 0, n = 0;
     for (let seed = 0; seed < 20; seed++) {
-      const g = clubWith(60 + seed, [20, 0, 0, 0, 0], { level: () => 3 });
-      g.ls = createLeague(g, PERIOD, { ...c, maxLeagueTeamsPerDept: 1 }, false);
-      const ls = playMatchdays(g, 20, { ...c, maxLeagueTeamsPerDept: 2 })!;
+      let g = clubWith(60 + seed, [10, 0, 0, 0, 0], { level: () => 3 });
+      g.ls = createLeague(g, PERIOD, c, false);
+      g = { ...g, players: [...g.players, ...Array.from({ length: 10 }, (_, i) => ({ id: g.nextId + i, name: `New ${i}`, nationality: 'ZZ', department: 0, team: 1, level: 3 }))], teams: [2, 0, 0, 0, 0] };
+      const ls = playMatchdays(g, R - 1, c)!; // the new team waits for the next season
       for (const t of ls.teams) if (t.d === 0) { w += t.fr[1]; n += t.fr[0]; }
     }
     return { rate: w / Math.max(1, n), n };
   };
-  const proto = winRate(cfg), matched = winRate({ ...cfg, friendlyStrength: 0.8 });
+  const proto = winRate({ ...cfg, friendlyStrength: null }), matched = winRate(cfg);
+  assert.equal(cfg.friendlyStrength, 0.8);
   assert.ok(proto.n > 100 && matched.n > 100, 'friendlies were played');
   assert.ok(matched.rate < proto.rate, `matched friendlies are harder (${matched.rate.toFixed(2)} < ${proto.rate.toFixed(2)})`);
   console.log(`league-table: friendly win rate prototype ${(proto.rate * 100).toFixed(0)} %, friendlyStrength 0.8 ${(matched.rate * 100).toFixed(0)} % (${matched.n} matches)`);
 }
 
-// 8. League order: registered teams by division, waiting teams after them.
+// 8. League order: registered teams first (ladder by division, then Development), waiting teams after them.
 {
   const g = base.g;
   for (let d = 0; d < 4; d++) {

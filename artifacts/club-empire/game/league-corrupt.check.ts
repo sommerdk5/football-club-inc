@@ -13,7 +13,7 @@ import { LEAGUE_QUARANTINE_PREFIX, loadSave, PRE_LEAGUE_KEY, SAVE_KEY, type Save
 // never rejected because of `ls`, and a quarantined copy can be restored.
 
 const cfg = LEAGUE_CONFIG;
-const base = playActive(clubWith(31, [30, 30, 30, 30, 12]), 23);
+const base = playActive(clubWith(31, [50, 60, 30, 30, 12]), 23); // dept 0/1 have Development teams
 base.shopReceiptIds = ['receipt-1', 'receipt-2'];
 base.cashShopRateHistory = [{ activeSeconds: 1, netCashPerMinute: 3 }];
 base.claimed = ['first-level', 'league:first-match'];
@@ -50,7 +50,15 @@ const cases: Case[] = [
   { label: 'archive malformed', mutate: ls => { ls.arc.tro.push(['x']); ls.arc.best = 3; return ls; }, expect: 'repaired' },
   { label: 'milestones malformed', mutate: ls => { ls.ms = { 'first-match': -1, ok: 3 }; return ls; }, expect: 'repaired' },
   { label: 'senior mirror cursor invalid', mutate: ls => { ls.sen = 'x'; return ls; }, expect: 'repaired' },
-  { label: 'own teams sharing a division', mutate: ls => { const ds = ls.divs.filter((D: any) => D.d === 1); for (const D of ds) { D.div = 3; D.grp = ds.indexOf(D); } for (const t of ls.teams) if (t.d === 1) t.div = 3; return ls; }, expect: 'repaired' },
+  { label: 'own teams sharing a division', mutate: ls => { const ds = ls.divs.filter((D: any) => D.d === 1); for (const D of ds) { D.div = 1; D.grp = ds.indexOf(D); delete D.ref; } for (const t of ls.teams) if (t.d === 1) { t.div = 1; delete t.t; } return ls; }, expect: 'repaired' },
+  { label: 'Development team outside division 0', mutate: ls => { const t = ls.teams.find((x: any) => x.t === 1); t.div = 4; return ls; }, expect: 'repaired' },
+  { label: 'Development group without reference strength', mutate: ls => { delete ls.divs.find((D: any) => D.div === 0).ref; return ls; }, expect: 'repaired' },
+  { label: 'ladder group with reference strength', mutate: ls => { ls.divs.find((D: any) => D.div > 0).ref = 5; return ls; }, expect: 'repaired' },
+  { label: 'tier flag on Senior', mutate: ls => { ls.teams.find((x: any) => x.d === 4).t = 1; return ls; }, expect: 'repaired' },
+  { label: 'group wins invalid', mutate: ls => { firstTeam(ls).dw = -1; return ls; }, expect: 'repaired' },
+  { label: 'careers malformed', mutate: ls => { ls.car[0].st = 'x'; ls.car.push(clone(ls.car[1])); return ls; }, expect: 'repaired' },
+  { label: 'alumni / top scorers / events malformed', mutate: ls => { ls.alu = [['x']]; ls.tsc = 5; ls.sev = [[1, 2]]; ls.alg = [-1]; return ls; }, expect: 'repaired' },
+  { label: 'development summaries malformed', mutate: ls => { ls.dsm = [[1, 9, 0, 0, 0, 0]]; return ls; }, expect: 'repaired' },
 ];
 
 let quarantined = 0, repaired = 0;

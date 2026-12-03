@@ -45,7 +45,7 @@ for (const { label, raw } of fixtures) {
   ok(new Set(ls.teams.map(t => t.id)).size === ls.teams.length, `${label}: unique ids`);
   ok(ls.teams.every(t => t.id < ls.nextTeamId), `${label}: ids below nextTeamId`);
   if (fromScratch) {
-    for (const t of activeTeams(ls).filter(t => t.d < 4)) eq(t.div, cfg.divisions[t.d], `${label}: existing youth team starts at the bottom (T2)`);
+    for (const t of activeTeams(ls).filter(t => t.d < 4)) eq(t.div, t.t === 1 ? 0 : cfg.divisions[t.d], `${label}: existing youth team starts at the bottom (T2) or in the Development League`);
     ok(activeTeams(ls).every(t => t.cm === -1), `${label}: pre-league teams marked cm = -1`);
   }
   const senior = activeTeams(ls, 4)[0];
@@ -60,8 +60,10 @@ for (const { label, raw } of fixtures) {
   for (let d = 0; d < 4; d++) {
     const n = g.players.filter(p => p.department === d).length;
     const regs = activeTeams(ls, d).filter(t => reg.has(t.id)).length;
-    ok(regs <= cfg.maxLeagueTeamsPerDept, `${label}: dept ${d} league teams within the allowance`);
-    if (fromScratch) ok(regs === 0 ? n < cfg.format[d] : n >= regs * cfg.format[d], `${label}: dept ${d} registration needs full format`);
+    const ladderRegs = activeTeams(ls, d).filter(t => reg.has(t.id) && t.t !== 1).length;
+    ok(ladderRegs <= cfg.maxLeagueTeamsPerDept, `${label}: dept ${d} ladder teams within maxLeagueTeamsPerDept`);
+    // No cap on teams (A9 + Development League): every team that can field its format plays.
+    if (fromScratch) eq(regs, Math.min(activeTeams(ls, d).length, Math.floor(n / cfg.format[d])), `${label}: dept ${d} every team with a full side registers`);
   }
 
   // Older build (no league code): opens the save, keeps ls byte-identical, plays exactly as without ls.
