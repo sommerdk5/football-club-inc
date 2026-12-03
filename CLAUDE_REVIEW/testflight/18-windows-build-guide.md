@@ -2,11 +2,11 @@
 
 **Til:** ejeren. **Dato:** 2026-12-03. **Branch:** `claude/release-candidate-1.2.0`.
 **Status:** vejledning. Intet af det her er kørt af os. Vi har **ikke** kunnet afprøve trinene på en Windows-PC. Alt, der ikke er tjekket, er markeret **(ikke verificeret)**.
-**Baggrund:** [16-expo-eas-forbindelse.md](16-expo-eas-forbindelse.md) (især §10 om certifikatet).
+**Baggrund:** [16-expo-eas-forbindelse.md](16-expo-eas-forbindelse.md) (især §10 om certifikatet) og **[19-egen-signering.md](19-egen-signering.md)**: dit eget "Apple Distribution"-certifikat og `.p12`, fordi nøglerne til de tre eksisterende certifikater ligger hos Replit.
 
 > ### STOP-regler (læs først)
 > Tryk **Ctrl+C** og skriv til os, hvis noget af dette sker:
-> 1. EAS vil **lave et nyt certifikat** ("Generate a new Apple Distribution Certificate?"), og du har **ingen .p12-fil**.
+> 1. EAS vil **lave et nyt certifikat** ("Generate a new Apple Distribution Certificate?"), og du har **ingen .p12-fil**. (Svar altid **No**. Din egen `.p12` laves efter [19](19-egen-signering.md) §4.)
 > 2. EAS skriver **"Maximum number of Distribution Certificates"** eller viser **"Select certificates to revoke"**. Vælg **intet**.
 > 3. Du ser ordet **revoke**, **delete** eller **remove** i et valg. Vælg det **aldrig**.
 > 4. EAS spørger **"Which account should own this project?"**, eller nævner en anden konto end `kimsommers-team` eller et andet projekt end `football-club-inc`.
@@ -24,7 +24,7 @@
 |---|---|
 | Du har sagt "godkendt build A" (04 Gate 1) | Vi bygger kun efter godkendelse |
 | Staging-serveren kører, og dens domæne er lagt ind i `eas.json` af os (17) | Ellers fejler builden på Expos server med vilje (test-save-sikringen) og bruger en af dine 15 builds |
-| Du ved, hvor certifikatets private nøgle ligger (16 §10.3–10.4) | Ellers kan du ikke bygge uden et nyt certifikat |
+| Du har en `.p12` med din egen nøgle, og den er sat op i `kimsommers-team` ([19](19-egen-signering.md) §4 trin C–G) – eller du ved, hvor en eksisterende nøgle ligger (16 §10.3–10.4) | Ellers kan du ikke bygge uden at EAS vil lave et nyt certifikat |
 | Din iPhone (til Apples tofaktorkode) ligger ved siden af dig | Apple beder om en kode |
 | Du har 1–2 timer | Gratis-planen kan have kø |
 
@@ -169,7 +169,7 @@ Hvad der sker, og hvad du svarer:
 **Resultat → næste skridt (16 §10.4):**
 - Certifikatet står i `kimsommers-team` → gå til trin 9.
 - Det står i en anden Expo-konto, eller du har en `.p12`-fil → skriv til os først. Vi hjælper med at hente `.p12`-filen (16 §10.5 A). Læg filen **uden for** `C:\fci-build`, fx `C:\Users\<dig>\Documents\fci-cert\`.
-- Du finder det ikke → **STOP**. Byg ikke (16 §10.6).
+- Du finder det ikke (dit tilfælde: nøglerne ligger hos Replit) → byg ikke endnu. Følg **[19](19-egen-signering.md)**: lav dit eget Apple Distribution-certifikat og sæt det op i `kimsommers-team` (19 §4 trin G). Gå derefter til trin 9.
 
 ## Trin 9. Byg build A (kun efter "godkendt build A")
 
@@ -187,12 +187,12 @@ Spørgsmål, du kan få, og svaret (fra `eas-cli` 27.11.0's kildekode; rækkefø
 | "Do you want to log in to your Apple account?" | **Yes** |
 | "Apple ID:" / kodeord / tofaktorkode | Dit Apple Developer-login og koden fra din iPhone |
 | Valg af Apple-team (hvis du har flere) | Det team, appen `dk.asstudio.footballclubinc` ligger i |
-| "Reuse this distribution certificate?" + Serial number / Cert ID / Expires | **Yes**, hvis udløbsdatoen er en af dine 3 (17/18/28 nov. 2027) |
+| "Reuse this distribution certificate?" + Serial number / Cert ID / Expires | **Yes**, hvis det er **dit eget** certifikat fra 19 (din udløbsdato) eller en af dine 3 (17/18/28 nov. 2027). Er du i tvivl: Ctrl+C |
 | "Select the iOS distribution certificate to use for code signing:" | **"[Choose another existing certificate] (Recommended)"** – aldrig "[Add a new certificate]" |
-| "Generate a new Apple Distribution Certificate?" (standard er Yes!) | Har du en `.p12`: skriv **n** (No) → "Path to P12 file:" (fuld sti til filen) → "P12 password:" → "Apple Team ID:" (10 tegn, fra developer.apple.com → Membership). **Ingen `.p12`: Ctrl+C (STOP)** |
+| "Generate a new Apple Distribution Certificate?" (standard er Yes!) | Har du en `.p12` (fx fra 19): skriv **n** (No) → "Path to P12 file:" (fuld sti til filen) → "P12 password:" → "Apple Team ID:" (10 tegn, fra developer.apple.com → Membership). **Ingen `.p12`: Ctrl+C (STOP).** Yes ville lave typen "iOS Distribution", som du har 3 af (19 §2) |
 | "Maximum number of Distribution Certificates…" / "Select certificates to revoke." | **Ctrl+C (STOP).** Vælg intet |
 | "Generate a new Apple Provisioning Profile?" | **Yes** (laver en ny profil kun for denne app; påvirker ikke andre apps, 16 §10.5) |
-| "Would you like to reuse the original profile?" | **Yes** |
+| "Would you like to reuse the original profile?" | **Yes**, hvis profilen er den, EAS lavede for dig i 19 trin G (navn `*[expo] dk.asstudio.footballclubinc AppStore …`). Kommer spørgsmålet, **før** du har gjort 19 trin G: STOP |
 | "Would you like to set up Push Notifications for your project?" | **No** (kommer normalt ikke, da appen ikke har push) |
 | "Which account should own this project?" | **STOP** (skal ikke komme) |
 
@@ -218,7 +218,8 @@ npx eas-cli@latest submit --platform ios --profile staging-a --latest
 
 ## Trin 11. Ryd op
 
-- Har du en `.p12`-fil eller `credentials.json` liggende: gem den et sikkert sted (fx en adgangskode-manager), **ikke** i `C:\fci-build`, ikke i mail/chat. `.gitignore` udelukker dem, men læg dem alligevel udenfor.
+- Har du en `.p12`-fil eller `credentials.json` liggende: gem den et sikkert sted (fx en adgangskode-manager), **ikke** i `C:\fci-build`, ikke i mail/chat. `.gitignore` udelukker dem, men læg dem alligevel udenfor. Backup-råd: [19](19-egen-signering.md) §2 spm. 3e og §4 trin F.
+- Stod der "Synced capabilities: Enabled …" eller "Disabled …" under builden (ikke "No updates"), så skriv det til os (19 §5 regel 7).
 - Skriv til os: SHA, build-ID, hvilket certifikat (udløbsdato) der blev brugt, og om TestFlight viser 1.2.0 (7).
 
 ---
@@ -235,5 +236,6 @@ npx eas-cli@latest submit --platform ios --profile staging-a --latest
 | Test-save-sikringen stopper builden på Expos server med pladsholder-domænet | **Verificeret** i `testSaveBuildPolicy.js` (`EAS_BUILD_PROFILE` sættes på byggeserveren; lokalt sætter `eas-cli` den ikke, så `eas credentials` virker også før domænet er sat) |
 | Expo Submit virker fra Windows; 10–15 min til TestFlight | **Verificeret**: docs.expo.dev/submit/ios |
 | Node 24 er LTS | **Verificeret**: nodejs.org |
+| Egen signering (Apple Distribution, CSR/.p12 på Windows, upload til EAS) | Se tabellen i [19](19-egen-signering.md) §8 |
 | Git-downloadside, PowerShell-blokering, corepack i nye Node-versioner, Transporter kun på Mac, menunavne på expo.dev, hvad `whoami` viser | **Ikke verificeret** |
 | At trinene virker på din Windows-PC | **Ikke afprøvet** (vi har ingen Windows-maskine) |
