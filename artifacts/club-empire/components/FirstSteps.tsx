@@ -68,7 +68,7 @@ export function FirstSteps({ game }: { game: Game }) {
                 {!step.done && <Muted>{step.detail}</Muted>}
                 {isCur && (
                   <Pressable testID={`first-step-${step.id}`} accessibilityRole="button" accessibilityLabel={step.action}
-                    onPress={() => { tap(); step.onPress(); }}
+                    hitSlop={{ top: 4, bottom: 4 }} onPress={() => { tap(); step.onPress(); }}
                     style={({ pressed }) => ({ alignSelf: 'flex-start', marginTop: 4, minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, backgroundColor: c.secondary, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                     <Text style={{ fontFamily: F.b, fontSize: 13, color: c.secondaryForeground }}>{step.action}</Text>
                   </Pressable>
