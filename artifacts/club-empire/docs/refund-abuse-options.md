@@ -1,6 +1,48 @@
-# Refusionsmisbrug: muligheder (forslag – ikke implementeret)
+# Refusionsmisbrug: muligheder
 
-**Dato:** 2026-12-03 · **Status:** Beslutningsoplæg til ejeren. Ingen af mulighederne er implementeret.
+**Dato:** 2026-12-03 · **Status:** **Mulighed C er implementeret** (ejerbeslutning, se nedenfor). Mulighed A og B er **ikke** implementeret.
+
+## Ejerbeslutning og implementering (C)
+
+> "Løsning C med en foreløbig tærskel på to refusioner inden for 90 dage. Ingen automatisk straf."
+
+**Implementeret i `artifacts/api-server/src/routes/shop.ts`:**
+- Konstanter: `REFUND_ABUSE_FLAG_THRESHOLD = 2` og `REFUND_ABUSE_WINDOW_DAYS = 90`.
+- `evaluateRefundAbuse()` tæller ud fra den eksisterende ledger `club_empire_shop_adjustments`. Der er **intet nyt DB-skema og ingen migrering**.
+- `reconcileRefundStateAndCheckAbuse()` kører tælleren, hver gang en refusion gør en clawback aktiv. Det sker i alle tre veje: refusions-webhook, `/shop/credits/ack` (refunderet før claim, men appen havde allerede leveret) og `/shop/adjustments/ack`.
+
+**Hvad tælles:** antal forskellige transaktioner for **samme wallet** (`app_user_id`) med en clawback, der opfylder alle tre krav:
+- den er oprettet inden for de sidste 90 dage
+- den er ikke trukket tilbage (`withdrawn_at` er tom)
+- den er ikke lukket af en restore i samme cyklus
+
+**Hvad tælles ikke:**
+- *Tilbageførte refusioner* (`REFUND_REVERSED`). Det er et bevidst valg: Apple har annulleret refusionen, og spilleren har betalt.
+- *Refusioner før claim.* Kontanterne nåede aldrig spilleren, og der oprettes ingen clawback.
+- `CANCELLATION` uden `cancel_reason = CUSTOMER_SUPPORT`. Den er ikke en refusion.
+
+**Hvad sker ved ≥ 2:** én struktureret `warn`-loglinje med `alert: "refund_abuse_flag"`, `appUserId`, `refundCount`, `threshold`, `windowDays`, `transactionIds`, `requestedAmountTotal`, `appliedAmountTotal` og `unappliedClawbacks`. Den logges først, efter at DB-transaktionen er committet. **Ingen straf, ingen købsspærring og ingen ændring i klient, UI eller engine.** Clawbacken fungerer som før (clamp ved 0).
+
+**Idempotens:** En gentaget webhook med samme event-id stoppes før tælleren. En ny event-id for en refusion, der allerede er åben, opretter ingen ny clawback og logger derfor ikke igen. Tælleren tæller transaktioner, ikke events. En ny refusion efter en tilbageførsel (ny cyklus) tæller igen og kan logge igen.
+
+**Begrænsninger:**
+- `original_app_user_id`/`aliases` gemmes ikke. Der tælles kun pr. wallet. En geninstallation giver en ny wallet og en ny tæller.
+- Alarmen er en loglinje. Ejeren skal selv sætte en log-alarm op på `refund_abuse_flag` i hostingens log-værktøj.
+
+**Tests:** `artifacts/api-server/tests/shop.integration.ts` dækker:
+- én refusion → intet flag
+- gentagne og parallelle refusions-webhooks → intet ekstra flag
+- anden refusion → præcis ét flag med korrekte beløb
+- købet er stadig muligt bagefter
+- `REFUND_REVERSED` fjerner refusionen fra tællingen
+- tredje refusion → nyt flag
+- 90-dagesvinduet
+- en anden wallet påvirkes ikke
+- en ikke-refusions-`CANCELLATION` tæller ikke
+
+---
+
+*Nedenfor følger det oprindelige beslutningsoplæg (uændret).*
 
 ## Scenariet
 

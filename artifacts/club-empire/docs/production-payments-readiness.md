@@ -46,7 +46,7 @@ The development API preview returns `schemaReady: true` but `webhookConfigured: 
 - When the production gate is off, the production app enters a read-only RevenueCat mode: it can fetch `CustomerInfo` and restore the permanent `ad_free` entitlement, but purchase buttons stay disabled. TestFlight sandbox selection remains based on the verified StoreKit sandbox environment; Test Store remains separate.
 - The server accepts Apple Production cash deliveries only when `ENABLE_APPLE_PRODUCTION_PURCHASES=true` and `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` is configured. Production webhooks use that separate secret; Sandbox webhooks continue using the existing sandbox authorization. Environment, store, RevenueCat app ID, product/store mapping, transaction, and app user are checked before a cash credit is recorded.
 - Cash delivery remains tied to the locked quote. Database uniqueness and a transaction-scoped advisory lock prevent duplicate or concurrent delivery. The append-only webhook event ledger makes cancellation/refund delivery idempotent; unreversed credits are withheld from the pending-credit endpoint.
-- `CANCELLATION` marks an unacknowledged cash transaction reversed; `REFUND_REVERSED` can restore it once. Remove Ads never credits club cash; the active RevenueCat `ad_free` entitlement remains the source of truth.
+- `CANCELLATION` (kun med `cancel_reason = CUSTOMER_SUPPORT`; andre årsager ignoreres og logges som `cancellation_not_refund`, se `docs/revenuecat-event-verification.md`) marks an unacknowledged cash transaction reversed; `REFUND_REVERSED` can restore it once. Remove Ads never credits club cash; the active RevenueCat `ad_free` entitlement remains the source of truth.
 - App Store display amounts continue to come from RevenueCat/StoreKit localized `priceString`; no DKK price was hardcoded.
 - The database change is additive: two nullable payment-status columns and a webhook-event table. It was applied only to the verified development database `heliumdb`. No game save or existing club data was rewritten. Production schema changes are not applied until the normal server publish process.
 
@@ -60,7 +60,8 @@ The development API preview returns `schemaReady: true` but `webhookConfigured: 
 - **Automatic sync:** `components/ShopSync.tsx` applies credits, clawbacks and restorations on app start, resume, shop open and about every 12 minutes (jitter, backoff), only when a shop session exists; offline failures are silent.
 - **Remove Ads:** a refund revokes the server's ad-free status (`adFreeRevoked`), a reinstatement restores it (`adFreeEntitled`); the app only re-enables what this signal revoked. `NON_RENEWING_PURCHASE` of Remove Ads counts as a verified grant.
 - **Database migration (additive, backward compatible):** new table `club_empire_shop_adjustments`, versioned as `lib/db/migrations/0001_shop_refund_adjustments.{up,down}.sql`. Order, compatibility, rollback, verification and TestFlight isolation: `docs/payments-migration-runbook.md` (Danish). `/shop/status` reports `schemaReady: false` until the table exists.
-- **Refund abuse** (spend first, then refund): options and recommendation in `docs/refund-abuse-options.md` (not implemented).
+- **Refusionsmisbrug** (brug først, refundér bagefter): mulighed C er implementeret (log-alarm `refund_abuse_flag` ved ≥ 2 refunderede, claimede køb på 90 dage; ingen straf). B og A er ikke implementeret. Se `docs/refund-abuse-options.md`.
+- **Åbne RevenueCat-punkter, der kræver ejerens sandbox-log:** se `docs/revenuecat-event-verification.md`.
 - **RevenueCat:** the webhooks must include `cancellation` and `refund_reversed` (steps 1–2 below) for clawbacks to happen.
 
 ## Verification completed
