@@ -35,6 +35,7 @@
   .mini { flex: none; padding: 5px 8px; font-size: 11px; font-weight: 700; }
   .sep { width: 1px; height: 22px; background: rgba(90,60,30,.2); flex: none; }
   #emph { font-size: 11px; opacity: .8; padding: 0 2px; }
+  #timeline > span { flex: none; white-space: nowrap; }
   #perf { position: fixed; left: 12px; bottom: 2px; font-size: 9px; opacity: .45; color: #000; pointer-events: none; }
   #hint { position: fixed; left: 50%; top: 82px; transform: translateX(-50%); font-size: 11px; padding: 5px 10px; border-radius: 99px; background: rgba(40,25,15,.62); color: #fff3df; pointer-events: none; animation: fade 1s 5s forwards; }
   @keyframes fade { to { opacity: 0; } }
@@ -57,17 +58,21 @@
   body.night .thumbs > div { background: linear-gradient(#efe2c9, #dcc6a2); color: var(--ink); }
   body.night #pLevel { color: #ffd98a; filter: none; } body.night #perf { color: #fff; }
   body.noui #tray, body.noui #zoom, body.noui #hint { display: none; }
+  #cu { display: none; } body.closeup #cu { display: block; position: fixed; left: 10px; right: 10px; top: max(10px, env(safe-area-inset-top)); padding: 10px 14px; }
+  #cu b { display: block; font-size: 18px; } #cu span { font-size: 13px; font-weight: 800; color: var(--team); filter: brightness(.85); }
+  body.closeup #top, body.closeup #panel, body.closeup #perf { display: none; }
   @media (min-width: 700px) { #tray { left: auto; width: 430px; } #panel { left: auto; right: 446px; width: 380px; } #zoom { top: 90px; } }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="top" class="card"><canvas id="crest" width="88" height="96"></canvas><div class="t"><b>Kestrel Bay FC</b><small id="stageName"></small></div><div id="identName"></div></div>
+<div id="top" class="card"><canvas id="crest" width="88" height="96"></canvas><div class="t"><b id="clubName">Kestrel Bay FC</b><small id="stageName"></small></div><div id="identName"></div></div>
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit" aria-label="Fit" style="font-size:11px">Fit</button></div>
 <div id="hint">Drag to pan · pinch / scroll to zoom · tap a building</div>
 <div id="tray" class="card">
   <button id="tray-toggle" aria-label="Toggle controls">▾▴</button>
   <div class="row"><div id="stages"></div><button id="match"></button></div>
+  <div class="row scroll" id="timeline"></div>
   <div class="row scroll" id="idents"></div>
   <div id="emph"></div>
   <div class="row scroll"><div class="row" id="pals"></div><span class="sep"></span><div class="row" id="crests"></div><span class="sep"></span><div class="row" id="seasons"></div><span class="sep"></span><button class="mini" id="motion">Reduce motion</button><button class="mini" id="tilt">Tilt-shift</button></div>
@@ -79,8 +84,10 @@
   <div class="acts"><div class="info"><b id="pEff"></b><span id="pCost"></span></div><button id="preview">Preview on map</button><button id="upgrade">Upgrade</button></div>
 </div>
 <div id="perf"></div>
+<div id="cu" class="card"><b id="cuTitle"></b><span id="cuLevel"></span></div>
 <script src="art.js"></script>
 <script src="world.js"></script>
+<script src="timeline.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

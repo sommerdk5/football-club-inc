@@ -6,6 +6,52 @@ Klubområdet vises som en **håndbygget modeljernbane-agtig diorama** på en tr�
 
 > Klubnavn, logo og alle farver er fiktive ("Kestrel Bay FC"). Ingen rigtige klubber, ingen tredjeparts-grafik.
 
+## 0. Opdatering 2026-12-03 – færdiggørelse til sammenligning med A
+
+**Kort:** fejl rettet og verificeret (248 sidevisninger, 0 fejl, alle bygninger til stede), samme klub vist efter 10 min / 1 t / 10 t / 100 t fra den rigtige motor, nærbilleder af alle hovedbygninger i niveau 1–4, mere detaljerede bygninger, og mappen er skåret fra ca. 47 MB til ca. 13 MB.
+
+### Hvad er ændret
+| Område | Ændring |
+|---|---|
+| **TypeError / manglende bygninger** | Årsag: Ved første `requestAnimationFrame` kunne `now` ligge før `lastNow`, så animationsuret blev negativt. Det gav et negativt array-indeks (driller-animation) eller en negativ bueradius. Fejlen blev kastet midt i `render()`, *før* forgrundslaget med bygningerne var tegnet. Fordi `requestAnimationFrame(frame)` først blev kaldt efter `render()`, døde løkken, og billedet stod uden bygninger. Rettelse: `dt` klampes til ≥ 0, alle cykliske indeks bruger positiv modulo, og `requestAnimationFrame` kaldes først i `frame()`, så én fejl aldrig kan stoppe løkken. |
+| **Screenshot 22** | Hed `22-overview-stages-1-3-desktop-s3.png`, men viste kun stage 3. Det hedder nu `22-overview-stage3-desktop.jpg`. |
+| **Mappestørrelse** | Alle screenshots er renderet igen som JPEG (q88). Oversigter er i 1440×900 @1x, telefon i 390×844 @2x. Gamle PNG'er er slettet. Mappen er nu ca. 13 MB (før ca. 47 MB). Pipeline-demoens `out/` er uændret. |
+| **Tidslinje** | `?state=10min|1h|10h|100h` eller chip-rækken "Played" i UI'et indlæser den rigtige motor-state (`prototype/timeline.js`). Kilde: `claude/visual-research` → `harness/timeline/state-*.json`, autopilot med seed 7, klubben "Evergreen FC". Når du klikker på stage eller identitet, forlades tidslinjen. |
+| **Nærbilleder** | `?closeup=<bygning>&lvl=1-4` viser én bygning på en dioramaflise uden UI. Den tegnes med præcis samme tegnekode som kortet. |
+| **Detaljer på bygninger** | Nyt "detail kit v2" i `art.js`: vinduer med overliggere, sålbænke, skodder og blomsterkasser, tagrender og nedløb, sokkelbånd, plantekasser, ventilations- og ventilatoraggregater, solceller, glasværn, baldakiner, væglamper, cykelstativer, skraldespande, kasser og tagskilte. Det bruges på clubhouse, akademi, shop og kontorer. Træningsanlægget har fået en servicestribe (container, udstyr), og banegitteret følger det faktiske antal baner (maks. 8 tegnet, ellers skiltet "N PITCHES"). Nyt: **portakabin-kontor** (offices niveau 2) og en **"TEAS · TICKETS"-hytte** ved banen på stage 1–2. |
+| **Sweep** | `prototype/sweep.js` kører 4 stages × 6 identiteter (inkl. ny "balanced") × kampdag til/fra × 4 urtider (inkl. t=0) + 4 tidslinje-states × kampdag × urtider + 10 bygninger × 4 niveauer som nærbilleder. For hver visning tjekkes konsolfejl, og at hvert objekt-id fra `buildWorld()` faktisk er tegnet. **Resultat: 248 sidevisninger, 0 fejl.** |
+
+### Sådan mappes den rigtige state til B (`world.js → stateView`)
+- **Stage og visuelle niveauer:** stage og `visualStages` (clubhouse, lockers, pitch, academy, food, shop, parking) bruges direkte. Niveau 0 betyder, at bygningen ikke er bygget.
+- **Tribuner:** tegnes kun på de sider, hvor `stands.N/S/E/W` er større end 0, og antallet af rækker skaleres med niveauet. På stage 2 får tidslinjen ekstra pladser til øst- og sydtribunen.
+- **Stadion-udstyr:** lysmaster tegnes kun, hvis `floodlights` er købt. LED-bander kræver stadion ≥ 3 og storskærm stadion ≥ 4.
+- **Træningsanlæg:** niveauet kommer fra antal baner (0 → 0, 1 → 2, ≤ 3 → 3, ellers 4).
+- **Kontorer:** et portakabin-kontor vises, når der er købt kontorer på stage 2. HQ, hal og ekstra kontorrække vises kun, hvis staten har dem. Ved 100 t er det kun recruitment office, så de er skjult, og træer fylder pladsen.
+- **Identitet:** identitets-features tegnes ikke i tidslinje-visning, fordi motoren endnu ikke har nogen identitet.
+
+### Hvad er faktisk renderet (Playwright, headless Chromium, ingen GPU)
+- `screenshots/timeline/`:
+  - `tl-{10min,1h,10h,100h}-portrait.jpg` (390×844 @2x)
+  - `tl-*-landscape.jpg` (1440×900)
+  - `tl-100h-matchday-portrait.jpg`
+  - **kontaktark** `contact-timeline.jpg`
+- `screenshots/closeups/`:
+  - `clubhouse|stadium|academy|training|shop-L1..L4.jpg`, `offices-L2..L4.jpg`, `hq-L4.jpg` (600×600 @2x)
+  - **kontaktark** `contact-{clubhouse,stadium,academy,training,shop,offices}.jpg`
+- `screenshots/01–22, 30`: de oprindelige visninger, renderet igen som JPEG.
+- **Ikke** renderet eller målt: ingen telefon, ingen GPU, ingen React Native-integration, ingen ægte sprite-bake af andet end clubhouse-demoen.
+
+### Sammenligningstal (B)
+| | Værdi | Note |
+|---|---|---|
+| Udviklingstid, prototype | ca. 2 agent-dage i alt (første version + denne runde) | faktisk forbrug |
+| Udviklingstid, produktion | **estimat:** 16–24 uger (1 udvikler + 1 3D-generalist), eller 6–8 uger udvikling + bestilt kunst | se §7 |
+| Omkostninger, denne prototype | **0 kr.** | ingen køb, ingen betalte tjenester, ingen tredjeparts-assets |
+| Licensomkostninger, produktion | 0 kr. (Blender, three.js MIT, kun CC0) | valgfri bestilt kunst: **estimat** 11.500–29.000 USD |
+| Tekniske risici | dybdesortering af liv og bygninger; atlas-hukommelse og downloadstørrelse; låst kameravinkel; post-effekter (tilt-shift) på ældre Android | se §8 |
+| Forventet mobil-ydelse | **Estimat, ingen enhed målt:** 60 fps på mellemklassetelefoner (2021+) med statiske lag og ≤ 300 sprites. Tilt-shift skal køre som GPU-shader i Skia. | Målt kun i headless Chromium uden GPU: 17 ms/frame på stage 1, 38–50 ms på stage 4 kampdag. |
+| Asset-størrelse i prototypen | 0 KB billedfiler. Al kunst er kode (`art.js` 97 KB). | |
+
 ---
 
 ## 1. Hvad ligger her
@@ -17,7 +63,8 @@ Klubområdet vises som en **håndbygget modeljernbane-agtig diorama** på en tr�
 | `pipeline/bake.html` + `run-bake.js` | **Proof-of-concept af produktions-pipelinen**: three.js renderer 3D-modeller offscreen til isometriske sprites i 3 pass (farve, holdfarve-maske, emissive) → atlas-PNG + JSON, og viser runtime-omfarvning. |
 | `pipeline/out/` | Genereret `clubhouse-atlas.png`, `clubhouse-atlas.json`, `pipeline-preview.png`. |
 | `pipeline/vendor/` | three.js r170 (MIT) – kun til bake-demoen, ikke til appen. |
-| `screenshots/` | 21 PNG'er (se §9). |
+| `prototype/timeline.js`, `sweep.js`, `contact-sheets.py` | Tidslinje-states, fejl-sweep, kontaktark (Pillow). |
+| `screenshots/` | 21 JPEG-visninger + `timeline/` + `closeups/` med kontaktark (se §0 og §9). |
 | `LICENSES.md` | Licensoversigt. |
 
 ### Prototype-funktioner (alle implementeret og testet i Chromium)
@@ -176,39 +223,41 @@ Licensomkostninger: 0 (Blender GPL-værktøj, three.js MIT, CC0-assets). Ingen a
 6. **Licens:** tredjeparts-assets kun CC0 med dokumenteret kilde; AI-genererede endelige sprites frarådes.
 7. **Ydelse af post-effekter** på ældre Android (tilt-shift/vignet bør kunne slås fra automatisk).
 
-## 9. Screenshots (renderet med Playwright, Chromium, deviceScaleFactor 2)
+## 9. Screenshots (renderet med Playwright, Chromium; JPEG q88)
 
 Mobil 390×844 medmindre andet er angivet. Fast animationstid (`t=14.2`) for reproducerbarhed.
 
 | Fil | Viser |
 |---|---|
-| `screenshots/01-stage1-grassroots-day.png` | Stage 1, eftermiddag (Community) |
-| `screenshots/02-stage2-growing-day.png` | Stage 2, eftermiddag (Talent Factory) |
-| `screenshots/03-stage3-professional-day.png` | Stage 3, eftermiddag |
-| `screenshots/04-stage4-empire-day.png` | Stage 4, eftermiddag |
-| `screenshots/05-stage1-grassroots-matchday.png` | Stage 1, kampdag/aften – tilskuere ved rækværket |
-| `screenshots/06-stage2-growing-matchday.png` | Stage 2, kampdag |
-| `screenshots/07-stage3-professional-matchday.png` | Stage 3, kampdag |
-| `screenshots/08-stage4-empire-matchday.png` | Stage 4, kampdag |
-| `screenshots/09-identity-community-stage3.png` | Identitet: Community Club (grøn/guld) |
-| `screenshots/10-identity-commercial-stage3.png` | Identitet: Commercial Powerhouse (royal blue) |
-| `screenshots/11-identity-giant-stage3.png` | Identitet: Sporting Giant (claret/sky) |
-| `screenshots/12-colour-royalblue-stage3-matchday.png` | Farvevariant: Royal Blue, round crest, kampdag |
-| `screenshots/13-colour-amber-stage3.png` | Farvevariant: Amber & Black, badge crest |
-| `screenshots/14-building-tap-clubhouse-zoom.png` | Zoom + tap på clubhouse → panel med nu/næste |
-| `screenshots/15-building-preview-academy-zoom.png` | Zoom + "Preview on map" af akademi-upgrade |
-| `screenshots/16-stage4-winter-commercial.png` | Vinter, Commercial, Claret (blimp) |
-| `screenshots/17-stage2-autumn-academy.png` | Efterår, Academy Powerhouse |
-| `screenshots/20-overview-stage4-desktop.png` | Oversigt 1440×900, stage 4, Sporting Giant |
-| `screenshots/21-overview-stage4-matchday-desktop.png` | Oversigt 1440×900, stage 4 kampdag, Commercial |
-| `screenshots/22-overview-stages-1-3-desktop-s3.png` | Oversigt 1440×900, stage 3, Community |
-| `screenshots/30-pipeline-threejs-sprite-bake.png` | Pipeline-demo: three.js-bake (base/maske), runtime-omfarvning ×3, aftenversion |
+| `screenshots/01-stage1-grassroots-day.jpg` | Stage 1, eftermiddag (Community) |
+| `screenshots/02-stage2-growing-day.jpg` | Stage 2, eftermiddag (Talent Factory) |
+| `screenshots/03-stage3-professional-day.jpg` | Stage 3, eftermiddag |
+| `screenshots/04-stage4-empire-day.jpg` | Stage 4, eftermiddag |
+| `screenshots/05-stage1-grassroots-matchday.jpg` | Stage 1, kampdag/aften – tilskuere ved rækværket |
+| `screenshots/06-stage2-growing-matchday.jpg` | Stage 2, kampdag |
+| `screenshots/07-stage3-professional-matchday.jpg` | Stage 3, kampdag |
+| `screenshots/08-stage4-empire-matchday.jpg` | Stage 4, kampdag |
+| `screenshots/09-identity-community-stage3.jpg` | Identitet: Community Club (grøn/guld) |
+| `screenshots/10-identity-commercial-stage3.jpg` | Identitet: Commercial Powerhouse (royal blue) |
+| `screenshots/11-identity-giant-stage3.jpg` | Identitet: Sporting Giant (claret/sky) |
+| `screenshots/12-colour-royalblue-stage3-matchday.jpg` | Farvevariant: Royal Blue, round crest, kampdag |
+| `screenshots/13-colour-amber-stage3.jpg` | Farvevariant: Amber & Black, badge crest |
+| `screenshots/14-building-tap-clubhouse-zoom.jpg` | Zoom + tap på clubhouse → panel med nu/næste |
+| `screenshots/15-building-preview-academy-zoom.jpg` | Zoom + "Preview on map" af akademi-upgrade |
+| `screenshots/16-stage4-winter-commercial.jpg` | Vinter, Commercial, Claret (blimp) |
+| `screenshots/17-stage2-autumn-academy.jpg` | Efterår, Academy Powerhouse |
+| `screenshots/20-overview-stage4-desktop.jpg` | Oversigt 1440×900, stage 4, Sporting Giant |
+| `screenshots/21-overview-stage4-matchday-desktop.jpg` | Oversigt 1440×900, stage 4 kampdag, Commercial |
+| `screenshots/22-overview-stage3-desktop.jpg` | Oversigt 1440×900, stage 3, Community |
+| `screenshots/30-pipeline-threejs-sprite-bake.jpg` | Pipeline-demo: three.js-bake (base/maske), runtime-omfarvning ×3, aftenversion |
 
 ## 10. Sådan køres det
 ```bash
 # Prototype: åbn prototype/index.html i en browser (eller):
 cd prototype && node shoot.js               # renderer alle screenshots til ../screenshots
-# URL-parametre: ?stage=1-4&match=0|1&id=talent|academy|community|commercial|giant&pal=0-4
+node sweep.js && python3 contact-sheets.py ../screenshots B   # fejl-sweep + kontaktark
+# URL-parametre: ?state=10min|1h|10h|100h  ?closeup=<bygning>&lvl=1-4  ?ui=0
+#                ?stage=1-4&match=0|1&id=talent|academy|community|commercial|giant&pal=0-4
 #                &crest=shield|round|badge&season=summer|autumn|winter&motion=0&tilt=0&sel=<id>&z=<zoom>
 # Pipeline-demo (kræver lokal server pga. ES-modules – scriptet starter selv en):
 cd pipeline && node run-bake.js             # skriver out/clubhouse-atlas.png/.json + out/pipeline-preview.png

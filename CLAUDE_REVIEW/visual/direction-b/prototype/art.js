@@ -370,7 +370,7 @@ function bClubhouse(L, e) {
     box(L, tx + tw + 0.15, ty, 0.9, bw - tw - 0.6, td * 0.7, 1.2, '#efe8db'); wins(L, 'L', tx + tw + 0.15, ty + td * 0.7, 0.9, bw - tw - 0.6, { v: 0.3, h: 0.5, step: 0.5 });
     flat(L, tx + 0.1, ty + 0.1, tw - 0.2, td - 0.2, shade(SEASONS[L.season].grass, 0.95), 3.42);
     crestOnFace(L, 'L', tx, ty + td, 0.9, tw / 2, 1.95, 0.8);
-    face(L.b, 'L', bx, by + bd, 0, f => { f.fillStyle = P.p; f.fillRect(0, 0.78, bw, 0.12); ftext(f, 'KESTREL BAY FC · CLUB CENTRE', bw / 2, 0.84, 0.08, P.s); });
+    face(L.b, 'L', bx, by + bd, 0, f => { f.fillStyle = P.p; f.fillRect(0, 0.78, bw, 0.12); ftext(f, CLUB.short + ' FC · CLUB CENTRE', bw / 2, 0.84, 0.08, P.s); });
     for (let i = 0; i < 3; i++) flagPole(L, x + 0.3 + i * 0.5, y + d + 0.05, 2.2);
   }
 }
@@ -493,24 +493,32 @@ function bParking(L, e) {
 }
 const CARCOL = ['#c74a3a', '#3e6ea8', '#e8e2d4', '#2f3134', '#9aa3a8', '#e0b443', '#5d8a5a', '#6f4a7a', '#d9d2c6'];
 function bTraining(L, e) {
-  const { x, y, w, d, lvl } = e, P = L.pal;
+  let { x, y, w, d, lvl } = e; const P = L.pal;
   if (lvl <= 1) {
     face(L.b, 'T', x, y, 0, f => { f.strokeStyle = 'rgba(255,255,255,0.55)'; f.lineWidth = 0.04; f.strokeRect(0.2, 0.2, w - 0.4, d - 0.4); });
     goal(L, x + 0.3, y + d / 2, 'y', 0.5, 0.2); goal(L, x + w - 0.3, y + d / 2, 'y', 0.5, 0.2); cones(L, x + 0.4, y + 0.4, w - 0.8, d - 0.8, 10);
-    L.pitches && L.pitches.push({ x, y, w, d, mode: 'kids' });
+    L.pitches && L.pitches.push({ x, y, w, d, mode: 'kids' }); dressTraining(L, e, 0);
     return;
   }
-  const pitches = [];
+  const pitches = [], strip = Math.min(0.6, d * 0.14); y += strip; d -= strip;
   if (lvl === 2) pitches.push([x, y, w, d]);
   else if (lvl === 3) { const pw = (w - 0.4) / 2; pitches.push([x, y, pw, d], [x + pw + 0.4, y, pw, d]); }
-  else { const pw = (w - 0.4) / 2, pd = (d - 0.4) / 2; pitches.push([x, y, pw, pd], [x + pw + 0.4, y, pw, pd], [x, y + pd + 0.4, pw, pd], [x + pw + 0.4, y + pd + 0.4, pw, pd]); paving(L, x + pw, y, 0.4, d, '#d8cbb3'); paving(L, x, y + pd, w, 0.4, '#d8cbb3'); }
+  else {
+    // level 4: a campus grid. e.count (real number of training pitches from the engine) adds columns; max 8 drawn.
+    const n = Math.min(8, Math.max(4, e.count || 4)), cols = n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = 2, gp = 0.4;
+    const pw = (w - gp * (cols - 1)) / cols, pd = (d - gp) / rows;
+    for (let i = 0; i < n; i++) { const c = i % cols, r = (i / cols) | 0; pitches.push([x + c * (pw + gp), y + r * (pd + gp), pw, pd]); }
+    for (let c = 1; c < cols; c++) paving(L, x + c * (pw + gp) - gp, y, gp, d, '#d8cbb3'); paving(L, x, y + pd, w, gp, '#d8cbb3');
+    if ((e.count || 0) > 8) signBoard(L, x + w - 0.7, y + d + 0.1, `${e.count} PITCHES`, P.p, P.s);
+  }
   pitches.forEach(([px, py, pw, pd], i) => {
     pitchSurface(L, px, py, pw, pd, lvl, { cones: 6, turf: lvl === 4 && i === 3 });
     L.pitches && L.pitches.push({ x: px, y: py, w: pw, d: pd, mode: 'train', i });
     if (L.sprinklers && i % 2 === 0) L.sprinklers.push([px + pw * 0.5, py + pd * 0.5]);
   });
-  if (lvl >= 3) { fenceLine(L, x - 0.15, y - 0.15, x + w + 0.15, y - 0.15, '#4a6a52', 0.45); fenceLine(L, x - 0.15, y - 0.15, x - 0.15, y + d + 0.15, '#4a6a52', 0.45); }
-  if (lvl >= 3) for (const [px, py] of pitches.slice(0, 2)) { for (const [mx, my] of [[px, py], [px + (w - 0.4) / 2, py]]) mast(L, mx, my, 2.4, 0.5); }
+  if (lvl >= 3) { fenceLine(L, x - 0.15, e.y - 0.15, x + w + 0.15, e.y - 0.15, '#4a6a52', 0.45); fenceLine(L, x - 0.15, e.y - 0.15, x - 0.15, y + d + 0.15, '#4a6a52', 0.45); }
+  if (lvl >= 3) for (const [px, py, pw] of pitches.slice(0, 2)) { for (const [mx, my] of [[px, py], [px + pw, py]]) mast(L, mx, my, 2.4, 0.5); }
+  dressTraining(L, e, strip);
 }
 /** Floodlight mast. */
 function mast(L, x, y, h, s = 1, aim) {
@@ -550,7 +558,7 @@ function stand(L, e) {
     if (p.wall) {
       box(L, px, py, 0, pw, pd, wallH, clad, { top: '#e8e2d6' });
       if (side === 'S' || side === 'E') facade(L, side, px, py, pw, pd, wallH);
-      else if (lvl >= 2) { const k = side === 'N' ? 'L' : 'R', ox = side === 'N' ? px : px + pw, oy = side === 'N' ? py + pd : py + pd, len = side === 'N' ? pw : pd; face(L.b, k, ox, oy, 0, f => { f.fillStyle = gold ? '#d6aa3e' : P.s; f.fillRect(0, wallH - 0.3, len, 0.04); ftext(f, 'KESTREL BAY', len / 2, wallH - 0.16, 0.2, gold ? '#f3d27a' : P.s); }); }
+      else if (lvl >= 2) { const k = side === 'N' ? 'L' : 'R', ox = side === 'N' ? px : px + pw, oy = side === 'N' ? py + pd : py + pd, len = side === 'N' ? pw : pd; face(L.b, k, ox, oy, 0, f => { f.fillStyle = gold ? '#d6aa3e' : P.s; f.fillRect(0, wallH - 0.3, len, 0.04); ftext(f, CLUB.short, len / 2, wallH - 0.16, 0.2, gold ? '#f3d27a' : P.s); }); }
       continue;
     }
     box(L, px, py, 0, pw, pd, p.hh, wood ? '#9a7048' : CONCRETE, { top: p.i % 2 ? seat2 : seat });
@@ -569,7 +577,7 @@ function stand(L, e) {
       face(L.b, 'T', rr[0], rr[1], zr + 0.12, f => { f.strokeStyle = 'rgba(80,80,90,0.2)'; f.lineWidth = 0.03; if (side === 'N') for (let u = 0.4; u < rr[2]; u += 0.4) { f.beginPath(); f.moveTo(u, 0); f.lineTo(u, rr[3]); f.stroke(); } else for (let v = 0.4; v < rr[3]; v += 0.4) { f.beginPath(); f.moveTo(0, v); f.lineTo(rr[2], v); f.stroke(); } });
       if (lvl >= 4 && L.e) { const k = side === 'W' ? 'R' : 'L', ox = side === 'W' ? rr[0] + rr[2] : rr[0], oy = rr[1] + rr[3]; face(L.e, k, ox, oy, zr, f => { f.fillStyle = '#fffbe6'; f.fillRect(0, 0, side === 'W' ? rr[3] : rr[2], 0.05); }); }
       if (lvl >= 4) L.roofLights && L.roofLights.push({ side, rr, z: zr });
-      if (side === 'N' && lvl >= 3) face(L.b, 'L', rr[0], rr[1] + rr[3], zr, f => { ftext(f, 'KESTREL BAY FOOTBALL CLUB', rr[2] / 2, 0.06, 0.09, P.s); });
+      if (side === 'N' && lvl >= 3) face(L.b, 'L', rr[0], rr[1] + rr[3], zr, f => { ftext(f, CLUB.short + ' FOOTBALL CLUB', rr[2] / 2, 0.06, 0.09, P.s); });
     }
   }
 }
@@ -579,7 +587,7 @@ function facade(L, side, px, py, pw, pd, h) {
     f.fillStyle = 'rgba(255,255,255,0.07)'; for (let u = 0.15; u < len; u += 0.3) f.fillRect(u, 0, 0.12, h);
     f.fillStyle = L.giant ? '#d6aa3e' : P.s; f.fillRect(0, h - 0.12, len, 0.05);
     for (let u = 1.2; u < len - 0.8; u += 2.6) { f.fillStyle = '#2d2622'; f.fillRect(u, 0, 0.42, 0.34); f.fillStyle = P.s; f.fillRect(u - 0.05, 0.34, 0.52, 0.05); ftext(f, String.fromCharCode(65 + ((u / 2.6) | 0)), u + 0.21, 0.48, 0.1, P.s); }
-    if (len > 5) { ftext(f, 'KESTREL BAY', len * 0.3, h * 0.55, Math.min(0.24, h * 0.35), P.s); }
+    if (len > 5) { ftext(f, CLUB.short, len * 0.3, h * 0.55, Math.min(0.24, h * 0.35), P.s); }
   });
   if (len > 5) crestOnFace(L, k, ox, oy, 0, len * 0.7, h * 0.52, Math.min(0.6, h * 0.8));
   if (L.e) face(L.e, k, ox, oy, 0, f => { for (let u = 1.2; u < len - 0.8; u += 2.6) { f.fillStyle = '#ffcf7e'; f.fillRect(u, 0, 0.42, 0.34); } });
@@ -612,7 +620,7 @@ function railing(L, e) { const { x, y, w, d } = e; fenceLine(L, x, y, x + w, y);
 function screenBig(L, e) {
   const { x, y, w, d } = e, P = L.pal; box(L, x + w / 2 - 0.05, y + d / 2 - 0.05, 0, 0.1, 0.1, 1.6, '#555', { shadow: true });
   box(L, x, y + d / 2 - 0.1, 1.6, w, 0.2, 1.0, '#1f2124', { noShadow: true });
-  const draw = f => { f.fillStyle = '#18304a'; f.fillRect(0.06, 0.06, w - 0.12, 0.88); f.fillStyle = P.p; f.fillRect(0.06, 0.06, w - 0.12, 0.2); ftext(f, 'KBF 2 – 1 RVL', w / 2, 0.6, 0.22, '#ffffff'); ftext(f, "67'", w / 2, 0.16, 0.12, P.s); };
+  const draw = f => { f.fillStyle = '#18304a'; f.fillRect(0.06, 0.06, w - 0.12, 0.88); f.fillStyle = P.p; f.fillRect(0.06, 0.06, w - 0.12, 0.2); ftext(f, CLUB.abbr + ' 2 – 1 RVL', w / 2, 0.6, 0.22, '#ffffff'); ftext(f, "67'", w / 2, 0.16, 0.12, P.s); };
   face(L.b, 'L', x, y + d / 2 + 0.1, 1.6, draw); if (L.e) face(L.e, 'L', x, y + d / 2 + 0.1, 1.6, f => { f.globalAlpha = 0.8; draw(f); });
 }
 function plaza(L, e) {
@@ -629,6 +637,19 @@ function plaza(L, e) {
 function statue(L, x, y, z, col) { const g = L.b, [sx, sy] = pt(x, y, z); g.fillStyle = col; g.fillRect(sx - 2.2, sy - 9, 4.4, 9); g.beginPath(); g.arc(sx, sy - 11, 2.2, 0, 7); g.fill(); g.fillRect(sx + 1.5, sy - 13, 1.6, 6); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(sx - 2.2, sy - 9, 1.4, 9); }
 function bOffices(L, e) {
   const { x, y, w, d, lvl } = e, P = L.pal, names = e.names || ['SCOUTING', 'FINANCE', 'MARKETING'];
+  if (lvl <= 2) { // portakabin office: ribbed prefab on blocks, steps, AC unit, name board
+    const bx = x + 0.1, by = y + 0.1, bw = w - 0.2, bd = d - 0.35;
+    for (const u of [0.15, bw - 0.35]) box(L, bx + u, by + 0.1, 0, 0.2, bd - 0.2, 0.08, '#9b958c', { noShadow: true });
+    box(L, bx, by, 0.08, bw, bd, 0.72, '#e7e2d6', { top: '#cfcac0' }); ribs(L, 'L', bx, by + bd, 0.08, bw, 0.72, 0.11, 'rgba(0,0,0,0.08)'); ribs(L, 'R', bx + bw, by + bd, 0.08, bd, 0.72, 0.11, 'rgba(0,0,0,0.1)');
+    face(L.b, 'L', bx, by + bd, 0.08, f => { f.fillStyle = P.p; f.fillRect(0, 0.6, bw, 0.12); f.fillRect(0, 0, bw, 0.05); });
+    wins(L, 'L', bx, by + bd, 0.08, bw * 0.55, { n: 2, v: 0.22, h: 0.3, w: 0.42, frame: '#f8f6f0' }); wins(L, 'R', bx + bw, by + bd, 0.08, bd, { n: 1, v: 0.22, h: 0.3, w: 0.36, frame: '#f8f6f0' });
+    door(L, 'L', bx, by + bd, 0.08, bw * 0.7, 0.26, 0.5, '#6d7580');
+    box(L, bx + bw * 0.68, by + bd, 0, 0.36, 0.22, 0.08, '#8f8a82', { noShadow: true }); box(L, bx + bw * 0.68, by + bd + 0.1, 0, 0.36, 0.12, 0.04, '#a8a39a', { noShadow: true });
+    box(L, bx + bw - 0.45, by + 0.15, 0.8, 0.3, 0.22, 0.14, '#b9b6b0', { noShadow: true });
+    face(L.b, 'L', bx, by + bd, 0.08, f => ftext(f, names[0] || 'OFFICE', bw * 0.5, 0.66, 0.075, P.s));
+    box(L, x + w - 0.12, y + d - 0.2, 0, 0.05, 0.05, 0.5, '#6b4a32', { noShadow: true });
+    return;
+  }
   const n = names.length, bw = (w - (n - 1) * 0.3) / n;
   names.forEach((nm, i) => {
     const bx = x + i * (bw + 0.3), h = lvl >= 4 ? 1.6 + (i % 2) * 0.5 : 1.2 + (i % 2) * 0.3, col = [BRICK, '#e8dcc4', '#d3c3a8'][i % 3];
@@ -668,7 +689,7 @@ function bTransport(L, e) {
   box(L, x + 0.1, y + 0.2, 0, w - 0.2, d - 0.4, 0.1, '#cfc8bb');
   for (let u = 0.3; u < w; u += 1.6) box(L, x + u, y + d / 2, 0.1, 0.08, 0.08, 0.9, '#dad6cf', { noShadow: true });
   box(L, x - 0.1, y + 0.3, 1.0, w + 0.2, d - 0.6, 0.12, '#e9ecec', { left: P.p, right: P.p, shadow: true });
-  face(L.b, 'L', x - 0.1, y + d - 0.3, 1.0, f => ftext(f, 'KESTREL BAY · TRANSIT HUB', (w + 0.2) / 2, 0.06, 0.08, P.s));
+  face(L.b, 'L', x - 0.1, y + d - 0.3, 1.0, f => ftext(f, CLUB.short + ' · TRANSIT HUB', (w + 0.2) / 2, 0.06, 0.08, P.s));
   if (L.match) bus(L, x + 0.4, y + d - 0.1, 'x', P.p, 2.2);
 }
 
@@ -734,9 +755,214 @@ function billboard(L, x, y, w, i) {
   face(L.b, 'L', x, y + 0.08, 0.9, f => draw(f, false)); if (L.e) face(L.e, 'L', x, y + 0.08, 0.9, f => { f.globalAlpha = 0.75; draw(f, true); });
 }
 
+/* ------------------------------------------------------------------ detail kit v2 (close-up pass)
+ * Small architectural props drawn AFTER each building ("dressing") so every upgrade level reads as a
+ * richer, more lived-in building: window trims, gutters, downpipes, canopies, planters, roof plant,
+ * solar panels, signage, bikes, bins. Only visible faces (+y front 'L', +x side 'R') and roofs are dressed,
+ * so painter order stays valid. */
+const winLayout = (len, o) => { const n = o.n ?? Math.max(1, Math.round(len / (o.step || 0.62))), gap = len / n, ww = o.w ?? gap * 0.52; return Array.from({ length: n }, (_, i) => [gap * (i + 0.5) - ww / 2, ww]); };
+/** Stone lintels + sills (and optional shutters / flower boxes) matching a wins() call. */
+function trims(L, k, ox, oy, oz, len, o) {
+  face(L.b, k, ox, oy, oz, f => {
+    for (const [u, ww] of winLayout(len, o)) {
+      const v = o.v, hh = o.h;
+      if (o.lintel !== false) { f.fillStyle = o.stone || '#eadfca'; f.fillRect(u - 0.05, v + hh + 0.03, ww + 0.1, 0.06); f.fillStyle = 'rgba(60,40,25,0.25)'; f.fillRect(u - 0.05, v + hh + 0.03, ww + 0.1, 0.012); }
+      if (o.sill !== false) { f.fillStyle = o.stone || '#eadfca'; f.fillRect(u - 0.06, v - 0.075, ww + 0.12, 0.045); }
+      if (o.shut) { f.fillStyle = o.shut; f.fillRect(u - 0.13, v, 0.1, hh); f.fillRect(u + ww + 0.03, v, 0.1, hh); f.fillStyle = 'rgba(0,0,0,0.18)'; for (const su of [u - 0.13, u + ww + 0.03]) for (let s = 0.05; s < hh; s += 0.07) f.fillRect(su, v + s, 0.1, 0.012); }
+      if (o.flowers) { f.fillStyle = '#7a5134'; f.fillRect(u - 0.03, v - 0.16, ww + 0.06, 0.09); const cols = SEASONS[L.season].flowers; for (let s = 0; s < ww; s += 0.07) { f.fillStyle = cols[((s * 37) | 0) % 3]; f.beginPath(); f.arc(u + s + 0.03, v - 0.06, 0.035, 0, 7); f.fill(); f.fillStyle = SEASONS[L.season].tree[1]; f.beginPath(); f.arc(u + s + 0.06, v - 0.08, 0.03, 0, 7); f.fill(); } }
+    }
+  });
+}
+function gutter(L, k, ox, oy, oz, len, h, pipes = [0.06]) {
+  face(L.b, k, ox, oy, oz, f => { f.fillStyle = '#4c4642'; f.fillRect(-0.04, h - 0.06, len + 0.08, 0.05); f.fillStyle = 'rgba(255,255,255,0.25)'; f.fillRect(-0.04, h - 0.025, len + 0.08, 0.012); for (const p of pipes) { const u = p < 0 ? len + p : p; f.fillStyle = '#4c4642'; f.fillRect(u - 0.02, 0, 0.04, h - 0.04); f.fillRect(u - 0.035, 0.0, 0.07, 0.05); } });
+}
+function plinthBand(L, k, ox, oy, oz, len, h = 0.12, col = 'rgba(60,40,30,0.28)') { face(L.b, k, ox, oy, oz, f => { f.fillStyle = col; f.fillRect(0, 0, len, h); }); }
+function planter(L, x, y, w = 0.5, d = 0.2, flowers = true) {
+  box(L, x, y, 0, w, d, 0.14, '#b9a88c', { top: '#5b4030', noShadow: true });
+  const g = L.b, T = SEASONS[L.season].tree, F = SEASONS[L.season].flowers;
+  for (let u = 0.07; u < w; u += 0.12) { const [sx, sy] = pt(x + u, y + d / 2, 0.14); g.fillStyle = T[1]; g.beginPath(); g.arc(sx, sy - 1.6, 2.3, 0, 7); g.fill(); g.fillStyle = T[2]; g.beginPath(); g.arc(sx - 0.7, sy - 2.4, 1.1, 0, 7); g.fill(); if (flowers) { g.fillStyle = F[((u * 31) | 0) % 3]; g.beginPath(); g.arc(sx + 0.8, sy - 2.6, 0.75, 0, 7); g.fill(); } }
+}
+function roofUnit(L, x, y, z, w = 0.34, d = 0.26, h = 0.18) {
+  box(L, x, y, z, w, d, h, '#b8b5ae', { top: '#cfccc5', noShadow: true });
+  face(L.b, 'L', x, y + d, z, f => { f.fillStyle = 'rgba(40,40,45,0.5)'; for (let u = 0.04; u < w - 0.03; u += 0.05) f.fillRect(u, 0.03, 0.025, h - 0.07); });
+  const [cx, cy] = pt(x + w * 0.5, y + d * 0.5, z + h); L.b.fillStyle = '#6e6b66'; L.b.beginPath(); L.b.ellipse(cx, cy, w * 7, w * 3.5, 0, 0, 7); L.b.fill();
+}
+function vent(L, x, y, z) { box(L, x, y, z, 0.08, 0.08, 0.16, '#9d9891', { noShadow: true }); box(L, x - 0.03, y - 0.03, z + 0.16, 0.14, 0.14, 0.03, '#7c7771', { noShadow: true }); }
+function solar(L, x, y, z, w, d) {
+  box(L, x, y, z, w, d, 0.05, '#27364f', { top: '#2f4566', noShadow: true });
+  face(L.b, 'T', x, y, z + 0.05, f => { f.strokeStyle = 'rgba(200,220,245,0.6)'; f.lineWidth = 0.018; for (let u = 0.18; u < w; u += 0.18) { f.beginPath(); f.moveTo(u, 0); f.lineTo(u, d); f.stroke(); } for (let v = 0.26; v < d; v += 0.26) { f.beginPath(); f.moveTo(0, v); f.lineTo(w, v); f.stroke(); } f.fillStyle = 'rgba(255,255,255,0.14)'; f.beginPath(); f.moveTo(0, 0); f.lineTo(w * 0.45, 0); f.lineTo(w * 0.15, d); f.lineTo(0, d); f.fill(); });
+}
+function glassRail(L, x0, y0, x1, y1, z, h = 0.2) {
+  const g = L.b, a = pt(x0, y0, z), b = pt(x1, y1, z), c = pt(x1, y1, z + h), d2 = pt(x0, y0, z + h);
+  poly(g, [a, b, c, d2]); g.fillStyle = 'rgba(205,232,240,0.38)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(d2[0], d2[1]); g.lineTo(c[0], c[1]); g.stroke();
+  g.strokeStyle = 'rgba(80,90,95,0.5)'; g.lineWidth = 0.6; const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 0.4)); for (let i = 0; i <= n; i++) { const t = i / n, p = lerp2(a, b, t), q = lerp2(d2, c, t); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+}
+/** Entrance canopy projecting from the front (+y) wall, with two slim posts. */
+function canopyL(L, x, y, u, len, z, col, depth = 0.38, posts = true) {
+  if (posts) for (const px of [x + u + 0.03, x + u + len - 0.07]) box(L, px, y + depth - 0.07, 0, 0.04, 0.04, z, '#d9d6cf', { noShadow: true });
+  box(L, x + u, y, z, len, depth, 0.06, '#e9e6df', { left: col, right: shade(col, 0.9), top: '#ecebe6', shadow: true });
+  if (L.e) { const a = pt(x + u, y + depth, z), b = pt(x + u + len, y + depth, z); const gr = L.e.createLinearGradient(0, a[1], 0, a[1] + 14); gr.addColorStop(0, 'rgba(255,214,150,0.8)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); L.e.fillStyle = gr; L.e.fillRect(a[0], a[1], b[0] - a[0], 16); }
+}
+function wallLamp(L, k, ox, oy, oz, u, v) {
+  face(L.b, k, ox, oy, oz, f => { f.fillStyle = '#3a3532'; f.fillRect(u - 0.03, v - 0.02, 0.06, 0.1); f.fillStyle = '#ffe7b0'; f.fillRect(u - 0.025, v, 0.05, 0.06); });
+  if (L.e) face(L.e, k, ox, oy, oz, f => { const gr = f.createRadialGradient(u, v + 0.03, 0, u, v + 0.03, 0.3); gr.addColorStop(0, 'rgba(255,220,150,0.95)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); f.fillStyle = gr; f.fillRect(u - 0.3, v - 0.27, 0.6, 0.6); });
+}
+function bikeRack(L, x, y, n = 3) {
+  const g = L.b, cols = ['#c8352e', '#2a5fb0', '#3d3d3d', '#e0b443', '#4f7a4a'];
+  for (let i = 0; i < n; i++) { const bx = x + i * 0.16, [a0, a1] = [pt(bx, y, 0.02), pt(bx, y + 0.26, 0.02)]; g.strokeStyle = '#2b2b2b'; g.lineWidth = 0.7; for (const c of [a0, a1]) { g.beginPath(); g.ellipse(c[0], c[1] - 1.6, 1.6, 1.6, 0, 0, 7); g.stroke(); } g.strokeStyle = cols[i % 5]; g.lineWidth = 0.9; g.beginPath(); g.moveTo(a0[0], a0[1] - 1.6); g.lineTo((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2 - 3.4); g.lineTo(a1[0], a1[1] - 1.6); g.stroke(); }
+  box(L, x - 0.05, y + 0.1, 0, n * 0.16 + 0.05, 0.03, 0.12, '#9a9a9a', { noShadow: true });
+}
+function bin(L, x, y, col = '#3f5f45') { box(L, x, y, 0, 0.13, 0.13, 0.2, col, { noShadow: true, top: '#2a2a2a' }); }
+function crate(L, x, y, z = 0, s = 0.2, col = '#b98a58') { box(L, x, y, z, s, s, s * 0.8, col, { noShadow: true }); face(L.b, 'L', x, y + s, z, f => { f.strokeStyle = 'rgba(60,35,15,0.4)'; f.lineWidth = 0.015; f.strokeRect(0.02, 0.02, s - 0.04, s * 0.8 - 0.04); f.beginPath(); f.moveTo(0.02, 0.02); f.lineTo(s - 0.02, s * 0.8 - 0.02); f.stroke(); }); }
+/** Raised box letters on a roof edge; glows at night. */
+function roofSign(L, x, y, z, w, text, col, txt, h = 0.28) {
+  for (const px of [x + 0.1, x + w - 0.14]) box(L, px, y, z, 0.04, 0.04, 0.12, '#777', { noShadow: true });
+  box(L, x, y, z + 0.1, w, 0.05, h, col, { noShadow: true });
+  face(L.b, 'L', x, y + 0.05, z + 0.1, f => ftext(f, text, w / 2, h / 2, h * 0.62, txt));
+  if (L.e) face(L.e, 'L', x, y + 0.05, z + 0.1, f => ftext(f, text, w / 2, h / 2, h * 0.62, '#fff4d0'));
+}
+function hut(L, e) {
+  const { x, y, w, d } = e, P = L.pal, big = L.b && e.lvl >= 2;
+  box(L, x, y, 0, w, d, 0.5, '#c79a63'); planks(L, 'L', x, y + d, 0, w, 0.5, 0.08); planks(L, 'R', x + w, y + d, 0, d, 0.5, 0.08);
+  face(L.b, 'L', x, y + d, 0, f => { f.fillStyle = '#3a2a20'; f.fillRect(w * 0.15, 0.22, w * 0.42, 0.2); f.fillStyle = '#f2e2b8'; f.fillRect(w * 0.15, 0.19, w * 0.46, 0.04); f.fillStyle = '#5b3d28'; f.fillRect(w * 0.7, 0, 0.18, 0.42); });
+  box(L, x + w * 0.12, y + d, 0.2, w * 0.5, 0.08, 0.03, '#a77b4c', { noShadow: true });
+  gable(L, x, y, 0.5, w, d, 0.3, mix(P.p, '#4d3b30', 0.3), { wall: '#c79a63', ov: 0.08 });
+  face(L.b, 'L', x - 0.08, y + d + 0.08, 0.5, f => { f.fillStyle = P.s; f.fillRect(0.05, -0.12, w + 0.06, 0.1); ftext(f, big ? 'TICKETS' : 'TEAS · TICKETS', (w + 0.16) / 2, -0.07, 0.06, P.p); });
+  signBoard(L, x + w + 0.12, y + d - 0.05, 'PAY HERE', '#2f2a26', '#f5e6c4');
+}
+function dressClubhouse(L, e) {
+  const { x, y, w, d, lvl } = e, P = L.pal;
+  if (lvl <= 1) {
+    const bx = x + 0.2, by = y + 0.2, bw = w - 0.4, bd = d - 0.9, h = 0.95;
+    trims(L, 'R', bx + bw, by + bd, 0, bd, { n: 2, v: 0.36, h: 0.36, w: 0.4, lintel: false, shut: mix(P.p, '#3b2a20', 0.25), flowers: true, stone: '#fdf8ec' });
+    gutter(L, 'R', bx + bw, by + bd, 0, bd, h, [0.05]);
+    box(L, bx + bw * 0.22, by + bd * 0.3, h + 0.2, 0.08, 0.08, 0.55, '#4a4440', { noShadow: true });               // stove pipe
+    face(L.b, 'R', bx + bw, by + bd, 0, f => { f.fillStyle = '#2f2a26'; f.fillRect(bd * 0.5 - 0.22, h + 0.12, 0.44, 0.13); ftext(f, 'EST. 1921', bd * 0.5, h + 0.185, 0.07, '#f2d48a'); });
+    for (const px of [bx + 0.03, bx + bw - 0.03]) { const [sx, sy] = pt(px, by + bd + 0.5, 0.72); L.b.fillStyle = '#7a5134'; L.b.beginPath(); L.b.arc(sx, sy, 2.4, 0, Math.PI); L.b.fill(); L.b.fillStyle = SEASONS[L.season].flowers[1]; L.b.beginPath(); L.b.arc(sx, sy - 0.6, 2.2, Math.PI, 0); L.b.fill(); }
+    signBoard(L, x + 0.15, y + d - 0.12, 'MEMBERS', '#2f4f3a', '#f5e6c4'); bin(L, bx + bw + 0.12, by + bd - 0.25);
+    crate(L, bx + bw + 0.1, by + 0.2, 0, 0.22, '#9a7048'); crate(L, bx + bw + 0.12, by + 0.22, 0.18, 0.18, '#a87e50');
+  } else if (lvl === 2) {
+    const bx = x + 0.15, by = y + 0.2, bw = w - 0.3, bd = d - 0.4, h = 1.55;
+    trims(L, 'L', bx, by + bd, 0, bw, { v: 0.95, h: 0.38, step: 0.6 }); trims(L, 'L', bx, by + bd, 0, bw, { v: 0.25, h: 0.42, step: 0.75, flowers: true });
+    trims(L, 'R', bx + bw, by + bd, 0, bd, { v: 0.95, h: 0.38, step: 0.6 }); trims(L, 'R', bx + bw, by + bd, 0, bd, { v: 0.25, h: 0.42, step: 0.6 });
+    plinthBand(L, 'L', bx, by + bd, 0, bw, 0.12); plinthBand(L, 'R', bx + bw, by + bd, 0, bd, 0.12);
+    gutter(L, 'L', bx, by + bd, 0, bw, h, [0.06, -0.06]); gutter(L, 'R', bx + bw, by + bd, 0, bd, h, [-0.06]);
+    box(L, bx + bw * 0.45 - 0.06, by + bd, 0, 0.46, 0.2, 0.06, '#d9cfbd', { noShadow: true }); box(L, bx + bw * 0.45 - 0.02, by + bd, 0.06, 0.38, 0.1, 0.05, '#e3d9c6', { noShadow: true });
+    wallLamp(L, 'L', bx, by + bd, 0, bw * 0.45 - 0.12, 0.55); wallLamp(L, 'L', bx, by + bd, 0, bw * 0.45 + 0.46, 0.55);
+    planter(L, bx + bw * 0.45 - 0.42, by + bd + 0.04, 0.3, 0.16); planter(L, bx + bw * 0.45 + 0.46, by + bd + 0.04, 0.3, 0.16);
+    const cx = bx + bw * 0.75, cy = by + bd * 0.3; for (const o of [0.04, 0.14]) box(L, cx + o, cy + 0.08, h + 0.95, 0.07, 0.07, 0.1, '#b0563a', { noShadow: true });
+    crestOnFace(L, 'R', bx + bw, by + bd, 0, bd / 2, h + 0.32, 0.34);
+    bench(L, bx + bw + 0.1, by + bd - 0.7, 'y'); bikeRack(L, bx + 0.25, by + bd + 0.12, 3);
+  } else if (lvl === 3) {
+    const bx = x + 0.1, by = y + 0.15, bw = w - 0.2, bd = d - 0.3, tz = 1.12;
+    glassRail(L, bx + bw - 0.7, by + bd, bx + bw, by + bd, tz); glassRail(L, bx + bw, by, bx + bw, by + bd, tz);
+    glassRail(L, bx + 0.2, by + bd, bx + bw - 0.7, by + bd, tz, 0.14);
+    solar(L, bx + 0.25, by + 0.05, 2.05, (bw - 0.7) * 0.55, bd - 0.45); roofUnit(L, bx + 0.25 + (bw - 0.7) * 0.66, by + 0.15, 2.05); vent(L, bx + bw - 1.0, by + bd - 0.55, 2.05);
+    face(L.b, 'L', bx + 0.2, by + bd - 0.2, tz, f => { ftext(f, 'CLUBHOUSE', (bw - 0.9) * 0.5, 0.76, 0.1, '#fff3dc'); });
+    canopyL(L, bx, by + bd, bw * 0.08, 0.95, 0.72, P.p);
+    planter(L, bx + bw * 0.42, by + bd + 0.06, 0.7, 0.18); planter(L, bx + bw + 0.06, by + bd - 1.2, 0.18, 0.9, false);
+    bikeRack(L, bx + bw * 0.12, by + bd + 0.5, 4); bin(L, bx + bw * 0.36, by + bd + 0.1);
+  } else {
+    const bx = x, by = y + 0.1, bw = w, bd = d - 0.2, tx = bx + 0.4, ty = by + 0.1, tw = bw * 0.62, td = bd - 0.6;
+    roofSign(L, tx + 0.25, ty + td - 0.1, 3.42, tw - 0.5, CLUB.short, P.p, P.s, 0.3);
+    for (const [ux, uy] of [[0.4, 0.4], [tw - 0.8, 0.5]]) { const [sx, sy] = pt(tx + ux, ty + uy, 3.42); L.b.fillStyle = SEASONS[L.season].tree[1]; L.b.beginPath(); L.b.arc(sx, sy - 4, 5, 0, 7); L.b.fill(); L.b.fillStyle = SEASONS[L.season].tree[2]; L.b.beginPath(); L.b.arc(sx - 1.5, sy - 6, 2.5, 0, 7); L.b.fill(); }
+    const ax = tx + tw + 0.15, aw = bw - tw - 0.6; roofUnit(L, ax + 0.15, ty + 0.15, 2.1); roofUnit(L, ax + 0.15, ty + 0.55, 2.1); vent(L, ax + aw - 0.3, ty + 0.3, 2.1);
+    canopyL(L, bx, by + bd, bw * 0.38, 1.5, 0.6, P.p, 0.55);
+    for (let i = 0; i < 3; i++) planter(L, bx + 0.2 + i * 0.95, by + bd + 0.65, 0.55, 0.18);
+    bench(L, bx + bw - 1.3, by + bd + 0.7); bikeRack(L, bx + bw - 0.75, by + bd + 0.15, 4);
+  }
+}
+function dressAcademy(L, e) {
+  const { x, y, w, d, lvl } = e, P = L.pal;
+  if (lvl <= 1) {
+    const bx = x + 0.2, by = y + 0.3, bw = w - 0.4, bd = d - 0.7;
+    trims(L, 'L', bx, by + bd, 0, bw, { n: 2, v: 0.35, h: 0.34, lintel: false, flowers: true }); trims(L, 'R', bx + bw, by + bd, 0, bd, { n: 2, v: 0.35, h: 0.34, lintel: false, shut: '#5d7f5a' });
+    box(L, bx + bw * 0.62, by + bd * 0.3, 1.25, 0.18, 0.18, 0.45, '#9c5236', { noShadow: true });
+    gutter(L, 'L', bx, by + bd, 0, bw, 0.9, [0.05, -0.05]);
+    goal(L, x + w - 0.25, y + d - 0.05, 'x', 0.35, 0.14); bikeRack(L, bx + 0.05, by + bd + 0.08, 2); bin(L, bx + bw + 0.06, by + bd - 0.2);
+  } else if (lvl === 2) {
+    const bx = x + 0.1, by = y + 0.1, bw = w - 0.2, bd = d - 0.2;
+    trims(L, 'L', bx, by + bd, 0, bw, { v: 0.2, h: 0.4, step: 0.55 }); trims(L, 'L', bx, by + bd, 0, bw, { v: 0.9, h: 0.4, step: 0.55, flowers: true });
+    trims(L, 'R', bx + bw, by + bd, 0, bd, { v: 0.9, h: 0.4, step: 0.55 }); plinthBand(L, 'L', bx, by + bd, 0, bw); plinthBand(L, 'R', bx + bw, by + bd, 0, bd);
+    gutter(L, 'L', bx, by + bd, 0, bw, 1.5, [0.06, -0.06]); gutter(L, 'R', bx + bw, by + bd, 0, bd, 1.5, [-0.06]);
+    door(L, 'L', bx, by + bd, 0, bw / 2 - 0.18, 0.36, 0.56, P.p); canopyL(L, bx, by + bd, bw / 2 - 0.35, 0.7, 0.6, P.p, 0.32);
+    for (const o of [0.2, 0.55]) box(L, bx + bw * o, by + bd * 0.35, 1.75, 0.2, 0.2, 0.5, '#9c5236', { noShadow: true });
+    planter(L, bx + bw / 2 - 0.75, by + bd + 0.05, 0.35, 0.16); planter(L, bx + bw / 2 + 0.4, by + bd + 0.05, 0.35, 0.16);
+    bikeRack(L, bx + bw + 0.1, by + bd - 0.9, 3); signBoard(L, bx + 0.1, by + bd + 0.25, 'U9 – U16', P.p, P.s);
+  } else {
+    const mw = w * 0.55;
+    if (lvl === 3) solar(L, x + 0.2, y + 0.2, 1.8, mw - 0.9, d * 0.45);
+    roofUnit(L, x + mw - 0.6, y + 0.25, 1.8); roofUnit(L, x + mw - 0.6, y + 0.7, 1.8); vent(L, x + 0.3, y + d - 0.5, 1.8);
+    canopyL(L, x, y + d, w * 0.27 - 0.55, 1.1, 0.72, P.p, 0.42);
+    face(L.b, 'R', x + mw, y + d, 0, f => { f.fillStyle = P.p; f.fillRect(0.15, 1.62, d - 0.3, 0.05); });
+    for (let i = 0; i < 2; i++) planter(L, x + 0.15 + i * (mw - 0.75), y + d + 0.05, 0.6, 0.18);
+    bikeRack(L, x + mw - 0.05, y + d + 0.1, 4); flagPole(L, x + 0.1, y + d + 0.45, 1.6); flagPole(L, x + 0.45, y + d + 0.45, 1.6);
+    goal(L, x + w * 0.8, y + d + 0.15, 'x', 0.4, 0.15);
+  }
+}
+function dressShop(L, e) {
+  const { x, y, w, d, lvl } = e, P = L.pal;
+  if (lvl <= 1) {
+    crate(L, x + w - 0.45, y + d - 0.15, 0, 0.2); crate(L, x + w - 0.25, y + d - 0.2, 0, 0.18, '#a8794a');
+    face(L.b, 'L', x + 0.1, y + d - 0.1, 0.82, f => { for (let i = 0; i < 5; i++) { f.fillStyle = i % 2 ? P.s : P.p; f.fillRect(0.15 + i * 0.18, -0.32, 0.07, 0.3); } });
+    box(L, x + 0.05, y + d - 0.05, 0, 0.18, 0.04, 0.32, '#2f2a26', { noShadow: true }); face(L.b, 'L', x + 0.05, y + d - 0.01, 0, f => ftext(f, '£', 0.09, 0.2, 0.12, '#f5e6c4'));
+    flagPole(L, x + 0.15, y + 0.15, 1.3);
+  } else if (lvl === 2) {
+    box(L, x + w - 0.1, y + 0.3, 0.38, 0.12, d - 0.6, 0.04, '#e6dccb', { noShadow: true });
+    face(L.b, 'R', x + w - 0.1, y + d - 0.1, 0, f => { f.fillStyle = '#2b2725'; f.fillRect(0.2, 0.42, d - 0.6, 0.3); f.fillStyle = P.s; f.fillRect(0.2, 0.42, d - 0.6, 0.03); });
+    box(L, x + w - 0.1, y + 0.25, 0.76, 0.26, d - 0.5, 0.04, P.s, { noShadow: true });
+    roofSign(L, x + 0.3, y + d * 0.45, 0.95, w - 0.6, 'CLUB SHOP', P.s, P.p, 0.26);
+    bin(L, x + 0.05, y + d + 0.02, '#3d3d3d'); flagPole(L, x + w + 0.15, y + d + 0.05, 1.4);
+    face(L.b, 'R', x + w - 0.1, y + d - 0.1, 0, f => { f.save(); f.translate(d - 0.32, 0.6); f.scale(1, -1); shirtShape(f, 0, 0, 0.22, P.p, P.s); f.restore(); });
+  } else if (lvl === 3) {
+    roofUnit(L, x + 0.3, y + 0.3, 1.42); roofUnit(L, x + 0.8, y + 0.3, 1.42); vent(L, x + w - 0.5, y + 0.5, 1.42);
+    gutter(L, 'R', x + w, y + d, 0, d, 1.2, [-0.06]);
+    planter(L, x + 0.1, y + d + 0.35, 0.5); planter(L, x + w - 0.6, y + d + 0.35, 0.5);
+    flagPole(L, x + w + 0.15, y + d, 1.8); flagPole(L, x + w + 0.15, y + d - 0.6, 1.8); bin(L, x + w * 0.5, y + d + 0.4, '#3d3d3d');
+  } else {
+    for (let i = 0; i < 3; i++) roofUnit(L, x + 0.3 + i * 0.55, y + 0.3, 1.9);
+    const g = L.b, [sx, sy] = pt(x + w * 0.62, y + d * 0.7, 1.9); box(L, x + w * 0.62 - 0.05, y + d * 0.7, 1.9, 0.06, 0.06, 0.4, '#777', { noShadow: true });
+    g.save(); g.translate(sx, sy - 22); shirtShape(g, 0, 0, 24, P.p, P.s); g.restore();
+    if (L.e) { L.e.save(); L.e.translate(sx, sy - 22); L.e.globalAlpha = 0.6; shirtShape(L.e, 0, 0, 24, P.p, P.s); L.e.restore(); }
+    canopyL(L, x, y + d, w * 0.3, w * 0.4, 0.95, '#2b2d31', 0.45);
+    if (L.e) face(L.e, 'L', x, y + d, 0, f => { f.fillStyle = shade(P.s, 1, 0.9); f.fillRect(0, 1.86, w, 0.04); });
+    face(L.b, 'L', x, y + d, 0, f => { f.fillStyle = P.s; f.fillRect(0, 1.86, w, 0.04); });
+    for (let i = 0; i < 4; i++) flagPole(L, x + 0.15 + i * 0.35, y + d + 0.55, 1.7);
+    planter(L, x + w - 1.2, y + d + 0.5, 0.8); bin(L, x + w - 0.2, y + d + 0.5, '#3d3d3d');
+  }
+}
+function dressOffices(L, e) {
+  const { x, y, w, d, lvl } = e, P = L.pal, names = e.names || ['SCOUTING', 'FINANCE', 'MARKETING'];
+  if (lvl <= 2) return;
+  const n = names.length, bw = (w - (n - 1) * 0.3) / n;
+  names.forEach((nm, i) => {
+    const bx = x + i * (bw + 0.3), h = lvl >= 4 ? 1.6 + (i % 2) * 0.5 : 1.2 + (i % 2) * 0.3;
+    for (let r = 0; r < Math.floor(h / 0.5); r++) trims(L, 'L', bx, y + d, 0, bw, { v: 0.15 + r * 0.5, h: 0.3, step: 0.45, stone: i % 3 === 0 ? '#eadfca' : '#bfb6a6' });
+    face(L.b, 'L', bx, y + d, 0, f => { f.fillStyle = P.p; f.fillRect(0, h - 0.08, bw, 0.05); });
+    door(L, 'L', bx, y + d, 0, bw / 2 - 0.14, 0.28, 0.42, '#3b434c'); canopyL(L, bx, y + d, bw / 2 - 0.3, 0.6, 0.48, P.p, 0.26);
+    planter(L, bx + 0.08, y + d + 0.08, Math.min(0.5, bw / 2 - 0.4), 0.16);
+    if (i === 0) flagPole(L, bx + bw - 0.1, y + d + 0.3, 1.6);
+  });
+  bikeRack(L, x + w - 0.6, y + d + 0.35, 3);
+}
+function dressTraining(L, e, strip) {
+  const { x, y, w, lvl } = e, P = L.pal, g = L.b;
+  if (lvl <= 1) {
+    bench(L, x + 0.25, y + e.d - 0.3); const [sx, sy] = pt(x + 0.95, y + e.d - 0.25, 0); g.fillStyle = '#2b2b2b'; g.beginPath(); g.ellipse(sx, sy - 2, 3.2, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; for (const [a, b] of [[-1.2, -2.5], [1, -2.2], [0, -3.6]]) { g.beginPath(); g.arc(sx + a, sy + b, 1, 0, 7); g.fill(); }
+    return;
+  }
+  // service strip along the back edge (y .. y+strip): kit container, dugouts, pavilion hut, video tower
+  paving(L, x, y, w, strip, '#cdbf9f');
+  box(L, x + 0.15, y + 0.06, 0, 1.0, 0.38, 0.38, '#4d7a5c', { top: '#5d8a6a' }); ribs(L, 'L', x + 0.15, y + 0.44, 0, 1.0, 0.38, 0.08, 'rgba(0,0,0,0.12)'); face(L.b, 'L', x + 0.15, y + 0.44, 0, f => ftext(f, 'KIT', 0.5, 0.2, 0.1, '#e9f0e0'));
+  for (let i = 0; i < (lvl >= 4 ? 3 : lvl >= 3 ? 2 : 1); i++) { const dx = x + 1.5 + i * 1.3; box(L, dx, y + 0.1, 0, 0.9, 0.32, 0.3, '#e6e2da', { left: '#9fb8c4', top: P.p }); }
+  if (lvl >= 3) { const hx = x + w - 1.3; box(L, hx, y + 0.05, 0, 1.1, 0.42, 0.5, '#efe6d4'); wins(L, 'L', hx, y + 0.47, 0, 1.1, { n: 2, v: 0.2, h: 0.2, w: 0.25 }); gable(L, hx, y + 0.05, 0.5, 1.1, 0.42, 0.22, mix(P.p, '#4d3b30', 0.3), { ov: 0.06 }); face(L.b, 'L', hx, y + 0.47, 0, f => { f.fillStyle = P.p; f.fillRect(0.38, 0, 0.2, 0.38); }); }
+  if (lvl >= 4) { const tx = x + w * 0.5; for (const [a, b] of [[0, 0], [0.3, 0], [0, 0.3], [0.3, 0.3]]) box(L, tx + a, y + 0.05 + b, 0, 0.04, 0.04, 1.3, '#8d8d8d', { noShadow: true }); box(L, tx - 0.05, y, 1.3, 0.42, 0.42, 0.25, '#3d4248', { top: P.p }); face(L.b, 'L', tx - 0.05, y + 0.42, 1.3, f => { f.fillStyle = '#9fc4d0'; f.fillRect(0.06, 0.06, 0.3, 0.12); }); L.sh.push({ t: 'e', x: tx + 0.15, y: y + 0.2, r: 0.2, h: 1.4 }); }
+}
+
 const DRAW = {
-  clubhouse: bClubhouse, lockers: bLockers, academy: bAcademy, shop: bShop, food: bFood, parking: bParking, training: bTraining, hall: bHall,
-  stand, boards, railing, screen: screenBig, plaza, offices: bOffices, hq: bHQ, transport: bTransport, feature: bFeature,
+  clubhouse: (L, e) => { bClubhouse(L, e); dressClubhouse(L, e); }, lockers: bLockers, academy: (L, e) => { bAcademy(L, e); dressAcademy(L, e); },
+  shop: (L, e) => { bShop(L, e); dressShop(L, e); }, food: bFood, parking: bParking, training: bTraining, hall: bHall, hut,
+  stand, boards, railing, screen: screenBig, plaza, offices: (L, e) => { bOffices(L, e); dressOffices(L, e); }, hq: bHQ, transport: bTransport, feature: bFeature,
   dugout: (L, e) => dugout(L, e.x, e.y, e.axis), mast: (L, e) => mast(L, e.x, e.y, e.h, e.s || 1, e.aim),
   tree: (L, e) => tree(L, e.x, e.y, e.s, e.kind), bush: (L, e) => bush(L, e.x, e.y, e.s), lamp: (L, e) => lamp(L, e.x, e.y, e.h || 1.1), flag: (L, e) => flagPole(L, e.x, e.y, e.h),
   bench: (L, e) => bench(L, e.x, e.y, e.axis), car: (L, e) => car(L, e.x, e.y, e.axis, e.col), bus: (L, e) => bus(L, e.x, e.y, e.axis, L.pal.p, e.len || 2.1),

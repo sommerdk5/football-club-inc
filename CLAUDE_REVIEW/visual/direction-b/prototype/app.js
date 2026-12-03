@@ -6,6 +6,16 @@ const S = {
   season: Q.get('season') || 'summer', reduced: Q.get('motion') === '0' || matchMedia('(prefers-reduced-motion: reduce)').matches, tilt: Q.get('tilt') !== '0',
   over: {}, sel: null, preview: false, freezeT: Q.get('t') ? +Q.get('t') : null, ui: Q.get('ui') !== '0',
 };
+/* Timeline: ?state=10min|1h|10h|100h loads the SAME club as produced by the real engine (timeline.js). */
+const CLUB0 = { ...CLUB };
+function applyTimeline(key) {
+  S.tl = key && TIMELINE[key] ? key : null;
+  if (!S.tl) { CLUB = { ...CLUB0 }; return; }
+  const ts = TIMELINE[S.tl]; S.stage = ts.stage; S.ident = 'balanced'; S.pal = 5; S.crest = ts.club.crest || 'shield';
+  CLUB = { name: ts.club.name, short: ts.club.name.replace(/ FC$/, '').toUpperCase(), abbr: ts.club.shortName };
+}
+const curView = () => (S.tl ? stateView(TIMELINE[S.tl]) : null);
+applyTimeline(Q.get('state'));
 const cv = document.getElementById('view'), ctx = cv.getContext('2d');
 let DPR = Math.min(2, window.devicePixelRatio || 1), VW = 0, VH = 0;
 const cam = { x: 0, y: 0, z: 1 };
@@ -43,7 +53,7 @@ function drawShadowList(g, list, night) {
 function bake() {
   const t0 = performance.now();
   if (texSeason !== S.season) { buildTextures(S.season); texSeason = S.season; }
-  const W = buildWorld(S.stage, S.ident, S.preview && S.sel ? { [S.selType]: 1 } : {});
+  const W = buildWorld(S.stage, S.ident, S.preview && S.sel ? { [S.selType]: 1 } : {}, curView());
   const next = STAGES[S.stage + 1], OW = next ? W.W + 3.5 : W.W, OD = next ? W.D + 3 : W.D;
   const minX = pt(0, OD)[0] - 50, maxX = pt(OW, 0)[0] + 50, minY = pt(0, 0, 8)[1] - 30, maxY = pt(OW, OD, -1.6)[1] + 40;
   const scale = S.bakeScale || 1.5, cw = Math.ceil((maxX - minX) * scale), ch = Math.ceil((maxY - minY) * scale);
@@ -51,7 +61,7 @@ function bake() {
   const [G, gG] = mk(), [O, gO] = mk(), [F, gF] = mk(); let Em = null, gE = null; if (S.match) [Em, gE] = mk();
   const L = newL(gG, gE);
   // ground pass: plinth, expansion terrace, slab, flats
-  const pname = 'KESTREL BAY FC  ·  ' + STAGES[S.stage].name.toUpperCase();
+  const pname = CLUB.name.toUpperCase() + '  ·  ' + STAGES[S.stage].name.toUpperCase();
   if (next) {
     plinth(L, OW, OD, -1.2, pname); slabBlock(L, OW, OD, -0.5, -1.2, 'meadow');
     face(gG, 'T', 0, 0, -0.5, f => { f.strokeStyle = 'rgba(255,250,230,0.55)'; f.setLineDash([0.3, 0.25]); f.lineWidth = 0.06; f.strokeRect(0.15, 0.15, OW - 0.3, OD - 0.3); });
@@ -110,12 +120,12 @@ const worldToScreenK = () => cam.z * DPR;
 function setWorldTransform() { const k = worldToScreenK(); ctx.setTransform(k, 0, 0, k, cv.width / 2 - cam.x * k, cv.height / 2 - cam.y * k); }
 let T = 0, lastNow = performance.now();
 function frame(now) {
+  requestAnimationFrame(frame); // queue first: an exception in render() must never stop the loop (that froze a half-drawn frame = 'missing buildings')
   // rAF 'now' can precede lastNow on the first frame -> negative T; clamp to >= 0.
   const dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000)); lastNow = now; if (!S.reduced) T += dt;
   const t = S.freezeT != null ? S.freezeT : S.reduced ? 7.3 : T;
   render(t);
   if (!S.reduced || needsFrame) { needsFrame = false; }
-  requestAnimationFrame(frame);
 }
 let needsFrame = true;
 function render(t) {
@@ -270,7 +280,7 @@ function drawUpperLife(g, t) {
     const [gx, gy] = pt(x, y, 0); g.fillStyle = 'rgba(40,20,10,0.12)'; g.beginPath(); g.ellipse(gx + 30, gy, 30, 10, 0, 0, 7); g.fill();
     const [sx, sy] = pt(x, y, z), gr = g.createLinearGradient(0, sy - 12, 0, sy + 12); gr.addColorStop(0, '#fbf7ee'); gr.addColorStop(1, '#b9b2a6');
     g.fillStyle = gr; g.beginPath(); g.ellipse(sx, sy, 34, 12, 0.18, 0, 7); g.fill(); g.fillStyle = P.p; g.beginPath(); g.ellipse(sx, sy, 34, 4, 0.18, 0, 7); g.fill();
-    g.save(); g.translate(sx, sy); g.rotate(0.18); g.fillStyle = P.s; g.font = '800 6px system-ui'; g.textAlign = 'center'; g.fillText('KESTREL BAY', 0, 2); g.restore();
+    g.save(); g.translate(sx, sy); g.rotate(0.18); g.fillStyle = P.s; g.font = '800 6px system-ui'; g.textAlign = 'center'; g.fillText(CLUB.short, 0, 2); g.restore();
     g.fillStyle = '#555'; g.fillRect(sx - 5, sy + 11, 10, 4);
   }
   // birds
@@ -339,7 +349,10 @@ function tap(sx, sy) {
 const $ = id => document.getElementById(id);
 function drawHudCrest() { const c = $('crest'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height / 2); drawCrest(g, PALETTES[S.pal], S.crest, c.height * 0.9); }
 function syncUI() {
-  $('stageName').textContent = `Stage ${S.stage} · ${STAGES[S.stage].name}`;
+  $('clubName').textContent = CLUB.name;
+  const ts = S.tl && TIMELINE[S.tl];
+  $('stageName').textContent = ts ? `${ts.label} played · Stage ${S.stage} · Div ${ts.league.division} · ${ts.fans.toLocaleString('en-GB')} fans` : `Stage ${S.stage} · ${STAGES[S.stage].name}`;
+  document.querySelectorAll('[data-tl]').forEach(b => b.classList.toggle('on', (b.dataset.tl || null) === S.tl));
   $('identName').textContent = IDENTITIES[S.ident].name; $('emph').textContent = IDENTITIES[S.ident].emph;
   document.querySelectorAll('[data-stage]').forEach(b => b.classList.toggle('on', +b.dataset.stage === S.stage));
   document.querySelectorAll('[data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === S.ident));
@@ -353,14 +366,16 @@ function syncUI() {
 }
 function buildUI() {
   $('stages').innerHTML = [1, 2, 3, 4].map(s => `<button data-stage="${s}" title="${STAGES[s].name}"><b>${s}</b><span>${STAGES[s].short}</span></button>`).join('');
+  $('timeline').innerHTML = `<span style="font-size:11px;font-weight:800;opacity:.75">Played</span>` + ['10min', '1h', '10h', '100h'].map(k => `<button class="chip" data-tl="${k}">${TIMELINE[k].label.replace('min', ' min').replace(/(\d)h/, '$1 h')}</button>`).join('') + `<button class="chip" data-tl="">Free play</button>`;
   $('idents').innerHTML = Object.entries(IDENTITIES).map(([k, v]) => `<button class="chip" data-id="${k}">${v.name}</button>`).join('');
   $('pals').innerHTML = PALETTES.map((p, i) => `<button class="sw" data-pal="${i}" title="${p.name}" style="--a:${p.p};--b:${p.s}"></button>`).join('');
   $('crests').innerHTML = ['shield', 'round', 'badge'].map(c => `<button class="mini" data-crest="${c}">${c[0].toUpperCase() + c.slice(1)}</button>`).join('');
   $('seasons').innerHTML = ['summer', 'autumn', 'winter'].map(c => `<button class="mini" data-season="${c}">${c[0].toUpperCase() + c.slice(1)}</button>`).join('');
   document.body.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; let re = false, refit = false;
-    if (b.dataset.stage) { S.stage = +b.dataset.stage; re = refit = true; closePanel(); }
-    if (b.dataset.id) { S.ident = b.dataset.id; re = true; if (S.sel) { S.preview = false; } }
+    if (b.dataset.tl !== undefined) { applyTimeline(b.dataset.tl || null); re = refit = true; closePanel(); }
+    if (b.dataset.stage) { applyTimeline(null); S.stage = +b.dataset.stage; re = refit = true; closePanel(); }
+    if (b.dataset.id) { applyTimeline(null); S.ident = b.dataset.id; re = true; if (S.sel) { S.preview = false; } }
     if (b.dataset.pal) { S.pal = +b.dataset.pal; re = true; }
     if (b.dataset.crest) { S.crest = b.dataset.crest; re = true; }
     if (b.dataset.season) { S.season = b.dataset.season; re = true; }
@@ -384,7 +399,7 @@ function catKey(e) { return e.id === 'stadium' ? 'stadium' : e.id === 'pitch' ? 
 function fillPanel() {
   const e = selEnt(); if (!e) return; const ck = catKey(e), C = CATALOG[ck];
   let lvl = ck === 'stadium' ? S.stage : e.lvl; if (S.preview && ck !== 'stadium' && ck !== 'feature') lvl -= 1;
-  const name = ck === 'feature' ? IDENTITIES[S.ident].feat : C.name, max = ck === 'stadium' || ck === 'feature' ? 4 : 4;
+  const name = ck === 'feature' ? IDENTITIES[S.ident].feat || 'Identity feature' : C.name, max = ck === 'stadium' || ck === 'feature' ? 4 : 4;
   $('pTitle').textContent = name; $('pLevel').textContent = `Level ${lvl} · ${ck === 'feature' ? C.lv[lvl - 1] : C.lv[lvl - 1]}`;
   $('pDesc').textContent = ck === 'feature' ? `${IDENTITIES[S.ident].name} signature: ${IDENTITIES[S.ident].emph}.` : C.desc;
   const canUp = lvl < max && !(ck === 'offices' || ck === 'hq' || ck === 'hall' || ck === 'plaza');
@@ -411,8 +426,50 @@ function thumb(c, e, lvl, ck) {
   for (const x of objs) DRAW[x.type](L, x);
 }
 
+/* ------------------------------------------------------------ close-up mode: ?closeup=<building>&lvl=1..4
+ * Renders ONE building at one upgrade level, large, on a small diorama tile (same art code as the map). */
+const CU_NAMES = { stadium: 'Stadium & main stand', clubhouse: 'Clubhouse', academy: 'Academy', training: 'Training ground', shop: 'Fan shop / megastore', offices: 'Club offices', food: 'Food & drink', lockers: 'Changing rooms', parking: 'Parking', hq: 'Headquarters' };
+function closeupEnts(kind, lvl) {
+  if (kind === 'stadium') return buildWorld(lvl, 'balanced').ents.filter(e => e.id === 'stadium' || e.id === 'pitch');
+  if (kind === 'offices' && lvl <= 2) return [{ type: 'offices', id: 'offices', x: 0, y: 0, w: 2.4, d: 1.2, lvl: 2, names: ['RECRUITMENT'] }];
+  if (kind === 'offices' && lvl === 3) return [{ type: 'offices', id: 'offices', x: 0, y: 0, w: 9.0, d: 2.2, lvl: 3 }];
+  const st = { clubhouse: lvl, academy: Math.max(2, lvl), shop: lvl, food: lvl, training: lvl, lockers: Math.min(2, lvl), parking: lvl, offices: 4, hq: 4 }[kind] || 4;
+  return buildWorld(st, 'balanced').ents.filter(e => e.id === kind).map(e => ({ ...e, lvl }));
+}
+function renderCloseup(kind, lvl) {
+  const ents = closeupEnts(kind, lvl), W2 = cv.width, H2 = cv.height;
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const x of ents) { bx0 = Math.min(bx0, x.x); by0 = Math.min(by0, x.y); bx1 = Math.max(bx1, x.x + (x.w || 0.3)); by1 = Math.max(by1, x.y + (x.d || 0.3)); }
+  const m = kind === 'stadium' ? 0.5 : 0.7; bx0 -= m; by0 -= m; bx1 += m; by1 += m;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const P = [pt(bx0, by1, -0.4), pt(bx1, by0, 0), pt(bx0, by0, 0), pt(bx1, by1, -0.4)]; for (const x of ents) P.push(...entHull(x));
+  for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const top = 74 * DPR, bot = 20 * DPR, s = Math.min((W2 - 30 * DPR) / (x1 - x0), (H2 - top - bot) / (y1 - y0));
+  const T = [s, 0, 0, s, W2 / 2 - ((x0 + x1) / 2) * s, top + (H2 - top - bot) / 2 - ((y0 + y1) / 2) * s];
+  const mk = () => { const c = mkCanvas(W2, H2), g = c.getContext('2d'); g.setTransform(...T); return [c, g]; };
+  const [Gc, gG] = mk(), [Oc, gO] = mk();
+  const L = newL(gG, null, { match: false, night: false, crowd: null, flags: [], masts: [], lamps: [], steam: [], pitches: [], sprinklers: [], fountain: [], sparkles: [], roofLights: [] });
+  box(L, bx0, by0, -0.4, bx1 - bx0, by1 - by0, 0.4, '#8a6440', { topFill: pat(gG, 'grass', 0.42), noShadow: true });
+  face(gG, 'L', bx0, by1, -0.4, f => { f.fillStyle = 'rgba(60,35,15,0.25)'; for (let v = 0.08; v < 0.4; v += 0.12) f.fillRect(0, v, bx1 - bx0, 0.03); });
+  for (const x of ents) if (x.flat) FLAT[x.type](L, x);
+  L.b = gO; const objs = ents.filter(x => !x.flat).sort((a, b) => (a.x + (a.w || 0) / 2 + a.y + (a.d || 0) / 2) - (b.x + (b.w || 0) / 2 + b.y + (b.d || 0) / 2));
+  for (const x of objs) DRAW[x.type](L, x);
+  const Sh = mkCanvas(W2, H2), gs = Sh.getContext('2d'); gs.setTransform(...T); drawShadowList(gs, L.sh, false);
+  const g = ctx; g.setTransform(1, 0, 0, 1, 0, 0);
+  const bg = g.createRadialGradient(W2 * 0.45, H2 * 0.35, 10, W2 * 0.5, H2 * 0.5, Math.max(W2, H2) * 0.8); bg.addColorStop(0, '#f3e2c4'); bg.addColorStop(1, '#b98d62'); g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+  g.drawImage(Gc, 0, 0); g.save(); g.filter = `blur(${(0.045 * s).toFixed(1)}px)`; g.globalAlpha = 0.3; g.globalCompositeOperation = 'multiply'; g.drawImage(Sh, 0, 0); g.restore(); g.drawImage(Oc, 0, 0);
+  // flags as static pennants (no animation in close-ups)
+  g.setTransform(...T); for (const f of L.flags) { const [sx, sy] = pt(f.x, f.y, f.z); g.fillStyle = PALETTES[S.pal].p; g.fillRect(sx, sy, 11, 3.5); g.fillStyle = PALETTES[S.pal].s; g.fillRect(sx, sy + 3.5, 11, 3.5); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'soft-light'; const gr = g.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, 'rgba(255,214,140,0.85)'); gr.addColorStop(1, 'rgba(190,110,60,0.6)'); g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+  g.globalCompositeOperation = 'source-over'; const v2 = g.createRadialGradient(W2 / 2, H2 / 2, Math.min(W2, H2) * 0.45, W2 / 2, H2 / 2, Math.max(W2, H2) * 0.75); v2.addColorStop(0, 'rgba(40,20,10,0)'); v2.addColorStop(1, 'rgba(60,30,10,0.3)'); g.fillStyle = v2; g.fillRect(0, 0, W2, H2);
+  const C = CATALOG[kind === 'stadium' ? 'stadium' : kind];
+  $('cuTitle').textContent = CU_NAMES[kind] || kind; $('cuLevel').textContent = `Level ${lvl}` + (C && C.lv[lvl - 1] && C.lv[lvl - 1] !== '–' ? ` · ${C.lv[lvl - 1]}` : '');
+}
+
 /* ------------------------------------------------------------ boot */
-window.addEventListener('resize', () => { resize(); fitCamera(); });
+window.addEventListener('resize', () => { resize(); if (!Q.get('closeup')) fitCamera(); });
+if (Q.get('closeup')) {
+  S.ui = false; document.body.classList.add('closeup', 'noui'); resize(); buildTextures(S.season); texSeason = S.season; syncUI();
+  renderCloseup(Q.get('closeup'), +(Q.get('lvl') || 1)); window.__ready = true;
+} else {
 resize(); buildUI(); S.bakeScale = 1.2; bake();
 fitCamera(Q.get('fz') ? +Q.get('fz') : undefined);
 if (Q.get('cx')) { const [wx, wy] = pt(+Q.get('cx'), +Q.get('cy'), 0); cam.x = wx; cam.y = wy; }
@@ -423,3 +480,4 @@ if (Q.get('sel')) select(Q.get('sel'));
 if (Q.get('preview') === '1' && S.sel) { S.preview = true; bake(); fillPanel(); syncUI(); }
 requestAnimationFrame(frame);
 setTimeout(() => { window.__ready = true; }, 400);
+}
