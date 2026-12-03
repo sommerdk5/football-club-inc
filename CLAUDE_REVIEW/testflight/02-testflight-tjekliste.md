@@ -3,6 +3,8 @@
 **Build under test:** version `____` / build `____` (udfyldes; se `01-build-konfiguration.md` §1). Release-kandidaten indeholder PR #6, #9, #8, #10 og #7 samt L1 (ungdomsliga), sammenflettet efter `06-release-candidate-plan.md` §2. Denne tjekliste dækker de fem PR'er. **L1 testes med `05-l1-iphone-tjekliste.md`** på samme build. Begge skal udfyldes til Gate 2.
 
 > **Opdateret 2026-12-03 (runde 2):** PR #7 `238e840` har nu shop-sessioner pr. domæne (1.8, 9.8, 12.1), `cancel_reason`-filter (ny §8.7) og refusionsmisbrugs-flag løsning C (§8.5). L1 berører opgradering (pre-league-backup), annoncer og ydeevne. Krydshenvisninger står ved de berørte punkter.
+>
+> **Opdateret 2026-12-03 (runde 3):** PR #7 `d57d005` (R11/D5) og `3b36889` (fase 2): kun produktions-origin `club-empire.replit.app` overtager v1-sessionen, og hver build har én session pr. store-miljø (TestFlight = sandbox-slot). 1.8, 9.8 og 12.1 er rettet efter `CLAUDE_REVIEW/testflight/08-betalinger-raekkefoelge.md` §10 (på `claude/payments-production-integrity`). Forventningen i §8.6 er ændret af fase 2 (se note der).
 **Backend:** staging `https://________/api` (aldrig `club-empire.replit.app`). Se `03-testmiljoe-og-data.md`.
 **Tester / dato:** ________ · **Spillets UI er engelsk.** Knap- og teksthenvisninger nedenfor er derfor de engelske strenge.
 
@@ -38,7 +40,7 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ note/screenshot) eller **N/A**
 | 1.5 | **Migrering kun én gang:** notér netto/min og tribunepris. Tving appen til at lukke (swipe op), og åbn igen. Gentag efter 5 minutter | Værdierne er de samme som i 1.4 (bortset fra normal spilprogression). Ingen yderligere fald | Ikke kørt | |
 | 1.6 | Offline-opsummering ved første start efter opgradering | Normal "while you were away"-opsummering. Hvis klubben havde negativ netto: linjen "Offline costs never push cash below zero: $X was waived." kan forekomme (PR #9) | Ikke kørt | |
 | 1.7 | Remove Ads (hvis købt på den gamle build) | Ingen interstitials efter senior-kampe. Shop viser ad-free som ejet. Efter "Restore purchases" er den stadig aktiv | Ikke kørt | |
-| 1.8 | Shop åbnes på U | (PR #7 `238e840`) Den gamle v1-session adopteres af staging-origin, får 401 og pensioneres. Når shoppen åbnes, oprettes **én** ny staging-wallet, og shoppen virker normalt (Apple Sandbox, priser). Ingen fejltekst ud over evt. et kort "loading". Staging-DB: præcis én ny wallet for U. Restore bevarer Remove Ads. **Køb ikke på U** (scenariet holdes rent) | Ikke kørt | R8/R11: U's gamle produktionsidentitet er nu bundet til staging-origin |
+| 1.8 | Shop åbnes på U | (PR #7 `d57d005`/`3b36889`) Build A **overtager ikke** v1-sessionen. Kun `club-empire.replit.app` gør det (`LEGACY_SHOP_SESSION_ORIGINS`). Når shoppen åbnes, oprettes **én** ny staging-wallet, og shoppen virker normalt (Apple Sandbox, priser). Staging-loggen viser **ingen** 401 for U's gamle token, fordi det aldrig sendes. Ingen fejltekst ud over evt. et kort "loading". Staging-DB: præcis én ny wallet for U. Restore bevarer Remove Ads. **Køb ikke på U** (scenariet holdes rent) | Ikke kørt | R11 løst i koden (08 §10) |
 | 1.9 | (Valgfri, med L1 se også `05` §14) Installér den forrige build igen via TestFlight → "Previous builds", **uden** at slette appen | Saven indlæses (gammel kode tolererer de nye felter `balanceRevision`/`rescueRecruitAt`). Økonomien forbliver 1,3/1,35, fordi der ikke er nogen tilbage-migrering. Ingen crash. *Forventning ud fra kode, ikke verificeret* | Ikke kørt | |
 | 1.10 | Geninstallér build A efter 1.9 | Saven indlæses, og migreringen kører ikke igen (`balanceRevision` er allerede 1) | Ikke kørt | |
 
@@ -198,6 +200,8 @@ Kun `CANCELLATION` med `cancel_reason = CUSTOMER_SUPPORT` er en refusion (`reven
 
 ### 8.6 Produktionsgaten: sandbox må **ikke** kreditere, når gaten er slået til (kun på **staging**)
 
+> **Forældet forventning efter PR #7 `3b36889` (fase 2):** flaget styrer ikke længere sandbox-kreditering. Sandbox leveres i testøkonomien til wallets uden miljø eller bundet til `SANDBOX`, og afvises kun for wallets bundet til `PRODUCTION` (log `sandbox_event_for_production_wallet`). Den nye forventning står i `08-betalinger-raekkefoelge.md` B11 (på `claude/payments-production-integrity`): med flaget `true` uden produktionshemmelighed **leveres** kreditten, og `/shop/status` viser `webhook_secret_missing`. Brug B11, indtil 8.6.1–8.6.4 er skrevet om (åbent punkt).
+
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
 | 8.6.1 | Driftsansvarlig sætter `ENABLE_APPLE_PRODUCTION_PURCHASES=true` på **staging** og genstarter. `GET /shop/status` | `sandboxCreditsAccepted:false`. `appleProductionPurchasesEnabled:false` (der er ingen produktionshemmelighed). Appen på K er stadig i `apple_sandbox`, fordi klienten vælger efter StoreKit-miljø | Ikke kørt | |
@@ -216,7 +220,7 @@ Kun `CANCELLATION` med `cancel_reason = CUSTOMER_SUPPORT` er en refusion (`reven
 | 9.5 | **Offline:** flytilstand til, post en clawback, og spil 5 min | Ingen fejl, ingen dialog, ingen crash. Spillet kører normalt | Ikke kørt | |
 | 9.6 | Flytilstand fra | Fradraget anvendes ved næste kørsel (resume/periodisk). Backoff kan forsinke op til 60 min efter mange fejl. Åbn shoppen for at tvinge en kørsel | Ikke kørt | |
 | 9.7 | Frisk installation **uden** at shoppen åbnes (ingen session) | ShopSync opretter **ingen** wallet. Staging-loggen viser **ingen** `POST /api/shop/session`, før shoppen åbnes | Ikke kørt | |
-| 9.8 | Enhed U (gammel v1-session) ved første start af build A | ShopSync adopterer v1-sessionen til staging-origin, får 401, pensionerer den stille og opretter **ikke** selv en ny wallet (det sker først ved shopåbning, 1.8). Ingen dialog, intet tab af kasse | Ikke kørt | R11 |
+| 9.8 | Enhed U (gammel v1-session) ved første start af build A | ShopSync sender **ingen** forespørgsel med en session (der er ingen staging-session endnu, og v1-tokenet sendes aldrig til staging). Ingen 401, ingen wallet oprettet (det sker først ved shopåbning, 1.8). Ingen dialog, intet tab af kasse | Ikke kørt | R11 løst (08 §10) |
 | 9.9 | (Pr. domæne) Kør build A og derefter en build mod et **andet** domæne på samme enhed, hvis en sådan findes (fx build B senere) | Hvert domæne har sin egen session. Staging-tokenet sendes aldrig til produktion (staging-loggen og produktionsloggen viser kun egne `ce_`-sessioner) | Ikke kørt | R8 løst |
 
 ## 10. Tilgængelighed: VoiceOver og Dynamic Type
@@ -244,7 +248,7 @@ Kun `CANCELLATION` med `cancel_reason = CUSTOMER_SUPPORT` er en refusion (`reven
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
-| 12.1 | Enheder, der har kørt build A: Det er ikke længere nødvendigt at slette appen for at undgå, at staging-sessionen sendes til produktion (R8 løst). **Men** for U-enheder er den gamle produktionsidentitet bundet til staging (R11), så en senere produktionsbuild opretter en ny wallet. Hvis enhedens produktions-wallet har betydning, skal ejeren vide det | Dokumenteret pr. enhed | Ikke kørt | R11 |
+| 12.1 | Enheder, der har kørt build A: Det er ikke nødvendigt at slette appen (R8 løst), og der er ingen R11-konsekvens: build A rører ikke v1-sessionen. U kan senere bruges med build B, og produktions-wallet'en bevares ved en App Store-installation. På TestFlight bruger build B sandbox-slot'en (`origin#sandbox`, egen testøkonomi-wallet; 08 §10 fase 2) | Dokumenteret pr. enhed | Ikke kørt | R11 løst (08 §10) |
 | 12.2 | Staging-flag: `ENABLE_APPLE_PRODUCTION_PURCHASES` er unset igen (efter 8.6) | `/shop/status` som i 0.3 | Ikke kørt | |
 | 12.3 | RevenueCat-webhook: stillet tilbage, som ejeren har besluttet (03 §3) | Dokumenteret | Ikke kørt | |
 | 12.4 | Indsamlet webhook-log (redigeret) er afleveret til betalingsteamet | 03 §5 | Ikke kørt | |

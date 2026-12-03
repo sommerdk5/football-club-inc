@@ -1,6 +1,7 @@
 # 05 – L1 ungdomsliga: tjekliste til fysisk iPhone
 
-**Build under test:** release-kandidatens build A (staging), version `____` / build `____`. Den indeholder PR #6, #9, #8, #10, #7 og `claude/league-l1-ui` (`f72b966`, som indeholder `claude/league-l1-core` `878e031` og rettelsen af playoff-prognosen), sammenflettet efter `06-release-candidate-plan.md` §2. Kommer der en endnu nyere L1-UI-head, skrives den her: `________`.
+**Build under test:** release-kandidatens build A (staging), version `____` / build `____`. Den indeholder PR #6, #9, #8, #10, #7 og `claude/league-l1-ui` (`f72b966`, som indeholder `claude/league-l1-core` `878e031` og rettelsen af playoff-prognosen), sammenflettet efter `06-release-candidate-plan.md` §2. Kommer der en endnu nyere L1-UI-head, skrives den her: `________`. *(Kendt pr. 2026-12-03: `claude/league-l1-ui` `e15ee92` med 1.2.0 RC-rettelserne D11/D12/D1/D2, se `CLAUDE_REVIEW/league-system/12-l1b-ui-status.md` afsnittet "1.2.0 RC-rettelser". Punkterne 6.3a, 7.0d og 10.5 nedenfor forudsætter den.)*
+**Opdateret 2026-12-03:** nye afsnit §17 (betalinger i sandbox, PR #7 `3b36889`) og §18 ("Load test save", `claude/test-save-loader` `5d3431d`, kun build A).
 **Grundlag:**
 - `CLAUDE_REVIEW/league-system/12-l1b-ui-status.md` (L1-UI, inkl. afsnittet "Integration med core L1-finish")
 - `09-migrationssikkerhed.md`, `14-milepaele-oekonomi.md`, `15-division1-prioritet.md` (core, på `claude/league-l1-ui`)
@@ -20,7 +21,7 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ b
 | **Development League-scorer** (core `ls.dr`) | **Bygget.** Rigtige scorer (fx 3–1) i hub, afdelingskort og holdside. Gamle saves uden `ls.dr` viser resultat uden score (aldrig opfundet) | §5 |
 | **Ladder Playoff** (`devSwap: 'playoff'`, `devSwapCooldown: 2`) | **Bygget.** Ved sæsonslut spiller afdelingens bedste Development-gruppevinder (ikke i første sæson, ikke i karantæne) én kamp mod klubbens lavest placerede stigehold. Uafgjort afgøres på straffe. Taberen fra stigen skal vente 2 sæsoner | §6 |
 | **"Champions – promotion blocked"** og Division 1-regel `capPriority: 'merit'` | **Bygget.** Et oprykkende hold får Division 1-pladsen, og søsterholdet viger. Blokering sker kun, når to egne hold begge rykker op. Reglen er **ikke endelig** (ejerbeslutning, 06 §9) | §7.5–7.6 |
-| **Milepæls-udbetalinger** (`milestonePayouts: true`) | **Slået til.** $5 + $10 + $20 + $25 = **$60 i alt, én gang pr. klub**. Toast "Club milestone: … · +$n". Saves fra før ligaen får badges uden penge. Beløbene er markeret *provisional* | §10 |
+| **Milepæls-udbetalinger** (`milestonePayouts: true`) | **Slået til.** $5 + $10 + $20 + $25 = **$60 i alt, én gang pr. klub**. Fra `e15ee92` (L8): ét budskab, fx "League milestone: first match. $5 added to your cash", uden ekstra "+$5" ved HUD-chippen. Saves fra før ligaen får badges uden penge. Beløbene er markeret *provisional* | §10 |
 | **Skalerbart holdoverblik** (Squad › Team view) | **Bygget.** Fem sammenklappelige afdelinger, A–C direkte, resten i en lukket "Development League"-sektion med 20 ad gangen. "Train <hold>" pr. hold er tilbage | §4.8–4.11 |
 | **Annoncetiming** | Matchday-banneret (6 s) udsætter en forfalden interstitial, så længe det er synligt. Det giver typisk **+1 s** pr. annonce. **Antallet er uændret** (kun Senior-kampe tæller). Ejeren har accepteret det foreløbigt | §11 |
 | **Playoff-prognose** ("if the season ended now") | **Rettet i `f72b966`:** prognosen bruger nu core's egne udvælgelsesregler (`pickChallenger`/`pickHolder`/`projectedLadder`). Målt på 542 rigtige playoffs: **100 %** enighed på sluttabellen, **ca. 88 %** én runde før sæsonslut (resultaterne i sidste runde kan stadig ændre stillingen). Check: `league-playoff-forecast` | §6.2–6.4a |
@@ -32,7 +33,7 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ b
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
 | 0.1 | `02-testflight-tjekliste.md` §0 er OK (staging, iOS 16+, build-nummer) | – | Ikke kørt | |
-| 0.2 | Syntetiske saves er klar (early, 10 t, 1.000 t, 60 hold). Se `06-release-candidate-plan.md` §7 for, hvordan de kommer ind på enheden | Hvis der **ikke** findes en importvej i builden, er §6 (playoff), §7.6 og §15 delvist N/A (kun organiske saves). "Load test save"-import er **ikke** implementeret (06 §7.3, ejerbeslutning) | Ikke kørt | |
+| 0.2 | Syntetiske saves er klar (early, 10 t, 1.000 t, 60 hold, 100 hold). Se `06-release-candidate-plan.md` §7 | "Load test save" er **bygget** på `claude/test-save-loader` `5d3431d` (`09-load-test-save.md`) med fem indbyggede fixtures, men kun i build A med flaget sat (§18). Uden kortet på More er §6 (playoff), §7.6 og §15 delvist N/A (kun organiske saves) | Ikke kørt | |
 | 0.3 | Enheder: **N** (ny klub), **U** (opgradering fra den nuværende App Store-build), **L** (stor save, ældste iPhone med iOS 16+) | – | Ikke kørt | |
 
 ## 1. Første kamp efter 5 minutter (ny klub, enhed N)
@@ -106,6 +107,7 @@ Kræver en afdeling, hvor alle stigepladser (A–C) er besat, og mindst ét Deve
 | 6.1 | Squad › afdeling med Development-hold | Kort "Ladder Playoff" med forklaringen "The best Development group winner plays the lowest ladder team once, on neutral ground. A team that loses its ladder place waits 2 seasons …" | Ikke kørt | Screenshot 27 |
 | 6.2 | **Prognose:** samme kort midt i sæsonen | Linjen "FIXTURE · <udfordrer> vs <stigehold> · if the season ended now" = bedste Development-gruppeleder mod det lavest placerede stigehold. Notér holdene | Ikke kørt | |
 | 6.3 | Spil til sæsonslut | På den kampdag, der afslutter sæsonen: hubben viser kortet "Ladder Playoff · Season N" med score (og "pens", hvis uafgjort). Banneret har en playoff-note. **Én** playoff pr. afdeling | Ikke kørt | Screenshot 26 |
+| 6.3a | **Dobbelt walkover (L2, `e15ee92`):** hvis hverken udfordrer eller stigehold kan stille hold ved sæsonslut (sjældent organisk) | Playoff'en spilles **ikke**: teksten er "Ladder Playoff not played: neither <udfordrer> nor <stigehold> could field <format>, so <stigehold> keep the ladder place". 0–0, ingen straffesparkskonkurrence og intet møntkast, stigeholdet beholder pladsen. Enkelt walkover har sin egen tekst ("… beat … on a walkover (… could not field …)") | Ikke kørt | Normalt N/A – dækket af `league-forfeit` §E |
 | 6.4 | **Prognose = faktisk playoff:** notér prognosen **efter sidste kampdag i sæsonen er spillet** (sluttabel), og sammenlign med playoff'en i 6.3 | **Altid** samme to hold (100 % i check). Afvigelse = FEJL (+ screenshot af begge tabeller) | Ikke kørt | `f72b966` |
 | 6.4a | Notér prognosen **én kampdag før** sæsonslut, og sammenlign med den faktiske playoff | Oftest samme hold (~88 %). En afvigelse er kun OK, hvis sidste runde ændrede gruppevinder eller laveste stigehold (notér stillingen) | Ikke kørt | Ikke-blokerende |
 | 6.5 | Vinderens holdside (hvis udfordreren vandt) | Holdet er nu stigehold (rolle-chip A/B/C, "Plays as Youth C this season") i den division, taberen ville have spillet i. Playoff-kort med resultat. History: honour "won the Ladder Playoff"/"took its ladder place" | Ikke kørt | Screenshot 28 |
@@ -123,6 +125,7 @@ Kræver en afdeling, hvor alle stigepladser (A–C) er besat, og mindst ét Deve
 | 7.0a | Notér 3 holdnavne. Luk appen helt, og åbn igen. Spil videre over en sæsonstart | Samme hold har **samme** navn (navnet følger hold-id, ikke bogstav). Kun rolle-chippen kan skifte | Ikke kørt | |
 | 7.0b | Lange navne på 390 pt (fx "Ashcombe Green Children Pioneers") | Ombrydes på holdsiden. Resultatrækker: kort navn + chip på én linje, modstander afkortes evt. med "…". Header-kicker `DIV n · NAVN` afkorter navnet, aldrig divisionen | Ikke kørt | Kendt: i fuld ligatabel afkortes lange navne med "…" |
 | 7.0c | Matchday-banner, VoiceOver og resultatrækker | Bruger det permanente navn (fuldt navn i sætninger/VoiceOver). Ingen "Youth A"-rester | Ikke kørt | |
+| 7.0d | **Omdøbte navne (D12, `e15ee92`):** se efter de 24 udskiftede ord | Ingen af de gamle ord forekommer, fx "Elmstead", "Stillwater", "Hearthstone", "… Stags", "… Greens", "… Blues", "… Reds", "… Falcons". I stedet bl.a. "Hollyquay …", "Starlingford …", "… Hedgehogs", "… Rowans" (`names.ts` `REPLACED_WORDS`). Navne uden et fjernet ord er uændrede. Gamle screenshots/notater med de gamle navne er forældede, ikke en fejl | Ikke kørt | Check `league-names` |
 | 7.1 | Sæsonstart, hvor B sluttede over A | Rolle-chippen skifter (holdet var B, er nu A); **navnet er uændret**. Holdsiden viser "↺ Was Youth B last season · letters follow the standing" | Ikke kørt | Screenshot 13 |
 | 7.2 | History → "Season changes" | Bogstavskiftet med begrundelse | Ikke kørt | Screenshot 14 |
 | 7.3 | Holdets historik (titler, sæsoner, honours) | Følger holdet (navn/id), ikke bogstavet. Den "hopper" ikke til det andet hold | Ikke kørt | |
@@ -158,7 +161,7 @@ Kræver en afdeling, hvor alle stigepladser (A–C) er besat, og mindst ét Deve
 | 10.2 | Trophies → Club goals | Junior Double/Treble/Crown vises låst/oplåst | Ikke kørt | |
 | 10.3 | Badges | Titler [1, 5, 25, 100], oprykninger [1, 10, 50, 200], kampe [100, 1.000, 10.000, 50.000], sæsoner [5, 25, 100, 500]. Uden penge | Ikke kørt | |
 | 10.4 | Record book | Rekorder inkl. scorer-rekord | Ikke kørt | |
-| 10.5 | **Milepæle, ny klub (enhed N, frisk installation):** notér kassen lige før og efter hver milepæl | Fire toasts, hver **præcis én gang**: "Club milestone: first match · +$5", "… first league win · +$10" (walkover tæller ikke), "… teams in two leagues · +$20", "… first league title · +$25". Kassen stiger med præcis beløbet ud over normal indtjening. Toasten er ikke-blokerende og ligger over banneret | Ikke kørt | Screenshot 31. Typisk: $5 efter 5 min, $10 efter 5–35 min, $25 efter 50–150 min, $20 efter 6–18 t (14 §2) |
+| 10.5 | **Milepæle, ny klub (enhed N, frisk installation):** notér kassen lige før og efter hver milepæl | Fire milepæle ($5 første kamp, $10 første ligasejr – walkover tæller ikke, $20 hold i to ligaer, $25 første titel), hver **præcis én gang**. Fra `e15ee92` (L8) er der **ét** tydeligt budskab pr. udbetaling, fx "League milestone: first match. $5 added to your cash", og **ingen** ekstra "+$5" ved siden af HUD-chippen. Kassen stiger med præcis beløbet ud over normal indtjening. Toasten er ikke-blokerende og ligger over banneret | Ikke kørt | Screenshot 31. Typisk: $5 efter 5 min, $10 efter 5–35 min, $25 efter 50–150 min, $20 efter 6–18 t (14 §2) |
 | 10.6 | Sum | **$60 i alt** pr. klub. "teams in all four youth leagues" giver kun badge ($0) og **ingen** toast | Ikke kørt | |
 | 10.7 | Gentagelse: genstart appen lige efter en toast, sæt i baggrunden, gå offline og tilbage, opløs et hold og opret det igen | **Ingen** ny toast og **ingen** ny udbetaling for samme milepæl | Ikke kørt | `league-milestones` beviser ≤ $60 i alle udnyttelsesscenarier |
 | 10.8 | Opgraderet save (U) | Milepæle vises som badges **uden** udbetaling og **uden** toast (ligaen oprettet på gammel save) | Ikke kørt | |
@@ -238,3 +241,34 @@ Før opgradering: screenshots som i `02` §1 + notér antal spillere pr. afdelin
 | 16.7 | Reducer bevægelse | Kick-off-ring og banner uden forstyrrende animation | Ikke kørt | |
 | 16.8 | Kontrast i lys/mørk tilstand | W/D/L-chips, grønne små tekster og røde advarsler er læsbare (AA målt i web) | Ikke kørt | |
 | 16.9 | VoiceOver på nye L1-elementer: milepæls-toast, rolle-chip, playoff-kort, ⏳-karantænelinje, "Train <hold>", "Show 20 more" | Toasten læses op én gang. Holdet læses med fuldt permanent navn + rolle. Playoff-prognosen læses som "Ladder Playoff fixture if the season ended now: …". Knapper har rolle og pris | Ikke kørt | |
+
+## 17. Betalinger i sandbox (PR #7 `3b36889`, kun staging)
+
+Kilde: `artifacts/club-empire/docs/payments-app-review-and-activation.md` §1–§2 og `CLAUDE_REVIEW/testflight/08-betalinger-raekkefoelge.md` §4 (B11–B12) og §10 (begge på `claude/payments-production-integrity`). Detaljerede købstrin står i `02` §7–§9; her står kun det, der er nyt i fase 2. Brug enhed K (købsenhed), ikke U. Lav købstests med **egen save** aktiv, ikke en test-save (§18, `09-load-test-save.md` §3.5). Ingen af disse punkter er kørt.
+
+| # | Trin | Forventet resultat | Resultat | Note |
+|---|---|---|---|---|
+| 17.1 | **F-01-isolation:** køb Small på K (build A, staging). **[DRIFT]** `SELECT environment FROM club_empire_shop_wallets WHERE app_user_id = …` på **staging-DB'en** | Kreditten leveres én gang. Wallet'en er bundet `SANDBOX` af serveren (ud fra første verificerede køb, ikke fra klienten). Shoppen viser "Apple Sandbox" og "… Items bought here stay in this test shop wallet and are separate from App Store purchases." | Ikke kørt | Testøkonomi |
+| 17.2 | **[DRIFT]** Syntetisk sandbox-event mod en staging-wallet bundet `PRODUCTION` (08 B11) | 200 `ignored`, log `sandbox_event_for_production_wallet`, ingen kredit. Kontanter flyttes aldrig mellem wallets | Ikke kørt | Syntetisk |
+| 17.3 | **Remove Ads restore efter geninstallation:** køb Remove Ads på K, slet appen, installér build A igen, tryk "Restore purchases" | Reklamefri igen. RevenueCat viser en `TRANSFER` (`transferred_from` gammelt id, `transferred_to` nyt id). Staging: `adFreeEntitled:true` på den nye wallet (08 B12) | Ikke kørt | Kræver `transfer` i staging-webhooken (13 §5) |
+| 17.4 | **Restore på anden enhed** med samme sandbox-konto | Remove Ads følger med. Den første enhed mister server-bonussen, til den selv trykker Restore (kun én ejer ad gangen) | Ikke kørt | |
+| 17.5 | **Sponsorbonus højst én gang pr. køber pr. døgn:** hent sponsorbonus på enhed 1, restore på enhed 2 (eller efter geninstallation), og prøv igen samme døgn | Ingen ny bonus samme døgn, uanset wallet/enhed. Cooldown nulstilles ikke af restore | Ikke kørt | Unikt indeks `(purchaser_key, reward_day)` |
+| 17.6 | **Staging og produktion adskilt:** under hele testen | Staging-loggen viser enhedens kald; produktionsloggen gør **ikke**. Ingen nye wallets/transaktioner i produktions-DB'en (ejeren tæller skrivebeskyttet, `04` B1). U's v1-token sendes aldrig til staging (`02` 1.8, 9.8) | Ikke kørt | R11 løst (`d57d005`) |
+| 17.7 | `GET https://<staging>/api/shop/status` | `schemaReady:true`, `sandboxTestEconomy:true`, `appleProductionPurchasesEnabled:false` | Ikke kørt | Staging har kørt push med 0002-skemaet (11 §8) |
+| 17.8 | **1.1.0 efter aktivering (HTTP 426):** kun relevant i fase F mod produktion, ikke i build A | Serveren svarer 426 `update_required` før Apple-arket åbnes (integrationstest ifølge 08 §1). **Hvad 1.1.0 viser brugeren, afventer QA** | N/A i build A | Afventer QA |
+
+## 18. "Load test save" (kun build A)
+
+Kilde: `CLAUDE_REVIEW/testflight/09-load-test-save.md` på `claude/test-save-loader` `5d3431d`. Kortet findes kun, når build A er bygget med `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT=true` **og** en ikke-produktions-`EXPO_PUBLIC_DOMAIN` (13 §2.1). UI'en er **ikke** klikket igennem af nogen endnu (09 §5.1, "Ikke udført").
+
+| # | Trin | Forventet resultat | Resultat | Note |
+|---|---|---|---|---|
+| 18.1 | More (build A) | Kortet "Test build: load test save" vises over "Danger zone" med **staging-værten** og status | Ikke kørt | Ses kortet ikke: flaget er ikke bagt ind (13 §2.1) |
+| 18.2 | Notér kasse, klubnavn og division i egen save. Vælg fixture `early-10min` → Load | Spillet genindlæses med "Testbridge Rovers". Kortet viser, hvilke købsfelter der er fjernet. Ingen offline-udbetaling for importen | Ikke kørt | |
+| 18.3 | Gentag med `mid-10h`, `late-1000h`, `teams-60`, `teams-100` | Hver indlæses og spiller en kampdag. Brug dem til §6, §7.6 og §15 | Ikke kørt | 8,6–311,6 KB |
+| 18.4 | Indsæt egen JSON i tekstfeltet (AirDrop/Noter → kopiér) | Gyldig save indlæses; ugyldig JSON eller save afvises med besked | Ikke kørt | |
+| 18.5 | Mens en test-save er aktiv: Remove Ads, shop og wallet | Remove Ads uændret (kommer fra butikken, ikke saven). Ingen ny wallet eller shop-session fra importen | Ikke kørt | Køb ikke med test-save aktiv |
+| 18.6 | "Restore previous save" | Spillet genindlæses med egen save. Kortet viser "previous save verified unchanged". Kasse, klubnavn og division som i 18.2 | Ikke kørt | |
+| 18.7 | Gentag 18.2 og læg en ny test-save oven i en aktiv, derefter Restore | Den oprindelige save kommer tilbage uændret | Ikke kørt | |
+| 18.8 | **Build B / offentlig build:** More | **Intet** kort "Test build: load test save" (09 §7) | Ikke kørt | Gælder build B, ikke A |
+

@@ -1,5 +1,7 @@
 # 04 – Go/No-go: release-kandidat (PR #6, #9, #8, #10, #7 + L1 ungdomsliga)
 
+> **Opdateret 2026-12-03 (betalinger fase 2):** PR #7 `d57d005` (R11/D5) og `3b36889` (F-01-testøkonomi, Remove Ads-ejerskab, fem aktiveringskontakter, migration 0002). §2.3 og §4 punkt 1, 3, 5, 7 og 8 er rettet efter `08-betalinger-raekkefoelge.md` §1, §7 og §10 (på `claude/payments-production-integrity`). B8 har fået ny forventning (08 B11).
+>
 > **Opdateret 2026-12-03 (L1 færdig):** RC indeholder L1 via `claude/league-l1-ui` `f72b966` (inkl. core `878e031` og rettet playoff-prognose): Ladder Playoff, permanente holdnavne, Development-scorer, `capPriority: 'merit'` og milepæls-udbetalinger ($60). Nyheder for ejeren: `07-nyheder-siden-testflight.md`. Ventende ejerbeslutninger: `06` §9.
 >
 > **Tidligere:** RC indeholder nu L1 (`claude/league-l1-core` + `claude/league-l1-ui`). Merge-plan, builds og rollback: `06-release-candidate-plan.md`. L1-test på iPhone: `05-l1-iphone-tjekliste.md`. PR #7 (`238e840`) har nu per-domæne-sessioner, `cancel_reason`-filter og option C-flag. R8 er løst, R11/R12 er nye (01).
@@ -46,7 +48,7 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 | B5 | Ingen systemprompt om lokation, kamera, mikrofon eller fotos, og ingen sådanne rækker i Indstillinger | 2.1–2.3 |
 | B6 | Alle 5 consumables og Remove Ads kan købes i sandbox. Hvert køb krediteres **præcis én gang** med quote-beløbet. Restore bevarer Remove Ads | 7.1–7.7 |
 | B7 | Clawback trækker aldrig kassen under 0, anvendes præcis én gang (også efter genstart), og restore giver præcis det fratrukne beløb tilbage | 8.2, 8.3 |
-| B8 | Med gaten slået til på staging krediterer sandbox **ikke** (`ignored`, log `sandbox_event_on_production_server`) | 8.6 |
+| B8 | Gate-test på staging (ny forventning efter PR #7 `3b36889`, 08 B11): med flaget `true` uden produktionshemmelighed **leveres** sandbox-kreditten i testøkonomien, og `/shop/status` viser `webhook_secret_missing`. Et syntetisk sandbox-event mod en wallet bundet `PRODUCTION` giver `ignored` (log `sandbox_event_for_production_wallet`) og krediterer ikke | 8.6 (se note dér) |
 | B9 | Ingen crash i hele testen (TestFlight → Crashes = 0 for build A) | Alle |
 | B10 | Redningsrekrut-knappen opdaterer sig selv, når cooldown udløber eller kassen falder (integration #8 × #9) | 4.4–4.6 |
 | B11 | Spillet kan spilles fuldt offline, og ShopSync fejler stille | 9.5, 11.1–11.3 |
@@ -80,7 +82,7 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 
 ### 2.3 Kendte forhold, der **ikke** er fejl i build A
 
-- Enhed U: legacy-sessionen adopteres af staging-domænet, giver 401, pensioneres og erstattes af én ny staging-wallet (tjekliste 1.8). Det er forventet i build A, men se R11 for konsekvensen for produktion.
+- Enhed U: build A overtager **ikke** legacy v1-sessionen. Shoppen opretter én ny staging-wallet, og staging-loggen viser ingen 401 for U's gamle token (tjekliste 1.8, 9.8). R11 er løst i koden (PR #7 `d57d005`, 08 §10). Tilbage står kun kravet i 08 §6 Gate 3 punkt 2: build B skal have `EXPO_PUBLIC_DOMAIN=club-empire.replit.app` præcis.
 - Navnefordeling: flere af klubbens hold kan få samme kælenavn ("… Hares"). Ikke en fejl (frosne ordlister, 12-status).
 - Lange holdnavne afkortes med "…" i den fulde ligatabel. Ikke en fejl.
 - Gamle Development-kampe (fra før `ls.dr`) vises uden score. Ikke en fejl.
@@ -113,14 +115,14 @@ Intet af nedenstående er forsøgt eller påstået bestået af en agent:
 
 Ikke en del af build A, men den isolerede test **dækker dem ikke**:
 
-1. Produktions-API'et kører PR #7, og migrationen `0001` er kørt **før** backend-deployet (`payments-migration-runbook.md` §2). `/shop/status` på produktion: `schemaReady:true`.
+1. Produktions-API'et kører PR #7, og migrationerne `0001` og `0002` er kørt **før** backend-deployet (`payments-migration-runbook.md` §2 og §9, 11 §0.2). `/shop/status` på produktion: `schemaReady:true`, `productionPurchasesBlockedReason:"flag_off"`, `sandboxTestEconomy:true` (08 §7 punkt 2).
 2. Produktions-webhook i RevenueCat med en **separat** `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` (`production-payments-readiness.md` trin 2–3).
-3. `ENABLE_APPLE_PRODUCTION_PURCHASES=true` på produktion **før** nogen build med produktionsdomænet distribueres via TestFlight. Ellers krediterer TestFlight-sandbox-køb produktions-DB'en (R2).
+3. *(Ændret af PR #7 `3b36889`.)* `ENABLE_APPLE_PRODUCTION_PURCHASES` forbliver **unset** under TestFlight og App Review af build B. Sandbox-køb fra TestFlight og App Review leveres i en isoleret testøkonomi og krediterer aldrig en wallet bundet `PRODUCTION` (F-01, 08 §1). Flaget er kun kontakt 1 af 5 ved aktiveringen (08 §8, fase F).
 4. Build B: `EXPO_PUBLIC_DOMAIN=<produktion>`, `EXPO_PUBLIC_ADMOB_LIVE_ADS=true` (ejerbeslutning). Strategien for `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX` under App Review er besluttet (09-app-store F-01, kritisk).
-5. Røgtest af build B på TestFlight **uden** at forvente kreditering: shoppen er i `apple_sandbox`, køb giver `ignored` på produktion (og det må testes med højst ét billigt køb, hvis ejeren tillader det). Annoncer er stadig "Test Ad" (sandbox-receipt), og live-units må ikke vises på TestFlight.
+5. Røgtest af build B på TestFlight (08 §7 punkt 5): shoppen er i `apple_sandbox`, ét sandbox-køb (Small) **leveres** i testøkonomien, og wallet'en er `SANDBOX`. Restore på en anden enhed giver Remove Ads, men ingen ny sponsorbonus samme døgn. Annoncer er stadig "Test Ad" (sandbox-receipt), og live-units må ikke vises på TestFlight.
 6. App Store-blokkere fra 09-app-store: privatlivslink i appen (F-03) og test-/sandbox-tekster i release (F-04).
-7. **R11:** Den første build, der kører PR #7, adopterer legacy v1-shop-sessionen for sit eget domæne. På enheder, der har kørt build A (staging), er produktions-wallet'en derfor forladt. Interne testere skal acceptere det (ingen rigtige køb på disse enheder), eller adoptionen skal begrænses til produktionsdomænet før B (01 R11).
-8. **R12:** `ENABLE_APPLE_PRODUCTION_PURCHASES=true` kræver en bekræftet rigtig refusions-event (`docs/revenuecat-event-verification.md`). Ejeren skal vælge mellem punkt 3 og denne lås: Uden ENABLE må ingen produktionsdomæne-build gå til TestFlight.
+7. **R11: løst i koden** (PR #7 `d57d005`, 08 §10). Kun `club-empire.replit.app` overtager legacy v1-sessionen; build A (staging) rører den ikke. Tilbage står kun 08 §6 Gate 3 punkt 2: build B bygges med `EXPO_PUBLIC_DOMAIN=club-empire.replit.app` **præcis**. Et andet produktionsdomæne kræver en kodeændring først. Åbent: 1.1.0's indbyggede domæne er ikke bekræftet (08 §11 risiko 2, 14 §1).
+8. **R12: løst af 08 §1** (fem kontakter og testøkonomi). Den gamle lås ("rigtig refusion før ENABLE") er erstattet. Live-køb kræver alle fem kontakter: `ENABLE_APPLE_PRODUCTION_PURCHASES=true`, `REVENUECAT_PRODUCTION_WEBHOOK_SECRET`, aktiveringspost i DB'en (`scripts/shop-activation.mjs activate … --confirm ACTIVATE-LIVE-PURCHASES`, kun ejeren), verificeret Production-webhook og app-version ≥ minimum (header `x-club-empire-app-version`). 1.1.0 sender ingen header og får HTTP 426 før Apple-arket åbnes (integrationstest ifølge 08 §1; **brugeroplevelsen i 1.1.0 afventer QA**). Aktivering sker først efter Apples godkendelse og før manuel frigivelse (08 §8, 14 §7). Den rigtige refusion verificeres efter aktivering (08 §9, fase G).
 9. L1: milepæls-udbetalinger ($60) og Ladder Playoff **er** med i 1.2.0. Release notes nævner ungdomsligaen, at kampe kun spilles, mens appen er åben, og rebalancen (lavere indtjening for igangværende klubber). Udkast til indhold: `07-nyheder-siden-testflight.md`.
 
 ## 5. Underskrift

@@ -1,6 +1,8 @@
 # 13 – Forberedelse af build A (fysisk iPhone mod staging)
 
 **Til:** ejeren. **Status:** vejledning. Der er ikke bygget, uploadet eller ændret `eas.json`/`app.json`/`.replit`. Alle værdier indtastes af ejeren. Her står kun **navne**.
+> **Opdateret 2026-12-03:** "Load test save" findes nu (`claude/test-save-loader` `5d3431d`, `09-load-test-save.md` dér), og flagnavnet er endeligt. PR #7 `3b36889` (betalinger fase 2) ændrer sandbox-standarden og staging-webhookens events. Nyt §2.3 (hvad der **ikke** må sættes) og §4.1 (build A er et separat staging-Repl/EAS-profil). **Intet build er startet, og intet må startes ud fra dette dokument alene.**
+
 **Forudsætninger:** Gate 1 (04 §1), RC-SHA i 06 §10, staging-Repl efter 10 §2.1, staging-DB efter 11 §8, RevenueCat-sandbox-webhook til staging efter 03 §3.
 
 ---
@@ -10,7 +12,7 @@
 | Del | Værdi | Status |
 |---|---|---|
 | Kode | RC-tip efter 06 §2 (#6 → #9 → #8 → #10 → #7 → L1 UI) | **Ventende** (PR #7- og L1-rettelser i gang) |
-| "Load test save" | `claude/test-save-loader` (§6) | **Ventende**: branchen fandtes ikke på `origin` 2026-12-03 |
+| "Load test save" | `claude/test-save-loader` `5d3431d` (fra L1 UI `f72b966`; §6, `09-load-test-save.md`) | **Bygget**, ikke merget. Variant (i) fra §6.2. UI'en er ikke klikket igennem på en enhed (09 §5.1) |
 | `app.json` | ejerens commit: `version` `1.2.0`, `ios.buildNumber` = N (§3) | Ventende |
 | Byggested | **Staging-Repl'ets publicerede checkpoint** via Expo Launch (§4) | – |
 
@@ -28,10 +30,10 @@ git diff --stat <RC_SHA> HEAD            # kun app.json (2 linjer), og evt. test
 | Navn | Build A | Hvor det sættes | Bemærkning |
 |---|---|---|---|
 | `EXPO_PUBLIC_DOMAIN` | **staging-API'ets vært** uden `https://` | Formentlig automatisk: Replit/Launch bruger Repl'ets eget domæne (`scripts/build.js:59-75` prioriterer `REPLIT_INTERNAL_APP_DOMAIN`). Bygges build A fra staging-Repl'et, bliver det staging-domænet | **Må aldrig være `club-empire.replit.app`.** Verificér efter build (§7) |
-| `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX` | `true` | Står allerede i `.replit` `[userenv.shared]` | Uden den er shoppen `disabled` på TestFlight (01 R5) |
+| `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX` | `true` (eller unset) | Står allerede i `.replit` `[userenv.shared]` | Efter PR #7 `3b36889` er sandbox-køb slået til som standard; kun præcis `false` slår dem fra (`payments-app-review-and-activation.md` §1.2). Må **aldrig** være `false` i A eller B |
 | `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` | eksisterende `appl_…`-nøgle | Står allerede i `.replit` `[userenv.shared]` | Samme nøgle i A og B. Sandbox/produktion afgøres af StoreKit |
 | `EXPO_PUBLIC_ADMOB_LIVE_ADS` | **unset** | – | Live-annoncer kræver `=== 'true'` **og** `!__DEV__` **og** StoreKit `production` (`adPolicy.ts`). TestFlight er `sandbox` |
-| `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` *(foreløbigt navn fra 06 §7.3; det endelige navn står i `claude/test-save-loader`)* | `true` **kun i build A** | Kun i staging-Repl'et (§6.2) | Må aldrig sættes i produktions-Repl'et |
+| `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` *(endeligt navn, `09-load-test-save.md`)* | præcis `true` **kun i build A** | Kun i staging-Repl'et (§6.2) | Virker kun sammen med en `EXPO_PUBLIC_DOMAIN` ≠ `club-empire.replit.app`; ellers foldes featuren væk ved byggetid (09 §3.1). Må aldrig sættes i produktions-Repl'et eller i committed `.replit`/`app.json`/`eas.json` (`check:testSave` fejler) |
 | `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY` | ignoreres | `[userenv.development]` | Bruges kun i `__DEV__` |
 | `EXPO_PUBLIC_REPL_ID` | automatisk | build.js | Ingen effekt på shop/annoncer |
 
@@ -44,12 +46,26 @@ git diff --stat <RC_SHA> HEAD            # kun app.json (2 linjer), og evt. test
 | Navn | Staging | Kilde |
 |---|---|---|
 | `DATABASE_URL` | staging-Repl'ets egen DB (sat af Replit). Værten må ikke være produktionens | 11 §8, 10 §2.1 |
-| `ENABLE_APPLE_PRODUCTION_PURCHASES` | **unset** (kun `true` midlertidigt i tjekliste 02 §8.6) | 01 §3.2 |
+| `ENABLE_APPLE_PRODUCTION_PURCHASES` | **unset** (kun `true` midlertidigt i gate-testen, 02 §8.6 / 08 B11) | 01 §3.2 |
+| `SANDBOX_TEST_ECONOMY` | **unset** (standard = til). `off` er nødstoppet og stopper alle sandbox-køb | `payments-app-review-and-activation.md` §1.1 |
 | `REVENUECAT_WEBHOOK_SECRET` | **ny** tilfældig værdi (`openssl rand -hex 32`), kun i staging-secrets og RevenueCat-webhooken | 03 §1.1 |
 | `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` | unset, eller en unik dummy ≠ ovenstående | 01 R6 |
 | `NODE_ENV` / `PORT` | `production` / `8080` (sat i `artifact.toml`) | – |
 | `LOG_LEVEL` | `info` | – |
 | `RATE_LIMIT_CLIENT_KEY`, `SHOP_RATE_LIMIT_*` | standard (unset) | 01 §3.2 |
+
+### 2.3 Må **ikke** sættes i build A
+
+| Hvad | Hvorfor |
+|---|---|
+| `EXPO_PUBLIC_DOMAIN=club-empire.replit.app` | Build A må aldrig tale med produktions-API'et (04 B1). Med produktionsdomænet foldes "Load test save" også væk (09 §3.1) |
+| `EXPO_PUBLIC_ADMOB_LIVE_ADS` (sat til noget) | Ingen live-annoncer i test (04 B2) |
+| `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=false` | Lukker shoppen på TestFlight |
+| `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` i GitHub-`.replit`, `app.json`, `eas.json` eller produktions-Repl'et | Flaget hører kun til staging-Repl'ets build-env (09 §6, §7) |
+| Produktionens `DATABASE_URL`, `REVENUECAT_WEBHOOK_SECRET` eller `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` kopieret til staging | Staging skal have egen DB og nye hemmeligheder (§2.2, 03 §1) |
+| `ENABLE_APPLE_PRODUCTION_PURCHASES=true` på staging uden for gate-testen | Ændrer `/shop/status` og blander gate-testen ind i almindelige køb |
+| `SANDBOX_TEST_ECONOMY=off` på staging | Stopper alle sandbox-køb (503 `sandbox_purchases_paused`) |
+| Ændringer i `app.json` ud over `version`/`buildNumber` | §3 |
 
 ## 3. Version og build-nummer (D10)
 
@@ -73,11 +89,18 @@ git diff --stat <RC_SHA> HEAD            # kun app.json (2 linjer), og evt. test
 | B. Ejeren opretter selv `eas.json` med en `staging`-profil (`env` med navnene fra §2.1) og bygger med `eas build -p ios --profile staging` | Eksplicit og reproducerbart | Ny config-fil kræver review, Expo-konto og Apple-credentials. Gør det på en separat branch, ikke i RC'en |
 | C. Lokal build på Mac (`npx expo prebuild -p ios` → Xcode Archive → upload) | Fuld kontrol, `.ipa` kan inspiceres før upload | Kræver Mac, Xcode og signering |
 
+### 4.1 Build A er et **separat** staging-Repl (eller en separat EAS-profil)
+
+- Build A bygges **kun** fra et separat staging-Repl (importeret fra GitHub, 10 §2.1) med egen DB og egne secrets, eller med en separat EAS-profil (mulighed B), der har staging-værdierne fra §2.1. **Aldrig** fra produktions-Repl'et, og aldrig ved at ændre produktions-Repl'ets env midlertidigt.
+- Det er det, der giver build A staging-domænet og flaget, uden at produktionens bundle eller secrets berøres (09 §6: "Build A bygges fra det **separate staging-Repl** …, ikke fra produktions-Repl'et").
+- Build B bygges fra produktions-Repl'et uden test-save-flaget (14 §5 og 09 §7 på de respektive branches).
+- **Dette dokument starter ikke et build.** Publish, Launch, EAS og upload udføres kun af ejeren efter Gate 1 (04 §1).
+
 ## 5. RevenueCat sandbox og AdMob testannoncer
 
 **RevenueCat (03 §3):**
 - Samme Apple-app `app70ace5ecfe` og samme `appl_…`-nøgle. TestFlight-købet er automatisk StoreKit `sandbox`, og shoppen viser "Apple Sandbox" / "Confirm sandbox purchase" (01 §4).
-- Sandbox-webhook til `https://<staging>/api/shop/webhook/revenuecat` med staging-hemmeligheden. Events: `initial_purchase`, `non_renewing_purchase`, `cancellation`, `refund_reversed`.
+- Sandbox-webhook til `https://<staging>/api/shop/webhook/revenuecat` med staging-hemmeligheden. Events: `initial_purchase`, `non_renewing_purchase`, `cancellation`, `refund_reversed` og **`transfer`** (nødvendig for Remove Ads-restore efter geninstallation, 08 B12, 14 §3.2).
 - Test: "Send test event" → `{"received":true,"test":true}`.
 - Sandbox-Apple-ID pr. tester (Danmark som storefront), 03 §2.
 
@@ -89,7 +112,10 @@ git diff --stat <RC_SHA> HEAD            # kun app.json (2 linjer), og evt. test
 
 ## 6. "Load test save" kun i build A
 
-### 6.1 Krav (fra 06 §7.3; skal bekræftes mod `claude/test-save-loader`, når den lander)
+### 6.1 Krav (fra 06 §7.3; status mod `claude/test-save-loader` `5d3431d`)
+
+*Afstemt med `09-load-test-save.md`:* flag og StoreKit-krav som nedenfor (i en release-build kræves `sandbox`; `unknown` kun i `__DEV__`). Afvigelser: backuppen ligger under `club-empire/test-slot/v1/backup/production-save` (ikke `:backup`), alt featuren skriver ligger under `club-empire/test-slot/v1/`, og produktions-saven skrives aldrig. De fem syntetiske fixtures **er** committed (09 §4: rene testdata, ingen wallet-id), modsat "committes ikke" nedenfor. CI-tjekket er `check:testSave`.
+
 - Gated af et build-flag (§2.1). Uden flaget findes menupunktet ikke.
 - Kræver StoreKit `sandbox` på enheden (ikke `production`, ikke `unknown`).
 - Kører `parseSave`, tager backup af den nuværende save til `:backup` og skriver aldrig til wallet eller shop-session.
@@ -124,7 +150,7 @@ Testsaves (early/10 t/1.000 t/60 hold, 06 §7.3) genereres lokalt og overføres 
 STAGING_HOST=<staging-domæne>      # fra staging-Repl'ets Deployments-fane
 curl -s https://$STAGING_HOST/api/healthz
 curl -s https://$STAGING_HOST/api/shop/status
-# forventet: schemaReady:true, webhookConfigured:true, appleProductionPurchasesEnabled:false, sandboxCreditsAccepted:true
+# forventet: schemaReady:true, webhookConfigured:true, appleProductionPurchasesEnabled:false, sandboxCreditsAccepted:true, sandboxTestEconomy:true
 curl -s https://club-empire.replit.app/api/shop/status   # produktion: UÆNDRET i forhold til 10 §1.4
 ```
 
@@ -134,7 +160,7 @@ curl -s https://club-empire.replit.app/api/shop/status   # produktion: UÆNDRET 
 - [ ] ASC viser 1.2.0 (N) som "Ready to Test". Kun **intern** testgruppe (ingen ekstern, ingen Beta App Review).
 - [ ] Hvis `.ipa` kan hentes (Launch/Expo eller mulighed C), kør tjekkene fra 12 §4 punkt 4 på build A:
   `strings main.jsbundle | grep -E '\.replit\.(app|dev)'` → **kun** staging-værten, aldrig `club-empire.replit.app`. `plutil -p Info.plist | grep -E 'CFBundleVersion|ShortVersion'` → `N` / `1.2.0`. `plutil -p Info.plist | grep -i UsageDescription` → intet (PR #6).
-- [ ] Én enhed først: kør 01 §4 punkt 1–4 (staging-loggen ser enheden, produktionsloggen gør ikke; "Apple Sandbox"; "Test ads only"; `/shop/status` som ovenfor). Er "Load test save" valgt: menupunktet ses (variant i/ii).
+- [ ] Én enhed først: kør 01 §4 punkt 1–4 (staging-loggen ser enheden, produktionsloggen gør ikke; "Apple Sandbox"; "Test ads only"; `/shop/status` som ovenfor). Er "Load test save" valgt: kortet "Test build: load test save" ses på More med staging-værten (05 §18.1), eller `strings main.jsbundle | grep -c 'club-empire/test-slot'` ≥ 1 (09 §6).
 - [ ] Fejler et punkt: stop. Udløb builden i ASC (Expire Build). Der må ikke købes noget.
 - [ ] "What to Test" i TestFlight: brug 07 og notér build 6-hypotesen fra 12.
 
