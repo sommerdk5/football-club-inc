@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import historic from './fixtures/historic-saves.json';
 import baselines from './office-baseline.json';
 import { DEFAULT_CONFIG } from './config';
-import { act, advance, createGame, economy, matchSeconds, MAX_OFFLINE_SECONDS, parseSave, reconcile, type Game } from './engine';
+import { act, advance, BALANCE_REVISION, createGame, economy, matchSeconds, MAX_OFFLINE_SECONDS, parseSave, reconcile, type Game } from './engine';
 import { OFFICE_KEYS } from './offices';
 import { simulateSeasonsCarry } from './sim';
 
@@ -142,10 +142,10 @@ for (const [label, raw] of [
   assert.equal(advance(loaded, 600).cash, advance(plain, 600).cash, 'unknown keys do not change results');
 }
 
-// E. Stored balance config (F6, documented, not changed: changing it would alter
-// economy values for existing players and needs owner approval). A save keeps
-// the config it was created with; settings added later are filled in from
-// DEFAULT_CONFIG. offlineHours in old saves is ignored: the cap is always 2 h.
+// E. Stored balance config (F6). A save keeps the config it was created with;
+// settings added later are filled in from DEFAULT_CONFIG, and owner-approved balance
+// revisions (section G) only move values that still equal the old default.
+// offlineHours in old saves is ignored: the cap is always 2 h.
 {
   const first = parseSave(historic.find(h => h.commit === '292a67e' && h.label === '5 seasons')!.save);
   assert.deepEqual(first.config.promotion, [10, 25, 50, 100], '1.0.0 saves keep their stored promotion thresholds');
@@ -164,6 +164,33 @@ for (const [label, raw] of [
   const once = parseSave(JSON.stringify(legacy));
   assert.equal(once.league.liftedSeason, once.league.season);
   assert.ok(avg(once.league.opponents) >= avg(legacy.league.opponents));
+}
+
+// G. Balance revision 1 (1.2 rebalance): moneyGrowth 1.4 -> 1.3, costGrowth 1.45 -> 1.35
+// for saves still on the old defaults; custom values stay; applied once per save.
+{
+  assert.equal(DEFAULT_CONFIG.moneyGrowth, 1.3); assert.equal(DEFAULT_CONFIG.costGrowth, 1.35);
+  assert.equal(createGame(START).balanceRevision, BALANCE_REVISION, 'new clubs start on the current revision');
+  for (const h of historic) {
+    const old = JSON.parse(h.save) as Raw, g = parseSave(h.save);
+    assert.equal(g.balanceRevision, BALANCE_REVISION, `${h.commit} ${h.label}: marker`);
+    assert.equal(g.config.moneyGrowth, old.config.moneyGrowth === 1.4 ? 1.3 : old.config.moneyGrowth, `${h.commit} ${h.label}: moneyGrowth`);
+    assert.equal(g.config.costGrowth, old.config.costGrowth === 1.45 ? 1.35 : old.config.costGrowth, `${h.commit} ${h.label}: costGrowth`);
+    assert.equal(g.cash, old.cash, 'cash is never touched');
+  }
+  const pre = JSON.parse(good) as Raw;
+  delete pre.balanceRevision; pre.config.moneyGrowth = 1.4; pre.config.costGrowth = 1.45;
+  const migrated = parseSave(JSON.stringify(pre));
+  assert.deepEqual([migrated.config.moneyGrowth, migrated.config.costGrowth], [1.3, 1.35]);
+  assert.equal(JSON.stringify(parseSave(JSON.stringify(migrated))), JSON.stringify(migrated), 'migrated save round-trips');
+  const custom = { ...structuredClone(pre), config: { ...pre.config, moneyGrowth: 1.5 } };
+  const kept = parseSave(JSON.stringify(custom));
+  assert.deepEqual([kept.config.moneyGrowth, kept.config.costGrowth], [1.5, 1.35], 'custom dev value kept, default one migrated');
+  // A developer who sets 1.4 again after the migration keeps it on every later load.
+  const chosen = { ...structuredClone(migrated), config: { ...migrated.config, moneyGrowth: 1.4, costGrowth: 1.45 } };
+  const reloaded = parseSave(JSON.stringify(chosen));
+  assert.deepEqual([reloaded.config.moneyGrowth, reloaded.config.costGrowth], [1.4, 1.45], 'migration runs once per save');
+  assert.throws(() => parseSave(JSON.stringify({ ...migrated, balanceRevision: -1 })));
 }
 
 console.log(`Save compatibility checks passed: ${historic.length} historic + ${baselines.length} baseline saves, 4 v1 saves through the full migration chain, corrupt saves rejected without TypeError, newer-build keys tolerated and kept, stored config documented.`);
