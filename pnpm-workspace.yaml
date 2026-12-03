@@ -83,6 +83,9 @@ overrides:
   "qs@^6": "^6.16.1"
   "zod@^4": "^4.6.6"
   "brace-expansion@^5": "^5.0.12"
+  # GHSA-ghv9-86vm-4v8m (critical, Windows batch-file command injection, >=7.0.0 <7.1.0).
+  # Replit's package firewall refuses 7.0.6; 7.1.2 is the fix from the same maintainer (satazor).
+  "cross-spawn@^7": "^7.1.2"
   # replit uses linux-x64 only, we can exclude all other platforms
   "esbuild>@esbuild/darwin-arm64": "-"
   "esbuild>@esbuild/darwin-x64": "-"
