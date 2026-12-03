@@ -5,7 +5,7 @@ import {
   timingSafeEqual,
   verify as verifySignature,
 } from 'node:crypto';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { Router, type IRouter, type Request, type Response } from 'express';
 import {
   TEST_AD_CREDIT_ID,
@@ -49,9 +49,10 @@ const REVENUECAT_PURCHASE_EVENT_TYPES = new Set([
  * The single mapping from RevenueCat webhook event type to the store refund
  * state of a cash (consumable) transaction. Assumptions (RevenueCat
  * "Event Types and Fields": https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields):
- * - CANCELLATION is sent for a refunded non-subscription purchase (Apple
- *   REFUND notification; cancel_reason CUSTOMER_SUPPORT). Consumables have no
- *   other kind of cancellation, so every CANCELLATION means "refunded".
+ * - CANCELLATION is sent when a subscription or non-renewing purchase is
+ *   "canceled or refunded". Only cancel_reason CUSTOMER_SUPPORT means a refund
+ *   (see revenueCatCancellationIsRefund); any other or a missing cancel_reason
+ *   is logged and ignored, so it can never claw back cash or revoke Remove Ads.
  * - REFUND_REVERSED is sent when Apple reverses a refund it granted (App Store
  *   Server Notification REFUND_REVERSED); the purchase is reinstated.
  * The latest of these events for a transaction (by event_timestamp_ms) is its
@@ -62,6 +63,34 @@ export const REVENUECAT_REFUND_STATE_BY_EVENT_TYPE: Readonly<Record<string, 'ref
   REFUND_REVERSED: 'reinstated',
 };
 const REVENUECAT_REVERSAL_EVENT_TYPES = new Set(Object.keys(REVENUECAT_REFUND_STATE_BY_EVENT_TYPE));
+/**
+ * RevenueCat cancel_reason values (docs: "Cancellation and Expiration
+ * Reasons"): UNSUBSCRIBE, BILLING_ERROR, DEVELOPER_INITIATED, PRICE_INCREASE,
+ * CUSTOMER_SUPPORT, UNKNOWN. Only CUSTOMER_SUPPORT is documented as a refund
+ * (refund through Apple / Amazon support, or via RevenueCat). All products in this
+ * app are consumables or a non-consumable, so a CANCELLATION with any other
+ * reason is unexpected: it is ignored (fail safe for the player) and logged.
+ * See docs/revenuecat-event-verification.md.
+ */
+export const REVENUECAT_REFUND_CANCEL_REASONS: ReadonlySet<string> = new Set(['CUSTOMER_SUPPORT']);
+
+/** True only for a CANCELLATION that RevenueCat marks as a refund. */
+export function revenueCatCancellationIsRefund(event: { type?: unknown; cancel_reason?: unknown }) {
+  return typeof event.type === 'string' && event.type.toUpperCase() === 'CANCELLATION' &&
+    typeof event.cancel_reason === 'string' &&
+    REVENUECAT_REFUND_CANCEL_REASONS.has(event.cancel_reason.toUpperCase());
+}
+
+/**
+ * Refund-abuse option C (owner decision 2026-12-03, docs/refund-abuse-options.md):
+ * when a refund opens a clawback of a claimed purchase, count the wallet's
+ * refunded claimed purchases in the last REFUND_ABUSE_WINDOW_DAYS days; at
+ * REFUND_ABUSE_FLAG_THRESHOLD or more, emit one structured `refund_abuse_flag`
+ * warning. Log/alert only: no penalty, no purchase block, no client change.
+ */
+export const REFUND_ABUSE_FLAG_THRESHOLD = 2;
+export const REFUND_ABUSE_WINDOW_DAYS = 90;
+export const REFUND_ABUSE_ALERT = 'refund_abuse_flag';
 // Remove Ads is a non-consumable: RevenueCat reports it as INITIAL_PURCHASE or
 // NON_RENEWING_PURCHASE. Either grants (and a later refund revokes) eligibility.
 const AD_FREE_GRANT_EVENT_TYPES = new Set(['INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE', 'REFUND_REVERSED']);
@@ -691,10 +720,11 @@ router.post('/shop/credits/ack', async (req, res) => {
     });
   }
   for (const transactionId of refundedBeforeAck) {
-    await db.transaction(async (tx) => {
+    const abuseFlag = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
-      await reconcileRefundState(tx, transactionId);
+      return reconcileRefundStateAndCheckAbuse(tx, transactionId);
     });
+    emitRefundAbuseFlag(abuseFlag);
   }
   return res.json({ acknowledged: transactionIds.length });
 });
@@ -710,8 +740,13 @@ type ShopTransactionExecutor = Parameters<Parameters<typeof db.transaction>[0]>[
  *   claimed   + refunded   -> exactly one open clawback (re-armed if withdrawn)
  *   claimed   + reinstated -> unapplied clawback withdrawn; applied clawback
  *                             closed by a restore of exactly its applied amount
+ * Returns the wallet's appUserId when this call made a clawback active (a new
+ * refund cycle, or a withdrawn clawback re-armed by a new refund), else null.
  */
-async function reconcileRefundState(tx: ShopTransactionExecutor, transactionId: string) {
+async function reconcileRefundState(
+  tx: ShopTransactionExecutor,
+  transactionId: string,
+): Promise<string | null> {
   const [transaction] = await tx
     .select({
       appUserId: clubEmpireShopTransactions.appUserId,
@@ -725,7 +760,7 @@ async function reconcileRefundState(tx: ShopTransactionExecutor, transactionId: 
     .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
     .limit(1)
     .for('update');
-  if (!transaction) return;
+  if (!transaction) return null;
 
   const [latest] = await tx
     .select({
@@ -765,7 +800,7 @@ async function reconcileRefundState(tx: ShopTransactionExecutor, transactionId: 
           isNull(clubEmpireShopQuotes.cancelledAt),
         ));
     }
-    return;
+    return null;
   }
 
   const adjustments = await tx
@@ -791,10 +826,11 @@ async function reconcileRefundState(tx: ShopTransactionExecutor, transactionId: 
       if (open.withdrawnAt && !open.acknowledgedAt) {
         await tx.update(clubEmpireShopAdjustments).set({ withdrawnAt: null })
           .where(eq(clubEmpireShopAdjustments.id, open.id));
+        return transaction.appUserId;
       }
-      return;
+      return null;
     }
-    await tx.insert(clubEmpireShopAdjustments).values({
+    const [opened] = await tx.insert(clubEmpireShopAdjustments).values({
       id: shopAdjustmentId('clawback', transactionId, nextCycle),
       transactionId,
       appUserId: transaction.appUserId,
@@ -802,17 +838,17 @@ async function reconcileRefundState(tx: ShopTransactionExecutor, transactionId: 
       kind: 'clawback',
       cycle: nextCycle,
       requestedAmount: transaction.cashAmount,
-    }).onConflictDoNothing();
-    return;
+    }).onConflictDoNothing().returning({ id: clubEmpireShopAdjustments.id });
+    return opened ? transaction.appUserId : null;
   }
 
-  if (!open) return;
+  if (!open) return null;
   if (!open.acknowledgedAt) {
     if (!open.withdrawnAt) {
       await tx.update(clubEmpireShopAdjustments).set({ withdrawnAt: now })
         .where(eq(clubEmpireShopAdjustments.id, open.id));
     }
-    return;
+    return null;
   }
   // Give back exactly what the client reported it removed, never more.
   const applied = Math.max(0, open.appliedAmount ?? 0);
@@ -827,6 +863,90 @@ async function reconcileRefundState(tx: ShopTransactionExecutor, transactionId: 
     // Nothing was removed: the restoration is complete without a client step.
     ...(applied === 0 ? { appliedAmount: 0, acknowledgedAt: now } : {}),
   }).onConflictDoNothing();
+  return null;
+}
+
+export type RefundAbuseFlag = {
+  alert: typeof REFUND_ABUSE_ALERT;
+  appUserId: string;
+  refundCount: number;
+  threshold: number;
+  windowDays: number;
+  transactionIds: string[];
+  requestedAmountTotal: number;
+  appliedAmountTotal: number;
+  unappliedClawbacks: number;
+};
+
+/**
+ * Refund-abuse option C counter, read from the adjustment ledger alone (no
+ * extra schema). Counts the wallet's distinct transactions with a clawback
+ * created in the window that is still in force: not withdrawn (refund reversed
+ * before the client applied it) and not closed by a restore of the same cycle
+ * (refund reversed after it was applied). Reversed refunds therefore do not
+ * count. Only claimed purchases ever get a clawback, so refunds before the
+ * client claimed the credit are not counted. Returns the flag payload when the
+ * count reaches the threshold, else null.
+ */
+export async function evaluateRefundAbuse(
+  tx: ShopQueryExecutor,
+  appUserId: string,
+  {
+    now = new Date(),
+    threshold = REFUND_ABUSE_FLAG_THRESHOLD,
+    windowDays = REFUND_ABUSE_WINDOW_DAYS,
+  }: { now?: Date; threshold?: number; windowDays?: number } = {},
+): Promise<RefundAbuseFlag | null> {
+  const since = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
+  const rows = await tx
+    .select({
+      transactionId: clubEmpireShopAdjustments.transactionId,
+      requestedAmount: clubEmpireShopAdjustments.requestedAmount,
+      appliedAmount: clubEmpireShopAdjustments.appliedAmount,
+    })
+    .from(clubEmpireShopAdjustments)
+    .where(and(
+      eq(clubEmpireShopAdjustments.appUserId, appUserId),
+      eq(clubEmpireShopAdjustments.kind, 'clawback'),
+      isNull(clubEmpireShopAdjustments.withdrawnAt),
+      gte(clubEmpireShopAdjustments.createdAt, since),
+      sql`not exists (
+        select 1 from club_empire_shop_adjustments as restore
+        where restore.transaction_id = ${clubEmpireShopAdjustments.transactionId}
+          and restore.kind = 'restore'
+          and restore.cycle = ${clubEmpireShopAdjustments.cycle}
+      )`,
+    ))
+    .orderBy(clubEmpireShopAdjustments.createdAt, clubEmpireShopAdjustments.transactionId);
+  const transactionIds = [...new Set(rows.map((row) => row.transactionId))];
+  if (transactionIds.length < threshold) return null;
+  return {
+    alert: REFUND_ABUSE_ALERT,
+    appUserId,
+    refundCount: transactionIds.length,
+    threshold,
+    windowDays,
+    transactionIds,
+    requestedAmountTotal: rows.reduce((sum, row) => sum + row.requestedAmount, 0),
+    appliedAmountTotal: rows.reduce((sum, row) => sum + Math.max(0, row.appliedAmount ?? 0), 0),
+    unappliedClawbacks: rows.filter((row) => row.appliedAmount === null).length,
+  };
+}
+
+/**
+ * reconcileRefundState plus the option C check, inside the caller's
+ * transaction. The flag is returned (not logged) so the caller logs it only
+ * after the transaction committed.
+ */
+async function reconcileRefundStateAndCheckAbuse(tx: ShopTransactionExecutor, transactionId: string) {
+  const appUserId = await reconcileRefundState(tx, transactionId);
+  return appUserId ? evaluateRefundAbuse(tx, appUserId) : null;
+}
+
+/** Structured alert only: no penalty, no purchase block, nothing sent to the client. */
+function emitRefundAbuseFlag(flag: RefundAbuseFlag | null) {
+  if (!flag) return;
+  logger.warn(flag, `Refund abuse flag: ${flag.refundCount} refunded claimed purchases in ${flag.windowDays} days`);
 }
 
 /**
@@ -898,6 +1018,7 @@ router.post('/shop/adjustments/ack', async (req, res) => {
       ))
       .limit(1);
     if (!target) continue;
+    let abuseFlag: RefundAbuseFlag | null = null;
     const done = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${target.transactionId}, 0))`);
       const [row] = await tx
@@ -920,9 +1041,10 @@ router.post('/shop/adjustments/ack', async (req, res) => {
       await tx.update(clubEmpireShopAdjustments)
         .set({ appliedAmount, acknowledgedAt: new Date(), withdrawnAt: null })
         .where(eq(clubEmpireShopAdjustments.id, entry.adjustmentId));
-      await reconcileRefundState(tx, target.transactionId);
+      abuseFlag = await reconcileRefundStateAndCheckAbuse(tx, target.transactionId);
       return true;
     });
+    emitRefundAbuseFlag(abuseFlag);
     if (done) acknowledged += 1;
   }
   return res.json({ acknowledged });
@@ -1219,6 +1341,18 @@ async function handleRevenueCatWebhook(
   if (!REVENUECAT_PURCHASE_EVENT_TYPES.has(type) && !REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
     return res.json({ received: true, ignored: true });
   }
+  if (type === 'CANCELLATION' && !revenueCatCancellationIsRefund(event)) {
+    // Not a refund (or no reason given): never claw back cash or revoke Remove
+    // Ads. Unexpected for consumables / a non-consumable, so make it visible.
+    const cancelReason = typeof event.cancel_reason === 'string'
+      ? event.cancel_reason.slice(0, 40)
+      : null;
+    logger.warn(
+      { reason: 'cancellation_not_refund', eventType: type, cancelReason, environment, store, productId },
+      'RevenueCat CANCELLATION without a refund cancel_reason ignored',
+    );
+    return res.json({ received: true, ignored: true });
+  }
   // A verified paid event answered with 503 is only safe while RevenueCat keeps
   // retrying, so make every such case visible in the logs (no secrets/tokens).
   const retainForRetry = (reason: string, error: string) => {
@@ -1280,6 +1414,7 @@ async function handleRevenueCatWebhook(
   }
 
   if (REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
+    let abuseFlag: RefundAbuseFlag | null = null;
     const reversal = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${transactionId}, 0))`);
       const [transaction] = await tx
@@ -1313,9 +1448,10 @@ async function handleRevenueCatWebhook(
       // A refund that arrives before its purchase is kept in the event ledger;
       // the purchase applies it when it is recorded (no retry needed).
       if (!transaction) return 'before_purchase';
-      await reconcileRefundState(tx, transactionId);
+      abuseFlag = await reconcileRefundStateAndCheckAbuse(tx, transactionId);
       return 'recorded';
     });
+    emitRefundAbuseFlag(abuseFlag);
     if (reversal === 'before_purchase') {
       (req.log ?? logger).info(
         { reason: 'refund_event_before_purchase', eventType: type, environment, store, productId },

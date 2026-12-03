@@ -9,7 +9,7 @@
 Netværket i dette arbejdsmiljø kunne ikke nå revenuecat.com. Antagelserne bygger derfor på RevenueCats dokumentation, som jeg kender den. De **skal bekræftes** i RevenueCat-dashboardets event-log for sandbox, før produktionen åbnes:
 
 - RevenueCat, *Event Types and Fields*: <https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields>
-  - `CANCELLATION`: sendes også for køb, der ikke er abonnementer, når de refunderes. `cancel_reason` er `CUSTOMER_SUPPORT` ved Apple-refusion. En consumable har ingen anden form for annullering, så **enhver `CANCELLATION` = refunderet**.
+  - `CANCELLATION`: sendes også for køb, der ikke er abonnementer, når de *"canceled or refunded"*. Kun `cancel_reason = CUSTOMER_SUPPORT` betyder refusion. Andre eller manglende årsager ignoreres og logges (`cancellation_not_refund`), se `revenueCatCancellationIsRefund` og [revenuecat-event-verification.md](revenuecat-event-verification.md).
   - `REFUND_REVERSED`: Apple har tilbageført en refusion, den tidligere har givet (App Store Server Notification `REFUND_REVERSED`, kun App Store). Købet er **genindsat**.
   - `NON_RENEWING_PURCHASE` / `INITIAL_PURCHASE`: køb. Remove Ads (non-consumable) forventes som `NON_RENEWING_PURCHASE`.
   - `event_timestamp_ms` bruges til rækkefølge. `id` er unik pr. event, og samme event kan leveres flere gange.

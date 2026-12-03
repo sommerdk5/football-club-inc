@@ -92,6 +92,16 @@ Mål: Et rigtigt StoreKit-sandboxkøb fra TestFlight testes ende-til-ende, uden 
   - clamp: delvist og helt brugt
   - Remove Ads revoke/restore
   - at legitime køb er upåvirkede
+- **API-test i `shop.integration.ts`:**
+  - refusionsmisbrug, mulighed C: `refund_abuse_flag` ved 2 refusioner på 90 dage, idempotens, tilbageførte refusioner tæller ikke
+  - `CANCELLATION` uden `cancel_reason = CUSTOMER_SUPPORT` claw'er ikke tilbage og fjerner ikke Remove Ads
 - **Klient-checks:**
   - `game/shopCredit.check.ts`: clamp, reload og idempotens
   - `game/shopSync.check.ts`: offline uden crash, ack der går tabt plus genindlæsning, præcis restore, backoff og single-flight
+
+## 8. Overvågning efter udrulning (ingen migrering nødvendig)
+
+Mulighed C (refusionsmisbrug) og filtreringen af `cancel_reason` bruger kun eksisterende tabeller. De kræver **ingen** ny migrering. Sæt to log-alarmer op i hostingens log-værktøj:
+
+- `alert = "refund_abuse_flag"` (warn): en wallet har mindst 2 refunderede, claimede køb på 90 dage. Det er kun til opfølgning hos support. Der er ingen automatisk straf.
+- `reason = "cancellation_not_refund"` (warn): RevenueCat har sendt en `CANCELLATION` uden refusionsårsag. Det er uventet for vores produkter. Gem payloaden (uden headers) og se [revenuecat-event-verification.md](revenuecat-event-verification.md).
