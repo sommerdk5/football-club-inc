@@ -225,3 +225,29 @@ Prognosen "if the season ended now" (`views.ladderPlayoffView`) bruger nu core's
 
   Checken kræver 100 % på sluttabellerne og at prognosen findes præcis når core spiller en playoff. `ref`-tiebreaket gav ingen forskel i stikprøven (pointlige gruppevindere med samme målforskel og mål er sjældne); det er dækket af en ren enhedstest af `pickChallenger`.
 - Resterende forskel (kun "én runde før"): sidste spillerunde kan ændre tabellerne. Det er forventet ("hvis sæsonen sluttede nu") og ikke en regelforskel.
+
+## 1.2.0 RC-rettelser (QA l1-qa-final, D11/D12/D1/D2)
+
+Ingen ny gameplay. Annoncefrekvens, offline-regler, RevenueCat/AdMob/EAS-config er urørte. `adPolicy`-output er identisk med før.
+
+| Punkt | Rettelse | Regressionstest |
+|---|---|---|
+| L2 | Dobbelt walkover i Ladder Playoff er nu et ærligt udfald: `PLAYOFF_HOW.noShow`, 0–0, holderen beholder pladsen, ingen møntkast. Tekst: "Ladder Playoff not played: neither … could field 5v5". Enkelt walkover har egen tekst. | `league-forfeit` §E (30 seeds, tvungen dobbelt no-show) og tekster for alle udfald |
+| L3 | Et hold, der trækkes tilbage, beholder sit bogstav. Startsæsonen relabeler stille og udsender kun én relabel-hændelse pr. nettoændring. | `league-forfeit` §F (fejler på den gamle kode). QA's `league-props.ts` giver 0 brud. |
+| L6 | `lsq` valideres (`quarantineOk`) og trimmes til `quarantineKeep` gyldige kopier. Skrald droppes. Gyldige kopier gemmes altid i storage, før de trimmes. En nøgle med andet indhold får en alternativ nøgle i stedet for at blive overskrevet. | `league-corrupt` L6-blok |
+| L8 | Ét tydeligt budskab: "League milestone: first match. $5 added to your cash". Ingen ekstra "+$5" ved siden af HUD-chippen. Annonceadfærd uændret. | `league-ui-data` |
+| L1 | Budget-perf måles relativt til en kalibreringsbelastning i samme proces: warm-up, median af N, interleaved runder, bedst af 3, hård øvre grænse. En selvtest kræver, at et 2× langsommere matchday fejler. | `league-budget` (60 hold ≈ 1,33 ms normaliseret; selvtest 2,5–2,7 → FAIL som krævet) |
+| M1 | Screenshot-harnessens Metro-config fastlåser react/react-dom/react-native/react-native-web til appens kopi, uanset hvad pnpm hoister. Med hoistet react 19.1.0: før 3/3 hvide sider, efter 0. Harnessen giver nu exit 1 ved fejl. | harness-kørsel |
+| L7 | Doc 14 §3.1 er rettet: seed 2 når Division 1 **senere**; 10 værre mod 4 bedre over 48 seeds. | – |
+| D12 | 24 ord i `names.ts` er erstattet på stedet (`REPLACED_WORDS` med begrundelse). Navne uden et fjernet ord er uændrede (42,0 %); de øvrige ændres kun i det ene ord. | ny `league-names` (2.000 seeds × 1.200 id'er, unikhed) |
+| D1 | Doc 16: merit, top-half og letter målt over 1.000 timer. | – |
+| D2 | Det skrøbelige "3 af 6"-balancetjek er erstattet af et bånd over 48 seeds plus blind-autopilot-ækvivalens (doc 14 §6). | `engine` |
+
+**Navneskift (D12):** navneeksemplerne tidligere i dette dokument er forældede, fx "Elmstead Stags", "Stillwater Hares", "Tannery Row Children Stags" og "Gorsefield Children Greens". De hedder nu bl.a. "Hollyquay …", "Starlingford …", "… Hedgehogs" og "… Rowans". Navnefingeraftrykket i `league-careers` er opdateret (364099974 → 3132487911). Golden-ligahashes er uændrede, fordi navne ikke indgår i dem.
+
+**Verifikation (faktisk kørt):**
+- `pnpm test --require-db` mod `fci_l1fix` (port 5434): typecheck og alle 35 game-checks PASS. Shop-integration nægter at køre (testen accepterer kun en database ved navn `heliumdb`).
+- Derfor er hele suiten også kørt mod en **egen, isoleret** Postgres-klynge (port 5436, database `heliumdb`, `/var/tmp/fci-pg-l1fix`, ingen deling med andre): **37 PASS, 0 FAIL, 1 SKIP** (capture-office-baseline, som er beregnet til at skippe). Shop: 13/13 tests.
+- `pnpm typecheck` PASS.
+- `npx expo export --platform ios` og `--platform web`: begge exit 0.
+- Screenshots: alle 36 er genereret igen, 0 page-fejl og 0 console-errors. Nr. 31 viser den nye toast; 23 og 27 viser de nye navne.
