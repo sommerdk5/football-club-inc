@@ -1,26 +1,29 @@
 # 05 – L1 ungdomsliga: tjekliste til fysisk iPhone
 
-**Build under test:** release-kandidatens build A (staging), version `____` / build `____`. Den indeholder PR #6, #9, #8, #10, #7, `claude/league-l1-core` (`4b5d8cd`) og `claude/league-l1-ui` (`3fe5be6`), sammenflettet efter `06-release-candidate-plan.md` §2.
+**Build under test:** release-kandidatens build A (staging), version `____` / build `____`. Den indeholder PR #6, #9, #8, #10, #7 og `claude/league-l1-ui` (`f72b966`, som indeholder `claude/league-l1-core` `878e031` og rettelsen af playoff-prognosen), sammenflettet efter `06-release-candidate-plan.md` §2. Kommer der en endnu nyere L1-UI-head, skrives den her: `________`.
 **Grundlag:**
-- `CLAUDE_REVIEW/league-system/12-l1b-ui-status.md` (L1-UI)
-- `09-migrationssikkerhed.md` (core)
+- `CLAUDE_REVIEW/league-system/12-l1b-ui-status.md` (L1-UI, inkl. afsnittet "Integration med core L1-finish")
+- `09-migrationssikkerhed.md`, `14-milepaele-oekonomi.md`, `15-division1-prioritet.md` (core, på `claude/league-l1-ui`)
 - `07`/`08`/`11`/`13` på `claude/league-system-design`
-- `CLAUDE_REVIEW/test-results/l1-qa.md` (`claude/l1-qa-candidate`)
-- Screenshots i `CLAUDE_REVIEW/league-system/screenshots-l1/` (web-render 390×844, **ikke** iOS)
+- `CLAUDE_REVIEW/test-results/l1-qa.md` (`claude/l1-qa-candidate`, ældre kandidat) og **`CLAUDE_REVIEW/test-results/l1-qa-final.md`** (`claude/l1-qa-final`, kører stadig; ikke pushet ved skrivningen). Brug altid den nyeste rapport.
+- 36 screenshots i `CLAUDE_REVIEW/league-system/screenshots-l1/` (+ `README.md`). Web-render 390×844, **ikke** iOS
 
 **Tester / dato / enhed / iOS:** ________ · Spillets UI er engelsk.
 
-Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ begrundelse). Alt står som *Ikke kørt*, indtil det er udført på en fysisk iPhone. Ingen agent har kørt L1 på en iPhone. QA er kun Node/web (`l1-qa.md` §10).
+Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ begrundelse). Alt står som *Ikke kørt*, indtil det er udført på en fysisk iPhone. Ingen agent har kørt L1 på en iPhone. QA er kun Node/web.
 
-### Status for funktioner, du skal kende før testen
+### Status for funktioner, du skal kende før testen (opdateret til `f72b966`)
 
-| Funktion | Status i `3fe5be6` | Konsekvens for testen |
+| Funktion | Status | Hvor testes det |
 |---|---|---|
-| **Ladder Playoff** (D-gruppevinder mod laveste ligahold, 13-runde5 L1) | **Ikke bygget.** Kun `ladderSwap: 'off'` findes (`game/league/config.ts:63`), og det er en styrkebaseret ombytning, ikke en playoff | §6 er **N/A**, medmindre en senere commit tilføjer den. Trinene står klar |
-| **Permanente holdnavne** (13 L6) | **Ikke bygget.** Holdet hedder stadig "Youth A/B/C" (`views.ts:47`). Holdets **id** og historik er stabile, og bogstavet følger placeringen | §7 tester bogstaver efter placering + stabil historik. Permanente navne er N/A |
-| **Udbetaling af milepæle** (Ø1, $60, 13 L10) | **Slået fra:** `milestonePayouts: false` (`config.ts:110`, `l1-qa.md` §4). Milepæle vises som CLUB FIRST/badges uden penge | §10 tester "ingen penge" nu og "præcis én gang", hvis ejeren slår L10 til i en separat commit |
-| **Development League-scorer** | **Findes ikke i core.** UI'en viser resultat (W/D/L) og gruppeplacering **uden score** (12-status, åbent punkt 1) | §5 forventer **ingen** score. En score, der vises, er en fejl (opfundet tal) |
-| **"Champions – promotion blocked"** (13 L4) | Blokeret oprykning registreres som sæsonhændelse med årsag (`SEASON_FLAGS.blocked`) og vises under History → "Season changes". Den præcise L4-tekst er ikke fundet i UI | §7.5 tester det, der findes |
+| **Permanente holdnavne** (core `game/league/names.ts`) | **Bygget.** Hvert ungdomshold har et fast navn, fx "Oldwharf Oaks" (fuldt: "Oldwharf Youth Oaks"). Bogstavet A/B/C/Dev er kun en rolle-chip. Navnet gemmes ikke, men afledes af save-seed + hold-id | §7 |
+| **Development League-scorer** (core `ls.dr`) | **Bygget.** Rigtige scorer (fx 3–1) i hub, afdelingskort og holdside. Gamle saves uden `ls.dr` viser resultat uden score (aldrig opfundet) | §5 |
+| **Ladder Playoff** (`devSwap: 'playoff'`, `devSwapCooldown: 2`) | **Bygget.** Ved sæsonslut spiller afdelingens bedste Development-gruppevinder (ikke i første sæson, ikke i karantæne) én kamp mod klubbens lavest placerede stigehold. Uafgjort afgøres på straffe. Taberen fra stigen skal vente 2 sæsoner | §6 |
+| **"Champions – promotion blocked"** og Division 1-regel `capPriority: 'merit'` | **Bygget.** Et oprykkende hold får Division 1-pladsen, og søsterholdet viger. Blokering sker kun, når to egne hold begge rykker op. Reglen er **ikke endelig** (ejerbeslutning, 06 §9) | §7.5–7.6 |
+| **Milepæls-udbetalinger** (`milestonePayouts: true`) | **Slået til.** $5 + $10 + $20 + $25 = **$60 i alt, én gang pr. klub**. Toast "Club milestone: … · +$n". Saves fra før ligaen får badges uden penge. Beløbene er markeret *provisional* | §10 |
+| **Skalerbart holdoverblik** (Squad › Team view) | **Bygget.** Fem sammenklappelige afdelinger, A–C direkte, resten i en lukket "Development League"-sektion med 20 ad gangen. "Train <hold>" pr. hold er tilbage | §4.8–4.11 |
+| **Annoncetiming** | Matchday-banneret (6 s) udsætter en forfalden interstitial, så længe det er synligt. Det giver typisk **+1 s** pr. annonce. **Antallet er uændret** (kun Senior-kampe tæller). Ejeren har accepteret det foreløbigt | §11 |
+| **Playoff-prognose** ("if the season ended now") | **Rettet i `f72b966`:** prognosen bruger nu core's egne udvælgelsesregler (`pickChallenger`/`pickHolder`/`projectedLadder`). Målt på 542 rigtige playoffs: **100 %** enighed på sluttabellen, **ca. 88 %** én runde før sæsonslut (resultaterne i sidste runde kan stadig ændre stillingen). Check: `league-playoff-forecast` | §6.2–6.4a |
 
 ---
 
@@ -29,7 +32,7 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ b
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
 | 0.1 | `02-testflight-tjekliste.md` §0 er OK (staging, iOS 16+, build-nummer) | – | Ikke kørt | |
-| 0.2 | Syntetiske saves er klar (early, 10 t, 1.000 t, 60 hold). Se `06-release-candidate-plan.md` §7 for, hvordan de kommer ind på enheden | Hvis der **ikke** findes en importvej i builden, er §12 delvist N/A (kun organiske saves) | Ikke kørt | |
+| 0.2 | Syntetiske saves er klar (early, 10 t, 1.000 t, 60 hold). Se `06-release-candidate-plan.md` §7 for, hvordan de kommer ind på enheden | Hvis der **ikke** findes en importvej i builden, er §6 (playoff), §7.6 og §15 delvist N/A (kun organiske saves). "Load test save"-import er **ikke** implementeret (06 §7.3, ejerbeslutning) | Ikke kørt | |
 | 0.3 | Enheder: **N** (ny klub), **U** (opgradering fra den nuværende App Store-build), **L** (stor save, ældste iPhone med iOS 16+) | – | Ikke kørt | |
 
 ## 1. Første kamp efter 5 minutter (ny klub, enhed N)
@@ -47,6 +50,7 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ b
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
+| 2.0 | Navne i banneret | Banneret bruger de permanente holdnavne (§7) | Ikke kørt | |
 | 2.1 | Kampdag med flere hold | **Ét** banner pr. kampdag: W/D/L-bokse (eller én score ved ét hold), `MATCHDAY n`, headline, konsekvenslinje (højst 2 linjer). Penge vises **kun** for Senior | Ikke kørt | Screenshot 05 |
 | 2.2 | Banneret lukker selv | Efter ca. 6 s. Ingen dobbelte bannere for samme kampdag | Ikke kørt | |
 | 2.3 | Tryk "All results ›" | League › Matchday åbner på **den** kampdag | Ikke kørt | |
@@ -71,41 +75,60 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ b
 | 4.1 | Squad › Youth | Navy hero "YOUTH LEAGUE · 8v8 · SEASON n", hold/spillere/runde. Hold-fliser med placering, zone-pil, form-chips og "NEXT …"-ambition | Ikke kørt | Screenshot 07 |
 | 4.2 | Tabel og minitabel | ≤ 3 hold: segmenteret, ellers chips. Minitabel ± vindue. NEXT-række med vindersandsynlighed | Ikke kørt | |
 | 4.3 | "TOP SCORER SO FAR" på afdelingskortet | Navn og mål. Kriteriet står under | Ikke kørt | |
-| 4.4 | Squad › Team view | Holdkortene = ligaens fordeling: "Youth A · starter/bench" og "Training squad · no team yet". Hver spiller står præcis ét sted | Ikke kørt | Screenshot 16 |
+| 4.4 | Squad › Team view | Holdkortene = ligaens fordeling: holdets permanente navn + rolle-chip, spillere som "starter/bench" og "Training squad · no team yet". Hver spiller står præcis ét sted | Ikke kørt | Screenshot 16 |
 | 4.5 | Tryk på et hold → `/team/[id]` | Header (liga/format/div/sæson, placering, point, form, styrke vs. divisionsgennemsnit, spillere, titler, NEXT AMBITION), "Next up", faner Table \| Results \| History | Ikke kørt | Screenshots 08/09 |
 | 4.6 | Senior-holdside | Samme layout med Senior-data | Ikke kørt | |
 | 4.7 | Back-navigation fra holdside | Tilbage til forrige skærm uden at miste rulleposition (notér) | Ikke kørt | |
-| 4.8 | Squad › Team view med 40+ hold | Lang liste med kort. Kendt åbent punkt 4 (ingen foldning). Notér ydeevne | Ikke kørt | |
+| 4.8 | Squad › Team view med mange hold (20/40/60, gerne 100 via syntetisk save) | Fem afdelingssektioner; kun den valgte er åben. Overskriften viser antal hold og spillere. A–C står direkte, resten i en **lukket** "Development League"-sektion med opsummering (fx "3 group leaders"). Med 100 hold passer den lukkede visning på én skærm | Ikke kørt | Screenshots 20-overview-005…100 |
+| 4.9 | Åbn Development League-sektionen med > 20 hold | 20 hold vises, derefter "Show 20 more". Ingen frys > ~300 ms ved åbning/lukning | Ikke kørt | Screenshot 21 |
+| 4.10 | **Train team:** Fold et hold ud (både et A–C-hold og et Development-hold), tryk "Train <holdnavn>" | Knappen findes på hvert foldet-ud hold. Pris og effekt som før L1 (samme CostBtn). Kun det holds spillere trænes; kassen falder med den viste pris. Knappen er deaktiveret, når man ikke har råd | Ikke kørt | Screenshot 16 |
+| 4.11 | Tryk på en spiller i Team view | Spillerkortet åbner lige under spillerens række, også når spilleren er i en anden afdeling | Ikke kørt | Screenshot 22 |
 
 ## 5. Development League
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
 | 5.1 | Afdeling med > 3 hold (A–C i stigen, D+ i Development) | Afdelingskortet har en kompakt, udfoldelig "Development League"-sektion | Ikke kørt | Screenshot 12 |
-| 5.2 | Development-rækker | Én række pr. Development-hold: W/D/L og gruppeplacering. **Ingen score.** Ingen zoner. Tæller ikke i W/D/L-toppen | Ikke kørt | Score findes ikke i core |
+| 5.2 | Development-rækker (ny klub eller save lavet med denne build) | Én række pr. Development-hold med **rigtig score** (fx "3–1") og modstander, Dev-chip og gruppeplacering. Ingen zoner. Tæller ikke i W/D/L-toppen | Ikke kørt | Screenshot 24 |
+| 5.2a | Holdside for et Development-hold → Results | Resultater med score (ikke kun form) | Ikke kørt | Screenshot 25 |
+| 5.2b | Hub på en kampdag: summen af mål i Development-rækkerne | Stemmer med scorerne på holdsiden for samme kampdag (ingen dubletter, ingen opfundne tal) | Ikke kørt | |
+| 5.2c | Opgraderet save (U) fra en ældre L1-build uden `ls.dr` | Gamle Development-kampe vises **uden** score (resultat fra formen). Nye kampe efter opgraderingen har score. Aldrig en score, der ikke stemmer | Ikke kørt | Normalt N/A: App Store-builden har ingen liga |
 | 5.3 | Holdside for et Development-hold → History | Sæsoner som "Development League · 2nd". Gruppesejr som "GROUP WIN" | Ikke kørt | |
 | 5.4 | Trophies | Development-gruppesejre står **ikke** i trofæskabet | Ikke kørt | |
 | 5.5 | Ingen penge, reklamer eller rekorder fra Development | Kasse og interstitial-tælling ændres ikke af Development-kampe | Ikke kørt | |
 
-## 6. Ladder Playoff
+## 6. Ladder Playoff og karantæne
+
+Kræver en afdeling, hvor alle stigepladser (A–C) er besat, og mindst ét Development-hold. Playoff spilles kun ved sæsonslut, aldrig i et holds første sæson. Organisk tager det flere sæsoner (en sæson ≈ 50 min aktivt spil). Brug ellers en syntetisk save (06 §7). Kan det ikke nås, så markér *N/A – dækket af `league-careers` §7 + screenshots 26–29b*.
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
-| 6.0 | Kontrollér, om Ladder Playoff er i builden (release notes / commit) | På `3fe5be6`: **ikke bygget** | Ikke kørt | Hvis ikke: 6.1–6.3 = N/A |
-| 6.1 | (Hvis bygget) Sæsonslut: bedste Development-gruppevinder mod klubbens lavest placerede ligahold | Én playoff-kamp vises i hub/banner. Vinderen har stigepladsen næste sæson | Ikke kørt | |
-| 6.2 | (Hvis bygget) Karantæne | Et hold, der er rykket ned i Development, kan ikke spille playoff de næste 2 sæsoner (13 L2) | Ikke kørt | |
-| 6.3 | (Hvis bygget) Ingen penge, reklamer eller ekstra interstitial ved playoff | – | Ikke kørt | |
+| 6.1 | Squad › afdeling med Development-hold | Kort "Ladder Playoff" med forklaringen "The best Development group winner plays the lowest ladder team once, on neutral ground. A team that loses its ladder place waits 2 seasons …" | Ikke kørt | Screenshot 27 |
+| 6.2 | **Prognose:** samme kort midt i sæsonen | Linjen "FIXTURE · <udfordrer> vs <stigehold> · if the season ended now" = bedste Development-gruppeleder mod det lavest placerede stigehold. Notér holdene | Ikke kørt | |
+| 6.3 | Spil til sæsonslut | På den kampdag, der afslutter sæsonen: hubben viser kortet "Ladder Playoff · Season N" med score (og "pens", hvis uafgjort). Banneret har en playoff-note. **Én** playoff pr. afdeling | Ikke kørt | Screenshot 26 |
+| 6.4 | **Prognose = faktisk playoff:** notér prognosen **efter sidste kampdag i sæsonen er spillet** (sluttabel), og sammenlign med playoff'en i 6.3 | **Altid** samme to hold (100 % i check). Afvigelse = FEJL (+ screenshot af begge tabeller) | Ikke kørt | `f72b966` |
+| 6.4a | Notér prognosen **én kampdag før** sæsonslut, og sammenlign med den faktiske playoff | Oftest samme hold (~88 %). En afvigelse er kun OK, hvis sidste runde ændrede gruppevinder eller laveste stigehold (notér stillingen) | Ikke kørt | Ikke-blokerende |
+| 6.5 | Vinderens holdside (hvis udfordreren vandt) | Holdet er nu stigehold (rolle-chip A/B/C, "Plays as Youth C this season") i den division, taberen ville have spillet i. Playoff-kort med resultat. History: honour "won the Ladder Playoff"/"took its ladder place" | Ikke kørt | Screenshot 28 |
+| 6.6 | Taberens holdside | Holdet er i Development League. Headeren har ⏳-linjen "Can challenge again in 2 seasons". History: "Lost the Ladder Playoff to …" | Ikke kørt | Screenshots 29, 29b |
+| 6.7 | **Karantæne:** spil én sæson mere | Linjen viser "… in 1 season". Holdet spiller Development League, men er **ikke** med i prognosen/playoff, selv om det vinder sin gruppe | Ikke kørt | 2-sæsoners cooldown |
+| 6.8 | Efter 2 sæsoner | ⏳-linjen er væk. Holdet kan igen være udfordrer | Ikke kørt | |
+| 6.9 | Stigeholdet vandt playoff'en | Ingen ændring i stigen. Udfordreren bliver i Development uden karantæne | Ikke kørt | |
+| 6.10 | Penge, annoncer | Ingen penge, ingen ekstra interstitial, ingen ekstra banner ud over kampdagens | Ikke kørt | |
 
-## 7. Bogstaver efter placering og stabil historik
+## 7. Permanente holdnavne, bogstaver (roller), Division 1 og blocked honour
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
-| 7.1 | Sæsonstart, hvor B sluttede over A | Holdet, der var "Youth B", hedder nu "Youth A". Holdsiden viser "↺ Was Youth B last season · letters follow the standing" | Ikke kørt | Screenshot 13 |
+| 7.0 | **Permanente navne:** Åbn hver afdeling og et par holdsider | Hvert ungdomshold har et fast navn ("Oldwharf Oaks") + rolle-chip (A/B/C/Dev). Holdsiden viser det fulde navn ("Oldwharf Youth Oaks") og "Plays as Youth C this season" / "Development League this season". Ingen to egne hold har samme navn | Ikke kørt | Screenshots 23-* |
+| 7.0a | Notér 3 holdnavne. Luk appen helt, og åbn igen. Spil videre over en sæsonstart | Samme hold har **samme** navn (navnet følger hold-id, ikke bogstav). Kun rolle-chippen kan skifte | Ikke kørt | |
+| 7.0b | Lange navne på 390 pt (fx "Ashcombe Green Children Pioneers") | Ombrydes på holdsiden. Resultatrækker: kort navn + chip på én linje, modstander afkortes evt. med "…". Header-kicker `DIV n · NAVN` afkorter navnet, aldrig divisionen | Ikke kørt | Kendt: i fuld ligatabel afkortes lange navne med "…" |
+| 7.0c | Matchday-banner, VoiceOver og resultatrækker | Bruger det permanente navn (fuldt navn i sætninger/VoiceOver). Ingen "Youth A"-rester | Ikke kørt | |
+| 7.1 | Sæsonstart, hvor B sluttede over A | Rolle-chippen skifter (holdet var B, er nu A); **navnet er uændret**. Holdsiden viser "↺ Was Youth B last season · letters follow the standing" | Ikke kørt | Screenshot 13 |
 | 7.2 | History → "Season changes" | Bogstavskiftet med begrundelse | Ikke kørt | Screenshot 14 |
-| 7.3 | Holdets historik (titler, sæsoner) | Følger holdet (id), ikke bogstavet. Den "hopper" ikke til det andet hold | Ikke kørt | |
+| 7.3 | Holdets historik (titler, sæsoner, honours) | Følger holdet (navn/id), ikke bogstavet. Den "hopper" ikke til det andet hold | Ikke kørt | |
 | 7.4 | Åbn en holdside, vent til sæsonstart med bogstavskift, og gå tilbage/frem | Ingen crash, ingen forkert side (ruten bruger id) | Ikke kørt | |
-| 7.5 | Blokeret oprykning (B vinder Div 2, mens A er i Div 1) | "Season changes" viser blokeret oprykning og hvilket eget hold, der har pladsen | Ikke kørt | Kan sjældent fremprovokeres. Ellers N/A – dækket af `league-table` |
-| 7.6 | Permanente holdnavne | N/A (ikke bygget) | Ikke kørt | |
+| 7.5 | **Division 1 med 'merit':** et eget hold vinder Div 2, mens et søsterhold er i Div 1 | Det oprykkende hold får Div 1-pladsen. Søsterholdet rykker én division ned, og "Season changes" forklarer det (hvilket hold tog pladsen). Notér, om det føles som "ping-pong" over flere sæsoner (15 §3) | Ikke kørt | Reglen afventer ejerbeslutning (06 §9) |
+| 7.6 | **Blocked honour:** to egne hold rykker op til samme division samtidig | History → Honours: "Champions – promotion blocked" i egen stiplet stil. Sæsonrækken: "… · promotion blocked". "Season changes" nævner holdet, der har pladsen | Ikke kørt | Screenshot 30. Sjældent organisk. Ellers N/A – dækket af `league-table`/`league-ui-data` §11 |
 
 ## 8. Walkover-advarsel
 
@@ -135,18 +158,23 @@ Resultatkolonnen udfyldes med **OK**, **FEJL** (+ screenshot) eller **N/A** (+ b
 | 10.2 | Trophies → Club goals | Junior Double/Treble/Crown vises låst/oplåst | Ikke kørt | |
 | 10.3 | Badges | Titler [1, 5, 25, 100], oprykninger [1, 10, 50, 200], kampe [100, 1.000, 10.000, 50.000], sæsoner [5, 25, 100, 500]. Uden penge | Ikke kørt | |
 | 10.4 | Record book | Rekorder inkl. scorer-rekord | Ikke kørt | |
-| 10.5 | **Milepæle i denne build (payouts slået fra):** notér kassen før og efter første kamp, første sejr og første titel | Kassen ændres **ikke** af milepæle (kun normal indtjening). Ingen "+$5/+$10/+$20/+$25" fra ligaen | Ikke kørt | `milestonePayouts: false` |
-| 10.6 | (Kun hvis L10 er slået til i en separat commit) Ny klub: første kamp, sejr, to ligaer, første titel | Præcis $5 / $10 / $20 / $25 én gang hver (i alt $60). Genstart, offline og genindlæsning giver ingen ekstra udbetaling | Ikke kørt | Ellers N/A |
-| 10.7 | (Hvis L10) Opgraderet save (U) | Milepæle vises som badges **uden** udbetaling (A8) | Ikke kørt | Ellers N/A |
+| 10.5 | **Milepæle, ny klub (enhed N, frisk installation):** notér kassen lige før og efter hver milepæl | Fire toasts, hver **præcis én gang**: "Club milestone: first match · +$5", "… first league win · +$10" (walkover tæller ikke), "… teams in two leagues · +$20", "… first league title · +$25". Kassen stiger med præcis beløbet ud over normal indtjening. Toasten er ikke-blokerende og ligger over banneret | Ikke kørt | Screenshot 31. Typisk: $5 efter 5 min, $10 efter 5–35 min, $25 efter 50–150 min, $20 efter 6–18 t (14 §2) |
+| 10.6 | Sum | **$60 i alt** pr. klub. "teams in all four youth leagues" giver kun badge ($0) og **ingen** toast | Ikke kørt | |
+| 10.7 | Gentagelse: genstart appen lige efter en toast, sæt i baggrunden, gå offline og tilbage, opløs et hold og opret det igen | **Ingen** ny toast og **ingen** ny udbetaling for samme milepæl | Ikke kørt | `league-milestones` beviser ≤ $60 i alle udnyttelsesscenarier |
+| 10.8 | Opgraderet save (U) | Milepæle vises som badges **uden** udbetaling og **uden** toast (ligaen oprettet på gammel save) | Ikke kørt | |
+| 10.9 | More → "Reset club" (ny klub på samme enhed) | Den nye klub får igen $60 i alt (én gang pr. klub) | Ikke kørt | Kun på enhed K/N, aldrig U |
+| 10.10 | Toast og annoncer/banner | Toasten ændrer ikke bannerets 6 s og udløser ingen interstitial. Kommer en walkover-advarsel samtidig, vises milepælen bagefter | Ikke kørt | |
 
-## 11. Annoncer: uændret frekvens
+## 11. Annoncer: uændret frekvens, naturlige pauser
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
 | 11.1 | Klub **uden** Senior-liga (kun ungdom), 30 min aktivt spil med samtykke | **0** interstitials. Ungdomskampdage tæller aldrig | Ikke kørt | |
 | 11.2 | Klub med Senior: spil 4 Senior-kampe | Én interstitial efter hver **2.** Senior-kamp (som før L1). Kun "Test Ad" | Ikke kørt | |
-| 11.3 | Interstitial mens matchday-banneret er synligt | **Aldrig.** Det udsættes, til banneret er væk (≈6 s) + 4 s uden tryk | Ikke kørt | |
-| 11.4 | Stå på League › Matchday i tomgang i 15 min (Senior aktiv) | Interstitials kommer med **samme** frekvens som på andre faner, højst ca. 2 s senere (QA-rettelse, 12-status punkt 9). Tidligere fejl: aldrig en annonce på hubben | Ikke kørt | |
+| 11.3 | Interstitial mens matchday-banneret er synligt | **Aldrig.** En forfalden annonce venter, til banneret (6 s) er væk, og vises ved første naturlige pause derefter (≥ 4 s uden tryk). Den dækker aldrig banneret, resultatlisten eller en toast | Ikke kørt | |
+| 11.4 | Stå på League › Matchday i tomgang i 15 min (Senior aktiv). Notér tidspunktet for kampdag og annonce | Interstitials kommer med **samme** frekvens som på andre faner. Typisk **ca. 1 s** senere end før L1 (banner 6 s i stedet for 4,8 s). At kigge på hubben udsætter ikke annoncer | Ikke kørt | `adPolicy.check`: idle 59→59 / 29→29 / 19→19, ekstra forsinkelse maks 1 s |
+| 11.4a | Aktivt spil (tryk ofte) i 15 min med Senior | Samme **antal** annoncer som før. En enkelt annonce kan komme senere (venter på næste pause; målt op til 40 s). Det er accepteret foreløbigt af ejeren | Ikke kørt | Notér subjektivt, om annoncen føles som en naturlig pause |
+| 11.4b | Rene ungdomskampdage (Senior spiller ikke) | Banneret vises, men der kommer **ingen** interstitial på grund af ungdomskampe | Ikke kørt | |
 | 11.5 | Mens der rulles gennem resultater/holdsider | Ingen interstitial inden for 4 s efter et tryk | Ikke kørt | |
 | 11.6 | Stor klub (60 hold) med Senior, 20 min | Samme antal interstitials som en lille klub med samme Senior-kampe | Ikke kørt | |
 | 11.7 | Remove Ads-enhed | 0 interstitials | Ikke kørt | |
@@ -169,7 +197,7 @@ Før opgradering: screenshots som i `02` §1 + notér antal spillere pr. afdelin
 | 13.2 | Ligaen startes | Eksisterende ungdomshold, der kan stille hold, tilmeldes **straks** i bunddivisionen, sæson 1 (A9/T2). Første kampdag om 5 aktive minutter | Ikke kørt | |
 | 13.3 | Pre-league-backup | Skrives én gang under `club-empire/save/v1:pre-league` (`09-migrationssikkerhed.md` §7). **Kan ikke ses på en TestFlight-build.** Verificeret i Node (43/43, `l1-qa.md` §5). Kan kun ses på en dev-signeret build via Xcode → Devices → Download Container | Ikke kørt | Ellers N/A – Node-verificeret |
 | 13.4 | Karrierer på eksisterende spillere | "Tracked from …", aldrig HOMEGROWN (§9.2) | Ikke kørt | |
-| 13.5 | Milepæle for gammel save | Badges uden penge (§10.5/10.7) | Ikke kørt | |
+| 13.5 | Milepæle for gammel save | Badges uden penge og uden toast (§10.8) | Ikke kørt | |
 | 13.6 | Køb og Remove Ads efter opgradering | Restore bevarer Remove Ads. Shoppen virker med en ny staging-wallet (`02` 1.8) | Ikke kørt | R11 |
 | 13.7 | BALANCE_REVISION kører én gang, uafhængigt af L1 | `02` 1.4–1.5 | Ikke kørt | |
 
@@ -177,9 +205,9 @@ Før opgradering: screenshots som i `02` §1 + notér antal spillere pr. afdelin
 
 | # | Trin | Forventet resultat | Resultat | Note |
 |---|---|---|---|---|
-| 14.1 | Efter 13: installér den forrige build via TestFlight → "Previous builds" (uden at slette) | Saven indlæses. Ligaen er usynlig og står stille. Resten af spillet fungerer. `ls`/`lsq` bevares som ukendte nøgler (`09` §4) | Ikke kørt | |
+| 14.1 | Efter 13: installér den forrige build (1.1.0, build 6) via TestFlight → "Previous builds" (uden at slette) | Saven indlæses. Ligaen er usynlig og står stille. Resten af spillet fungerer. `ls`/`lsq` og `ls.*`-milepælsflag bevares byte-identisk (`09` §4.1: verificeret for 1.0.1, 1.1.0 og main) | Ikke kørt | Brug **ikke** 1.0.0: den afviser alle 1.1+-saves ("Facilities are invalid") uden at skrive. Det har intet med ligaen at gøre |
 | 14.2 | Spil 15 min på den gamle build | Senior-kampe og økonomi som før L1 | Ikke kørt | |
-| 14.3 | Installér RC igen | Ligaen fortsætter fra hvor den var. **Ingen** indhentede kampdage for tiden på den gamle build. Ingen dobbelt indhentning. Ingen ny pre-league-backup (nøglen findes) | Ikke kørt | |
+| 14.3 | Installér RC igen | Ligaen fortsætter fra hvor den var. **Ingen** indhentede kampdage for tiden på den gamle build. Ingen dobbelt indhentning. Ingen ny pre-league-backup (nøglen findes). Holdnavne er de samme. **Ingen** ny milepæls-toast eller udbetaling | Ikke kørt | |
 | 14.4 | Rebalance ved nedgradering | Økonomien bliver på 1,3/1,35 (ingen tilbage-migrering) | Ikke kørt | |
 
 ## 15. Stor save: ydeevne, varme og hukommelse (enhed L)
@@ -192,7 +220,7 @@ Før opgradering: screenshots som i `02` §1 + notér antal spillere pr. afdelin
 | 15.2 | 10 min på Club | Jævn, ingen hak ved sekundskift. Højst lun | Ikke kørt | |
 | 15.3 | Kampdag med 1.000 t-save | Intet synligt hak ved kampdagen (Node: ≤ 1,5 ms). Banner vises jævnt | Ikke kørt | |
 | 15.4 | Gemning (sker løbende) | Intet periodisk hak ved gemning (AsyncStorage-skrivetid ~128–256 KB er **ikke målt**) | Ikke kørt | R13 |
-| 15.5 | 60-holds-save (~256 KB) | Som 15.1–15.4. Notér forskelle. Kendt: over 200 KB-stressmålet, men kan ikke nås i normal økonomi | Ikke kørt | |
+| 15.5 | 60-holds-save (~256 KB samlet; `ls` 207 KB efter 1.000 t med churn) | Som 15.1–15.4. Notér forskelle. Stressmålet for `ls` er hævet fra 200 til 220 KB (ejerbeslutning afventer, 06 §9). Kan ikke nås i normal økonomi | Ikke kørt | |
 | 15.6 | (Dev-signeret Release-build) Instruments → Allocations/Leaks og Core Animation | Hukommelse stabil over 10 min (ingen vækst pr. kampdag). FPS ~60/120 | Ikke kørt | |
 | 15.7 | 30 min med 60-holds-save, skærm tændt | Notér temperatur og batteri-% sammenlignet med en lille save | Ikke kørt | |
 | 15.8 | Faneskift (Club ↔ League ↔ Squad › Academy) med 60 hold | Ingen frys > ~300 ms | Ikke kørt | |
@@ -209,3 +237,4 @@ Før opgradering: screenshots som i `02` §1 + notér antal spillere pr. afdelin
 | 16.6 | Største Dynamic Type | Hub-hero, banner, hold-fliser, walkover-kort og tabel kan læses uden at skjule knapper. HUD-pill og kicker afkortes acceptabelt | Ikke kørt | Ikke testet af nogen endnu |
 | 16.7 | Reducer bevægelse | Kick-off-ring og banner uden forstyrrende animation | Ikke kørt | |
 | 16.8 | Kontrast i lys/mørk tilstand | W/D/L-chips, grønne små tekster og røde advarsler er læsbare (AA målt i web) | Ikke kørt | |
+| 16.9 | VoiceOver på nye L1-elementer: milepæls-toast, rolle-chip, playoff-kort, ⏳-karantænelinje, "Train <hold>", "Show 20 more" | Toasten læses op én gang. Holdet læses med fuldt permanent navn + rolle. Playoff-prognosen læses som "Ladder Playoff fixture if the season ended now: …". Knapper har rolle og pris | Ikke kørt | |

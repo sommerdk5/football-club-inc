@@ -1,6 +1,8 @@
 # 04 – Go/No-go: release-kandidat (PR #6, #9, #8, #10, #7 + L1 ungdomsliga)
 
-> **Opdateret 2026-12-03:** RC indeholder nu L1 (`claude/league-l1-core` + `claude/league-l1-ui`). Merge-plan, builds og rollback: `06-release-candidate-plan.md`. L1-test på iPhone: `05-l1-iphone-tjekliste.md`. PR #7 (`238e840`) har nu per-domæne-sessioner, `cancel_reason`-filter og option C-flag. R8 er løst, R11/R12 er nye (01).
+> **Opdateret 2026-12-03 (L1 færdig):** RC indeholder L1 via `claude/league-l1-ui` `f72b966` (inkl. core `878e031` og rettet playoff-prognose): Ladder Playoff, permanente holdnavne, Development-scorer, `capPriority: 'merit'` og milepæls-udbetalinger ($60). Nyheder for ejeren: `07-nyheder-siden-testflight.md`. Ventende ejerbeslutninger: `06` §9.
+>
+> **Tidligere:** RC indeholder nu L1 (`claude/league-l1-core` + `claude/league-l1-ui`). Merge-plan, builds og rollback: `06-release-candidate-plan.md`. L1-test på iPhone: `05-l1-iphone-tjekliste.md`. PR #7 (`238e840`) har nu per-domæne-sessioner, `cancel_reason`-filter og option C-flag. R8 er løst, R11/R12 er nye (01).
 
 **Beslutningstager og eneste sign-off:** ejeren (sommerdk5).
 Ingen agent, inklusive denne, kan give go. Agenter kan kun levere evidens. Tre beslutninger skal træffes hver for sig, i denne rækkefølge:
@@ -17,8 +19,9 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 
 | # | Kriterium | Evidens | Ansvarlig | Status |
 |---|---|---|---|---|
-| 1.1 | RC er sammenflettet i rækkefølgen #6 → #9 → #8 → #10 → #7 → L1 core → L1 UI (06 §2). #8-konflikten er løst som i IC `cf950d5`/`1179186`, og GameActions-`kind`-rettelsen `810e0b5` er med (R9) | RC-SHA, `git diff` mod IC (06 §2.1) | Udvikler | ☐ |
-| 1.1a | L1-QA (`l1-qa.md`: migrering, annoncefrekvens, perf, korrupte saves) er **kørt igen på RC-tip**, fordi `3fe5be6` ikke er dækket af QA-kandidaten `0722ace` | Ny QA-rapport på RC-SHA | Udvikler/QA | ☐ |
+| 1.1 | RC er sammenflettet i rækkefølgen #6 → #9 → #8 → #10 → #7 → L1 UI (`f72b966` eller nyere, indeholder core; 06 §2.4). #8-konflikten er løst som i IC `cf950d5`/`1179186`, og GameActions-`kind`-rettelsen `810e0b5` er med (R9) | RC-SHA, `git diff` mod IC (06 §2.1) | Udvikler | ☐ |
+| 1.1a | Endelig L1-QA `CLAUDE_REVIEW/test-results/l1-qa-final.md` (`claude/l1-qa-final`) er færdig, uden åbne blokerende fund, og lavet på **samme** L1-SHA som RC'en. Kommer der en ny L1-head efter QA'en, køres suiten igen på RC-tip (06 §2.3) | QA-rapport + SHA | Udvikler/QA | ☐ |
+| 1.1c | Ejerbeslutningerne, der ændrer kode/config, er truffet **før** build A: D1 Division 1-regel, D2 balance-re-baseline, D3 milepælsbeløb, D4 save-grænse 220 KB, D7 "Load test save", D8 merge af #7 (06 §9) | Skriftlig beslutning | Ejer | ☐ |
 | 1.1b | Syntetiske saves (early/10 t/1.000 t/60 hold) er genereret lokalt, og der er en vej til at få dem på enheden (06 §7). Ellers accepterer ejeren, at 05 §15 er delvist N/A | Filer + størrelser | Udvikler/ejer | ☐ |
 | 1.2 | `pnpm test --require-db` er grønt på den sammenflettede branch (inkl. `softlock`, `save-compat` G, `gameStore`, `shopSync`, `shopCredit`, *payments integrity*). Kun `capture-office-baseline` er SKIP (`docs/skipped-tests.md`) | CI-run-link | Udvikler | ☐ |
 | 1.3 | `pnpm run check:migrations` er grønt | CI | Udvikler | ☐ |
@@ -51,9 +54,12 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 | L2 | Nedgradering til forrige build og tilbage: ingen crash, ligaen bevaret, ingen indhentning | 05 §14 |
 | L3 | Ingen kampe (ungdom eller Senior) spilles, mens appen er væk/lukket | 05 §1.4, §12 |
 | L4 | Annoncer: ingen interstitial under/mellem matchday-banner. Ungdomskampe tæller ikke. Frekvens identisk med før L1 (hver 2. Senior-kamp), også på League-hubben | 05 §11 |
-| L5 | Ingen milepæls-udbetaling i denne build (payouts slået fra). Hvis slået til: præcis én gang | 05 §10.5–10.7 |
+| L5 | Milepæls-udbetalinger: ny klub får præcis $5/$10/$20/$25 (= **$60 i alt**), hver toast præcis én gang. Ingen gentagelse ved genstart/offline/genoprettede hold. Opgraderet save: badges uden penge | 05 §10.5–10.10 |
 | L6 | Ingen crash eller frys > ~1 s med 1.000 t- og 60-holds-save (hvis de kan indlæses, 06 §7) | 05 §15 |
-| L7 | Development League viser ingen opfundne scorer. CLUB FIRST vises præcis én gang | 05 §5.2, §10.1 |
+| L7 | Development League viser rigtige scorer, der stemmer på tværs af hub, afdelingskort og holdside (aldrig opfundne; gamle kampe uden `ls.dr` uden score). CLUB FIRST vises præcis én gang | 05 §5.2–5.2c, §10.1 |
+| L8 | Ladder Playoff: højst én pr. afdeling og sæson, ved sæsonslut, korrekt vinder/taber-flytning, karantæne præcis 2 sæsoner. Ingen penge/annoncer fra playoff | 05 §6 (N/A tilladt, hvis det ikke kan nås; dækket af `league-careers`) |
+| L8a | Playoff-prognosen på sluttabellen viser præcis de to hold, der spiller playoff'en (100 % i `league-playoff-forecast`) | 05 §6.4 |
+| L9 | Permanente holdnavne er stabile over genstart, sæsonskift og nedgradering/tilbage; historik følger navnet, ikke bogstavet | 05 §7.0–7.3, §14.3 |
 
 ### 2.2 Ikke-blokerende (kan accepteres af ejeren med en note)
 
@@ -61,18 +67,23 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 |---|---|---|
 | N1 | FPS/varme er mindst lige så god som den forrige build på stor save | 3.1–3.4 |
 | N2 | VoiceOver/Dynamic Type har ingen **nye** problemer i forhold til den forrige build. Eksisterende fund noteres | 10.x, 05 §16 |
-| N3 | Interstitial-pacing er uændret (hver 2. senior-kamp, 4 s idle) | 6.6 |
+| N3 | Interstitial-pacing: samme antal (hver 2. senior-kamp, 4 s idle). Ca. +1 s pr. annonce pga. 6 s-banneret; hos aktiv spiller op til ~40 s senere. Ejeren har accepteret foreløbigt (06 §9 D9) | 6.6, 05 §11 |
 | N4 | Rebalance-oplevelsen for klubber midt i forløbet ("går baglæns") er acceptabel. Ellers kræver det tekst i release notes | 5.3 |
 | N5 | ShopSync-periodik (~12 min) og offline-backoff fungerer | 9.4, 9.6 |
 | N6 | Refusionsmisbrugs-flaget (option C, ≥ 2 refusioner / 90 dage): kun log (`refund_abuse_flag`), ingen blokering. Implementeret i `d4ab2fa` | 8.5 |
 | N7 | `cancel_reason`-filter: kun `CUSTOMER_SUPPORT` giver clawback, andet giver `cancellation_not_refund` | 8.7 |
 | N8 | L1-UI på lille skærm: afkortet kicker ("DIV …"), 6 s-banner med VoiceOver, lange holdlister (Team view) | 05 §1.2, §4.8, §16.5 |
 | N9 | Stor save: varme/batteri/gemme-hak acceptabelt (R13) | 05 §15 |
+| N10 | Division 1 med 'merit': ping-pong/navneskift i Division 1 føles acceptabelt (ellers D1 → anden regel = ny build A) | 05 §7.5 |
+| N11 | Playoff-prognosen én runde før sæsonslut stemmer oftest (~88 %) med den faktiske playoff | 05 §6.4a |
+| N12 | Holdoverblik og "Train <hold>" med mange hold: ingen frys, træning rammer kun holdets spillere | 05 §4.8–4.10 |
 
 ### 2.3 Kendte forhold, der **ikke** er fejl i build A
 
 - Enhed U: legacy-sessionen adopteres af staging-domænet, giver 401, pensioneres og erstattes af én ny staging-wallet (tjekliste 1.8). Det er forventet i build A, men se R11 for konsekvensen for produktion.
-- Ladder Playoff, permanente holdnavne, Development-scorer og milepæls-udbetalinger findes ikke i RC (05, statustabel). Det er ikke fejl.
+- Navnefordeling: flere af klubbens hold kan få samme kælenavn ("… Hares"). Ikke en fejl (frosne ordlister, 12-status).
+- Lange holdnavne afkortes med "…" i den fulde ligatabel. Ikke en fejl.
+- Gamle Development-kampe (fra før `ls.dr`) vises uden score. Ikke en fejl.
 - "+ Balls"-prisen kan blive astronomisk i syntetiske store saves. Den formateres som T/Qa/videnskabelig notation.
 - Remove Ads genaktiveres ved shopåbning efter et **syntetisk** refusions-event (tjekliste 8.4.2).
 - Køb, der blev ignoreret under gate-testen, krediteres ikke senere (tjekliste 8.6.4).
@@ -110,7 +121,7 @@ Ikke en del af build A, men den isolerede test **dækker dem ikke**:
 6. App Store-blokkere fra 09-app-store: privatlivslink i appen (F-03) og test-/sandbox-tekster i release (F-04).
 7. **R11:** Den første build, der kører PR #7, adopterer legacy v1-shop-sessionen for sit eget domæne. På enheder, der har kørt build A (staging), er produktions-wallet'en derfor forladt. Interne testere skal acceptere det (ingen rigtige køb på disse enheder), eller adoptionen skal begrænses til produktionsdomænet før B (01 R11).
 8. **R12:** `ENABLE_APPLE_PRODUCTION_PURCHASES=true` kræver en bekræftet rigtig refusions-event (`docs/revenuecat-event-verification.md`). Ejeren skal vælge mellem punkt 3 og denne lås: Uden ENABLE må ingen produktionsdomæne-build gå til TestFlight.
-9. L1: beslut eksplicit, at milepæls-udbetalinger (L10) og Ladder Playoff **ikke** er med i 1.2.0. Release notes nævner ungdomsligaen og at kampe kun spilles, mens appen er åben.
+9. L1: milepæls-udbetalinger ($60) og Ladder Playoff **er** med i 1.2.0. Release notes nævner ungdomsligaen, at kampe kun spilles, mens appen er åben, og rebalancen (lavere indtjening for igangværende klubber). Udkast til indhold: `07-nyheder-siden-testflight.md`.
 
 ## 5. Underskrift
 
