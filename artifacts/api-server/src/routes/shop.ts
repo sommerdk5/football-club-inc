@@ -5,7 +5,7 @@ import {
   timingSafeEqual,
   verify as verifySignature,
 } from 'node:crypto';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { Router, type IRouter, type Request, type Response } from 'express';
 import {
   TEST_AD_CREDIT_ID,
@@ -23,6 +23,7 @@ import {
   clubEmpireShopWebhookSecrets,
   db,
 } from '@workspace/db';
+import { logger } from '../lib/logger';
 import { createRateLimiter, shopRateLimitConfig } from '../middlewares/rate-limit';
 
 const router: IRouter = Router();
@@ -126,12 +127,13 @@ function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function constantTimeTextEquals(left: string, right: string) {
-  const leftBytes = Buffer.from(left, 'utf8');
-  const rightBytes = Buffer.from(right, 'utf8');
-  return leftBytes.length > 0 &&
-    leftBytes.length === rightBytes.length &&
-    timingSafeEqual(leftBytes, rightBytes);
+// Compares fixed-length SHA-256 digests so neither the content nor the length
+// of a configured secret leaks through timing. Empty values never match.
+export function constantTimeTextEquals(left: string, right: string) {
+  if (!left || !right) return false;
+  const leftDigest = createHash('sha256').update(left, 'utf8').digest();
+  const rightDigest = createHash('sha256').update(right, 'utf8').digest();
+  return timingSafeEqual(leftDigest, rightDigest);
 }
 
 function appleProductionPurchaseGateConfigured() {
@@ -921,13 +923,22 @@ async function handleRevenueCatWebhook(
   if (!REVENUECAT_PURCHASE_EVENT_TYPES.has(type) && !REVENUECAT_REVERSAL_EVENT_TYPES.has(type)) {
     return res.json({ received: true, ignored: true });
   }
+  // A verified paid event answered with 503 is only safe while RevenueCat keeps
+  // retrying, so make every such case visible in the logs (no secrets/tokens).
+  const retainForRetry = (reason: string, error: string) => {
+    (req.log ?? logger).warn(
+      { reason, eventType: type, environment, store, productId },
+      'RevenueCat event retained for retry (503)',
+    );
+    return res.status(503).json({ error });
+  };
   if (
     environment === 'PRODUCTION' &&
     REVENUECAT_PURCHASE_EVENT_TYPES.has(type) &&
     productId !== APPLE_AD_FREE_PRODUCT_ID &&
     !appleProductionPurchaseGateConfigured()
   ) {
-    return res.status(503).json({ error: 'Apple production purchases are disabled.' });
+    return retainForRetry('production_purchases_disabled', 'Apple production purchases are disabled.');
   }
 
   const eventId = typeof event.id === 'string' ? event.id : '';
@@ -951,7 +962,9 @@ async function handleRevenueCatWebhook(
     .from(clubEmpireShopWallets)
     .where(eq(clubEmpireShopWallets.appUserId, appUserId))
     .limit(1);
-  if (!wallet) return res.status(503).json({ error: 'Purchase identity is not available yet; retry delivery.' });
+  if (!wallet) {
+    return retainForRetry('wallet_missing', 'Purchase identity is not available yet; retry delivery.');
+  }
 
   const occurredAt = new Date(eventTimestampMs);
   if (AD_FREE_PRODUCT_IDS.has(productId)) {
@@ -1016,7 +1029,7 @@ async function handleRevenueCatWebhook(
       return 'recorded';
     });
     if (reversal === 'pending') {
-      return res.status(503).json({ error: 'Refund status is awaiting its verified purchase; retry delivery.' });
+      return retainForRetry('reversal_awaiting_purchase', 'Refund status is awaiting its verified purchase; retry delivery.');
     }
     if (reversal === 'mismatch') return res.json({ received: true, ignored: true });
     return res.json({ received: true, ignored: reversal === 'duplicate' });
@@ -1121,7 +1134,7 @@ async function handleRevenueCatWebhook(
   });
 
   if (credited === 'pending') {
-    return res.status(503).json({ error: 'Purchase is awaiting its locked quote; retry delivery.' });
+    return retainForRetry('quote_missing', 'Purchase is awaiting its locked quote; retry delivery.');
   }
   return res.json({
     received: true,
@@ -1132,5 +1145,30 @@ async function handleRevenueCatWebhook(
 router.post('/shop/webhook/revenuecat', (req, res) => handleRevenueCatWebhook(req, res));
 router.post('/shop/webhook/revenuecat/production', (req, res) =>
   handleRevenueCatWebhook(req, res, true));
+
+/**
+ * Housekeeping: deletes reward nonces that expired more than `graceMs` ago.
+ * Expired nonces can never be claimed (the SSV handler requires
+ * expires_at > now) and nothing references them; cooldowns and duplicate
+ * protection live in club_empire_shop_ad_claims. Returns the deleted count.
+ */
+export async function purgeExpiredAdNonces(now = new Date(), graceMs = 24 * 60 * 60 * 1000) {
+  const deleted = await db
+    .delete(clubEmpireShopAdNonces)
+    .where(lt(clubEmpireShopAdNonces.expiresAt, new Date(now.getTime() - graceMs)))
+    .returning({ nonce: clubEmpireShopAdNonces.nonce });
+  return deleted.length;
+}
+
+/**
+ * True when the sandbox and production RevenueCat webhook secrets are the same
+ * value, which would let sandbox deliveries authenticate as production. Only
+ * reported (logged at startup); enforcing it is an owner decision.
+ */
+export function revenueCatSecretsShareValue(env: NodeJS.ProcessEnv = process.env) {
+  const sandbox = env.REVENUECAT_WEBHOOK_SECRET ?? '';
+  const production = env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET ?? '';
+  return constantTimeTextEquals(sandbox, production);
+}
 
 export default router;

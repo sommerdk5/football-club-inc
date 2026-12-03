@@ -6,13 +6,17 @@ import { pool } from '@workspace/db';
 import app from '../src/app';
 import { createShutdownHandler } from '../src/lib/shutdown';
 import { clientKey, createRateLimiter, shopRateLimitConfig } from '../src/middlewares/rate-limit';
-import {
+import shopRouter, {
   ADMOB_SSV_MAX_AGE_MS,
   ADMOB_SSV_MAX_FUTURE_SKEW_MS,
   createAdMobKeyProvider,
+  constantTimeTextEquals,
   createAdMobSsvHandler,
+  purgeExpiredAdNonces,
+  revenueCatSecretsShareValue,
   shopRateLimiters,
 } from '../src/routes/shop';
+import { logger } from '../src/lib/logger';
 import { createJsonErrorHandler, describeErrorForLog, jsonNotFound } from '../src/middlewares/security';
 
 // Synthetic local tests for backend hardening. Never contacts RevenueCat, Apple or Google.
@@ -438,4 +442,72 @@ test('AdMob SSV: key rotation refetch and timestamp window', async () => {
       await pool.query(`DELETE FROM ${table} WHERE app_user_id = $1`, [appUserId]);
     }
   }
+});
+
+test('secret comparison: digest-based, empty never matches, identical-secret detection', () => {
+  assert.equal(constantTimeTextEquals('synthetic-a', 'synthetic-a'), true);
+  assert.equal(constantTimeTextEquals('synthetic-a', 'synthetic-ab'), false, 'different lengths compare safely');
+  assert.equal(constantTimeTextEquals('', ''), false);
+  assert.equal(constantTimeTextEquals('x', ''), false);
+  assert.equal(revenueCatSecretsShareValue({}), false);
+  assert.equal(revenueCatSecretsShareValue({ REVENUECAT_WEBHOOK_SECRET: 's1', REVENUECAT_PRODUCTION_WEBHOOK_SECRET: 's2' }), false);
+  assert.equal(revenueCatSecretsShareValue({ REVENUECAT_WEBHOOK_SECRET: 's1', REVENUECAT_PRODUCTION_WEBHOOK_SECRET: 's1' }), true);
+});
+
+test('purgeExpiredAdNonces: deletes only nonces expired longer than the grace period', async () => {
+  const appUserId = `ce_hardening_${randomUUID()}`;
+  await pool.query('INSERT INTO club_empire_shop_wallets (app_user_id, token_hash) VALUES ($1, $2)',
+    [appUserId, randomBytes(32).toString('hex')]);
+  const longExpired = randomBytes(16).toString('hex');
+  const recentlyExpired = randomBytes(16).toString('hex');
+  try {
+    // Dates far in the past so this can never touch any other fixture or real data.
+    await pool.query(
+      `INSERT INTO club_empire_shop_ad_nonces (nonce, app_user_id, expires_at) VALUES
+       ($1, $3, '2001-01-01T00:00:00Z'), ($2, $3, '2001-06-01T12:00:00Z')`,
+      [longExpired, recentlyExpired, appUserId],
+    );
+    const deleted = await purgeExpiredAdNonces(new Date('2001-06-02T00:00:00Z'));
+    assert.ok(deleted >= 1);
+    const remaining = await pool.query('SELECT nonce FROM club_empire_shop_ad_nonces WHERE app_user_id = $1', [appUserId]);
+    assert.deepEqual(remaining.rows.map((row) => row.nonce), [recentlyExpired], 'within 24 h grace is kept');
+  } finally {
+    await pool.query('DELETE FROM club_empire_shop_ad_nonces WHERE app_user_id = $1', [appUserId]);
+    await pool.query('DELETE FROM club_empire_shop_wallets WHERE app_user_id = $1', [appUserId]);
+  }
+});
+
+test('RevenueCat events answered 503 are logged with a reason and no secrets', async () => {
+  const originalSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
+  const originalWarn = logger.warn;
+  const warnings: unknown[] = [];
+  const secret = 'synthetic-hardening-secret-not-a-credential';
+  process.env.REVENUECAT_WEBHOOK_SECRET = secret;
+  (logger as unknown as { warn: (...args: unknown[]) => void }).warn = (...args: unknown[]) => { warnings.push(args); };
+  // Without pino-http there is no req.log, so the handler falls back to the module logger.
+  const { base, close } = await listenOn(express().use(express.json()).use('/api', shopRouter));
+  try {
+    const response = await fetch(`${base}/api/shop/webhook/revenuecat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${secret}` },
+      body: JSON.stringify({
+        event: {
+          id: randomUUID(), transaction_id: randomUUID(), type: 'NON_RENEWING_PURCHASE',
+          environment: 'SANDBOX', store: 'APP_STORE', app_id: 'app70ace5ecfe',
+          app_user_id: `ce_missing_${randomUUID()}`, product_id: 'club_empire_cash_small_v1',
+          purchased_at_ms: Date.now(),
+        },
+      }),
+    });
+    assert.equal(response.status, 503);
+  } finally {
+    await close();
+    logger.warn = originalWarn;
+    if (originalSecret === undefined) delete process.env.REVENUECAT_WEBHOOK_SECRET;
+    else process.env.REVENUECAT_WEBHOOK_SECRET = originalSecret;
+  }
+  const serialized = JSON.stringify(warnings);
+  assert.equal(warnings.length, 1);
+  assert.ok(serialized.includes('wallet_missing') && serialized.includes('club_empire_cash_small_v1'));
+  assert.ok(!serialized.includes(secret));
 });
