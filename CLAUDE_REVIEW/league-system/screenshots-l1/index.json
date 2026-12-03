@@ -64,6 +64,14 @@
     "errors": []
   },
   {
+    "file": "22-mid-team-view-player-card.png",
+    "full": "22-mid-team-view-player-card-full.png",
+    "scenario": "mid",
+    "route": "/squad?department=1&view=team",
+    "note": "Team view: Talent opened from Youth, Talent A expanded, a player tapped: the card opens under the row (department follows)",
+    "errors": []
+  },
+  {
     "file": "16-mid-squad-team-view.png",
     "full": "16-mid-squad-team-view-full.png",
     "scenario": "mid",
@@ -152,18 +160,18 @@
     "errors": [],
     "renders": {
       "initial": {
-        "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 13,
-        "dept-3": 13,
-        "dept-4": 12
+        "dept-0": 10,
+        "dept-1-open": 10,
+        "dept-2": 9,
+        "dept-3": 9,
+        "dept-4": 9
       },
       "after5s": {
-        "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 13,
-        "dept-3": 13,
-        "dept-4": 12
+        "dept-0": 10,
+        "dept-1-open": 10,
+        "dept-2": 9,
+        "dept-3": 9,
+        "dept-4": 9
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -184,17 +192,17 @@
     "renders": {
       "initial": {
         "dept-0": 12,
-        "dept-1-open": 11,
-        "dept-2": 11,
-        "dept-3": 11,
-        "dept-4": 11
+        "dept-1-open": 12,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
       },
       "after5s": {
         "dept-0": 12,
-        "dept-1-open": 11,
-        "dept-2": 11,
-        "dept-3": 11,
-        "dept-4": 11
+        "dept-1-open": 12,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -214,18 +222,18 @@
     "errors": [],
     "renders": {
       "initial": {
-        "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 12,
-        "dept-3": 12,
-        "dept-4": 12
+        "dept-0": 11,
+        "dept-1-open": 10,
+        "dept-2": 8,
+        "dept-3": 8,
+        "dept-4": 8
       },
       "after5s": {
-        "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 12,
-        "dept-3": 12,
-        "dept-4": 12
+        "dept-0": 11,
+        "dept-1-open": 10,
+        "dept-2": 8,
+        "dept-3": 8,
+        "dept-4": 8
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -245,18 +253,18 @@
     "errors": [],
     "renders": {
       "initial": {
-        "dept-0": 10,
-        "dept-1-open": 10,
-        "dept-2": 10,
-        "dept-3": 9,
-        "dept-4": 9
+        "dept-0": 7,
+        "dept-1-open": 7,
+        "dept-2": 7,
+        "dept-3": 6,
+        "dept-4": 5
       },
       "after5s": {
-        "dept-0": 10,
-        "dept-1-open": 10,
-        "dept-2": 10,
-        "dept-3": 9,
-        "dept-4": 9
+        "dept-0": 7,
+        "dept-1-open": 7,
+        "dept-2": 7,
+        "dept-3": 6,
+        "dept-4": 5
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -276,18 +284,18 @@
     "errors": [],
     "renders": {
       "initial": {
-        "dept-0": 12,
-        "dept-1-open": 12,
-        "dept-2": 10,
-        "dept-3": 9,
-        "dept-4": 9
+        "dept-0": 3,
+        "dept-1-open": 1,
+        "dept-2": 1,
+        "dept-3": 1,
+        "dept-4": 1
       },
       "after5s": {
-        "dept-0": 12,
-        "dept-1-open": 12,
-        "dept-2": 10,
-        "dept-3": 9,
-        "dept-4": 9
+        "dept-0": 3,
+        "dept-1-open": 1,
+        "dept-2": 1,
+        "dept-3": 1,
+        "dept-4": 1
       },
       "extraPerSection": {
         "dept-0": 0,

@@ -135,6 +135,7 @@ Tidligere stod der både "banneret varer 6 s" og "højst 2 s senere". Det præci
 | Aktiv | 2. | 29 → 29 | 40 s | 2,07 s |
 | Aktiv | 3. | 19 → 19 | 1 s | 0,68 s |
 
+- **Ejerbeslutning (valgt løsning a):** banneret bliver 6 s og udsætter annoncer, så længe det er synligt; et interstitial dækker eller afbryder aldrig matchday-banneret eller oversigten (asserted i checken). Jeg afprøvede "præcis paritet" (kun 4,8 s rapporteret til pacer'en): 0 s ekstra og identiske tidsstempler, men så kan en annonce komme oven i det stadig synlige 6 s-banner, og på rene youth-kampdage helt uden udsættelse. Det er en unaturlig afbrydelse og blev derfor forkastet. Alternativ (b), at forkorte banneret til 4,8 s, blev fravalgt, fordi det samlede banner (W/D/L, headline, konsekvens, Senior-penge) har mere tekst end det gamle enkeltkamp-banner. Accepteret rest: +1 s pr. annonce for en inaktiv spiller, samme antal.
 - Klart sagt: det længere banner ændrer timingen ud over den gamle adfærd. Normalt med 1 s. Hos en aktiv spiller kan den ene ekstra sekund få et enkelt interstitial til at ramme næste serie af tryk, og så venter ≥4 s-tomgangsreglen på næste pause (målt op til 40 s). Antallet er det samme. Ingen annoncer midt i oversigten eller mellem resultater (banneret udsætter altid).
 
 ## Skalerbart holdoverblik (Squad › Team view)
@@ -143,19 +144,25 @@ Tidligere stod der både "banneret varer 6 s" og "højst 2 s senere". Det præci
 - En åben afdeling viser A–C-stigeholdene direkte: holdnavn fremtrædende + rolle-chip (A/B/C) + division og placering + spillere/format. Tryk på holdet viser truppen (ligaens fordeling, starter/bench), "›" åbner holdsiden. Spillere uden hold står under "Training squad".
 - Alle øvrige hold ligger i en indlejret, lukket "Development League"-sektion med antal og opsummering (fx "3 group leaders" eller "best: 2nd in its group"); åbnet vises 20 ad gangen ("Show 20 more").
 - Permanente navne: `teamIdentity()` i `views.ts` er det eneste sted, navn og rolle bestemmes. I dag er navnet "Youth A" og rollen bogstavet (pladsholder); når core lander permanente navne, ændres kun den funktion.
+- "Train <hold>" (som før L1: samme CostBtn, pris og handling) står på hvert foldet-ud hold, både A–C og Development-hold; checken bekræfter, at handlingen rammer præcis holdets spillere for alle hold ved 5–100 hold.
+- Valgt spiller i Team view: kortet åbner lige under spillerens række (også fra en anden afdeling; afdelingen følger med). Screenshot 22.
 - Ydelse: `teamOverview()` er memoiseret på (ls, players, config, Senior-division, unlocked) og giver samme reference på tværs af ticks; hver sektion er `React.memo`, og kun en åben sektion får roster-renderen. Lange lister pagineres (20) i stedet for en indlejret FlatList i ScrollView.
 - Check (sektion 10 i `league-ui-data.check.ts`) for 5/20/40/60/100 hold: fem sektioner, korrekte hold- og spillertal, A–C først i rolleorden, resten i Development League uden rolle, hvert hold og hver spiller præcis én gang, memo stabil på tværs af ticks, bygget på <60 ms.
 
 Render-tællinger (web-render, harness `measureRenders`: renders efter indlæsning ~3,5 s / ekstra renders i de næste 5 s med game ticks og ingen input):
 
-| Hold | Children | Youth (åben) | Talent | Academy | Senior | Ekstra pr. tick-periode |
+| Hold | Children | Youth (åben) | Talent | Academy | Senior | Ekstra i 5 s med ticks |
 |---|---|---|---|---|---|---|
-| 5 | 13 | 13 | 13 | 13 | 12 | 0 i alle sektioner |
-| 20 | 12 | 11 | 11 | 11 | 11 | 0 |
-| 40 | 13 | 13 | 12 | 12 | 12 | 0 |
-| 60 | 10 | 10 | 10 | 9 | 9 | 0 |
-| 100 | 12 | 12 | 10 | 9 | 9 | 0 |
+| 5 | 10 | 10 | 9 | 9 | 9 | 0 i alle sektioner |
+| 20 | 12 | 12 | 12 | 12 | 12 | 0 |
+| 40 | 11 | 10 | 8 | 8 | 8 | 0 |
+| 60 | 7 | 7 | 7 | 6 | 5 | 0 |
+| 100 | 3 | 1 | 1 | 1 | 1 | 0 |
 
-De første ~9–13 renders sker under opstart (load, offline-afregning, fonts, hydrering) og er ens for alle størrelser; derefter **0 re-renders** pr. tick, også ved 100 hold. Med 100 hold passer den lukkede standardvisning (5 sektioner + Youth A–C + Development-linje) på én skærm (screenshot 20-overview-100-teams).
+(Seneste kørsel; opstartstallene varierer fra kørsel til kørsel med indlæsningstiden – en tidligere kørsel gav 9–13 for alle størrelser.)
 
-Nye screenshots: `20-overview-005-teams`, `20-overview-020-teams`, `20-overview-040-teams`, `20-overview-060-teams`, `20-overview-100-teams`, `21-overview-100-dev-open`; `16-mid-squad-team-view` viser nu overblikket med Youth A's trup åbnet. Alle 24 screenshots er lavet igen (0 konsolfejl).
+Opstartsrenders (1–13) sker under indlæsning (load, offline-afregning, fonts, hydrering) og er ens for alle størrelser; derefter **0 re-renders** pr. tick, også ved 100 hold. Med 100 hold passer den lukkede standardvisning (5 sektioner + Youth A–C + Development-linje) på én skærm (screenshot 20-overview-100-teams).
+
+Nye screenshots: `20-overview-005-teams`, `20-overview-020-teams`, `20-overview-040-teams`, `20-overview-060-teams`, `20-overview-100-teams`, `21-overview-100-dev-open`; `16-mid-squad-team-view` viser nu overblikket med Youth A's trup åbnet. Alle 25 screenshots er lavet igen (0 konsolfejl), inkl. nyt `22-mid-team-view-player-card` (spillerkort under rækken) og `16-mid-squad-team-view` med "Train Youth A".
+
+Seneste verifikation: `pnpm test --require-db` 35 PASS, 0 FAIL, 1 SKIP (league-ui-data 1567 assertions); iOS- og web-export exit 0.
