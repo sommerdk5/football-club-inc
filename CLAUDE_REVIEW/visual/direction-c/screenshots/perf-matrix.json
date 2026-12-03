@@ -1,0 +1,194 @@
+[
+  {
+    "stage": 1,
+    "match": false,
+    "mode": "batched+shadows",
+    "calls": 73,
+    "tris": 45294,
+    "instances": 1022
+  },
+  {
+    "stage": 1,
+    "match": false,
+    "mode": "batched, no shadows",
+    "calls": 41,
+    "tris": 22728,
+    "instances": 1022
+  },
+  {
+    "stage": 1,
+    "match": false,
+    "mode": "unbatched+shadows",
+    "calls": 383,
+    "tris": 43060,
+    "instances": 1022
+  },
+  {
+    "stage": 1,
+    "match": true,
+    "mode": "batched+shadows",
+    "calls": 74,
+    "tris": 49494,
+    "instances": 1085
+  },
+  {
+    "stage": 1,
+    "match": true,
+    "mode": "batched, no shadows",
+    "calls": 42,
+    "tris": 24948,
+    "instances": 1085
+  },
+  {
+    "stage": 1,
+    "match": true,
+    "mode": "unbatched+shadows",
+    "calls": 385,
+    "tris": 47272,
+    "instances": 1085
+  },
+  {
+    "stage": 2,
+    "match": false,
+    "mode": "batched+shadows",
+    "calls": 85,
+    "tris": 50120,
+    "instances": 1004
+  },
+  {
+    "stage": 2,
+    "match": false,
+    "mode": "batched, no shadows",
+    "calls": 48,
+    "tris": 25178,
+    "instances": 1004
+  },
+  {
+    "stage": 2,
+    "match": false,
+    "mode": "unbatched+shadows",
+    "calls": 807,
+    "tris": 48096,
+    "instances": 1004
+  },
+  {
+    "stage": 2,
+    "match": true,
+    "mode": "batched+shadows",
+    "calls": 88,
+    "tris": 64512,
+    "instances": 1457
+  },
+  {
+    "stage": 2,
+    "match": true,
+    "mode": "batched, no shadows",
+    "calls": 51,
+    "tris": 34446,
+    "instances": 1457
+  },
+  {
+    "stage": 2,
+    "match": true,
+    "mode": "unbatched+shadows",
+    "calls": 811,
+    "tris": 62490,
+    "instances": 1457
+  },
+  {
+    "stage": 3,
+    "match": false,
+    "mode": "batched+shadows",
+    "calls": 92,
+    "tris": 57116,
+    "instances": 1018
+  },
+  {
+    "stage": 3,
+    "match": false,
+    "mode": "batched, no shadows",
+    "calls": 52,
+    "tris": 28826,
+    "instances": 1018
+  },
+  {
+    "stage": 3,
+    "match": false,
+    "mode": "unbatched+shadows",
+    "calls": 1222,
+    "tris": 55240,
+    "instances": 1018
+  },
+  {
+    "stage": 3,
+    "match": true,
+    "mode": "batched+shadows",
+    "calls": 95,
+    "tris": 93792,
+    "instances": 2636
+  },
+  {
+    "stage": 3,
+    "match": true,
+    "mode": "batched, no shadows",
+    "calls": 55,
+    "tris": 55554,
+    "instances": 2636
+  },
+  {
+    "stage": 3,
+    "match": true,
+    "mode": "unbatched+shadows",
+    "calls": 1226,
+    "tris": 91918,
+    "instances": 2636
+  },
+  {
+    "stage": 4,
+    "match": false,
+    "mode": "batched+shadows",
+    "calls": 79,
+    "tris": 68380,
+    "instances": 1025
+  },
+  {
+    "stage": 4,
+    "match": false,
+    "mode": "batched, no shadows",
+    "calls": 43,
+    "tris": 34488,
+    "instances": 1025
+  },
+  {
+    "stage": 4,
+    "match": false,
+    "mode": "unbatched+shadows",
+    "calls": 2011,
+    "tris": 66780,
+    "instances": 1025
+  },
+  {
+    "stage": 4,
+    "match": true,
+    "mode": "batched+shadows",
+    "calls": 82,
+    "tris": 148176,
+    "instances": 5238
+  },
+  {
+    "stage": 4,
+    "match": true,
+    "mode": "batched, no shadows",
+    "calls": 46,
+    "tris": 97424,
+    "instances": 5238
+  },
+  {
+    "stage": 4,
+    "match": true,
+    "mode": "unbatched+shadows",
+    "calls": 2012,
+    "tris": 146562,
+    "instances": 5238
+  }
+]
