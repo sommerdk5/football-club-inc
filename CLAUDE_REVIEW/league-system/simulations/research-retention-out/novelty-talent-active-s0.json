@@ -1,0 +1,595 @@
+{
+ "sportByWindow": [
+  {
+   "window": "0-10 t",
+   "titles": 7,
+   "promotions": 7,
+   "relegations": 0,
+   "seasons": 12,
+   "seasonsWithAChange": 7
+  },
+  {
+   "window": "10-50 t",
+   "titles": 8,
+   "promotions": 8,
+   "relegations": 10,
+   "seasons": 48,
+   "seasonsWithAChange": 18
+  },
+  {
+   "window": "50-100 t",
+   "titles": 10,
+   "promotions": 10,
+   "relegations": 9,
+   "seasons": 60,
+   "seasonsWithAChange": 19
+  },
+  {
+   "window": "100-250 t",
+   "titles": 21,
+   "promotions": 21,
+   "relegations": 20,
+   "seasons": 180,
+   "seasonsWithAChange": 41
+  },
+  {
+   "window": "250-500 t",
+   "titles": 35,
+   "promotions": 35,
+   "relegations": 35,
+   "seasons": 300,
+   "seasonsWithAChange": 70
+  },
+  {
+   "window": "500-1000 t",
+   "titles": 84,
+   "promotions": 84,
+   "relegations": 85,
+   "seasons": 600,
+   "seasonsWithAChange": 169
+  }
+ ],
+ "doubles": 0,
+ "trebles": 0,
+ "strategy": "talent",
+ "profile": "active",
+ "seed": 0,
+ "maxMinutes": 60000,
+ "cfg": {
+  "juniorTop": [
+   3.6,
+   4.8,
+   6,
+   7.2
+  ],
+  "maxLeagueTeamsPerDept": 3,
+  "teamsPerGroup": 6
+ },
+ "final": {
+  "seniorBest": 20,
+  "seniorDiv1Seasons": 0,
+  "seniorDiv1Titles": 0,
+  "juniorATitles": 165,
+  "juniorDiv1Titles": [
+   0,
+   0,
+   0,
+   4
+  ],
+  "juniorCrowns": 0,
+  "graduates": 8495,
+  "clubMatches": 34926,
+  "aTeams": [
+   "Children A D5 (best 5, 0 titles)",
+   "Youth A D10 (best 10, 0 titles)",
+   "Talent A D10 (best 10, 0 titles)",
+   "Academy A D4 (best 1, 165 titles)"
+  ]
+ },
+ "gapsNovelOnly": [
+  {
+   "window": "0-10 t",
+   "events": 34,
+   "maxGapH": 3.33,
+   "gapStartsAtH": 6.67
+  },
+  {
+   "window": "10-50 t",
+   "events": 1,
+   "maxGapH": 33.85,
+   "gapStartsAtH": 16.15
+  },
+  {
+   "window": "50-100 t",
+   "events": 3,
+   "maxGapH": 37.5,
+   "gapStartsAtH": 62.5
+  },
+  {
+   "window": "100-250 t",
+   "events": 3,
+   "maxGapH": 103.33,
+   "gapStartsAtH": 120
+  },
+  {
+   "window": "250-500 t",
+   "events": 1,
+   "maxGapH": 201.67,
+   "gapStartsAtH": 298.33
+  },
+  {
+   "window": "500-1000 t",
+   "events": 0,
+   "maxGapH": 500,
+   "gapStartsAtH": 500
+  }
+ ],
+ "gapsWithTiers": [
+  {
+   "window": "0-10 t",
+   "events": 41,
+   "maxGapH": 3.33,
+   "gapStartsAtH": 6.67
+  },
+  {
+   "window": "10-50 t",
+   "events": 4,
+   "maxGapH": 19.67,
+   "gapStartsAtH": 23.33
+  },
+  {
+   "window": "50-100 t",
+   "events": 8,
+   "maxGapH": 21.58,
+   "gapStartsAtH": 63.75
+  },
+  {
+   "window": "100-250 t",
+   "events": 7,
+   "maxGapH": 38.42,
+   "gapStartsAtH": 184.92
+  },
+  {
+   "window": "250-500 t",
+   "events": 4,
+   "maxGapH": 190.83,
+   "gapStartsAtH": 309.17
+  },
+  {
+   "window": "500-1000 t",
+   "events": 2,
+   "maxGapH": 278.92,
+   "gapStartsAtH": 721.08
+  }
+ ],
+ "lastNovel": [
+  {
+   "h": 62.5,
+   "kind": "novel",
+   "id": "best:3:2",
+   "text": "Academy A reaches Division 2 for the first time"
+  },
+  {
+   "h": 120,
+   "kind": "novel",
+   "id": "registered:0:0",
+   "text": "Children A registered for Local League Division 5."
+  },
+  {
+   "h": 223.333,
+   "kind": "novel",
+   "id": "title:3:1",
+   "text": "First Academy Division 1 title"
+  },
+  {
+   "h": 223.333,
+   "kind": "novel",
+   "id": "best:3:1",
+   "text": "Academy A reaches Division 1 for the first time"
+  },
+  {
+   "h": 298.333,
+   "kind": "novel",
+   "id": "registered:0:1",
+   "text": "Children B registered for Local League Division 5."
+  }
+ ],
+ "events": [
+  {
+   "h": 0.004,
+   "kind": "novel",
+   "id": "unlock:0",
+   "text": "Children opened"
+  },
+  {
+   "h": 0.004,
+   "kind": "novel",
+   "id": "milestone:ten-players",
+   "text": "Milestone ten-players"
+  },
+  {
+   "h": 0.004,
+   "kind": "novel",
+   "id": "milestone:first-level",
+   "text": "Milestone first-level"
+  },
+  {
+   "h": 0.083,
+   "kind": "novel",
+   "id": "first-match",
+   "text": "Children A played the club's first league match."
+  },
+  {
+   "h": 0.167,
+   "kind": "novel",
+   "id": "first-win",
+   "text": "First win: Children A 6-1 Westbury Athletic U10."
+  },
+  {
+   "h": 0.183,
+   "kind": "novel",
+   "id": "unlock:1",
+   "text": "Youth opened"
+  },
+  {
+   "h": 0.183,
+   "kind": "novel",
+   "id": "milestone:youth",
+   "text": "Milestone youth"
+  },
+  {
+   "h": 0.292,
+   "kind": "novel",
+   "id": "unlock:2",
+   "text": "Talent opened"
+  },
+  {
+   "h": 0.496,
+   "kind": "novel",
+   "id": "unlock:3",
+   "text": "Academy opened"
+  },
+  {
+   "h": 0.496,
+   "kind": "novel",
+   "id": "milestone:academy",
+   "text": "Milestone academy"
+  },
+  {
+   "h": 0.833,
+   "kind": "novel",
+   "id": "registered:2:0",
+   "text": "Talent A registered for Talent League Division 10."
+  },
+  {
+   "h": 0.833,
+   "kind": "novel",
+   "id": "registered:3:0",
+   "text": "Academy A registered for Academy League Division 10."
+  },
+  {
+   "h": 1.667,
+   "kind": "novel",
+   "id": "title:3:9",
+   "text": "First Academy Division 9 title"
+  },
+  {
+   "h": 1.667,
+   "kind": "novel",
+   "id": "best:3:9",
+   "text": "Academy A reaches Division 9 for the first time"
+  },
+  {
+   "h": 1.667,
+   "kind": "novel",
+   "id": "registered:3:1",
+   "text": "Academy B registered for Academy League Division 10."
+  },
+  {
+   "h": 1.667,
+   "kind": "tier",
+   "id": "club-titles@1",
+   "text": "1 junior A-team titles"
+  },
+  {
+   "h": 2.5,
+   "kind": "novel",
+   "id": "title:3:8",
+   "text": "First Academy Division 8 title"
+  },
+  {
+   "h": 2.5,
+   "kind": "novel",
+   "id": "best:3:8",
+   "text": "Academy A reaches Division 8 for the first time"
+  },
+  {
+   "h": 2.567,
+   "kind": "novel",
+   "id": "unlock:4",
+   "text": "Senior opened"
+  },
+  {
+   "h": 2.567,
+   "kind": "novel",
+   "id": "milestone:senior",
+   "text": "Milestone senior"
+  },
+  {
+   "h": 2.567,
+   "kind": "novel",
+   "id": "first-graduate",
+   "text": "First Children-to-Senior graduate"
+  },
+  {
+   "h": 2.567,
+   "kind": "tier",
+   "id": "graduates@1",
+   "text": "1 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 2.983,
+   "kind": "tier",
+   "id": "graduates@5",
+   "text": "5 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 3.333,
+   "kind": "novel",
+   "id": "title:3:7",
+   "text": "First Academy Division 7 title"
+  },
+  {
+   "h": 3.333,
+   "kind": "novel",
+   "id": "best:3:7",
+   "text": "Academy A reaches Division 7 for the first time"
+  },
+  {
+   "h": 4.167,
+   "kind": "novel",
+   "id": "title:3:6",
+   "text": "First Academy Division 6 title"
+  },
+  {
+   "h": 4.167,
+   "kind": "novel",
+   "id": "best:3:6",
+   "text": "Academy A reaches Division 6 for the first time"
+  },
+  {
+   "h": 4.283,
+   "kind": "tier",
+   "id": "graduates@10",
+   "text": "10 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 4.567,
+   "kind": "novel",
+   "id": "senior-league",
+   "text": "Senior enters the Professional League"
+  },
+  {
+   "h": 4.817,
+   "kind": "novel",
+   "id": "milestone:first-win",
+   "text": "Milestone first-win"
+  },
+  {
+   "h": 5,
+   "kind": "novel",
+   "id": "title:3:5",
+   "text": "First Academy Division 5 title"
+  },
+  {
+   "h": 5,
+   "kind": "novel",
+   "id": "best:3:5",
+   "text": "Academy A reaches Division 5 for the first time"
+  },
+  {
+   "h": 5,
+   "kind": "novel",
+   "id": "registered:4:0",
+   "text": "Senior registered for Professional League Division 20."
+  },
+  {
+   "h": 5,
+   "kind": "tier",
+   "id": "club-titles@5",
+   "text": "5 junior A-team titles"
+  },
+  {
+   "h": 5.5,
+   "kind": "tier",
+   "id": "matches@100",
+   "text": "100 club league matches"
+  },
+  {
+   "h": 5.55,
+   "kind": "novel",
+   "id": "senior-best:20",
+   "text": "Senior best: Division 20"
+  },
+  {
+   "h": 5.833,
+   "kind": "novel",
+   "id": "title:3:4",
+   "text": "First Academy Division 4 title"
+  },
+  {
+   "h": 5.833,
+   "kind": "novel",
+   "id": "best:3:4",
+   "text": "Academy A reaches Division 4 for the first time"
+  },
+  {
+   "h": 6.317,
+   "kind": "tier",
+   "id": "graduates@25",
+   "text": "25 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 6.667,
+   "kind": "novel",
+   "id": "title:3:3",
+   "text": "First Academy Division 3 title"
+  },
+  {
+   "h": 6.667,
+   "kind": "novel",
+   "id": "best:3:3",
+   "text": "Academy A reaches Division 3 for the first time"
+  },
+  {
+   "h": 16.15,
+   "kind": "novel",
+   "id": "milestone:fans-100",
+   "text": "Milestone fans-100"
+  },
+  {
+   "h": 22.167,
+   "kind": "tier",
+   "id": "matches@500",
+   "text": "500 club league matches"
+  },
+  {
+   "h": 23.333,
+   "kind": "tier",
+   "id": "club-titles@10",
+   "text": "10 junior A-team titles"
+  },
+  {
+   "h": 43,
+   "kind": "tier",
+   "id": "matches@1000",
+   "text": "1000 club league matches"
+  },
+  {
+   "h": 51.667,
+   "kind": "novel",
+   "id": "registered:1:0",
+   "text": "Youth A registered for Youth League Division 10."
+  },
+  {
+   "h": 53.417,
+   "kind": "tier",
+   "id": "graduates@50",
+   "text": "50 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 62.5,
+   "kind": "novel",
+   "id": "title:3:2",
+   "text": "First Academy Division 2 title"
+  },
+  {
+   "h": 62.5,
+   "kind": "novel",
+   "id": "best:3:2",
+   "text": "Academy A reaches Division 2 for the first time"
+  },
+  {
+   "h": 63.75,
+   "kind": "tier",
+   "id": "graduates@100",
+   "text": "100 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 85.333,
+   "kind": "tier",
+   "id": "graduates@250",
+   "text": "250 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 87.667,
+   "kind": "tier",
+   "id": "matches@2500",
+   "text": "2500 club league matches"
+  },
+  {
+   "h": 98.333,
+   "kind": "tier",
+   "id": "club-titles@25",
+   "text": "25 junior A-team titles"
+  },
+  {
+   "h": 120,
+   "kind": "novel",
+   "id": "registered:0:0",
+   "text": "Children A registered for Local League Division 5."
+  },
+  {
+   "h": 125.167,
+   "kind": "tier",
+   "id": "graduates@500",
+   "text": "500 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 158.25,
+   "kind": "tier",
+   "id": "matches@5000",
+   "text": "5000 club league matches"
+  },
+  {
+   "h": 184.917,
+   "kind": "tier",
+   "id": "graduates@1000",
+   "text": "1000 homegrown seniors (Children to Senior)"
+  },
+  {
+   "h": 223.333,
+   "kind": "novel",
+   "id": "title:3:1",
+   "text": "First Academy Division 1 title"
+  },
+  {
+   "h": 223.333,
+   "kind": "novel",
+   "id": "best:3:1",
+   "text": "Academy A reaches Division 1 for the first time"
+  },
+  {
+   "h": 223.333,
+   "kind": "tier",
+   "id": "div1-titles:3@1",
+   "text": "1 Academy Division 1 titles"
+  },
+  {
+   "h": 266.667,
+   "kind": "tier",
+   "id": "club-titles@50",
+   "text": "50 junior A-team titles"
+  },
+  {
+   "h": 298.333,
+   "kind": "novel",
+   "id": "registered:0:1",
+   "text": "Children B registered for Local League Division 5."
+  },
+  {
+   "h": 299.167,
+   "kind": "tier",
+   "id": "matches@10000",
+   "text": "10000 club league matches"
+  },
+  {
+   "h": 309.167,
+   "kind": "tier",
+   "id": "div1-titles:3@3",
+   "text": "3 Academy Division 1 titles"
+  },
+  {
+   "h": 619.167,
+   "kind": "tier",
+   "id": "club-titles@100",
+   "text": "100 junior A-team titles"
+  },
+  {
+   "h": 721.083,
+   "kind": "tier",
+   "id": "matches@25000",
+   "text": "25000 club league matches"
+  }
+ ]
+}
