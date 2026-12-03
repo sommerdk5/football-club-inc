@@ -97,7 +97,7 @@ export function offlineSettle(g: Game, clock: { now: number }, absenceSeconds: n
 // ---------------------------------------------------------------------------
 // Policies (called once before every 5-minute active step)
 // ---------------------------------------------------------------------------
-export type PolicyName = 'idle' | 'manager' | 'managerPlus' | 'aggressive' | 'bad' | 'headstart' | 'whale';
+export type PolicyName = 'idle' | 'manager' | 'managerPlus' | 'aggressive' | 'bad' | 'headstart' | 'whale' | 'expert';
 export type PolicyCtx = { hour: number; minute: number; rng: () => number; lastPackHour: number; packs: number; packCash: number };
 
 export function mulberry(seed: number) {
@@ -130,6 +130,13 @@ export function policyStep(name: PolicyName, g: Game, f: Flows, ctx: PolicyCtx):
       // Engaged player: also collects the in-game sponsor bonus and buys offices with a 3x reserve.
       g = claimSponsor(g, f);
       g = buyOffices(g, f, 3);
+      return managerStep(g, f);
+    }
+    case 'expert': {
+      // managerPlus + buys VIP boxes whenever they cost < 50 % of cash (the autopilot never buys VIP).
+      g = claimSponsor(g, f);
+      g = buyOffices(g, f, 3);
+      for (let i = 0; i < 20; i++) { if (stadiumPrice(g, 'vip') > g.cash * 0.5) break; const n = apply(g, { type: 'stadium', key: 'vip' }, f); if (n === g) break; g = n; }
       return managerStep(g, f);
     }
     case 'headstart': {

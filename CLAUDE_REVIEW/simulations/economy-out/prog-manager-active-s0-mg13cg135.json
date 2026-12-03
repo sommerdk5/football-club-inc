@@ -1,0 +1,2910 @@
+{
+ "policy": "manager",
+ "seed": 0,
+ "hours": 200,
+ "profile": "active",
+ "patch": "mg13cg135",
+ "ms": 9451,
+ "firsts": {
+  "senior": 1.0833333333333333,
+  "league": 2.0833333333333335,
+  "div15": 7,
+  "div10": 12,
+  "div5": 17,
+  "div3": 24,
+  "div1": 30
+ },
+ "rows": [
+  {
+   "hour": 1,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 270.35,
+   "passiveNetPerMin": 51.45,
+   "passiveIncomePerMin": 56.5,
+   "passiveExpensePerMin": 5.05,
+   "seniorWagesPerMin": 0,
+   "players": 55,
+   "dept": [
+    53,
+    1,
+    0,
+    1,
+    0
+   ],
+   "seniors": 0,
+   "avgSeniorLevel": 0,
+   "strength": 0.1,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 11,
+   "squadCap": 55,
+   "social": 0,
+   "offices": 0,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 27.95,
+   "flowsLastHour": {
+    "passiveIncome": 1875,
+    "passiveExpense": 179.64999999999998,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 305,
+    "sponsor": 0,
+    "purchases": 1755,
+    "spend": {
+     "coaches": 441,
+     "capacity": 892,
+     "recruit": 100,
+     "training": 119,
+     "unlock-dept": 203
+    },
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 1875,
+    "passiveExpense": 179.64999999999998,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 305,
+    "sponsor": 0,
+    "purchases": 1755,
+    "spend": {
+     "coaches": 441,
+     "capacity": 892,
+     "recruit": 100,
+     "training": 119,
+     "unlock-dept": 203
+    },
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 2,
+   "season": 1,
+   "division": 20,
+   "best": 20,
+   "cash": 274.2500000000001,
+   "passiveNetPerMin": 54.22,
+   "passiveIncomePerMin": 65,
+   "passiveExpensePerMin": 10.78,
+   "seniorWagesPerMin": 4.279999999999999,
+   "players": 70,
+   "dept": [
+    56,
+    3,
+    0,
+    0,
+    11
+   ],
+   "seniors": 11,
+   "avgSeniorLevel": 19.454545454545453,
+   "strength": 5.454545454545454,
+   "fans": 20,
+   "fanCeiling": 500,
+   "capacity": 40,
+   "attendance": 12,
+   "demand": 12,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 0,
+   "coaches": 14,
+   "squadCap": 70,
+   "social": 0,
+   "offices": 1,
+   "moneyMult": 1,
+   "eligible": false,
+   "refRate": 58.3,
+   "flowsLastHour": {
+    "passiveIncome": 4257.5,
+    "passiveExpense": 468.59999999999997,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 500,
+    "sponsor": 0,
+    "purchases": 4285,
+    "spend": {
+     "unlock-dept": 267,
+     "training": 2501,
+     "coaches": 673,
+     "capacity": 754,
+     "recruit": 30,
+     "office": 60
+    },
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 6132.5,
+    "passiveExpense": 648.25,
+    "recruitAuto": 0,
+    "matchNet": 0,
+    "prize": 0,
+    "claims": 805,
+    "sponsor": 0,
+    "purchases": 6040,
+    "spend": {
+     "coaches": 1114,
+     "capacity": 1646,
+     "recruit": 130,
+     "training": 2620,
+     "unlock-dept": 470,
+     "office": 60
+    },
+    "matches": 0,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 3,
+   "season": 2,
+   "division": 19,
+   "best": 19,
+   "cash": 358.2000000000001,
+   "passiveNetPerMin": 53.938,
+   "passiveIncomePerMin": 66.15,
+   "passiveExpensePerMin": 12.212000000000002,
+   "seniorWagesPerMin": 5.7120000000000015,
+   "players": 70,
+   "dept": [
+    54,
+    3,
+    1,
+    1,
+    11
+   ],
+   "seniors": 11,
+   "avgSeniorLevel": 24.727272727272727,
+   "strength": 10.727272727272727,
+   "fans": 66,
+   "fanCeiling": 650,
+   "capacity": 40,
+   "attendance": 39,
+   "demand": 39,
+   "standLevels": 0,
+   "vip": 0,
+   "services": 0,
+   "shop": 0,
+   "marketing": 1,
+   "coaches": 14,
+   "squadCap": 70,
+   "social": 0,
+   "offices": 1,
+   "moneyMult": 1.3,
+   "eligible": true,
+   "refRate": 53.938,
+   "flowsLastHour": {
+    "passiveIncome": 3905,
+    "passiveExpense": 688.3,
+    "recruitAuto": 0,
+    "matchNet": 128.25,
+    "prize": 70,
+    "claims": 10,
+    "sponsor": 0,
+    "purchases": 3341,
+    "spend": {
+     "stadium-build": 150,
+     "training": 3121,
+     "marketing": 70
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 10037.5,
+    "passiveExpense": 1336.55,
+    "recruitAuto": 0,
+    "matchNet": 128.25,
+    "prize": 70,
+    "claims": 815,
+    "sponsor": 0,
+    "purchases": 9381,
+    "spend": {
+     "coaches": 1114,
+     "capacity": 1646,
+     "recruit": 130,
+     "training": 5741,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 70
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 5,
+   "season": 4,
+   "division": 17,
+   "best": 17,
+   "cash": 656.7119999999995,
+   "passiveNetPerMin": 56.792657500000004,
+   "passiveIncomePerMin": 71.697,
+   "passiveExpensePerMin": 14.904342500000002,
+   "seniorWagesPerMin": 7.654342500000003,
+   "players": 75,
+   "dept": [
+    57,
+    2,
+    3,
+    1,
+    12
+   ],
+   "seniors": 12,
+   "avgSeniorLevel": 27.666666666666668,
+   "strength": 14.818181818181818,
+   "fans": 226,
+   "fanCeiling": 1098.5,
+   "capacity": 160,
+   "attendance": 135,
+   "demand": 135,
+   "standLevels": 2,
+   "vip": 0,
+   "services": 4,
+   "shop": 1,
+   "marketing": 2,
+   "coaches": 15,
+   "squadCap": 75,
+   "social": 0,
+   "offices": 1,
+   "moneyMult": 2.197,
+   "eligible": true,
+   "refRate": 56.97065,
+   "flowsLastHour": {
+    "passiveIncome": 4293.899999999999,
+    "passiveExpense": 841.0274999999999,
+    "recruitAuto": 0,
+    "matchNet": 2226.3195,
+    "prize": 118,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 5624.05,
+    "spend": {
+     "training": 3810,
+     "stock": 1766.0500000000002,
+     "stands": 30,
+     "services": 18
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 18581.399999999998,
+    "passiveExpense": 2949.2075000000004,
+    "recruitAuto": 0,
+    "matchNet": 2981.8695000000002,
+    "prize": 279,
+    "claims": 955,
+    "sponsor": 0,
+    "purchases": 19216.35,
+    "spend": {
+     "coaches": 1510,
+     "capacity": 2279,
+     "recruit": 140,
+     "training": 12204,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 165,
+     "stands": 60,
+     "services": 125,
+     "stock": 2053.3500000000004
+    },
+    "matches": 36,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 10,
+   "season": 9,
+   "division": 12,
+   "best": 12,
+   "cash": 6337.2185640787575,
+   "passiveNetPerMin": 103.41410113695625,
+   "passiveIncomePerMin": 131.893268025,
+   "passiveExpensePerMin": 28.479166888043753,
+   "seniorWagesPerMin": 16.729166888043753,
+   "players": 115,
+   "dept": [
+    91,
+    3,
+    5,
+    3,
+    13
+   ],
+   "seniors": 13,
+   "avgSeniorLevel": 43.84615384615385,
+   "strength": 34.72727272727273,
+   "fans": 1418,
+   "fanCeiling": 4078.6536050000013,
+   "capacity": 820,
+   "attendance": 820,
+   "demand": 850,
+   "standLevels": 13,
+   "vip": 0,
+   "services": 24,
+   "shop": 3,
+   "marketing": 3,
+   "coaches": 23,
+   "squadCap": 115,
+   "social": 4,
+   "offices": 1,
+   "moneyMult": 8.157307210000003,
+   "eligible": true,
+   "refRate": 102.8424013495625,
+   "flowsLastHour": {
+    "passiveIncome": 7708.727755,
+    "passiveExpense": 1575.91624293125,
+    "recruitAuto": 0,
+    "matchNet": 56482.92201401,
+    "prize": 439,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 60461.0280467,
+    "spend": {
+     "social": 83,
+     "stands": 239,
+     "services": 656,
+     "training": 29695,
+     "coaches": 4367,
+     "capacity": 4384,
+     "recruit": 10,
+     "stock": 21027.028046700005
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 49544.147085,
+    "passiveExpense": 9055.63283063125,
+    "recruitAuto": 0,
+    "matchNet": 120710.36553241001,
+    "prize": 1670,
+    "claims": 1105,
+    "sponsor": 0,
+    "purchases": 157661.6612227,
+    "spend": {
+     "coaches": 16829,
+     "capacity": 16760,
+     "recruit": 220,
+     "training": 71911,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 293,
+     "stands": 578,
+     "services": 1229,
+     "stock": 48927.661222700015,
+     "social": 234
+    },
+    "matches": 96,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 15,
+   "season": 14,
+   "division": 7,
+   "best": 7,
+   "cash": 82094.69965923604,
+   "passiveNetPerMin": 225.242568955639,
+   "passiveIncomePerMin": 283.1500426369013,
+   "passiveExpensePerMin": 57.90747368126227,
+   "seniorWagesPerMin": 38.207473681262265,
+   "players": 160,
+   "dept": [
+    128,
+    7,
+    6,
+    2,
+    17
+   ],
+   "seniors": 17,
+   "avgSeniorLevel": 62.64705882352941,
+   "strength": 64.63636363636364,
+   "fans": 5783,
+   "fanCeiling": 15143.755329612655,
+   "capacity": 3340,
+   "attendance": 3340,
+   "demand": 3469,
+   "standLevels": 55,
+   "vip": 0,
+   "services": 88,
+   "shop": 11,
+   "marketing": 4,
+   "coaches": 32,
+   "squadCap": 160,
+   "social": 8,
+   "offices": 1,
+   "moneyMult": 30.287510659225312,
+   "eligible": true,
+   "refRate": 199.18115833482887,
+   "flowsLastHour": {
+    "passiveIncome": 15141.540429395443,
+    "passiveExpense": 3192.455965958686,
+    "recruitAuto": 0,
+    "matchNet": 849914.6082574859,
+    "prize": 1631,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 830501.9842570594,
+    "spend": {
+     "coaches": 113199,
+     "social": 273,
+     "training": 188283,
+     "capacity": 88574,
+     "recruit": 20,
+     "stands": 13323,
+     "services": 116383,
+     "stock": 310446.9842570595
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 108022.74334456632,
+    "passiveExpense": 21504.991553161184,
+    "recruitAuto": 0,
+    "matchNet": 2040480.804785531,
+    "prize": 6834,
+    "claims": 3105,
+    "sponsor": 0,
+    "purchases": 2054867.8569177,
+    "spend": {
+     "coaches": 250817,
+     "capacity": 202163,
+     "recruit": 310,
+     "training": 629756,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 466,
+     "stands": 21095,
+     "services": 199742,
+     "stock": 748868.8569177001,
+     "social": 970
+    },
+    "matches": 156,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 20,
+   "season": 19,
+   "division": 4,
+   "best": 4,
+   "cash": 379180.5417823886,
+   "passiveNetPerMin": 507.6744643851552,
+   "passiveIncomePerMin": 576.7499655099081,
+   "passiveExpensePerMin": 69.07550112475285,
+   "seniorWagesPerMin": 43.08550112475285,
+   "players": 181,
+   "dept": [
+    154,
+    3,
+    7,
+    1,
+    16
+   ],
+   "seniors": 16,
+   "avgSeniorLevel": 75.375,
+   "strength": 78.27272727272727,
+   "fans": 13925,
+   "fanCeiling": 33270.830459159006,
+   "capacity": 7240,
+   "attendance": 7240,
+   "demand": 8355,
+   "standLevels": 120,
+   "vip": 0,
+   "services": 127,
+   "shop": 16,
+   "marketing": 6,
+   "coaches": 37,
+   "squadCap": 185,
+   "social": 12,
+   "offices": 1,
+   "moneyMult": 66.54166091831802,
+   "eligible": true,
+   "refRate": 494.8594258896602,
+   "flowsLastHour": {
+    "passiveIncome": 34642.49793059447,
+    "passiveExpense": 4908.554230769898,
+    "recruitAuto": 0,
+    "matchNet": 4394453.828706641,
+    "prize": 3897,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 4416325.894946293,
+    "spend": {
+     "recruit": 6,
+     "stands": 722540,
+     "marketing": 314,
+     "training": 2171357,
+     "stock": 733754.8949462927,
+     "services": 788354
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 243111.61537262145,
+    "passiveExpense": 43666.27053134577,
+    "recruitAuto": 0,
+    "matchNet": 17327655.607482206,
+    "prize": 23468,
+    "claims": 3105,
+    "sponsor": 0,
+    "purchases": 17174518.410541095,
+    "spend": {
+     "coaches": 1124699,
+     "capacity": 878272,
+     "recruit": 368,
+     "training": 5945530,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 1013,
+     "stands": 2786644,
+     "services": 2532570,
+     "stock": 3901331.410541094,
+     "social": 3411
+    },
+    "matches": 216,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 25,
+   "season": 24,
+   "division": 3,
+   "best": 3,
+   "cash": 507943.0471646671,
+   "passiveNetPerMin": 700.5260397918764,
+   "passiveIncomePerMin": 776.4030745582406,
+   "passiveExpensePerMin": 75.87703476636422,
+   "seniorWagesPerMin": 48.97703476636422,
+   "players": 190,
+   "dept": [
+    156,
+    9,
+    4,
+    3,
+    18
+   ],
+   "seniors": 18,
+   "avgSeniorLevel": 86.61111111111111,
+   "strength": 100.81818181818181,
+   "fans": 22899,
+   "fanCeiling": 43252.07959690672,
+   "capacity": 7480,
+   "attendance": 7480,
+   "demand": 13739,
+   "standLevels": 124,
+   "vip": 0,
+   "services": 131,
+   "shop": 16,
+   "marketing": 7,
+   "coaches": 38,
+   "squadCap": 190,
+   "social": 13,
+   "offices": 1,
+   "moneyMult": 86.50415919381344,
+   "eligible": true,
+   "refRate": 703.0869702675943,
+   "flowsLastHour": {
+    "passiveIncome": 46511.68447349444,
+    "passiveExpense": 4342.346936694815,
+    "recruitAuto": 0,
+    "matchNet": 5855269.527510844,
+    "prize": 5561,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 5775253.174874304,
+    "spend": {
+     "recruit": 12,
+     "social": 1222,
+     "training": 2457333,
+     "coaches": 393646,
+     "stock": 773174.1748743044,
+     "capacity": 295236,
+     "stands": 975428,
+     "services": 879202
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 432819.5413960434,
+    "passiveExpense": 65655.03677847022,
+    "recruitAuto": 0,
+    "matchNet": 41078809.58900917,
+    "prize": 42622,
+    "claims": 3105,
+    "sponsor": 0,
+    "purchases": 40983783.046462074,
+    "spend": {
+     "coaches": 1518345,
+     "capacity": 1173508,
+     "recruit": 396,
+     "training": 23815059,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 1437,
+     "stands": 3762072,
+     "services": 3411772,
+     "stock": 7295881.046462078,
+     "social": 4633
+    },
+    "matches": 276,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 30,
+   "season": 29,
+   "division": 1,
+   "best": 1,
+   "cash": 674913.9758649714,
+   "passiveNetPerMin": 1185.4891459328583,
+   "passiveIncomePerMin": 1289.4402177815853,
+   "passiveExpensePerMin": 103.95107184872703,
+   "seniorWagesPerMin": 76.60107184872703,
+   "players": 195,
+   "dept": [
+    154,
+    10,
+    4,
+    2,
+    25
+   ],
+   "seniors": 25,
+   "avgSeniorLevel": 86.4,
+   "strength": 114.36363636363636,
+   "fans": 34032,
+   "fanCeiling": 73096.01451877235,
+   "capacity": 7720,
+   "attendance": 7720,
+   "demand": 20419,
+   "standLevels": 128,
+   "vip": 0,
+   "services": 134,
+   "shop": 17,
+   "marketing": 8,
+   "coaches": 39,
+   "squadCap": 195,
+   "social": 14,
+   "offices": 1,
+   "moneyMult": 146.1920290375447,
+   "eligible": true,
+   "refRate": 937.511118416055,
+   "flowsLastHour": {
+    "passiveIncome": 62207.43312838086,
+    "passiveExpense": 5945.934691671725,
+    "recruitAuto": 0,
+    "matchNet": 7883549.848960025,
+    "prize": 7872,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 7781278.498929633,
+    "spend": {
+     "recruit": 12,
+     "social": 1649,
+     "training": 2902150,
+     "coaches": 531422,
+     "stock": 1690879.4989296324,
+     "capacity": 410770,
+     "services": 927568,
+     "stands": 1316828
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 686728.9619700308,
+    "passiveExpense": 92881.02818168476,
+    "recruitAuto": 0,
+    "matchNet": 72907998.76936387,
+    "prize": 72738,
+    "claims": 3105,
+    "sponsor": 0,
+    "purchases": 72902800.72728723,
+    "spend": {
+     "coaches": 2049767,
+     "capacity": 1584278,
+     "recruit": 408,
+     "training": 47340879,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 2010,
+     "stands": 5078900,
+     "services": 4339340,
+     "stock": 12500256.727287235,
+     "social": 6282
+    },
+    "matches": 336,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 40,
+   "season": 39,
+   "division": 1,
+   "best": 1,
+   "cash": 908467.7463850768,
+   "passiveNetPerMin": 1407.415671495384,
+   "passiveIncomePerMin": 1514.2282613379023,
+   "passiveExpensePerMin": 106.81258984251816,
+   "seniorWagesPerMin": 78.49258984251816,
+   "players": 198,
+   "dept": [
+    144,
+    12,
+    6,
+    13,
+    23
+   ],
+   "seniors": 23,
+   "avgSeniorLevel": 97.04347826086956,
+   "strength": 117,
+   "fans": 51676,
+   "fanCeiling": 73096.01451877235,
+   "capacity": 7960,
+   "attendance": 7960,
+   "demand": 31005,
+   "standLevels": 132,
+   "vip": 0,
+   "services": 139,
+   "shop": 17,
+   "marketing": 11,
+   "coaches": 40,
+   "squadCap": 200,
+   "social": 14,
+   "offices": 1,
+   "moneyMult": 146.1920290375447,
+   "eligible": true,
+   "refRate": 1409.8590610486265,
+   "flowsLastHour": {
+    "passiveIncome": 91003.69568027416,
+    "passiveExpense": 6420.740124121972,
+    "recruitAuto": 0,
+    "matchNet": 10787193.438622348,
+    "prize": 2506,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 10880025.230715308,
+    "spend": {
+     "training": 9072632,
+     "recruit": 2,
+     "marketing": 1408,
+     "stock": 1805983.2307153083
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 1445390.8755205201,
+    "passiveExpense": 154926.9002043529,
+    "recruitAuto": 0,
+    "matchNet": 168093681.25976732,
+    "prize": 118715,
+    "claims": 53105,
+    "sponsor": 0,
+    "purchases": 168647522.4886984,
+    "spend": {
+     "coaches": 2767187,
+     "capacity": 2122344,
+     "recruit": 442,
+     "training": 124522333,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 5234,
+     "stands": 6856616,
+     "services": 6208343,
+     "stock": 26158061.48869838,
+     "social": 6282
+    },
+    "matches": 456,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 50,
+   "season": 49,
+   "division": 2,
+   "best": 1,
+   "cash": 699439.7575472983,
+   "passiveNetPerMin": 1200.8890555477926,
+   "passiveIncomePerMin": 1315.0540695195746,
+   "passiveExpensePerMin": 114.16501397178199,
+   "seniorWagesPerMin": 85.76501397178198,
+   "players": 200,
+   "dept": [
+    133,
+    11,
+    6,
+    25,
+    25
+   ],
+   "seniors": 25,
+   "avgSeniorLevel": 94.24,
+   "strength": 117.0909090909091,
+   "fans": 53320,
+   "fanCeiling": 56227.70347597873,
+   "capacity": 7960,
+   "attendance": 7960,
+   "demand": 31992,
+   "standLevels": 132,
+   "vip": 0,
+   "services": 139,
+   "shop": 17,
+   "marketing": 13,
+   "coaches": 40,
+   "squadCap": 200,
+   "social": 14,
+   "offices": 1,
+   "moneyMult": 112.45540695195746,
+   "eligible": true,
+   "refRate": 1207.3528456680501,
+   "flowsLastHour": {
+    "passiveIncome": 78935.74417117448,
+    "passiveExpense": 6515.379317953411,
+    "recruitAuto": 0,
+    "matchNet": 8297835.568171038,
+    "prize": 1928,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 8372181.058218713,
+    "spend": {
+     "training": 7676305,
+     "recruit": 2,
+     "stock": 695874.0582187128
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 2335275.738533009,
+    "passiveExpense": 219422.31056103704,
+    "recruitAuto": 0,
+    "matchNet": 268497542.0346369,
+    "prize": 149865,
+    "claims": 53105,
+    "sponsor": 0,
+    "purchases": 270116950.70506155,
+    "spend": {
+     "coaches": 2767187,
+     "capacity": 2122344,
+     "recruit": 470,
+     "training": 211650034,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 9701,
+     "stands": 6856616,
+     "services": 6208343,
+     "stock": 40495293.7050615,
+     "social": 6282
+    },
+    "matches": 576,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 75,
+   "season": 74,
+   "division": 3,
+   "best": 1,
+   "cash": 539831.4450133984,
+   "passiveNetPerMin": 1193.1740848280517,
+   "passiveIncomePerMin": 1292.0540695195748,
+   "passiveExpensePerMin": 98.87998469152309,
+   "seniorWagesPerMin": 70.55998469152308,
+   "players": 198,
+   "dept": [
+    93,
+    11,
+    4,
+    67,
+    23
+   ],
+   "seniors": 23,
+   "avgSeniorLevel": 85.8695652173913,
+   "strength": 106.27272727272727,
+   "fans": 50775,
+   "fanCeiling": 43252.07959690672,
+   "capacity": 7960,
+   "attendance": 7960,
+   "demand": 30465,
+   "standLevels": 132,
+   "vip": 0,
+   "services": 139,
+   "shop": 17,
+   "marketing": 19,
+   "coaches": 40,
+   "squadCap": 200,
+   "social": 14,
+   "offices": 1,
+   "moneyMult": 86.50415919381344,
+   "eligible": true,
+   "refRate": 1189.4308697608465,
+   "flowsLastHour": {
+    "passiveIncome": 77453.2441711745,
+    "passiveExpense": 6100.928287280995,
+    "recruitAuto": 0,
+    "matchNet": 6382944.898593105,
+    "prize": 1977,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 6616185.875993209,
+    "spend": {
+     "training": 5542449,
+     "recruit": 4,
+     "stock": 1073732.8759932094
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 4718172.945248255,
+    "passiveExpense": 377062.7023040924,
+    "recruitAuto": 0,
+    "matchNet": 491454045.66249394,
+    "prize": 266532,
+    "claims": 53105,
+    "sponsor": 0,
+    "purchases": 495574986.46042466,
+    "spend": {
+     "coaches": 2767187,
+     "capacity": 2122344,
+     "recruit": 538,
+     "training": 404915522,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 59701,
+     "stands": 6856616,
+     "services": 6208343,
+     "stock": 72637773.46042475,
+     "social": 6282
+    },
+    "matches": 876,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 100,
+   "season": 99,
+   "division": 2,
+   "best": 1,
+   "cash": 703601.7986238615,
+   "passiveNetPerMin": 1914.3769221603045,
+   "passiveIncomePerMin": 2006.514214707298,
+   "passiveExpensePerMin": 92.13729254699335,
+   "seniorWagesPerMin": 63.81729254699335,
+   "players": 198,
+   "dept": [
+    86,
+    7,
+    2,
+    80,
+    23
+   ],
+   "seniors": 23,
+   "avgSeniorLevel": 85.52173913043478,
+   "strength": 105,
+   "fans": 53464,
+   "fanCeiling": 56227.70347597873,
+   "capacity": 7960,
+   "attendance": 7960,
+   "demand": 32078,
+   "standLevels": 132,
+   "vip": 0,
+   "services": 139,
+   "shop": 17,
+   "marketing": 26,
+   "coaches": 40,
+   "squadCap": 200,
+   "social": 14,
+   "offices": 1,
+   "moneyMult": 112.45540695195746,
+   "eligible": true,
+   "refRate": 1909.0628105296803,
+   "flowsLastHour": {
+    "passiveIncome": 120270.85288243786,
+    "passiveExpense": 5748.607726081584,
+    "recruitAuto": 0,
+    "matchNet": 8297835.568171038,
+    "prize": 2570,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 8256447.400999731,
+    "spend": {
+     "training": 6730324,
+     "recruit": 2,
+     "marketing": 126895,
+     "stock": 1399226.400999731
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 7635777.513350676,
+    "passiveExpense": 532208.216485211,
+    "recruitAuto": 0,
+    "matchNet": 714219060.2233933,
+    "prize": 386502,
+    "claims": 53105,
+    "sponsor": 0,
+    "purchases": 721058659.7216349,
+    "spend": {
+     "coaches": 2767187,
+     "capacity": 2122344,
+     "recruit": 610,
+     "training": 597813494,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 489262,
+     "stands": 6856616,
+     "services": 6208343,
+     "stock": 104793841.72163495,
+     "social": 6282
+    },
+    "matches": 1176,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 150,
+   "season": 149,
+   "division": 1,
+   "best": 1,
+   "cash": 921122.7978939947,
+   "passiveNetPerMin": 2728.7444786723436,
+   "passiveIncomePerMin": 2837.052537194577,
+   "passiveExpensePerMin": 108.30805852223322,
+   "seniorWagesPerMin": 79.94805852223323,
+   "players": 199,
+   "dept": [
+    38,
+    8,
+    4,
+    125,
+    24
+   ],
+   "seniors": 24,
+   "avgSeniorLevel": 96.29166666666667,
+   "strength": 121.36363636363636,
+   "fans": 59969,
+   "fanCeiling": 73096.01451877235,
+   "capacity": 7960,
+   "attendance": 7960,
+   "demand": 35981,
+   "standLevels": 132,
+   "vip": 0,
+   "services": 139,
+   "shop": 17,
+   "marketing": 30,
+   "coaches": 40,
+   "squadCap": 200,
+   "social": 14,
+   "offices": 1,
+   "moneyMult": 146.1920290375447,
+   "eligible": true,
+   "refRate": 2733.480231891649,
+   "flowsLastHour": {
+    "passiveIncome": 170508.15223167455,
+    "passiveExpense": 6614.8642597399285,
+    "recruitAuto": 0,
+    "matchNet": 10787193.438622348,
+    "prize": 8563,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 10960536.257894922,
+    "spend": {
+     "training": 9138541,
+     "recruit": 4,
+     "stock": 1821991.25789492
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 14392435.841166595,
+    "passiveExpense": 841865.4970875909,
+    "recruitAuto": 0,
+    "matchNet": 1147110810.9259768,
+    "prize": 606556,
+    "claims": 53105,
+    "sponsor": 0,
+    "purchases": 1160399944.472163,
+    "spend": {
+     "coaches": 2767187,
+     "capacity": 2122344,
+     "recruit": 748,
+     "training": 973854070,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 1625524,
+     "stands": 6856616,
+     "services": 6208343,
+     "stock": 166958150.4721628,
+     "social": 6282
+    },
+    "matches": 1776,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  },
+  {
+   "hour": 200,
+   "season": 199,
+   "division": 1,
+   "best": 1,
+   "cash": 709667.5004837572,
+   "passiveNetPerMin": 2680.1841916901667,
+   "passiveIncomePerMin": 2792.052537194577,
+   "passiveExpensePerMin": 111.86834550441013,
+   "seniorWagesPerMin": 83.50834550441013,
+   "players": 199,
+   "dept": [
+    0,
+    0,
+    0,
+    175,
+    24
+   ],
+   "seniors": 24,
+   "avgSeniorLevel": 93.20833333333333,
+   "strength": 117.63636363636364,
+   "fans": 54732,
+   "fanCeiling": 73096.01451877235,
+   "capacity": 7960,
+   "attendance": 7960,
+   "demand": 32839,
+   "standLevels": 132,
+   "vip": 0,
+   "services": 139,
+   "shop": 17,
+   "marketing": 30,
+   "coaches": 40,
+   "squadCap": 200,
+   "social": 14,
+   "offices": 1,
+   "moneyMult": 146.1920290375447,
+   "eligible": true,
+   "refRate": 2060.0598928432846,
+   "flowsLastHour": {
+    "passiveIncome": 130098.00171667278,
+    "passiveExpense": 6486.4804426653045,
+    "recruitAuto": 0,
+    "matchNet": 8297835.568171038,
+    "prize": 7872,
+    "claims": 0,
+    "sponsor": 0,
+    "purchases": 8422761.185310695,
+    "spend": {
+     "training": 7722164,
+     "stock": 700597.185310695
+    },
+    "matches": 12,
+    "inactiveLeagueMinutes": 0
+   },
+   "flowsTotal": {
+    "passiveIncome": 22343251.49605531,
+    "passiveExpense": 1152822.0688708697,
+    "recruitAuto": 0,
+    "matchNet": 1654108830.5412228,
+    "prize": 821834,
+    "claims": 53105,
+    "sponsor": 0,
+    "purchases": 1675464556.4679291,
+    "spend": {
+     "coaches": 2767187,
+     "capacity": 2122344,
+     "recruit": 880,
+     "training": 1417033579,
+     "unlock-dept": 470,
+     "office": 60,
+     "stadium-build": 150,
+     "marketing": 1625524,
+     "stands": 6856616,
+     "services": 6208343,
+     "stock": 238843121.4679289,
+     "social": 6282
+    },
+    "matches": 2376,
+    "inactiveLeagueMinutes": 0
+   },
+   "packs": 0,
+   "packCash": 0,
+   "offlineCredited": 0
+  }
+ ],
+ "hourly": [
+  {
+   "hour": 1,
+   "division": 20,
+   "cash": 270.35,
+   "net": 51.45,
+   "strength": 0.1,
+   "seniors": 0
+  },
+  {
+   "hour": 2,
+   "division": 20,
+   "cash": 274.2500000000001,
+   "net": 54.22,
+   "strength": 5.454545454545454,
+   "seniors": 11
+  },
+  {
+   "hour": 3,
+   "division": 19,
+   "cash": 358.2000000000001,
+   "net": 53.938,
+   "strength": 10.727272727272727,
+   "seniors": 11
+  },
+  {
+   "hour": 4,
+   "division": 18,
+   "cash": 483.57,
+   "net": 59.69114999999999,
+   "strength": 13,
+   "seniors": 11
+  },
+  {
+   "hour": 5,
+   "division": 17,
+   "cash": 656.7119999999995,
+   "net": 56.792657500000004,
+   "strength": 14.818181818181818,
+   "seniors": 12
+  },
+  {
+   "hour": 6,
+   "division": 16,
+   "cash": 890.7290624999996,
+   "net": 63.143028375,
+   "strength": 16.272727272727273,
+   "seniors": 13
+  },
+  {
+   "hour": 7,
+   "division": 15,
+   "cash": 1423.5663212500006,
+   "net": 73.64593585624999,
+   "strength": 19,
+   "seniors": 13
+  },
+  {
+   "hour": 8,
+   "division": 14,
+   "cash": 2398.064305156253,
+   "net": 89.271830154375,
+   "strength": 21.09090909090909,
+   "seniors": 13
+  },
+  {
+   "hour": 9,
+   "division": 13,
+   "cash": 3743.5130847000023,
+   "net": 99.76849294865625,
+   "strength": 26.545454545454547,
+   "seniors": 13
+  },
+  {
+   "hour": 10,
+   "division": 12,
+   "cash": 6337.2185640787575,
+   "net": 103.41410113695625,
+   "strength": 34.72727272727273,
+   "seniors": 13
+  },
+  {
+   "hour": 11,
+   "division": 11,
+   "cash": 10805.09404510526,
+   "net": 117.39636215848697,
+   "strength": 41.81818181818182,
+   "seniors": 14
+  },
+  {
+   "hour": 12,
+   "division": 10,
+   "cash": 17774.892354839558,
+   "net": 145.15924352721976,
+   "strength": 48.18181818181818,
+   "seniors": 14
+  },
+  {
+   "hour": 13,
+   "division": 9,
+   "cash": 27803.51705299057,
+   "net": 171.0226862237012,
+   "strength": 53.90909090909091,
+   "seniors": 15
+  },
+  {
+   "hour": 14,
+   "division": 8,
+   "cash": 49101.991195372895,
+   "net": 186.63095193064814,
+   "strength": 59.90909090909091,
+   "seniors": 16
+  },
+  {
+   "hour": 15,
+   "division": 7,
+   "cash": 82094.69965923604,
+   "net": 225.242568955639,
+   "strength": 64.63636363636364,
+   "seniors": 17
+  },
+  {
+   "hour": 16,
+   "division": 6,
+   "cash": 130362.62502735697,
+   "net": 292.7734721246177,
+   "strength": 68.54545454545455,
+   "seniors": 18
+  },
+  {
+   "hour": 17,
+   "division": 5,
+   "cash": 194998.90454918417,
+   "net": 358.7826514891036,
+   "strength": 73.18181818181819,
+   "seniors": 20
+  },
+  {
+   "hour": 18,
+   "division": 4,
+   "cash": 271641.2400747562,
+   "net": 448.7143210898806,
+   "strength": 77.54545454545455,
+   "seniors": 19
+  },
+  {
+   "hour": 19,
+   "division": 4,
+   "cash": 367421.66432221665,
+   "net": 468.9823203742785,
+   "strength": 77,
+   "seniors": 18
+  },
+  {
+   "hour": 20,
+   "division": 4,
+   "cash": 379180.5417823886,
+   "net": 507.6744643851552,
+   "strength": 78.27272727272727,
+   "seniors": 16
+  },
+  {
+   "hour": 21,
+   "division": 4,
+   "cash": 379264.869481552,
+   "net": 523.3834736384728,
+   "strength": 91.81818181818181,
+   "seniors": 15
+  },
+  {
+   "hour": 22,
+   "division": 4,
+   "cash": 376562.4336002102,
+   "net": 522.1882207692167,
+   "strength": 96,
+   "seniors": 16
+  },
+  {
+   "hour": 23,
+   "division": 4,
+   "cash": 379309.6864797066,
+   "net": 514.0267912914757,
+   "strength": 100,
+   "seniors": 17
+  },
+  {
+   "hour": 24,
+   "division": 3,
+   "cash": 380196.3569913284,
+   "net": 676.477180296988,
+   "strength": 98,
+   "seniors": 17
+  },
+  {
+   "hour": 25,
+   "division": 3,
+   "cash": 507943.0471646671,
+   "net": 700.5260397918764,
+   "strength": 100.81818181818181,
+   "seniors": 18
+  },
+  {
+   "hour": 26,
+   "division": 3,
+   "cash": 507435.29621239903,
+   "net": 697.5451695575505,
+   "strength": 104.81818181818181,
+   "seniors": 19
+  },
+  {
+   "hour": 27,
+   "division": 3,
+   "cash": 507877.71728810907,
+   "net": 686.7514685204811,
+   "strength": 110.9090909090909,
+   "seniors": 21
+  },
+  {
+   "hour": 28,
+   "division": 3,
+   "cash": 508056.08913954213,
+   "net": 721.9756717481955,
+   "strength": 114.72727272727273,
+   "seniors": 24
+  },
+  {
+   "hour": 29,
+   "division": 2,
+   "cash": 508509.12739786896,
+   "net": 909.4816219685176,
+   "strength": 111.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 30,
+   "division": 1,
+   "cash": 674913.9758649714,
+   "net": 1185.4891459328583,
+   "strength": 114.36363636363636,
+   "seniors": 25
+  },
+  {
+   "hour": 31,
+   "division": 2,
+   "cash": 905250.2844969137,
+   "net": 942.1462495424622,
+   "strength": 104.81818181818181,
+   "seniors": 23
+  },
+  {
+   "hour": 32,
+   "division": 2,
+   "cash": 703659.9702760858,
+   "net": 1000.2135124835004,
+   "strength": 99.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 33,
+   "division": 2,
+   "cash": 698393.5909063182,
+   "net": 999.3407621414076,
+   "strength": 99.9090909090909,
+   "seniors": 24
+  },
+  {
+   "hour": 34,
+   "division": 2,
+   "cash": 699007.4742685625,
+   "net": 1000.5158342478295,
+   "strength": 98.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 35,
+   "division": 2,
+   "cash": 699055.5957054303,
+   "net": 996.4008451182049,
+   "strength": 105.81818181818181,
+   "seniors": 25
+  },
+  {
+   "hour": 36,
+   "division": 1,
+   "cash": 704588.9565281386,
+   "net": 1329.0695137179766,
+   "strength": 111.63636363636364,
+   "seniors": 25
+  },
+  {
+   "hour": 37,
+   "division": 1,
+   "cash": 908016.308682777,
+   "net": 1318.8087784930344,
+   "strength": 112.81818181818181,
+   "seniors": 24
+  },
+  {
+   "hour": 38,
+   "division": 1,
+   "cash": 914968.8778414532,
+   "net": 1346.9381082909524,
+   "strength": 105.9090909090909,
+   "seniors": 22
+  },
+  {
+   "hour": 39,
+   "division": 1,
+   "cash": 914210.5829218847,
+   "net": 1342.0285109718352,
+   "strength": 111.36363636363636,
+   "seniors": 24
+  },
+  {
+   "hour": 40,
+   "division": 1,
+   "cash": 908467.7463850768,
+   "net": 1407.415671495384,
+   "strength": 117,
+   "seniors": 23
+  },
+  {
+   "hour": 41,
+   "division": 2,
+   "cash": 906763.1643173657,
+   "net": 1094.7052791647457,
+   "strength": 120.36363636363636,
+   "seniors": 24
+  },
+  {
+   "hour": 42,
+   "division": 1,
+   "cash": 704807.9394067139,
+   "net": 1404.2800703674125,
+   "strength": 115.0909090909091,
+   "seniors": 23
+  },
+  {
+   "hour": 43,
+   "division": 1,
+   "cash": 915308.1660019659,
+   "net": 1413.6608634542454,
+   "strength": 104.9090909090909,
+   "seniors": 22
+  },
+  {
+   "hour": 44,
+   "division": 1,
+   "cash": 907982.7392137425,
+   "net": 1479.7226600839506,
+   "strength": 107.36363636363636,
+   "seniors": 24
+  },
+  {
+   "hour": 45,
+   "division": 1,
+   "cash": 908809.5743880129,
+   "net": 1470.0522252846174,
+   "strength": 114.63636363636364,
+   "seniors": 25
+  },
+  {
+   "hour": 46,
+   "division": 1,
+   "cash": 907951.4652056607,
+   "net": 1475.9543446142586,
+   "strength": 111.54545454545455,
+   "seniors": 23
+  },
+  {
+   "hour": 47,
+   "division": 1,
+   "cash": 908790.0529060339,
+   "net": 1473.946255836876,
+   "strength": 111.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 48,
+   "division": 2,
+   "cash": 907484.9711887744,
+   "net": 1209.2352808280848,
+   "strength": 112.18181818181819,
+   "seniors": 24
+  },
+  {
+   "hour": 49,
+   "division": 2,
+   "cash": 699436.8827417536,
+   "net": 1207.8194385831969,
+   "strength": 111.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 50,
+   "division": 2,
+   "cash": 699439.7575472983,
+   "net": 1200.8890555477926,
+   "strength": 117.0909090909091,
+   "seniors": 25
+  },
+  {
+   "hour": 51,
+   "division": 2,
+   "cash": 704020.711137456,
+   "net": 1200.1374326715809,
+   "strength": 111.18181818181819,
+   "seniors": 23
+  },
+  {
+   "hour": 52,
+   "division": 2,
+   "cash": 704316.760223253,
+   "net": 1272.8050241348396,
+   "strength": 101.54545454545455,
+   "seniors": 21
+  },
+  {
+   "hour": 53,
+   "division": 2,
+   "cash": 699699.1587805786,
+   "net": 1253.1348591345022,
+   "strength": 107.63636363636364,
+   "seniors": 25
+  },
+  {
+   "hour": 54,
+   "division": 2,
+   "cash": 699751.6572201418,
+   "net": 1263.3589391538194,
+   "strength": 112.36363636363636,
+   "seniors": 25
+  },
+  {
+   "hour": 55,
+   "division": 2,
+   "cash": 698961.2440284193,
+   "net": 1233.7826280249394,
+   "strength": 117.63636363636364,
+   "seniors": 25
+  },
+  {
+   "hour": 56,
+   "division": 1,
+   "cash": 705969.8612373284,
+   "net": 1692.5464748365644,
+   "strength": 122.9090909090909,
+   "seniors": 24
+  },
+  {
+   "hour": 57,
+   "division": 1,
+   "cash": 917596.9102074757,
+   "net": 1700.4728149741493,
+   "strength": 114.72727272727273,
+   "seniors": 22
+  },
+  {
+   "hour": 58,
+   "division": 1,
+   "cash": 909055.6913414884,
+   "net": 1704.0226314970594,
+   "strength": 110.72727272727273,
+   "seniors": 22
+  },
+  {
+   "hour": 59,
+   "division": 1,
+   "cash": 909093.1386074248,
+   "net": 1705.394055128621,
+   "strength": 108,
+   "seniors": 23
+  },
+  {
+   "hour": 60,
+   "division": 1,
+   "cash": 909499.637331468,
+   "net": 1775.0483420246278,
+   "strength": 114.54545454545455,
+   "seniors": 25
+  },
+  {
+   "hour": 61,
+   "division": 1,
+   "cash": 916274.6873500346,
+   "net": 1773.2893990398395,
+   "strength": 107.27272727272727,
+   "seniors": 22
+  },
+  {
+   "hour": 62,
+   "division": 1,
+   "cash": 917147.821638214,
+   "net": 1767.0980340447852,
+   "strength": 112.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 63,
+   "division": 2,
+   "cash": 908575.9619890078,
+   "net": 1385.6218266351182,
+   "strength": 107.63636363636364,
+   "seniors": 23
+  },
+  {
+   "hour": 64,
+   "division": 2,
+   "cash": 705262.6376572069,
+   "net": 1434.3095988617042,
+   "strength": 113,
+   "seniors": 25
+  },
+  {
+   "hour": 65,
+   "division": 2,
+   "cash": 705189.6724367662,
+   "net": 1434.0613660911176,
+   "strength": 105.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 66,
+   "division": 2,
+   "cash": 705867.8823920201,
+   "net": 1426.889616196802,
+   "strength": 110.18181818181819,
+   "seniors": 25
+  },
+  {
+   "hour": 67,
+   "division": 2,
+   "cash": 699849.0957620401,
+   "net": 1414.9418427781332,
+   "strength": 116.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 68,
+   "division": 2,
+   "cash": 706049.3468765772,
+   "net": 1476.149609008264,
+   "strength": 115.0909090909091,
+   "seniors": 22
+  },
+  {
+   "hour": 69,
+   "division": 2,
+   "cash": 705423.528715817,
+   "net": 1473.7920728541435,
+   "strength": 112.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 70,
+   "division": 2,
+   "cash": 706057.7155135084,
+   "net": 1479.5033976107195,
+   "strength": 106.45454545454545,
+   "seniors": 23
+  },
+  {
+   "hour": 71,
+   "division": 2,
+   "cash": 701417.970968939,
+   "net": 1476.6601086971214,
+   "strength": 106.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 72,
+   "division": 2,
+   "cash": 701073.0517472415,
+   "net": 1528.1328919158807,
+   "strength": 110.72727272727273,
+   "seniors": 25
+  },
+  {
+   "hour": 73,
+   "division": 2,
+   "cash": 705706.1791322604,
+   "net": 1529.8052634472979,
+   "strength": 107.54545454545455,
+   "seniors": 24
+  },
+  {
+   "hour": 74,
+   "division": 3,
+   "cash": 699743.1065296087,
+   "net": 1191.7006788216624,
+   "strength": 105.45454545454545,
+   "seniors": 23
+  },
+  {
+   "hour": 75,
+   "division": 3,
+   "cash": 539831.4450133984,
+   "net": 1193.1740848280517,
+   "strength": 106.27272727272727,
+   "seniors": 23
+  },
+  {
+   "hour": 76,
+   "division": 3,
+   "cash": 543116.7481621815,
+   "net": 1241.857568737481,
+   "strength": 99.36363636363636,
+   "seniors": 22
+  },
+  {
+   "hour": 77,
+   "division": 3,
+   "cash": 543644.4990997631,
+   "net": 1236.437605233414,
+   "strength": 102.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 78,
+   "division": 3,
+   "cash": 543134.2747205489,
+   "net": 1230.039217985805,
+   "strength": 111.45454545454545,
+   "seniors": 24
+  },
+  {
+   "hour": 79,
+   "division": 2,
+   "cash": 544081.2463740334,
+   "net": 1577.4939270631728,
+   "strength": 110.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 80,
+   "division": 1,
+   "cash": 707487.8304398115,
+   "net": 2107.6051617756084,
+   "strength": 106.36363636363636,
+   "seniors": 23
+  },
+  {
+   "hour": 81,
+   "division": 1,
+   "cash": 911934.5600621914,
+   "net": 2110.633050858297,
+   "strength": 104.81818181818181,
+   "seniors": 23
+  },
+  {
+   "hour": 82,
+   "division": 1,
+   "cash": 912783.5532426303,
+   "net": 2101.1072989363743,
+   "strength": 111.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 83,
+   "division": 1,
+   "cash": 911953.0331500545,
+   "net": 2106.9405072001687,
+   "strength": 108.54545454545455,
+   "seniors": 24
+  },
+  {
+   "hour": 84,
+   "division": 1,
+   "cash": 911492.705431137,
+   "net": 2174.099665264821,
+   "strength": 113.36363636363636,
+   "seniors": 25
+  },
+  {
+   "hour": 85,
+   "division": 1,
+   "cash": 913100.4375509665,
+   "net": 2167.997256719719,
+   "strength": 114.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 86,
+   "division": 1,
+   "cash": 913081.5631379557,
+   "net": 2165.5075339814716,
+   "strength": 112.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 87,
+   "division": 1,
+   "cash": 912223.7385856895,
+   "net": 2164.2956734856925,
+   "strength": 111.63636363636364,
+   "seniors": 23
+  },
+  {
+   "hour": 88,
+   "division": 1,
+   "cash": 918651.8875601472,
+   "net": 2243.7049510480997,
+   "strength": 104.45454545454545,
+   "seniors": 23
+  },
+  {
+   "hour": 89,
+   "division": 1,
+   "cash": 912652.6325989623,
+   "net": 2238.99594895823,
+   "strength": 110.45454545454545,
+   "seniors": 25
+  },
+  {
+   "hour": 90,
+   "division": 2,
+   "cash": 911012.1010870702,
+   "net": 1741.8635452266315,
+   "strength": 117.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 91,
+   "division": 2,
+   "cash": 707375.3919847709,
+   "net": 1733.796669967167,
+   "strength": 122.0909090909091,
+   "seniors": 23
+  },
+  {
+   "hour": 92,
+   "division": 2,
+   "cash": 707639.7142068075,
+   "net": 1788.4230624109837,
+   "strength": 119.72727272727273,
+   "seniors": 24
+  },
+  {
+   "hour": 93,
+   "division": 2,
+   "cash": 707619.9555559694,
+   "net": 1786.491394796305,
+   "strength": 117.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 94,
+   "division": 2,
+   "cash": 706975.3357493281,
+   "net": 1784.1839160776387,
+   "strength": 117.54545454545455,
+   "seniors": 24
+  },
+  {
+   "hour": 95,
+   "division": 2,
+   "cash": 707603.8642265843,
+   "net": 1797.0598223884363,
+   "strength": 101,
+   "seniors": 22
+  },
+  {
+   "hour": 96,
+   "division": 2,
+   "cash": 707944.945278943,
+   "net": 1852.5875378615083,
+   "strength": 105.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 97,
+   "division": 2,
+   "cash": 707946.018833285,
+   "net": 1857.6735229212243,
+   "strength": 99.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 98,
+   "division": 3,
+   "cash": 701373.3436147977,
+   "net": 1437.4766692040412,
+   "strength": 102.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 99,
+   "division": 2,
+   "cash": 545121.3862961995,
+   "net": 1850.1114325437939,
+   "strength": 102.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 100,
+   "division": 2,
+   "cash": 703601.7986238615,
+   "net": 1914.3769221603045,
+   "strength": 105,
+   "seniors": 23
+  },
+  {
+   "hour": 101,
+   "division": 2,
+   "cash": 702325.0790191683,
+   "net": 1910.1630661029474,
+   "strength": 111.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 102,
+   "division": 2,
+   "cash": 708246.1549165418,
+   "net": 1902.1319357877496,
+   "strength": 117.27272727272727,
+   "seniors": 25
+  },
+  {
+   "hour": 103,
+   "division": 2,
+   "cash": 708183.908502674,
+   "net": 1897.3906186399856,
+   "strength": 114.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 104,
+   "division": 2,
+   "cash": 702540.0661804585,
+   "net": 1949.6298157654455,
+   "strength": 119.63636363636364,
+   "seniors": 25
+  },
+  {
+   "hour": 105,
+   "division": 2,
+   "cash": 703742.2100098612,
+   "net": 1955.254196920936,
+   "strength": 104.18181818181819,
+   "seniors": 22
+  },
+  {
+   "hour": 106,
+   "division": 2,
+   "cash": 703788.0453408009,
+   "net": 1950.4249821356277,
+   "strength": 105.81818181818181,
+   "seniors": 24
+  },
+  {
+   "hour": 107,
+   "division": 2,
+   "cash": 703149.0356759937,
+   "net": 1943.083596785029,
+   "strength": 112.63636363636364,
+   "seniors": 25
+  },
+  {
+   "hour": 108,
+   "division": 2,
+   "cash": 704094.3278795825,
+   "net": 2019.9403682116288,
+   "strength": 102.36363636363636,
+   "seniors": 23
+  },
+  {
+   "hour": 109,
+   "division": 2,
+   "cash": 702864.3800074483,
+   "net": 2028.5937231958217,
+   "strength": 102.0909090909091,
+   "seniors": 22
+  },
+  {
+   "hour": 110,
+   "division": 2,
+   "cash": 703531.0883851307,
+   "net": 2029.1781033500856,
+   "strength": 102.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 111,
+   "division": 2,
+   "cash": 703544.1452858908,
+   "net": 2022.296684340603,
+   "strength": 110.54545454545455,
+   "seniors": 25
+  },
+  {
+   "hour": 112,
+   "division": 2,
+   "cash": 703721.532941771,
+   "net": 2067.590342322443,
+   "strength": 110.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 113,
+   "division": 2,
+   "cash": 708416.6160564341,
+   "net": 2067.141119948539,
+   "strength": 116.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 114,
+   "division": 2,
+   "cash": 704351.7770243923,
+   "net": 2068.8946534537677,
+   "strength": 111.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 115,
+   "division": 2,
+   "cash": 704361.3366383116,
+   "net": 2078.8416571184207,
+   "strength": 105.45454545454545,
+   "seniors": 22
+  },
+  {
+   "hour": 116,
+   "division": 2,
+   "cash": 703127.0514398046,
+   "net": 2076.107083907867,
+   "strength": 103.9090909090909,
+   "seniors": 24
+  },
+  {
+   "hour": 117,
+   "division": 2,
+   "cash": 704404.132810571,
+   "net": 2065.85737151349,
+   "strength": 111.36363636363636,
+   "seniors": 25
+  },
+  {
+   "hour": 118,
+   "division": 2,
+   "cash": 708356.7821303006,
+   "net": 2068.4835410853225,
+   "strength": 104.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 119,
+   "division": 2,
+   "cash": 708389.5101543678,
+   "net": 2065.8527480102193,
+   "strength": 107.54545454545455,
+   "seniors": 24
+  },
+  {
+   "hour": 120,
+   "division": 2,
+   "cash": 709016.445709834,
+   "net": 2056.498680269879,
+   "strength": 111.9090909090909,
+   "seniors": 25
+  },
+  {
+   "hour": 121,
+   "division": 2,
+   "cash": 708966.2096091274,
+   "net": 2056.990394686586,
+   "strength": 110.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 122,
+   "division": 2,
+   "cash": 708975.0818423717,
+   "net": 2059.2057871476436,
+   "strength": 109.63636363636364,
+   "seniors": 23
+  },
+  {
+   "hour": 123,
+   "division": 2,
+   "cash": 709001.2146607079,
+   "net": 2060.400391497567,
+   "strength": 109.18181818181819,
+   "seniors": 24
+  },
+  {
+   "hour": 124,
+   "division": 2,
+   "cash": 704313.8830557907,
+   "net": 2047.4420703076892,
+   "strength": 114.27272727272727,
+   "seniors": 25
+  },
+  {
+   "hour": 125,
+   "division": 2,
+   "cash": 708977.4100856222,
+   "net": 2056.686842947223,
+   "strength": 112.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 126,
+   "division": 2,
+   "cash": 703025.261332796,
+   "net": 2048.647507696146,
+   "strength": 116.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 127,
+   "division": 2,
+   "cash": 704286.1341806509,
+   "net": 2060.0421639709434,
+   "strength": 108,
+   "seniors": 22
+  },
+  {
+   "hour": 128,
+   "division": 2,
+   "cash": 704333.4115385513,
+   "net": 2062.593188217228,
+   "strength": 107.0909090909091,
+   "seniors": 23
+  },
+  {
+   "hour": 129,
+   "division": 2,
+   "cash": 703675.3208481926,
+   "net": 2055.2243555250247,
+   "strength": 107.9090909090909,
+   "seniors": 24
+  },
+  {
+   "hour": 130,
+   "division": 2,
+   "cash": 704314.4841802552,
+   "net": 2059.3372370974994,
+   "strength": 107.18181818181819,
+   "seniors": 23
+  },
+  {
+   "hour": 131,
+   "division": 2,
+   "cash": 703697.8629797255,
+   "net": 2052.9346654408614,
+   "strength": 112.54545454545455,
+   "seniors": 25
+  },
+  {
+   "hour": 132,
+   "division": 1,
+   "cash": 709597.6886771829,
+   "net": 2666.9327224760227,
+   "strength": 103,
+   "seniors": 23
+  },
+  {
+   "hour": 133,
+   "division": 1,
+   "cash": 922008.3024057186,
+   "net": 2750.2851877844646,
+   "strength": 101.54545454545455,
+   "seniors": 22
+  },
+  {
+   "hour": 134,
+   "division": 1,
+   "cash": 921201.1622302473,
+   "net": 2745.4752227507847,
+   "strength": 106.45454545454545,
+   "seniors": 24
+  },
+  {
+   "hour": 135,
+   "division": 2,
+   "cash": 913483.5163629097,
+   "net": 2122.8989306981534,
+   "strength": 105.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 136,
+   "division": 2,
+   "cash": 704018.1405100959,
+   "net": 2127.919787068892,
+   "strength": 103,
+   "seniors": 23
+  },
+  {
+   "hour": 137,
+   "division": 2,
+   "cash": 704654.1289308944,
+   "net": 2122.3368337715056,
+   "strength": 108.54545454545455,
+   "seniors": 24
+  },
+  {
+   "hour": 138,
+   "division": 1,
+   "cash": 709917.9299006314,
+   "net": 2746.189593864105,
+   "strength": 103.18181818181819,
+   "seniors": 23
+  },
+  {
+   "hour": 139,
+   "division": 2,
+   "cash": 913473.647086181,
+   "net": 2113.4387704927613,
+   "strength": 112.72727272727273,
+   "seniors": 25
+  },
+  {
+   "hour": 140,
+   "division": 2,
+   "cash": 708656.016969327,
+   "net": 2115.5362409427644,
+   "strength": 117.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 141,
+   "division": 2,
+   "cash": 708654.2524828933,
+   "net": 2128.6989618223456,
+   "strength": 107.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 142,
+   "division": 3,
+   "cash": 702746.6212571962,
+   "net": 1639.4714696767035,
+   "strength": 113.54545454545455,
+   "seniors": 25
+  },
+  {
+   "hour": 143,
+   "division": 2,
+   "cash": 546125.718627115,
+   "net": 2110.2251592387674,
+   "strength": 117.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 144,
+   "division": 2,
+   "cash": 703940.6537687501,
+   "net": 2103.719087039927,
+   "strength": 120.45454545454545,
+   "seniors": 24
+  },
+  {
+   "hour": 145,
+   "division": 2,
+   "cash": 708592.6332629579,
+   "net": 2122.8396698241027,
+   "strength": 103,
+   "seniors": 22
+  },
+  {
+   "hour": 146,
+   "division": 1,
+   "cash": 709908.0904236119,
+   "net": 2759.1048540364754,
+   "strength": 99.45454545454545,
+   "seniors": 20
+  },
+  {
+   "hour": 147,
+   "division": 1,
+   "cash": 915188.5657024626,
+   "net": 2746.3022518580397,
+   "strength": 109.63636363636364,
+   "seniors": 25
+  },
+  {
+   "hour": 148,
+   "division": 1,
+   "cash": 922087.0529944908,
+   "net": 2747.6286080764353,
+   "strength": 116.45454545454545,
+   "seniors": 25
+  },
+  {
+   "hour": 149,
+   "division": 1,
+   "cash": 922009.3291946317,
+   "net": 2736.702941361638,
+   "strength": 121.63636363636364,
+   "seniors": 23
+  },
+  {
+   "hour": 150,
+   "division": 1,
+   "cash": 921122.7978939947,
+   "net": 2728.7444786723436,
+   "strength": 121.36363636363636,
+   "seniors": 24
+  },
+  {
+   "hour": 151,
+   "division": 1,
+   "cash": 921964.7291074292,
+   "net": 2730.9473890452196,
+   "strength": 119.18181818181819,
+   "seniors": 24
+  },
+  {
+   "hour": 152,
+   "division": 1,
+   "cash": 914220.8069185927,
+   "net": 2719.1401961834504,
+   "strength": 122.45454545454545,
+   "seniors": 25
+  },
+  {
+   "hour": 153,
+   "division": 1,
+   "cash": 921885.480709308,
+   "net": 2730.67559106196,
+   "strength": 107.63636363636364,
+   "seniors": 22
+  },
+  {
+   "hour": 154,
+   "division": 1,
+   "cash": 914229.6128310041,
+   "net": 2721.2765852684324,
+   "strength": 113.54545454545455,
+   "seniors": 25
+  },
+  {
+   "hour": 155,
+   "division": 1,
+   "cash": 914168.1246129482,
+   "net": 2717.097815761907,
+   "strength": 111.72727272727273,
+   "seniors": 24
+  },
+  {
+   "hour": 156,
+   "division": 1,
+   "cash": 921087.5829598714,
+   "net": 2738.0491261966527,
+   "strength": 104.27272727272727,
+   "seniors": 22
+  },
+  {
+   "hour": 157,
+   "division": 1,
+   "cash": 915926.275313313,
+   "net": 2741.1191423233686,
+   "strength": 107.36363636363636,
+   "seniors": 23
+  },
+  {
+   "hour": 158,
+   "division": 1,
+   "cash": 915117.5631556602,
+   "net": 2731.971166689304,
+   "strength": 112.81818181818181,
+   "seniors": 25
+  },
+  {
+   "hour": 159,
+   "division": 1,
+   "cash": 921108.3724616899,
+   "net": 2726.2704026885203,
+   "strength": 112.54545454545455,
+   "seniors": 24
+  },
+  {
+   "hour": 160,
+   "division": 1,
+   "cash": 921087.9905594214,
+   "net": 2717.3737535173964,
+   "strength": 117.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 161,
+   "division": 1,
+   "cash": 915833.1005919488,
+   "net": 2707.3867027260976,
+   "strength": 123.27272727272727,
+   "seniors": 25
+  },
+  {
+   "hour": 162,
+   "division": 1,
+   "cash": 921022.5732760566,
+   "net": 2700.470642150992,
+   "strength": 126.81818181818181,
+   "seniors": 25
+  },
+  {
+   "hour": 163,
+   "division": 1,
+   "cash": 921048.3999221621,
+   "net": 2714.4469831348138,
+   "strength": 123.45454545454545,
+   "seniors": 24
+  },
+  {
+   "hour": 164,
+   "division": 1,
+   "cash": 914965.7615052274,
+   "net": 2708.297989804134,
+   "strength": 127.45454545454545,
+   "seniors": 22
+  },
+  {
+   "hour": 165,
+   "division": 1,
+   "cash": 921843.6622259167,
+   "net": 2742.6950024525663,
+   "strength": 101.72727272727273,
+   "seniors": 19
+  },
+  {
+   "hour": 166,
+   "division": 1,
+   "cash": 915940.5655791098,
+   "net": 2742.9558715427775,
+   "strength": 101,
+   "seniors": 23
+  },
+  {
+   "hour": 167,
+   "division": 1,
+   "cash": 915952.6005240366,
+   "net": 2739.980011107074,
+   "strength": 105.72727272727273,
+   "seniors": 24
+  },
+  {
+   "hour": 168,
+   "division": 1,
+   "cash": 915078.6857059558,
+   "net": 2731.83989138034,
+   "strength": 108.45454545454545,
+   "seniors": 24
+  },
+  {
+   "hour": 169,
+   "division": 1,
+   "cash": 915913.0814030383,
+   "net": 2726.5748922596063,
+   "strength": 114.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 170,
+   "division": 1,
+   "cash": 915053.1703441757,
+   "net": 2726.739225989957,
+   "strength": 112.72727272727273,
+   "seniors": 24
+  },
+  {
+   "hour": 171,
+   "division": 2,
+   "cash": 913381.7948300287,
+   "net": 2094.9585070683065,
+   "strength": 116.72727272727273,
+   "seniors": 25
+  },
+  {
+   "hour": 172,
+   "division": 2,
+   "cash": 703856.1882336005,
+   "net": 2090.8734797488055,
+   "strength": 115.45454545454545,
+   "seniors": 24
+  },
+  {
+   "hour": 173,
+   "division": 1,
+   "cash": 709770.3919193293,
+   "net": 2717.8322650747286,
+   "strength": 110.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 174,
+   "division": 1,
+   "cash": 915832.3769607191,
+   "net": 2715.835786441192,
+   "strength": 111.54545454545455,
+   "seniors": 24
+  },
+  {
+   "hour": 175,
+   "division": 1,
+   "cash": 914997.7416946932,
+   "net": 2707.995716063452,
+   "strength": 116.54545454545455,
+   "seniors": 25
+  },
+  {
+   "hour": 176,
+   "division": 1,
+   "cash": 915772.4691307653,
+   "net": 2712.512809329999,
+   "strength": 105.81818181818181,
+   "seniors": 23
+  },
+  {
+   "hour": 177,
+   "division": 1,
+   "cash": 921875.085261641,
+   "net": 2720.7211704760507,
+   "strength": 102.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 178,
+   "division": 2,
+   "cash": 913334.8150541234,
+   "net": 2085.7106275100705,
+   "strength": 107.9090909090909,
+   "seniors": 25
+  },
+  {
+   "hour": 179,
+   "division": 2,
+   "cash": 703144.0152187182,
+   "net": 2070.8375912437928,
+   "strength": 113.18181818181819,
+   "seniors": 25
+  },
+  {
+   "hour": 180,
+   "division": 2,
+   "cash": 703719.6504877099,
+   "net": 2067.364726283402,
+   "strength": 110.81818181818181,
+   "seniors": 23
+  },
+  {
+   "hour": 181,
+   "division": 1,
+   "cash": 709669.6253594632,
+   "net": 2689.0049765261388,
+   "strength": 114.54545454545455,
+   "seniors": 23
+  },
+  {
+   "hour": 182,
+   "division": 1,
+   "cash": 920912.6636719835,
+   "net": 2695.769786669315,
+   "strength": 110.0909090909091,
+   "seniors": 22
+  },
+  {
+   "hour": 183,
+   "division": 1,
+   "cash": 914087.8755881638,
+   "net": 2702.167382388942,
+   "strength": 106.9090909090909,
+   "seniors": 23
+  },
+  {
+   "hour": 184,
+   "division": 1,
+   "cash": 920984.9574035165,
+   "net": 2706.020782263679,
+   "strength": 106.36363636363636,
+   "seniors": 22
+  },
+  {
+   "hour": 185,
+   "division": 1,
+   "cash": 914104.7517818646,
+   "net": 2704.8845227079787,
+   "strength": 106.18181818181819,
+   "seniors": 24
+  },
+  {
+   "hour": 186,
+   "division": 1,
+   "cash": 914088.3442552581,
+   "net": 2708.51203807118,
+   "strength": 103.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 187,
+   "division": 1,
+   "cash": 915802.8350013271,
+   "net": 2702.1338971829573,
+   "strength": 111.9090909090909,
+   "seniors": 25
+  },
+  {
+   "hour": 188,
+   "division": 1,
+   "cash": 921798.5281838605,
+   "net": 2697.6733157363487,
+   "strength": 109.0909090909091,
+   "seniors": 24
+  },
+  {
+   "hour": 189,
+   "division": 1,
+   "cash": 915730.4211964674,
+   "net": 2702.0742012941573,
+   "strength": 104.72727272727273,
+   "seniors": 23
+  },
+  {
+   "hour": 190,
+   "division": 1,
+   "cash": 915762.5973327518,
+   "net": 2694.041003427986,
+   "strength": 110.81818181818181,
+   "seniors": 25
+  },
+  {
+   "hour": 191,
+   "division": 1,
+   "cash": 914054.6225175845,
+   "net": 2698.294596601602,
+   "strength": 104.27272727272727,
+   "seniors": 23
+  },
+  {
+   "hour": 192,
+   "division": 2,
+   "cash": 913254.4474104875,
+   "net": 2075.577943629616,
+   "strength": 104.63636363636364,
+   "seniors": 24
+  },
+  {
+   "hour": 193,
+   "division": 2,
+   "cash": 708417.3135434835,
+   "net": 2065.172991122798,
+   "strength": 109.72727272727273,
+   "seniors": 25
+  },
+  {
+   "hour": 194,
+   "division": 2,
+   "cash": 704392.8203149834,
+   "net": 2066.8246799304707,
+   "strength": 107.9090909090909,
+   "seniors": 24
+  },
+  {
+   "hour": 195,
+   "division": 2,
+   "cash": 704420.3130425699,
+   "net": 2059.2596275366077,
+   "strength": 113.36363636363636,
+   "seniors": 25
+  },
+  {
+   "hour": 196,
+   "division": 2,
+   "cash": 704351.4184188744,
+   "net": 2069.140269912434,
+   "strength": 102.81818181818181,
+   "seniors": 23
+  },
+  {
+   "hour": 197,
+   "division": 2,
+   "cash": 703746.3388195349,
+   "net": 2077.8051382711146,
+   "strength": 100.9090909090909,
+   "seniors": 21
+  },
+  {
+   "hour": 198,
+   "division": 2,
+   "cash": 703799.8320671717,
+   "net": 2075.388050013043,
+   "strength": 107.27272727272727,
+   "seniors": 24
+  },
+  {
+   "hour": 199,
+   "division": 2,
+   "cash": 703109.5963494084,
+   "net": 2063.8669760111925,
+   "strength": 112.81818181818181,
+   "seniors": 25
+  },
+  {
+   "hour": 200,
+   "division": 1,
+   "cash": 709667.5004837572,
+   "net": 2680.1841916901667,
+   "strength": 117.63636363636364,
+   "seniors": 24
+  }
+ ],
+ "packs": 0,
+ "packCash": 0
+}
