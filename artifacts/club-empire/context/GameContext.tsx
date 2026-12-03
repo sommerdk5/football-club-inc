@@ -34,7 +34,8 @@ interface GameActions {
   reset: () => void;
   retry: () => void;
   notify: (m: string) => void;
-  applyVerifiedShopCredit: (transactionId: string, productId: string, cashAmount: number) => Promise<boolean>;
+  /** kind 'clawback' / 'restore': a server-verified refund adjustment (id = adjustmentId). */
+  applyVerifiedShopCredit: (transactionId: string, productId: string, cashAmount: number, kind?: ShopLedgerKind) => Promise<boolean>;
   claimSponsorMessage: (source: 'test_sdk_earned') => Promise<boolean>;
   dismissBanner: () => void;
   dismissOfflineSummary: () => void;
