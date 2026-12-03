@@ -1,0 +1,1269 @@
+{
+ "summary": {
+  "byTpl": {
+   "defence": {
+    "n": 212,
+    "meanP": 0.559,
+    "meanRaw": 0.692,
+    "done": 0.599
+   },
+   "streak": {
+    "n": 135,
+    "meanP": 0.553,
+    "meanRaw": 0.709,
+    "done": 0.526
+   },
+   "points": {
+    "n": 272,
+    "meanP": 0.64,
+    "meanRaw": 0.718,
+    "done": 0.651
+   },
+   "goals": {
+    "n": 412,
+    "meanP": 0.677,
+    "meanRaw": 0.715,
+    "done": 0.667
+   },
+   "first-title-here": {
+    "n": 39,
+    "meanP": 0.285,
+    "meanRaw": 0.463,
+    "done": 0.077
+   },
+   "two-promotions": {
+    "n": 13,
+    "meanP": 0.269,
+    "meanRaw": 0.463,
+    "done": 0
+   },
+   "unbeaten": {
+    "n": 4,
+    "meanP": 0.657,
+    "meanRaw": 0.713,
+    "done": 0.25
+   },
+   "streak-record": {
+    "n": 2,
+    "meanP": 0.639,
+    "meanRaw": 0.734,
+    "done": 0
+   },
+   "capped": {
+    "n": 98,
+    "meanP": 0.223,
+    "meanRaw": 0.266,
+    "done": 0.163
+   },
+   "promotions": {
+    "n": 656,
+    "meanP": 0.494,
+    "meanRaw": 0.527,
+    "done": 0.468
+   },
+   "homegrown-xi": {
+    "n": 67,
+    "meanP": 0.258,
+    "meanRaw": 0.5,
+    "done": 0.134
+   },
+   "senior-grads": {
+    "n": 645,
+    "meanP": 0.498,
+    "meanRaw": 0.535,
+    "done": 0.491
+   },
+   "win-title": {
+    "n": 11,
+    "meanP": 0.358,
+    "meanRaw": 0.48,
+    "done": 0.091
+   },
+   "child-to-youth": {
+    "n": 609,
+    "meanP": 0.445,
+    "meanRaw": 0.432,
+    "done": 0.427
+   },
+   "top-3": {
+    "n": 47,
+    "meanP": 0.64,
+    "meanRaw": 0.727,
+    "done": 0.426
+   },
+   "back-to-back": {
+    "n": 10,
+    "meanP": 0.265,
+    "meanRaw": 0.293,
+    "done": 0.1
+   },
+   "stay-up": {
+    "n": 49,
+    "meanP": 0.787,
+    "meanRaw": 0.748,
+    "done": 0.857
+   },
+   "best-season": {
+    "n": 60,
+    "meanP": 0.252,
+    "meanRaw": 0.444,
+    "done": 0.15
+   },
+   "no-walkovers": {
+    "n": 88,
+    "meanP": 0.693,
+    "meanRaw": 0.623,
+    "done": 0.75
+   },
+   "top-2": {
+    "n": 34,
+    "meanP": 0.514,
+    "meanRaw": 0.667,
+    "done": 0.353
+   },
+   "above-rival": {
+    "n": 43,
+    "meanP": 0.423,
+    "meanRaw": 0.521,
+    "done": 0.326
+   },
+   "bounce-back": {
+    "n": 23,
+    "meanP": 0.258,
+    "meanRaw": 0.294,
+    "done": 0.261
+   },
+   "two-junior-titles": {
+    "n": 5,
+    "meanP": 0.233,
+    "meanRaw": 0.293,
+    "done": 0
+   },
+   "new-best": {
+    "n": 31,
+    "meanP": 0.328,
+    "meanRaw": 0.616,
+    "done": 0
+   },
+   "all-top-half": {
+    "n": 35,
+    "meanP": 0.253,
+    "meanRaw": 0.478,
+    "done": 0
+   }
+  },
+  "strategy": "talent",
+  "profile": "active",
+  "seed": 0,
+  "seasons": 1200,
+  "chosenCompletion": 0.495,
+  "chosenCompletionByWindow": [
+   {
+    "window": "0-10 t",
+    "rate": 0.5
+   },
+   {
+    "window": "10-100 t",
+    "rate": 0.444
+   },
+   {
+    "window": "100-500 t",
+    "rate": 0.506
+   },
+   {
+    "window": "500-1000 t",
+    "rate": 0.495
+   }
+  ],
+  "meanOfferedP": 0.509,
+  "slots": {
+   "safe": {
+    "n": 1200,
+    "meanP": 0.707,
+    "done": 0.655
+   },
+   "stretch": {
+    "n": 1200,
+    "meanP": 0.302,
+    "done": 0.302
+   },
+   "identity": {
+    "n": 1200,
+    "meanP": 0.518,
+    "done": 0.488
+   },
+   "era": {
+    "n": 0,
+    "meanP": null,
+    "done": null
+   }
+  },
+  "gapsBetweenCompletions": [
+   {
+    "window": "0-10 t",
+    "maxGapH": 3.33
+   },
+   {
+    "window": "10-100 t",
+    "maxGapH": 5.83
+   },
+   {
+    "window": "100-500 t",
+    "maxGapH": 7.5
+   },
+   {
+    "window": "500-1000 t",
+    "maxGapH": 9.17
+   }
+  ],
+  "gapsBetweenNewOffers": [
+   {
+    "window": "0-10 t",
+    "maxGapH": 0.83
+   },
+   {
+    "window": "10-100 t",
+    "maxGapH": 0.83
+   },
+   {
+    "window": "100-500 t",
+    "maxGapH": 0.83
+   },
+   {
+    "window": "500-1000 t",
+    "maxGapH": 0.83
+   }
+  ],
+  "firstTimeTemplateCompletions": 17,
+  "lastFirstTimeTemplateH": 412.5,
+  "maxLossStreak": 10,
+  "categoryCounts": {
+   "sporting": 1219,
+   "history": 165,
+   "youth": 53,
+   "development": 2008,
+   "club": 155
+  },
+  "templateCounts": {
+   "defence": 212,
+   "streak": 135,
+   "points": 272,
+   "goals": 412,
+   "first-title-here": 39,
+   "two-promotions": 13,
+   "unbeaten": 4,
+   "streak-record": 2,
+   "capped": 98,
+   "promotions": 656,
+   "homegrown-xi": 67,
+   "senior-grads": 645,
+   "win-title": 11,
+   "child-to-youth": 609,
+   "top-3": 47,
+   "back-to-back": 10,
+   "stay-up": 49,
+   "best-season": 60,
+   "no-walkovers": 88,
+   "top-2": 34,
+   "above-rival": 43,
+   "bounce-back": 23,
+   "two-junior-titles": 5,
+   "new-best": 31,
+   "all-top-half": 35
+  },
+  "identityCounts": {
+   "talentFactory": 1198,
+   "academyPowerhouse": 2
+  },
+  "calibration": [
+   {
+    "bucket": "0-0.1",
+    "n": 15,
+    "actual": 0.067
+   },
+   {
+    "bucket": "0.1-0.2",
+    "n": 179,
+    "actual": 0.162
+   },
+   {
+    "bucket": "0.2-0.3",
+    "n": 614,
+    "actual": 0.27
+   },
+   {
+    "bucket": "0.3-0.4",
+    "n": 367,
+    "actual": 0.332
+   },
+   {
+    "bucket": "0.4-0.5",
+    "n": 584,
+    "actual": 0.449
+   },
+   {
+    "bucket": "0.5-0.6",
+    "n": 240,
+    "actual": 0.492
+   },
+   {
+    "bucket": "0.6-0.7",
+    "n": 867,
+    "actual": 0.622
+   },
+   {
+    "bucket": "0.7-0.8",
+    "n": 571,
+    "actual": 0.665
+   },
+   {
+    "bucket": "0.8-0.9",
+    "n": 146,
+    "actual": 0.719
+   },
+   {
+    "bucket": "0.9-1",
+    "n": 17,
+    "actual": 0.706
+   }
+  ]
+ },
+ "sample": [
+  {
+   "season": 1,
+   "h": 0.833,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "defence-safe",
+     "cat": "sporting",
+     "p": 0.85,
+     "raw": 0.85,
+     "ok": false,
+     "text": "Concede 10 or fewer with Children A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "streak-stretch",
+     "cat": "sporting",
+     "p": 0.417,
+     "raw": 0.417,
+     "ok": false,
+     "text": "Win 9 in a row with Children A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "points-identity",
+     "cat": "sporting",
+     "p": 0.733,
+     "raw": 0.733,
+     "ok": false,
+     "text": "Collect 27+ points with Children A"
+    }
+   ],
+   "choice": 0,
+   "ok": false
+  },
+  {
+   "season": 2,
+   "h": 1.667,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "goals-safe",
+     "cat": "sporting",
+     "p": 0.883,
+     "raw": 0.883,
+     "ok": false,
+     "text": "Score 15+ league goals with Talent A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "first-title-here",
+     "cat": "history",
+     "p": 0.417,
+     "raw": 0.417,
+     "ok": false,
+     "text": "First ever Talent League Div 10 title (Talent A)"
+    },
+    {
+     "slot": "identity",
+     "tpl": "two-promotions",
+     "cat": "youth",
+     "p": 0.083,
+     "raw": 0.083,
+     "ok": false,
+     "text": "Win promotion with two junior teams"
+    }
+   ],
+   "choice": 0,
+   "ok": false
+  },
+  {
+   "season": 3,
+   "h": 2.5,
+   "identity": "academyPowerhouse",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "unbeaten",
+     "cat": "sporting",
+     "p": 0.783,
+     "raw": 0.783,
+     "ok": true,
+     "text": "Go unbeaten all season with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "streak-record",
+     "cat": "history",
+     "p": 0.467,
+     "raw": 0.467,
+     "ok": false,
+     "text": "Break Academy A's record of 9 wins in a row"
+    },
+    {
+     "slot": "identity",
+     "tpl": "points-identity",
+     "cat": "sporting",
+     "p": 0.524,
+     "raw": 0.717,
+     "ok": false,
+     "text": "Collect 28+ points with Academy A"
+    }
+   ],
+   "choice": 2,
+   "ok": false
+  },
+  {
+   "season": 4,
+   "h": 3.333,
+   "identity": "academyPowerhouse",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "first-title-here",
+     "cat": "history",
+     "p": 0.827,
+     "raw": 1,
+     "ok": true,
+     "text": "First ever Academy League Div 8 title (Academy A)"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "defence-identity",
+     "cat": "sporting",
+     "p": 0.538,
+     "raw": 0.767,
+     "ok": true,
+     "text": "Concede 6 or fewer with Academy A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "capped-identity",
+     "cat": "development",
+     "p": 0.667,
+     "raw": 0.667,
+     "ok": false,
+     "text": "Develop 1 players to their department ceiling"
+    }
+   ],
+   "choice": 0,
+   "ok": true
+  },
+  {
+   "season": 5,
+   "h": 4.167,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "promotions-safe",
+     "cat": "development",
+     "p": 0.75,
+     "raw": 0.75,
+     "ok": false,
+     "text": "Promote 11 players to the next department"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "streak-stretch",
+     "cat": "sporting",
+     "p": 0.372,
+     "raw": 0.45,
+     "ok": false,
+     "text": "Win 8 in a row with Academy A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "homegrown-xi",
+     "cat": "club",
+     "p": 0.5,
+     "raw": 0.5,
+     "ok": false,
+     "text": "Field 11 homegrown seniors (Children to Senior)"
+    }
+   ],
+   "choice": 2,
+   "ok": false
+  },
+  {
+   "season": 6,
+   "h": 5,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "defence-safe",
+     "cat": "sporting",
+     "p": 0.788,
+     "raw": 0.95,
+     "ok": false,
+     "text": "Concede 9 or fewer with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "senior-grads-safe",
+     "cat": "development",
+     "p": 0.4,
+     "raw": 0.4,
+     "ok": true,
+     "text": "Promote 1 academy players to the Senior squad"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-identity",
+     "cat": "development",
+     "p": 0.436,
+     "raw": 0.6,
+     "ok": true,
+     "text": "Promote 11 players to the next department"
+    }
+   ],
+   "choice": 2,
+   "ok": true
+  },
+  {
+   "season": 7,
+   "h": 5.833,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "win-title",
+     "cat": "sporting",
+     "p": 0.767,
+     "raw": 0.767,
+     "ok": true,
+     "text": "Win Academy League Div 5 with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "senior-grads-stretch",
+     "cat": "development",
+     "p": 0.417,
+     "raw": 0.333,
+     "ok": false,
+     "text": "Promote 8 academy players to the Senior squad"
+    },
+    {
+     "slot": "identity",
+     "tpl": "child-to-youth-stretch",
+     "cat": "development",
+     "p": 0.333,
+     "raw": 0.333,
+     "ok": false,
+     "text": "Move 10 Children players up to Youth"
+    }
+   ],
+   "choice": 1,
+   "ok": false
+  },
+  {
+   "season": 8,
+   "h": 6.667,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "top-3",
+     "cat": "sporting",
+     "p": 0.817,
+     "raw": 0.817,
+     "ok": true,
+     "text": "Finish in the top 3 with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "back-to-back",
+     "cat": "history",
+     "p": 0.433,
+     "raw": 0.433,
+     "ok": true,
+     "text": "Back-to-back titles for Academy A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "senior-grads-identity",
+     "cat": "development",
+     "p": 0.627,
+     "raw": 0.571,
+     "ok": true,
+     "text": "Promote 1 academy players to the Senior squad"
+    }
+   ],
+   "choice": 2,
+   "ok": true
+  },
+  {
+   "season": 9,
+   "h": 7.5,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "stay-up",
+     "cat": "sporting",
+     "p": 0.883,
+     "raw": 0.883,
+     "ok": true,
+     "text": "Keep Academy A in Academy League Div 3"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "best-season",
+     "cat": "history",
+     "p": 0.5,
+     "raw": 0.5,
+     "ok": false,
+     "text": "Beat Senior's best Professional League Div 20 season (12 pts)"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-stretch",
+     "cat": "development",
+     "p": 0.336,
+     "raw": 0.375,
+     "ok": false,
+     "text": "Promote 14 players to the next department"
+    }
+   ],
+   "choice": 1,
+   "ok": false
+  },
+  {
+   "season": 10,
+   "h": 8.333,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "no-walkovers",
+     "cat": "club",
+     "p": 0.667,
+     "raw": 0.667,
+     "ok": true,
+     "text": "No walkovers anywhere in the club this season"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "streak-stretch",
+     "cat": "sporting",
+     "p": 0.43,
+     "raw": 0.617,
+     "ok": true,
+     "text": "Win 2 in a row with Academy A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-safe",
+     "cat": "development",
+     "p": 0.626,
+     "raw": 0.778,
+     "ok": true,
+     "text": "Promote 11 players to the next department"
+    }
+   ],
+   "choice": 1,
+   "ok": true
+  },
+  {
+   "season": 11,
+   "h": 9.167,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "senior-grads-safe",
+     "cat": "development",
+     "p": 0.847,
+     "raw": 0.7,
+     "ok": true,
+     "text": "Promote 1 academy players to the Senior squad"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "points-identity",
+     "cat": "sporting",
+     "p": 0.386,
+     "raw": 0.667,
+     "ok": false,
+     "text": "Collect 14+ points with Academy A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-identity",
+     "cat": "development",
+     "p": 0.533,
+     "raw": 0.6,
+     "ok": true,
+     "text": "Promote 12 players to the next department"
+    }
+   ],
+   "choice": 2,
+   "ok": true
+  },
+  {
+   "season": 12,
+   "h": 10,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "goals-safe",
+     "cat": "sporting",
+     "p": 0.636,
+     "raw": 0.917,
+     "ok": false,
+     "text": "Score 9+ league goals with Senior"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "senior-grads-stretch",
+     "cat": "development",
+     "p": 0.5,
+     "raw": 0.4,
+     "ok": true,
+     "text": "Promote 5 academy players to the Senior squad"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-identity",
+     "cat": "development",
+     "p": 0.588,
+     "raw": 0.6,
+     "ok": true,
+     "text": "Promote 12 players to the next department"
+    }
+   ],
+   "choice": 2,
+   "ok": true
+  },
+  {
+   "season": 13,
+   "h": 10.833,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "senior-grads-identity",
+     "cat": "development",
+     "p": 0.681,
+     "raw": 0.5,
+     "ok": true,
+     "text": "Promote 5 academy players to the Senior squad"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "top-2",
+     "cat": "sporting",
+     "p": 0.233,
+     "raw": 0.233,
+     "ok": false,
+     "text": "Finish in the top 2 with Senior"
+    },
+    {
+     "slot": "identity",
+     "tpl": "child-to-youth-safe",
+     "cat": "development",
+     "p": 0.086,
+     "raw": 0.1,
+     "ok": false,
+     "text": "Move 1 Children players up to Youth"
+    }
+   ],
+   "choice": 0,
+   "ok": true
+  },
+  {
+   "season": 14,
+   "h": 11.667,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "defence-safe",
+     "cat": "sporting",
+     "p": 0.526,
+     "raw": 0.8,
+     "ok": false,
+     "text": "Concede 17 or fewer with Senior"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "promotions-stretch",
+     "cat": "development",
+     "p": 0.316,
+     "raw": 0.3,
+     "ok": false,
+     "text": "Promote 15 players to the next department"
+    },
+    {
+     "slot": "identity",
+     "tpl": "homegrown-xi",
+     "cat": "club",
+     "p": 0.4,
+     "raw": 0.5,
+     "ok": false,
+     "text": "Field 11 homegrown seniors (Children to Senior)"
+    }
+   ],
+   "choice": 0,
+   "ok": false
+  },
+  {
+   "season": 15,
+   "h": 12.5,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "stay-up",
+     "cat": "sporting",
+     "p": 0.867,
+     "raw": 0.833,
+     "ok": false,
+     "text": "Keep Academy A in Academy League Div 4"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "goals-stretch",
+     "cat": "sporting",
+     "p": 0.211,
+     "raw": 0.4,
+     "ok": false,
+     "text": "Score 12+ league goals with Academy A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-safe",
+     "cat": "development",
+     "p": 0.7,
+     "raw": 0.7,
+     "ok": true,
+     "text": "Promote 13 players to the next department"
+    }
+   ],
+   "choice": 1,
+   "ok": false
+  },
+  {
+   "season": 101,
+   "h": 84.167,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "goals-identity",
+     "cat": "sporting",
+     "p": 0.709,
+     "raw": 0.717,
+     "ok": false,
+     "text": "Score 15+ league goals with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "senior-grads-stretch",
+     "cat": "development",
+     "p": 0.355,
+     "raw": 0.4,
+     "ok": false,
+     "text": "Promote 38 academy players to the Senior squad"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-identity",
+     "cat": "development",
+     "p": 0.48,
+     "raw": 0.5,
+     "ok": true,
+     "text": "Promote 71 players to the next department"
+    }
+   ],
+   "choice": 0,
+   "ok": false
+  },
+  {
+   "season": 201,
+   "h": 167.5,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "goals-identity",
+     "cat": "sporting",
+     "p": 0.674,
+     "raw": 0.717,
+     "ok": true,
+     "text": "Score 11+ league goals with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "child-to-youth-identity",
+     "cat": "development",
+     "p": 0.314,
+     "raw": 0.3,
+     "ok": false,
+     "text": "Move 1 Children players up to Youth"
+    },
+    {
+     "slot": "identity",
+     "tpl": "senior-grads-identity",
+     "cat": "development",
+     "p": 0.536,
+     "raw": 0.6,
+     "ok": false,
+     "text": "Promote 35 academy players to the Senior squad"
+    }
+   ],
+   "choice": 1,
+   "ok": false
+  },
+  {
+   "season": 301,
+   "h": 250.833,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "top-3",
+     "cat": "sporting",
+     "p": 0.641,
+     "raw": 0.7,
+     "ok": true,
+     "text": "Finish in the top 3 with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "capped-stretch",
+     "cat": "development",
+     "p": 0.291,
+     "raw": 0.3,
+     "ok": false,
+     "text": "Develop 2 players to their department ceiling"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-identity",
+     "cat": "development",
+     "p": 0.474,
+     "raw": 0.5,
+     "ok": true,
+     "text": "Promote 76 players to the next department"
+    }
+   ],
+   "choice": 2,
+   "ok": true
+  },
+  {
+   "season": 401,
+   "h": 334.167,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "goals-safe",
+     "cat": "sporting",
+     "p": 0.74,
+     "raw": 0.783,
+     "ok": false,
+     "text": "Score 17+ league goals with Children A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "senior-grads-stretch",
+     "cat": "development",
+     "p": 0.279,
+     "raw": 0.3,
+     "ok": false,
+     "text": "Promote 44 academy players to the Senior squad"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-safe",
+     "cat": "development",
+     "p": 0.674,
+     "raw": 0.7,
+     "ok": true,
+     "text": "Promote 73 players to the next department"
+    }
+   ],
+   "choice": 0,
+   "ok": false
+  },
+  {
+   "season": 501,
+   "h": 417.5,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "points-safe",
+     "cat": "sporting",
+     "p": 0.67,
+     "raw": 0.75,
+     "ok": true,
+     "text": "Collect 5+ points with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "homegrown-xi",
+     "cat": "club",
+     "p": 0.25,
+     "raw": 0.5,
+     "ok": false,
+     "text": "Field 11 homegrown seniors (Children to Senior)"
+    },
+    {
+     "slot": "identity",
+     "tpl": "senior-grads-identity",
+     "cat": "development",
+     "p": 0.468,
+     "raw": 0.5,
+     "ok": false,
+     "text": "Promote 32 academy players to the Senior squad"
+    }
+   ],
+   "choice": 1,
+   "ok": false
+  },
+  {
+   "season": 601,
+   "h": 500.833,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "goals-identity",
+     "cat": "sporting",
+     "p": 0.654,
+     "raw": 0.683,
+     "ok": false,
+     "text": "Score 8+ league goals with Senior"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "first-title-here",
+     "cat": "history",
+     "p": 0.167,
+     "raw": 0.333,
+     "ok": false,
+     "text": "First ever Local League Div 5 title (Children A)"
+    },
+    {
+     "slot": "identity",
+     "tpl": "promotions-identity",
+     "cat": "development",
+     "p": 0.464,
+     "raw": 0.5,
+     "ok": true,
+     "text": "Promote 77 players to the next department"
+    }
+   ],
+   "choice": 2,
+   "ok": true
+  },
+  {
+   "season": 701,
+   "h": 584.167,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "streak-safe",
+     "cat": "sporting",
+     "p": 0.608,
+     "raw": 0.817,
+     "ok": true,
+     "text": "Win 3 in a row with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "child-to-youth-stretch",
+     "cat": "development",
+     "p": 0.306,
+     "raw": 0.3,
+     "ok": false,
+     "text": "Move 11 Children players up to Youth"
+    },
+    {
+     "slot": "identity",
+     "tpl": "senior-grads-safe",
+     "cat": "development",
+     "p": 0.665,
+     "raw": 0.7,
+     "ok": true,
+     "text": "Promote 30 academy players to the Senior squad"
+    }
+   ],
+   "choice": 2,
+   "ok": true
+  },
+  {
+   "season": 801,
+   "h": 667.5,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "streak-safe",
+     "cat": "sporting",
+     "p": 0.641,
+     "raw": 0.833,
+     "ok": false,
+     "text": "Win 2 in a row with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "senior-grads-identity",
+     "cat": "development",
+     "p": 0.474,
+     "raw": 0.5,
+     "ok": true,
+     "text": "Promote 33 academy players to the Senior squad"
+    },
+    {
+     "slot": "identity",
+     "tpl": "child-to-youth-safe",
+     "cat": "development",
+     "p": 0.594,
+     "raw": 0.6,
+     "ok": false,
+     "text": "Move 1 Children players up to Youth"
+    }
+   ],
+   "choice": 1,
+   "ok": true
+  },
+  {
+   "season": 901,
+   "h": 750.833,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "no-walkovers",
+     "cat": "club",
+     "p": 0.839,
+     "raw": 0.7,
+     "ok": true,
+     "text": "No walkovers anywhere in the club this season"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "defence-stretch",
+     "cat": "sporting",
+     "p": 0.293,
+     "raw": 0.35,
+     "ok": false,
+     "text": "Concede 12 or fewer with Academy A"
+    },
+    {
+     "slot": "identity",
+     "tpl": "senior-grads-identity",
+     "cat": "development",
+     "p": 0.468,
+     "raw": 0.5,
+     "ok": true,
+     "text": "Promote 31 academy players to the Senior squad"
+    }
+   ],
+   "choice": 1,
+   "ok": false
+  },
+  {
+   "season": 1001,
+   "h": 834.167,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "points-safe",
+     "cat": "sporting",
+     "p": 0.734,
+     "raw": 0.8,
+     "ok": true,
+     "text": "Collect 4+ points with Senior"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "promotions-stretch",
+     "cat": "development",
+     "p": 0.266,
+     "raw": 0.3,
+     "ok": true,
+     "text": "Promote 87 players to the next department"
+    },
+    {
+     "slot": "identity",
+     "tpl": "child-to-youth-identity",
+     "cat": "development",
+     "p": 0.51,
+     "raw": 0.5,
+     "ok": false,
+     "text": "Move 13 Children players up to Youth"
+    }
+   ],
+   "choice": 0,
+   "ok": true
+  },
+  {
+   "season": 1101,
+   "h": 917.5,
+   "identity": "talentFactory",
+   "offers": [
+    {
+     "slot": "safe",
+     "tpl": "streak-safe",
+     "cat": "sporting",
+     "p": 0.67,
+     "raw": 0.867,
+     "ok": true,
+     "text": "Win 2 in a row with Academy A"
+    },
+    {
+     "slot": "stretch",
+     "tpl": "two-junior-titles",
+     "cat": "youth",
+     "p": 0.261,
+     "raw": 0.4,
+     "ok": false,
+     "text": "Win two junior league titles this season"
+    },
+    {
+     "slot": "identity",
+     "tpl": "child-to-youth-identity",
+     "cat": "development",
+     "p": 0.503,
+     "raw": 0.5,
+     "ok": true,
+     "text": "Move 12 Children players up to Youth"
+    }
+   ],
+   "choice": 1,
+   "ok": false
+  }
+ ]
+}
