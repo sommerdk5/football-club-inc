@@ -61,6 +61,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
   const dismissRecoveryNotice = useCallback(() => setRecoveryNotice(null), []);
   const freshClubRequested = useRef(false);
+  const saveFailures = useRef(0);
   const [game, setGame] = useState<Game | null>(null);
   const [onboarded, setOnb] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
@@ -99,9 +100,15 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const g = gameRef.current;
         if (!g) return;
         await AsyncStorage.setItem(SAVE_KEY, JSON.stringify(g));
+        saveFailures.current = 0;
       })
-      .catch(() => {});
-  }, []);
+      .catch((cause) => {
+        // Keep playing (the next write retries with the latest state), but never fail silently.
+        saveFailures.current++;
+        console.warn('Game save failed', cause);
+        if (saveFailures.current === 1) notify('Progress could not be saved. Free some storage space; saving will retry.');
+      });
+  }, [notify]);
 
   const saveImmediately = useCallback(async () => {
     if (!gameRef.current) return false;
