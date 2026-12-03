@@ -60,3 +60,9 @@ Thumbs.db
 
 # Project export archives belong outside the repository
 /*.zip
+
+# Apple/EAS signing secrets: never commit (CLAUDE_REVIEW/testflight/16 §10, 18)
+credentials.json
+*.p12
+*.mobileprovision
+*.p8

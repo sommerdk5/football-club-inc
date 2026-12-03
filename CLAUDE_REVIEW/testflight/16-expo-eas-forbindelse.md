@@ -1,12 +1,13 @@
 # 16 – Forbind repoet med Expo (EAS), så build 7 kan laves sikkert
 
 **Til:** ejeren. **Dato:** 2026-12-03. **Branch:** `claude/release-candidate-1.2.0`.
-**Status:** kun undersøgelse og vejledning. Der er **ikke** kørt `eas build`, `eas submit`, `eas init`, `eas credentials` eller `eas login`. Ingen Expo-, Apple-, Replit- eller RevenueCat-konto er rørt. `app.json` og `eas.json` er **ikke** ændret. Ændringerne i §5 venter på dine svar og din godkendelse.
+**Status (opdateret 2026-12-03, anden runde):** Du har godkendt ændringen i §5, og den er nu **lavet** i `app.json` (egen commit på RC-branchen, se §5). Der er stadig **ikke** kørt `eas build`, `eas submit`, `eas init`, `eas credentials` eller `eas login`. Ingen Expo-, Apple-, Replit- eller RevenueCat-konto er rørt. `eas.json` er ikke ændret.
+**Nyt:** §10 forklarer, hvordan du genbruger et af dine tre eksisterende Apple-certifikater, **uden** at tilbagekalde noget. Trin-for-trin fra din Windows-PC står i [18-windows-build-guide.md](18-windows-build-guide.md).
 
 **Kort fortalt:**
-1. Repoet er **ikke** koblet til noget Expo-projekt endnu: `app.json` har hverken `owner` eller `extra.eas.projectId`.
-2. **Navnene passer ikke sammen.** I `app.json` hedder projektet `club-empire` (feltet `slug`). Dit Expo-projekt hedder `football-club-inc`. EAS stopper med en fejl, hvis de to er forskellige (§1.2). Det løses med én linje i `app.json` (§5). Det ændrer **intet** for spillerne (§2).
-3. Vi ved ikke, i hvilken Expo-konto Replit Launch byggede build 6, eller om dit Apple-certifikat allerede ligger hos Expo. Det tjekker du på 5 minutter (§4 trin 1–3), **før** du bygger.
+1. Repoet **er nu koblet** til dit Expo-projekt: `app.json` har `owner: kimsommers-team`, `slug: football-club-inc` og `projectId 7d603f09-…` (§5).
+2. Navne-fejlen (§1.2) er løst. Ændringen ændrer **intet** for spillerne (§2).
+3. **Vigtigst nu: certifikatet (§10).** Din Apple-konto har allerede 3 distributionscertifikater. Det er Apples maksimum. EAS må **ikke** lave et nyt, og du må **ikke** tilbagekalde et. Du skal finde det sted, hvor den **private nøgle** til et af dem ligger (sandsynligvis i en Expo-konto, som Replit Launch brugte). Det gør du, **før** du bygger.
 4. Byg fra **din egen computer** (Mac, Windows eller Linux), ikke fra Replit-Shell'en (§3).
 5. Uden et ekstra trin bliver build 7 en opdatering af **den samme app**: samme bundle-id, samme App Store Connect-app, saves bevares.
 
@@ -104,9 +105,9 @@ npx eas-cli build --platform ios --profile staging-a                          # 
 ```
 Når EAS spørger:
 - **"Do you want to log in to your Apple account?"** → Ja (du får en tofaktorkode).
-- **Distribution certificate:** findes der allerede et i Expo-projektet (trin 3.1), genbruges det. Ellers vælg at **generere et nyt**. Det er normalt og påvirker **ikke** den app, der allerede er i App Store ("Deleting a distribution certificate has no effect on any apps already on the App Store", [docs.expo.dev/app-signing/app-credentials](https://docs.expo.dev/app-signing/app-credentials/)).
+- **Distribution certificate:** **Opdateret – se §10.** Du har allerede 3 certifikater (Apples maksimum). Svar derfor **aldrig** ja til at generere et nyt. Følg beslutningstræet i §10.4.
 - **"Maximum number of Distribution Certificates"** → **STOP** (tryk Ctrl+C). Tilbagekald intet nu. Skriv til os. EAS skriver, at det er uden bivirkninger for App Store-builds. Men det certifikat, Replit Launch bruger, kan ligge blandt dem, og Apples hjælpesider siger (via websøgning, ikke åbnet direkte), at builds, der er uploadet men ikke sendt til review, kan blive markeret "Invalid Binary". Build 6 er sådan en build.
-- **Push Notifications:** svar **nej**. Appen bruger ikke push (`expo-notifications` er ikke i `package.json`). Push-nøgler er begrænset til 2 pr. konto, og at tilbagekalde en har bivirkninger (samme kilde).
+- **Push Notifications:** spørgsmålet kommer sandsynligvis slet ikke (EAS spørger kun, når `expo-notifications` er installeret; verificeret i `eas-cli` 27.11.0, `IosCredentialsProvider.js`). Kommer det: svar **No**. Appen bruger ikke push (`expo-notifications` er ikke i `package.json`). Push-nøgler er begrænset til 2 pr. konto, og at tilbagekalde en har bivirkninger (samme kilde).
 - **"Which account should own this project?"** skal ikke komme, når `owner` står i `app.json`. Kommer den alligevel: STOP og tjek, at du er på RC-SHA'en.
 
 **Trin 7. (Kun efter godkendelse.) Upload til TestFlight:**
@@ -115,9 +116,15 @@ npx eas-cli submit --platform ios --profile staging-a --latest   # KØR IKKE FØ
 ```
 `eas.json` har allerede `ascAppId: "6840331126"` (din eksisterende app). Første gang spørger `eas submit` efter dit Apple-ID og et login. Alternativt kan der bruges en **App Store Connect API-nøgle** (anbefalet af Expo til automatisering). Den kan oprettes via `eas credentials` eller angives med `ascApiKeyPath`/`ascApiKeyIssuerId`/`ascApiKeyId` i `eas.json` ([docs.expo.dev/submit/ios](https://docs.expo.dev/submit/ios/)). For én manuel upload er Apple-ID-login det enkleste. En API-nøgle er en ny adgang til din Apple-konto, så den kræver din beslutning.
 
-## 5. Config-ændringer, der bliver nødvendige (forberedt, **ikke** lavet)
+## 5. Config-ændringen (**lavet** efter din godkendelse)
 
-Ikke lavet, fordi Project ID'et ikke kendes endnu, og fordi `slug`-valget (§1.2) er dit. Laves som **én commit på RC-branchen** efter trin 4, efterfulgt af `pnpm typecheck` og `pnpm test` (test-save-sikringen).
+**Lavet 2026-12-03** som én commit på RC-branchen (`9223e3a`, "Link app to Expo project kimsommers-team/football-club-inc"). Kun de tre felter nedenfor er ændret. Kontrolleret bagefter:
+- `app.config.js` sender felterne uændret videre: `npx expo config --type public` viser `slug football-club-inc`, `owner kimsommers-team`, `extra.eas.projectId 7d603f09-ae69-4ba3-9e46-22ea68f3f4f1`, `scheme club-empire`, bundle-id `dk.asstudio.footballclubinc`, version `1.2.0`, buildNumber `7`.
+- Intet i repoet afhænger af `slug: "club-empire"` (søgt i alle filer i git). Det eneste andet sted, ordet `slug` står, er en separat test-app (`scripts/screenshot-harness/template/app.json`). `club-empire` findes stadig som `scheme` (uændret), som mappenavn, som pakkenavn `@workspace/club-empire`, som produktions-domænet `club-empire.replit.app` og i gemme-nøglerne (`club-empire/save/v1` m.fl.). Alle er skrevet direkte i koden og har intet med `slug` at gøre.
+- Appens kode læser kun `Constants.expoConfig?.version` (ikke `slug`).
+- Tests efter ændringen: `pnpm typecheck` (ok), `node scripts/check-test-save-build.mjs` (191 kontroller ok), `pnpm test` (40 ok, 0 fejl, 2 sprunget over: database-testen uden Postgres og en historisk fixture-generator, som begge springes over med vilje).
+
+Ændringen:
 
 ```diff
 --- a/artifacts/club-empire/app.json
@@ -137,7 +144,7 @@ Ikke lavet, fordi Project ID'et ikke kendes endnu, og fordi `slug`-valget (§1.2
 +    },
 +    "extra": {
 +      "eas": {
-+        "projectId": "<PROJECT-ID FRA expo.dev, trin 2.2>"
++        "projectId": "7d603f09-ae69-4ba3-9e46-22ea68f3f4f1"
 +      }
 +    }
    }
@@ -146,9 +153,13 @@ Ikke lavet, fordi Project ID'et ikke kendes endnu, og fordi `slug`-valget (§1.2
 
 Ikke ændret: `name`, `scheme` (`club-empire`), `ios.bundleIdentifier`, `version`, `ios.buildNumber`, AdMob-plugin'et (`iosAppId ca-app-pub-9821583598062006~3746399116`), privacy manifest. `eas.json` behøver ingen ændring for mulighed (a). For mulighed (b) skulle der tilføjes `"image": "latest"` i profilen. Det gør vi ikke nu.
 
-Vælger du løsning **B** (§1.2), ændres kun `owner` og `projectId` (`projectId` for det nye `club-empire`-projekt, som EAS selv opretter og skriver ved første build). Så laves der ingen slug-ændring.
+Desuden er `.gitignore` udvidet med `credentials.json`, `*.p12`, `*.mobileprovision` og `*.p8`, så en certifikatfil aldrig kan komme med i git ved en fejl (§10.3). EAS bruger `.gitignore` til at vælge, hvilke filer der sendes til byggeserveren.
 
-**Risiko efter koblingen:** Bygger du senere build B med Replit Launch, og bruger Launch en **anden** Expo-konto eller et andet projekt end `kimsommers-team/football-club-inc`, kan Launch stoppe på "Owner … does not match" eller "Slug … does not match". Det kan vi ikke afprøve herfra. Så byg build B med EAS (ny profil `production` uden test-save-flag, kræver godkendelse), eller tjek Launch-flowet, før du publicerer.
+**Risiko efter koblingen – Replit Launch til build B (kun vurdering):**
+- Launch er et Expo-produkt. Replits Expo-pakke `create-launch` 0.4.1 (i `node_modules`, læst, ikke kørt) logger ind med en **Expo-brugers session** (`REPLIT_EXPO_SESSION_SECRET` i `package.json` → `dev`-scriptet), pakker projektet og sender det til Expos server. Hvad serveren derefter gør med `owner`/`projectId`/`slug`, står ikke i pakken.
+- Ifølge Replits docs vælger man i Launch et Expo-projekt ("Use existing") eller opretter et ([docs.replit.com/build/mobile-upload-ios](https://docs.replit.com/build/mobile-upload-ios); **ikke verificeret**: docs.replit.com og expo.dev kunne ikke åbnes herfra trods tilladelse, kun set via websøgning).
+- **Vurdering:** Vælger du i Launch **samme** konto og projekt (`kimsommers-team` / `football-club-inc`), passer det med `app.json`, og det bør virke. Vælger Launch en **anden** konto eller et andet projekt, vil EAS' egne kontroller (verificeret i `eas-cli`) stoppe med "Slug/Owner … does not match", medmindre Launch selv overskriver felterne. Det er **ikke verificeret**.
+- **Anbefaling:** Byg også build B med EAS fra din PC (ny profil `production` uden test-save-flag, kræver godkendelse). Så bruges samme certifikat og samme vej som build A.
 
 ## 6. Det her forbliver det samme (opdatering af den samme app)
 
@@ -198,3 +209,103 @@ Build A (7) + build B (8) + et par fejlede forsøg ligger langt under 15.
 | "Invalid Binary" ved tilbagekaldt certifikat for uploadede, ikke-indsendte builds | Apples hjælpesider, **kun via websøgning** |
 | Hvilken Expo-konto build 6 blev bygget i; om der findes credentials | **Ukendt.** Afgøres af §4 trin 2–3 |
 | 15 builds/md. | Din oplysning, ikke verificeret |
+| EAS tilbyder kun certifikater, der ligger i **samme Expo-konto** som projektet (`kimsommers-team`) | **Verificeret** i `eas-cli` 27.11.0 (`SetUpDistributionCertificate.js`: `getDistributionCertificatesForAccountAsync(app.account)`) |
+| Ved maks-grænsen viser EAS en liste "Select certificates to revoke" | **Verificeret** i `eas-cli` 27.11.0 (`DistributionCertificateUtils.js`) |
+| En ny provisioning profile oprettes kun for vores bundle-id og sletter ikke andre profiler i Apple | **Verificeret** i `eas-cli` 27.11.0 (`provisioningProfile.js`, `createProvisioningProfileAsync`) |
+| Replit Launch bygger i den Expo-konto, du vælger i Launch | `create-launch` 0.4.1 bruger en Expo-session (verificeret). Hvilken konto build 6 brugte: **ukendt** |
+
+## 10. Certifikatet: genbrug et af de tre, du allerede har (ingen tilbagekaldelse)
+
+### 10.1 Situationen, helt enkelt
+
+- Et **distributionscertifikat** er Apples "underskrift" på din app. Det består af to dele: et **offentligt certifikat** (det, du ser på developer.apple.com) og en **privat nøgle** (en hemmelig fil). Uden den private nøgle kan certifikatet **ikke** bruges til at bygge.
+- Din Apple-konto har allerede **3** certifikater (udløber 17., 18. og 28. nov. 2027). Det er Apples **maksimum**: "You can have a maximum of 3 distribution certificates associated with your Apple Developer account" ([docs.expo.dev/app-signing/app-credentials](https://docs.expo.dev/app-signing/app-credentials/)).
+- Certifikatet hører til **hele Apple-kontoen**, ikke til én app: "a single certificate can be used with any number of apps" og "The distribution certificate is all about you, the developer, and not about any particular app" (samme kilde). Apple: "Distribution certificates belong to the team" ([developer.apple.com/help/account/certificates/certificates-overview](https://developer.apple.com/help/account/certificates/certificates-overview)).
+- **Derfor:** at **genbruge** et certifikat til Football Club Inc er helt ufarligt for dine andre apps. At **tilbagekalde** et kan derimod ramme alle apps, der bygges med det (§10.6).
+- Projektet `football-club-inc` har ingen builds og ingen credentials endnu (din oplysning). Build 6 blev bygget af Replit Launch den 1. dec. Launch bygger på Expos servere og logger ind med en **Expo-konto** (§5). Derfor ligger den private nøgle **sandsynligvis** i en Expo-konto. Hvilken, ved vi ikke.
+
+### 10.2 Hvor kan de private nøgler ligge?
+
+| Hvor certifikatet blev lavet | Hvor den private nøgle så ligger | Hvordan du ser det |
+|---|---|---|
+| **Af EAS/Expo** (fx via Replit Launch eller `eas build`) | Hos Expo, gemt på **kontoen**, der ejede projektet (personlig konto, `kimsommers-team`, eller en konto Replit oprettede for dig). Expo: "Where needed, they will be stored on Expo servers" og "these credentials will be re-used" ([docs.expo.dev/app-signing/managed-credentials](https://docs.expo.dev/app-signing/managed-credentials/)) | expo.dev → vælg kontoen øverst til venstre → **Settings → Credentials** (konto-niveau). Eller: projekt → **Credentials** → iOS |
+| **På en Mac** (Xcode eller Nøglering) | I Nøgleringen (Keychain) på den Mac. Kan eksporteres som `.p12` | Mac: Nøglering → "Mine certifikater" → "Apple Distribution: …" med en trekant/nøgle under |
+| **På developer.apple.com med en CSR-fil** | Der, hvor CSR-filen blev lavet (den Mac/PC/det værktøj) | Kun den, der lavede CSR'en, ved det |
+
+**Gæt (ikke verificeret):** Alle tre er lavet i november 2026, i samme periode som builds 1.0.0, 1.0.1 og 1.1.0 via Replit Launch. Det tyder på, at Launch/Expo lavede dem, måske ét pr. forsøg, og måske i forskellige Expo-konti eller -projekter.
+
+### 10.3 Sådan finder du ud af, hvilket certifikat er hvilket (kun kigge)
+
+1. **developer.apple.com** → Certificates, Identifiers & Profiles → **Certificates**. Klik på hvert af de 3. Skriv ned: **udløbsdato** og det **ID**, der står sidst i adresselinjen (en kode på ~10 tegn). *(At ID'et står i adresselinjen er ikke verificeret i Apples docs; udløbsdatoen er nok til at skelne dem, da de er forskellige.)* **Klik aldrig på "Revoke".**
+2. **expo.dev**: For **hver** konto, du har adgang til (personlig konto, `kimsommers-team`, og evt. en Replit-forbundet konto), åbn **Settings → Credentials** og se under iOS / Distribution Certificates. Skriv **Serial number**, **Cert ID** og **udløbsdato** ned.
+3. **Match:** samme udløbsdato (og samme Cert ID) = samme certifikat. Står certifikatet hos Expo, har Expo også den private nøgle (Expo gemmer altid nøglen sammen med certifikatet; det er sådan EAS kan bygge).
+4. Hvilken Expo-konto bruger Replit? Se i Replit (Publishing → App Store / Expo-forbindelsen), hvilket Expo-brugernavn der står. *(Hvor præcis det står i Replit er ikke verificeret.)*
+5. I kommandolinjen kan du også se det (kun læsning): `npx eas-cli@latest credentials -p ios` i projektmappen viser projektets credentials. Se [18](18-windows-build-guide.md) trin 6 for, hvilke menupunkter er sikre.
+
+**Kun `kimsommers-team`-kontoens certifikater bliver tilbudt i `eas build`** for dette projekt. Verificeret i `eas-cli` 27.11.0: EAS henter certifikater med `getDistributionCertificatesForAccountAsync(app.account)` og viser kun dem, der også er gyldige hos Apple (samme serienummer).
+
+### 10.4 Beslutningstræ
+
+```
+Er et af de 3 certifikater gemt i Expo-kontoen kimsommers-team (Settings → Credentials)?
+│
+├─ JA ──► Byg (18). EAS spørger "Reuse this distribution certificate?" → svar Yes.
+│         Færdig. Intet nyt certifikat. Intet tilbagekaldt.
+│
+└─ NEJ ─► Er det gemt i en ANDEN Expo-konto (din personlige / en Replit-konto)?
+          │
+          ├─ JA ──► Hent det derfra som fil (10.5 A), og giv det til EAS under builden
+          │         ved at svare "No" til "Generate a new Apple Distribution Certificate?"
+          │         og angive .p12-fil + kodeord + Team ID. Intet nyt certifikat hos Apple.
+          │
+          └─ NEJ / ved ikke ──► Har du (eller nogen) en .p12-fil eller en Mac med nøglen?
+                    │
+                    ├─ JA ──► Samme som ovenfor: svar "No" til "Generate a new…", angiv .p12.
+                    │
+                    └─ NEJ ──► STOP. Byg ikke. Se 10.6 (muligheder uden at tilbagekalde).
+```
+
+**Hvis EAS skriver "Maximum number of Distribution Certificates generated" eller viser "Select certificates to revoke":** tryk **Ctrl+C** med det samme. Vælg **intet** på listen. (Verificeret i `eas-cli` 27.11.0: trykker du bare Enter uden valg, prøver EAS igen og viser listen igen; vælger du et, tilbagekalder EAS det hos Apple med det samme.) EAS skriver selv "Distribution Certificates can be revoked with no side effects for App Store builds". Det gælder **ikke** for din situation, se 10.6.
+
+### 10.5 Sådan genbruges certifikatet
+
+**A. Certifikatet ligger i en anden Expo-konto end `kimsommers-team`**
+- Expo har en officiel måde at hente credentials ned som fil: `eas credentials` → vælg iOS → **"credentials.json: Upload/Download credentials between EAS servers and your local json"** → **"Download credentials from EAS to credentials.json"** ([docs.expo.dev/app-signing/syncing-credentials](https://docs.expo.dev/app-signing/syncing-credentials/)). Det giver en `credentials.json` og en `.p12`-fil (med den private nøgle) plus en provisioning profile.
+- **Problem:** kommandoen virker kun inde i et projekt, der tilhører **den** konto. Hvis Replit-projektet ikke findes som kode på din PC, skal en midlertidig kopi af repoet pege på det projekt (andet `owner`/`projectId`). Det er en ekstra opgave, som vi hjælper med, når vi kender kontoen og projektet. Vi har **ikke** kunnet bekræfte, om expo.dev's hjemmeside også har en download-knap (expo.dev kunne ikke åbnes herfra).
+- Bagefter: i `eas build` for `kimsommers-team` svarer du **No** til "Generate a new Apple Distribution Certificate?". EAS spørger så "Path to P12 file:", "P12 password:" og "Apple Team ID:" (verificeret i `eas-cli` 27.11.0, `credentials.js`). EAS gemmer derefter certifikatet i `kimsommers-team`, så næste build bare spørger "Reuse this distribution certificate?". Hos Apple sker intet nyt, fordi certifikatet allerede findes (EAS kontrollerer serienummeret mod Apple).
+- Alternativt kan filen lægges i `credentials.json` og bruges med `"credentialsSource": "local"` i `eas.json` ([docs.expo.dev/app-signing/local-credentials](https://docs.expo.dev/app-signing/local-credentials/): "Remember to add credentials.json and all of your credentials to .gitignore"). Det kræver en ændring i `eas.json` og er ikke nødvendigt; vi anbefaler .p12-svaret ovenfor.
+- `.gitignore` udelukker nu `credentials.json`, `*.p12`, `*.mobileprovision` og `*.p8`. **Læg alligevel filerne uden for repo-mappen**, og del dem aldrig i chat, mail eller GitHub.
+
+**B. Certifikatet ligger på en Mac** → Nøglering → højreklik på "Apple Distribution: …" (med nøglen) → Eksportér → `.p12` med et kodeord. Brug filen som i A. *(Standard macOS-funktion; ikke slået op i Apples docs i dag.)*
+
+**Provisioning profile:** Projektet har ingen. EAS spørger "Generate a new Apple Provisioning Profile?" → svar **Yes**. EAS opretter så en **ny** App Store-profil hos Apple for **kun** `dk.asstudio.footballclubinc`, knyttet til det genbrugte certifikat (verificeret i `eas-cli` 27.11.0: `createProvisioningProfileAsync` opretter kun; der slettes ingen profiler hos Apple ved første opsætning). Profiler har **ingen** grænse ("Unlimited"), er "app-specific" og "revoking your app's provisioning profile will not have any effect on apps already on the App Store" ([docs.expo.dev/app-signing/app-credentials](https://docs.expo.dev/app-signing/app-credentials/)). Det tæller **ikke** med i certifikatgrænsen og rører ikke dine andre apps. Den profil, Launch brugte til build 6, bliver liggende urørt.
+
+**Push-nøgle:** Appen har ikke `expo-notifications` (tjekket i `package.json`), så EAS spørger normalt ikke. Spørger den: **No**. (Maks 2 push-nøgler pr. konto; at tilbagekalde en stopper push for alle apps, der bruger den, samme kilde.)
+
+### 10.6 Hvis den private nøgle ikke kan findes
+
+**Byg ikke.** Muligheder **uden** at tilbagekalde noget:
+1. **Spørg Replit-support**, hvilken Expo-konto Launch brugte for Football Club Inc, og om certifikatet kan flyttes/downloades derfra.
+2. **Spørg Expo-support** (du kan logge ind på den Expo-konto, Launch brugte), om credentials kan downloades fra kontoen.
+3. **Tjek dine andre apps:** Hvis du har andre apps bygget med EAS, kan certifikatet ligge i den Expo-konto. Så kan det hentes som i 10.5 A.
+4. **Vent:** Lad build 7 vente, til du har besluttet dig. Build 6 og appen i App Store påvirkes ikke af at vente.
+5. **(Kun din egen, separate beslutning) Tilbagekald ét certifikat** og lad EAS lave et nyt. Det er **ikke** en del af denne plan. Konsekvenser:
+   - Apps, der allerede er i App Store, påvirkes ikke: "If your Apple Developer Program membership is valid, your existing apps on the App Store won't be affected" ([developer.apple.com/support/certificates](https://developer.apple.com/support/certificates/)). Expo: "Deleting a distribution certificate has no effect on any apps already on the App Store" ([docs.expo.dev/app-signing/app-credentials](https://docs.expo.dev/app-signing/app-credentials/)).
+   - **Men:** "you'll no longer be able to upload new apps or updates signed with the expired or revoked certificate to App Store Connect. Builds already uploaded to App Store Connect but not yet submitted for App Review may be marked as Invalid Binary if they were signed with a revoked certificate" ([developer.apple.com/support/certificates](https://developer.apple.com/support/certificates/)). Det kan ramme **build 6** (uploadet, i TestFlight) og builds af dine **andre apps**, hvis de er signeret med det certifikat. Profiler, der bruger certifikatet, holder op med at virke, og fremtidige builds (også via Replit Launch) med det certifikat fejler.
+   - Om TestFlight-installationer, der allerede er på telefoner, holder op med at virke, står ikke på Apples side. **Ikke verificeret**.
+   - Vælger du det en dag: tjek først hvert certifikats udløbsdato mod §10.3 og vælg et, som **ingen** app bruger. Spørg os først.
+
+### 10.7 Kort: hvad du svarer i `eas build`
+
+| EAS spørger | Svar |
+|---|---|
+| "Do you want to log in to your Apple account?" | **Yes** (Apple-ID, kodeord, tofaktorkode) |
+| "Reuse this distribution certificate?" (viser Serial number/Cert ID/udløb) | **Yes**, hvis udløbsdatoen matcher et af dine 3 |
+| "Generate a new Apple Distribution Certificate?" | **No** → angiv .p12-fil, kodeord, Team ID. Har du ingen .p12: **Ctrl+C (STOP)** |
+| "Select the iOS distribution certificate to use…" → "[Add a new certificate]" | **Aldrig.** Vælg "[Choose another existing certificate]" eller Ctrl+C |
+| "Maximum number of Distribution Certificates…" / "Select certificates to revoke" | **Ctrl+C (STOP).** Vælg intet |
+| "Generate a new Apple Provisioning Profile?" | **Yes** |
+| "Would you like to reuse the original profile?" | **Yes** |
+| "Would you like to set up Push Notifications for your project?" | **No** |
+
+Alle spørgsmålstekster er taget fra `eas-cli` 27.11.0's kildekode (hentet med `npm pack`, ikke kørt). En nyere version kan formulere dem lidt anderledes.
