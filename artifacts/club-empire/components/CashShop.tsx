@@ -22,7 +22,7 @@ import {
   type RevenueCatStoreMode,
 } from '@/components/revenueCatProducts';
 import {
-  getShopSession,
+  getVerifiedShopSession,
   createCashShopQuote,
   cancelCashShopQuote,
   getPendingCashShopAttempts,
@@ -187,7 +187,9 @@ export function CashShop() {
       }
 
       try {
-        const identity = await getShopSession();
+        // Verified (401 -> replaced once) before RevenueCat is configured, so the
+        // RevenueCat App User ID always matches the wallet the quotes lock to.
+        const identity = await getVerifiedShopSession();
         if (cancelled) return;
         setSession(identity);
         const { default: Purchases } = await import('react-native-purchases');

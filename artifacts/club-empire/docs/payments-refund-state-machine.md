@@ -68,3 +68,26 @@ claimed + active:
 - når shoppen åbnes (`CashShop.tsx`)
 
 Den kører kun, hvis der allerede findes en shop-session, så der oprettes aldrig en wallet. Kørsler er single-flight. Fejl og offline-tilstand ignoreres stille (`console.warn` kun i dev), og alt forbliver på serveren, indtil næste kørsel lykkes. Spillet afhænger aldrig af den.
+
+## 5. Shop-session pr. API-domæne (staging/produktion)
+
+**Kode:** `game/shopSessionCore.ts` (testet af `game/shopSession.check.ts`), koblet ind i `components/shopApi.ts`, `CashShop.tsx`, `SponsorMessage.tsx` og `ShopSync.tsx`.
+
+**Identitet:** En shop-session er `{ appUserId, token }`. `appUserId` er både serverens wallet-id og RevenueCats App User ID. Alle betalte køb, AdMob-belønninger og refusionsjusteringer hører derfor til den wallet **i netop den servers database**. Token beviser kun ejerskab.
+
+**Problemet:** Tidligere lå én session i `club-empire/shop/session/v1` uden oplysning om domæne. Havde en enhed kørt et staging-build, sendte et produktions-build staging-sessionen og fik 401 for altid, og omvendt. Sessionen blev aldrig udskiftet.
+
+**Løsningen:**
+- Sessioner gemmes **pr. API-origin** (`EXPO_PUBLIC_DOMAIN`, normaliseret) i `club-empire/shop/sessions/v2`. Hvert domæne har sin egen `current` og en liste `retired`.
+- Den gamle v1-session overtages af det **første** domæne, der kører. Nøglen slettes ikke.
+- Svarer serveren **401** på en session, flyttes den til `retired`. Der oprettes **én** ny session, og kaldet prøves én gang til. Et nyt 401 sendes videre, så der kan ikke opstå en løkke. Andre fejl (5xx, offline og læsefejl i lageret) udskifter aldrig sessionen.
+- `CashShop` bekræfter sessionen (`getVerifiedShopSession`, via `/shop/quotes/pending`), **før** RevenueCat konfigureres eller logges ind. Derfor er RevenueCats App User ID altid den wallet, som tilbuddet låses til. Midt i et køb skiftes sessionen aldrig.
+- Oprettelse er serialiseret pr. domæne, så parallelle kald ikke kan lave to wallets og tabe den ene.
+
+**Ingen forældreløse køb:** En session slettes aldrig. `ShopSync` synkroniserer både `current` og alle `retired`-sessioner (op til 5) for domænet:
+- En retired wallet, der igen bliver genkendt (fx efter en midlertidigt fejlkonfigureret server), får stadig sine kreditter og justeringer hentet.
+- En retired session, der stadig fejler, ignoreres.
+- Remove Ads-signalet følger kun den aktuelle session, fordi den svarer til RevenueCat-identiteten.
+- 401 i baggrundssynkroniseringen gør den aktuelle session retired, men opretter ikke en ny. Det sker først ved næste shop- eller sponsorhandling.
+
+Svarer serveren 401, kender den ikke wallet'en. Køb til den wallet kan så ikke krediteres nogen steder, før serveren kender den igen. Den nye session gør det ikke værre, og den gamle bevares, til det sker.

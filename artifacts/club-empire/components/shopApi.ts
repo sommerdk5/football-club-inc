@@ -8,14 +8,15 @@ import {
   type ShopLedgerApply,
   type ShopRequest,
 } from '@/game/shopSyncCore';
+import {
+  createShopSessionManager,
+  normalizeShopOrigin,
+  ShopHttpError,
+  type ShopSession,
+  type ShopSessionManager,
+} from '@/game/shopSessionCore';
 
-const SHOP_SESSION_KEY = 'club-empire/shop/session/v1';
-
-export type ShopSession = {
-  appUserId: string;
-  token: string;
-};
-
+export type { ShopSession } from '@/game/shopSessionCore';
 export type PendingShopCredit = {
   transactionId: string;
   productId: string;
@@ -46,10 +47,14 @@ export type ShopPurchaseStatus = {
   appleProductionPurchasesEnabled: boolean;
 };
 
+function shopOrigin() {
+  const origin = normalizeShopOrigin(process.env.EXPO_PUBLIC_DOMAIN);
+  if (!origin) throw new Error('The shop service is not available in this build.');
+  return origin;
+}
+
 function shopBaseUrl() {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  if (!domain) throw new Error('The shop service is not available in this build.');
-  return `https://${domain}/api/shop`;
+  return `https://${shopOrigin()}/api/shop`;
 }
 
 export async function shopRequest<T>(
@@ -77,32 +82,12 @@ export async function shopRequest<T>(
       result && typeof result === 'object' && 'error' in result && typeof result.error === 'string'
         ? result.error
         : `Shop service returned ${response.status}.`;
-    throw new Error(message);
+    throw new ShopHttpError(response.status, message);
   }
   return result as T;
 }
 
-/** The saved anonymous shop session, without creating one. */
-export async function getExistingShopSession(): Promise<ShopSession | null> {
-  // A storage read error propagates: it must never lead to replacing a saved session.
-  const saved = await AsyncStorage.getItem(SHOP_SESSION_KEY);
-  if (!saved) return null;
-  try {
-    const parsed = JSON.parse(saved) as Partial<ShopSession>;
-    if (typeof parsed.appUserId === 'string' && typeof parsed.token === 'string') {
-      return { appUserId: parsed.appUserId, token: parsed.token };
-    }
-  } catch {
-    // Malformed local session data: treated as no session.
-  }
-  return null;
-}
-
-export async function getShopSession(): Promise<ShopSession> {
-  const existing = await getExistingShopSession();
-  if (existing) return existing;
-  // Missing or malformed local session data: create a new anonymous session.
-
+async function createRemoteShopSession(): Promise<ShopSession> {
   const created = await shopRequest<ShopSession>('/session', undefined, { method: 'POST' });
   if (
     typeof created?.appUserId !== 'string' ||
@@ -111,8 +96,41 @@ export async function getShopSession(): Promise<ShopSession> {
   ) {
     throw new Error('Shop service returned an invalid session.');
   }
-  await AsyncStorage.setItem(SHOP_SESSION_KEY, JSON.stringify(created));
   return created;
+}
+
+// One manager per API origin: sessions are stored per origin (see game/shopSessionCore.ts).
+const managers = new Map<string, ShopSessionManager>();
+export function shopSessionManager(): ShopSessionManager {
+  const origin = shopOrigin();
+  let manager = managers.get(origin);
+  if (!manager) {
+    manager = createShopSessionManager(AsyncStorage, origin, createRemoteShopSession);
+    managers.set(origin, manager);
+  }
+  return manager;
+}
+
+/** This API origin's saved anonymous shop session, without creating one. */
+export async function getExistingShopSession(): Promise<ShopSession | null> {
+  return shopSessionManager().getExisting();
+}
+
+/** This API origin's session, created if missing (never validated: no extra request). */
+export async function getShopSession(): Promise<ShopSession> {
+  return shopSessionManager().getOrCreate();
+}
+
+/**
+ * This API origin's session, confirmed by the server. If the server does not
+ * recognise it (401), it is retired (kept and still synced) and replaced once.
+ * Call this BEFORE configuring RevenueCat or starting a purchase, so the
+ * RevenueCat App User ID always equals the wallet the quote is locked to.
+ */
+export async function getVerifiedShopSession(): Promise<ShopSession> {
+  const { session } = await shopSessionManager().withSession((candidate) =>
+    shopRequest<unknown>('/quotes/pending', candidate));
+  return session;
 }
 
 export async function getShopPurchaseStatus(): Promise<ShopPurchaseStatus> {
