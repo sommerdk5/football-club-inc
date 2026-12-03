@@ -1,5 +1,11 @@
 # 04 – Go/No-go: release-kandidat (PR #6, #9, #8, #10, #7 + L1 ungdomsliga)
 
+> **Opdateret 2026-12-03 (Expo og Replit):** Ejerens fakta pr. 2026-12-03:
+> - **Replit:** Core-plan $20/md. Forbrug i perioden $10,69 for alle projekter, heraf Football Club Inc. ca. $0,40 (deployment). Autoscale koster $0,066/dag + forbrug. **Kreditterne er brugt op, og auto top-up er slået fra.** Ifølge Replits docs (læst via søgning) kan publicerede apps blive **suspenderet**, når grænsen nås. Det kan ramme **produktionsserveren** `club-empire.replit.app` (`17-staging-server-plan.md` §1). Ejeren er positiv over for en staging-server, men vil se opsætning og pris først (17 §2–§3: realistisk ca. $3–10 for 2–4 uger, værst ca. $110 for 4 uger, hvis databasen aldrig går i dvale).
+> - **Expo:** Free-plan $0/md., 15 iOS + 15 Android builds/md., 0 brugt, App Store-indsendelse inkluderet. Konto `kimsommers-team`, projekt `football-club-inc` (ser nyoprettet ud). Repoet er **ikke** koblet: `app.json` har ingen `owner` og ingen `extra.eas.projectId`, og `slug` er `club-empire` ≠ `football-club-inc`. Med projekt-ID'et sat stopper EAS med en slug-fejl (verificeret i `eas-cli` 27.11.0-kildekoden). Løsning, trin og forberedt diff: `16-expo-eas-forbindelse.md` på RC-branchen (`65a9ff7`).
+> - **App Store Connect:** app `6840331126`, seneste upload 1.1.0 build 6 (2026-12-01 21:13 UTC) via Replit Expo Launch fra `420e210` (bekræfter 12 H1).
+> - Nye Gate 1-punkter: **1.11–1.15** nedenfor.
+
 > **Opdateret 2026-12-03 (RC-branch):** På `claude/release-candidate-1.2.0` (`b0f4608`) er `app.json` sat til version **1.2.0**, iOS build **7** (build B: 8). Build A bygges med `eas build --profile staging-a` (ny `artifacts/club-empire/eas.json` på RC-branchen). Staging-domænet er en pladsholder (`SET-STAGING-DOMAIN.invalid`), så builden **fejler med vilje**, indtil ejerens staging-domæne er sat ind. Se `15-build-a-klar.md` på RC-branchen. Intet er bygget. RevenueCat-fakta bekræftet af ejeren 2026-12-03: *Transfer behavior* = "Transfer to new App User ID" og *Sandbox testing access* = "Anybody" → **GO** (14 §2).
 >
 > **Opdateret 2026-12-03 (betalinger fase 2):** PR #7 `d57d005` (R11/D5) og `3b36889` (F-01-testøkonomi, Remove Ads-ejerskab, fem aktiveringskontakter, migration 0002). §2.3 og §4 punkt 1, 3, 5, 7 og 8 er rettet efter `08-betalinger-raekkefoelge.md` §1, §7 og §10 (på `claude/payments-production-integrity`). B8 har fået ny forventning (08 B11). 1.7 dækker nu test-save-flaget.
@@ -36,6 +42,11 @@ Alle punkter skal være ✅. Ét ❌ betyder **no-go**.
 | 1.8 | Build-nummer er højere end det højeste uploadede (01 §1). `app.json` ændres kun af ejeren. På `claude/release-candidate-1.2.0` `b0f4608` er det sat til 1.2.0 / build 7; ejeren bekræfter i ASC, at intet build ≥ 7 er brugt (15 §2 punkt 4) | ASC → TestFlight | Ejer | ☐ |
 | 1.9 | Launch-destinationen er den eksisterende app `6840331126` / `dk.asstudio.footballclubinc` ("Use existing") | Screenshot | Ejer | ☐ |
 | 1.10 | Kun **interne** TestFlight-testere. Ingen ekstern gruppe, intet indsendt til Beta App Review | ASC | Ejer | ☐ |
+| 1.11 | **Expo-projektet er koblet, og slug er ens:** `app.json` har `owner` = Expo-kontoen, `extra.eas.projectId` = projektets ID, og `slug` = Expo-projektets slug (anbefalet `football-club-inc`, 16 §1.2, §5). `bundleIdentifier`, `scheme`, `version`/`buildNumber` og AdMob er uændrede. `pnpm typecheck` og `pnpm test` er grønne bagefter | Commit-SHA + 16 §4 trin 2 (Project ID, slug, konto) | Ejer (svar) / udvikler (commit) | ☐ |
+| 1.12 | **EAS-credentials er besluttet:** ejeren har tjekket, om `football-club-inc` har build 1.1.0 (6) og et distribution certificate (16 §4 trin 2–3), og hvor mange Distribution-certifikater Apple-kontoen har (maks 3). Beslutning: genbrug eller nyt certifikat. Intet tilbagekaldes. Push: nej. Build startes fra ejerens egen computer, ikke Replit-Shell'en (16 §3) | Ejerens notat | Ejer | ☐ |
+| 1.13 | **Replit-kreditter/auto top-up er afklaret før staging:** Billing tjekket (resterende kreditter, grænse), produktionen svarer på `/api/healthz`, og der er valgt engangs-optankning, auto top-up med grænse, eller "ingen staging" (17 §1) | Ejerens notat + healthz-svar | Ejer | ☐ |
+| 1.14 | **Staging-opsætning og pris er godkendt:** separat Repl `fci-staging` (Import from GitHub), Autoscale, mindste maskine, max machines 1, egen DB, secrets efter 17 §2.1 uden produktionsværdier, budget/usage alert sat (17 §2–§3) | Skriftlig godkendelse med beløbsgrænse | Ejer | ☐ |
+| 1.15 | **Build 7 er ubrugt i ASC:** intet build-nummer ≥ 7 på tværs af alle versioner (supplerer 1.8). Ved fejlet upload bruges 7 ikke igen | ASC → TestFlight | Ejer | ☐ |
 
 ## 2. Gate 2: build A er testet godkendt
 
@@ -98,6 +109,8 @@ Intet af nedenstående er forsøgt eller påstået bestået af en agent:
 
 | Område | Hvorfor ikke | Hvem/hvordan |
 |---|---|---|
+| Hvilken Expo-konto Launch byggede build 6 i, og om der findes credentials hos Expo | Ingen adgang til expo.dev eller Apple Developer. Ejerens Expo-konto viser 0 builds i december, selv om build 6 er fra 1. december | Ejer, 16 §4 trin 1–3 |
+| Replits faktiske adfærd ved 0 kreditter for denne konto, og priserne | docs.replit.com/replit.com var blokeret herfra; kun læst via websøgning | Ejer, Billing-siden (17 §1) |
 | Native iOS-build, signering, Launch-upload, TestFlight-distribution | Ingen macOS/Xcode, ingen adgang til Expo Launch/App Store Connect. Det er heller ikke tilladt i denne opgave | Ejer |
 | Om Launch faktisk bager `EXPO_PUBLIC_DOMAIN=<staging>` ind | Launch-env er ikke synligt i repoet | Ejer, verificeret på enheden (01 §4) |
 | StoreKit `AppTransaction.environment` på enheder (TestFlight vs. App Review vs. App Store) | Kræver en fysisk enhed | Tester (tjekliste 0.2, 7.1). App Review-miljøet kan **ikke** testes af nogen før indsendelse (09-app-store F-01) |

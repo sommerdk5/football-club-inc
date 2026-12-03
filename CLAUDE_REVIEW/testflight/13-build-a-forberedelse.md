@@ -5,6 +5,8 @@
 
 > **Opdateret 2026-12-03 (RC-branch):** På `claude/release-candidate-1.2.0` `b0f4608` er `app.json` sat til `1.2.0` / build **7** (D10; build B = 8), og der er en ny `artifacts/club-empire/eas.json` med profilen **`staging-a`** (`eas build --profile staging-a`). Profilen sætter staging-flagene fra §2.1, men staging-domænet er en pladsholder (`SET-STAGING-DOMAIN.invalid`), så builden **fejler med vilje**, indtil ejerens staging-domæne er sat ind. Build A **med** "Load test save" skal bygges med `staging-a`; via Expo Launch med flaget fejler den. Det gælder før §3–§4 nedenfor. Den aktuelle vejledning står i `15-build-a-klar.md` på RC-branchen. Intet build er startet.
 
+> **Opdateret 2026-12-03 (Expo/staging):** Før `eas build` skal repoet kobles til Expo-projektet, og `slug` skal rettes (`club-empire` → `football-club-inc`, ejerens valg): se `16-expo-eas-forbindelse.md` på RC-branchen. Byg fra egen computer; Replits docs siger, at EAS CLI ikke understøttes på Replit (16 §3). Staging-Repl'ets opsætning, pris og Replit-kreditrisikoen: `17-staging-server-plan.md`. Secrets i §2.2 nedenfor gælder uændret (17 §2.1). Nye Gate 1-punkter 1.11–1.15 i 04.
+
 **Forudsætninger:** Gate 1 (04 §1), RC-SHA i 06 §10, staging-Repl efter 10 §2.1, staging-DB efter 11 §8, RevenueCat-sandbox-webhook til staging efter 03 §3.
 
 ---
