@@ -8,7 +8,7 @@ import { TEST_AD_CREDIT_ID, TEST_AD_REWARD_CASH } from '@workspace/api-zod';
 import { fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, F, Muted } from '@/components/ui';
-import { getShopSession, shopRequest, syncVerifiedCredits } from '@/components/shopApi';
+import { getShopSession, shopRequest, shopSessionManager, syncVerifiedCredits } from '@/components/shopApi';
 import { SPONSOR_MESSAGE_COOLDOWN_MS, sponsorMessageMode } from '@/components/adPolicy';
 import { getAdState, setAdState, subscribeAdState } from '@/components/adState';
 import {
@@ -174,9 +174,10 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
       }
       const live = await getLiveAdsEnabled();
       const adUnits = await getAdUnits();
-      const session = await getShopSession();
       // The server issues a one-time nonce and enforces the same 24-hour cooldown.
-      const nonce = await shopRequest<{ appUserId: string; nonce: string }>('/ads/nonce', session, { method: 'POST' });
+      // A session the server no longer recognises (401) is retired and replaced once.
+      const { value: nonce } = await shopSessionManager().withSession((session) =>
+        shopRequest<{ appUserId: string; nonce: string }>('/ads/nonce', session, { method: 'POST' }));
       const ads = await loadAdsModule();
       const ad: RewardedAdInstance = ads.RewardedAd.createForAdRequest(adUnits.rewarded, {
         ...AD_REQUEST_OPTIONS,

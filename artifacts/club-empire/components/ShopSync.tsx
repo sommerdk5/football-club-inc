@@ -4,10 +4,11 @@ import { AppState } from 'react-native';
 import { useGame } from '@/context/GameContext';
 import { getAdState, rememberAdFree } from '@/components/adState';
 import {
-  getExistingShopSession,
+  shopSessionManager,
   syncShopAdjustments,
   syncVerifiedCredits,
 } from '@/components/shopApi';
+import { syncAllShopSessions } from '@/game/shopSessionCore';
 import { findCashShopPack, TEST_AD_CREDIT_ID } from '@workspace/api-zod';
 import {
   adFreeAfterServerSignal,
@@ -40,21 +41,25 @@ export function ShopSync() {
     let lastRunAt = 0;
 
     const syncOnce = createExclusiveRunner(async () => {
-      const session = await getExistingShopSession();
-      if (!session) return;
       const apply = (...args: Parameters<typeof applyVerifiedShopCredit>) => applyRef.current(...args);
-      await syncVerifiedCredits(
-        session,
-        (id, productId, amount) => apply(id, productId, amount),
-        (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
-      );
-      const { adFree: signal } = await syncShopAdjustments(session, apply);
-      const revokedByServer = (await AsyncStorage.getItem(AD_FREE_REVOKED_BY_SERVER_KEY)) === '1';
-      const next = adFreeAfterServerSignal(getAdState().adFree, revokedByServer, signal);
-      if (next.adFree !== getAdState().adFree) await rememberAdFree(next.adFree);
-      if (next.revokedByServer !== revokedByServer) {
-        await AsyncStorage.setItem(AD_FREE_REVOKED_BY_SERVER_KEY, next.revokedByServer ? '1' : '0');
-      }
+      // Current session of this API origin plus retired ones (wallets the server
+      // stopped recognising are still drained, so paid credits are never lost).
+      await syncAllShopSessions(shopSessionManager(), async (session, isCurrent) => {
+        await syncVerifiedCredits(
+          session,
+          (id, productId, amount) => apply(id, productId, amount),
+          (productId) => productId === TEST_AD_CREDIT_ID || !!findCashShopPack(productId),
+        );
+        const { adFree: signal } = await syncShopAdjustments(session, apply);
+        // Remove Ads follows the RevenueCat identity, i.e. the current session only.
+        if (!isCurrent) return;
+        const revokedByServer = (await AsyncStorage.getItem(AD_FREE_REVOKED_BY_SERVER_KEY)) === '1';
+        const next = adFreeAfterServerSignal(getAdState().adFree, revokedByServer, signal);
+        if (next.adFree !== getAdState().adFree) await rememberAdFree(next.adFree);
+        if (next.revokedByServer !== revokedByServer) {
+          await AsyncStorage.setItem(AD_FREE_REVOKED_BY_SERVER_KEY, next.revokedByServer ? '1' : '0');
+        }
+      });
     });
 
     const schedule = () => {
