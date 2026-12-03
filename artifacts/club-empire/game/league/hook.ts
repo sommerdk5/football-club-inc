@@ -39,7 +39,8 @@ export function leagueStep(g: Game, now: number, period: number, seniorActive: b
   if (seniorActive) {
     if (!seniorPlayed) return ls;
     const out = cloneLeague(ls);
-    playMatchdayInPlace(g, out, cfg);
+    const r = g.league.reports[g.league.reports.length - 1];
+    playMatchdayInPlace(g, out, cfg, r ? { id: r.id, gf: r.gf, season: r.season } : undefined);
     out.cal.next = now + period;
     return out;
   }

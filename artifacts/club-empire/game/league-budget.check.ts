@@ -43,31 +43,52 @@ assert.equal(at1000.ls!.cal.md, 12_000, '12 000 youth matchdays in 1000 active h
 assert.ok(KB(raw1000) <= 160, `1000 h save ${KB(raw1000).toFixed(1)} KB > 160 KB`);
 assert.deepEqual(validateLeague(at1000.ls, at1000), []);
 
-// 2. Stress: 6 league teams per department, 2 per division, team churn every season.
-const stressCfg = { ...LEAGUE_CONFIG, maxLeagueTeamsPerDept: 6, maxClubTeamsPerDivision: 2 };
-let s: Game = clubWith(92, [70, 105, 105, 140, 25], { senior: true });
-const full = clone(s);
-for (let season = 0; season < 1200; season++) {
-  if (season % 2 === 1) { // dissolve and recreate the last teams of every youth department
-    const x = clone(s);
-    x.teams = x.teams.map((n, d) => (d < 4 ? Math.max(1, n - 2) : n));
-    x.ls = s.ls;
-    s = { ...x, ls: playMatchdays(x, 1, stressCfg) };
-    s = { ...s, teams: full.teams, ls: playMatchdays({ ...s, teams: full.teams }, 9, stressCfg) };
-  } else s = { ...s, ls: playMatchdays(s, 10, stressCfg) };
+// 2. Stress: 40 and 60 youth teams (A-C ladder, the rest Development League), team churn
+// every second season and 10 % player turnover per season (fills the alumni ring), 1000 h.
+type Stress = { teams: number; g: Game; raw: string; ms: number };
+function stress(perDept: number, seed: number): Stress {
+  const size = [10, 15, 15, 20];
+  let s: Game = clubWith(seed, [...size.map(n => n * perDept), 25], { senior: true });
+  const full = clone(s);
+  let nextId = s.nextId;
+  const t0 = performance.now();
+  for (let season = 0; season < 1200; season++) {
+    // Player turnover: the weakest 10 % of every youth department leave, new players arrive.
+    const x = { ...s, players: [...s.players] }; // league code never mutates players
+    for (let d = 0; d < 4; d++) {
+      const dept = x.players.filter(p => p.department === d).sort((a, b) => a.level - b.level || a.id - b.id);
+      const gone = new Set(dept.slice(0, Math.ceil(dept.length / 10)).map(p => p.id));
+      x.players = x.players.filter(p => !gone.has(p.id));
+      for (const _ of gone) x.players.push({ id: nextId++, name: `Recruit ${nextId}`, nationality: 'ZZ', department: d, team: 0, level: dept[dept.length - 1].level });
+    }
+    x.nextId = nextId; x.ls = s.ls; s = x;
+    if (season % 2 === 1) { // dissolve and recreate the last two teams of every youth department
+      const cut = { ...s, teams: s.teams.map((n, d) => (d < 4 ? Math.max(1, n - 2) : n)) };
+      s = { ...s, ls: playMatchdays(cut, 1) };
+      s = { ...s, teams: full.teams, ls: playMatchdays({ ...s, teams: full.teams }, 9) };
+    } else s = { ...s, ls: playMatchdays(s, 10) };
+  }
+  const ms = performance.now() - t0;
+  assert.equal(s.ls!.cal.md, 12_000);
+  assert.deepEqual(validateLeague(s.ls, s), []);
+  const youthTeams = s.teams.slice(0, 4).reduce((a, b) => a + b, 0);
+  assert.equal(youthTeams, perDept * 4);
+  assert.ok(s.ls!.divs.length === youthTeams, `all ${youthTeams} youth teams play (${s.ls!.divs.length} groups)`);
+  assert.ok(s.ls!.teams.length <= 1 + youthTeams + LEAGUE_CONFIG.dissolvedKeep + 4, `team list bounded (${s.ls!.teams.length})`);
+  assert.ok((s.ls!.alu ?? []).length <= LEAGUE_CONFIG.alumniKeep, 'alumni bounded');
+  assert.ok(KB(json(s.ls)) <= 200, `stress ls ${KB(json(s.ls)).toFixed(1)} KB > 200 KB`);
+  return { teams: youthTeams, g: s, raw: json(s), ms };
 }
-const stressRaw = json(s);
-assert.equal(s.ls!.cal.md, 12_000);
-assert.deepEqual(validateLeague(s.ls, s, stressCfg), []);
-assert.ok(KB(stressRaw) <= 200, `stress save ${KB(stressRaw).toFixed(1)} KB > 200 KB`);
-const stressTeams = s.ls!.teams.length;
-assert.ok(stressTeams <= 1 + 4 * 7 + LEAGUE_CONFIG.dissolvedKeep + 4, `team list bounded (${stressTeams})`);
+const stress40 = stress(10, 92), stress60 = stress(15, 93);
+const s = stress60.g;
 
 // 3. Timings.
 timing('parse+migrate+validate (1000 h save)', time(() => parseSave(raw1000), 30), 15);
 timing('league part of load (migrate+validate)', time(() => migrateLeague(JSON.parse(raw1000), PERIOD), 30), 15);
 timing('one matchday (league-rich)', time(() => playMatchdays(at1000, 1), 200), 2);
-timing('one matchday (stress, 6 teams/dept)', time(() => playMatchdays(s, 1, stressCfg), 200), 2);
+timing('one matchday (40 youth teams)', time(() => playMatchdays(stress40.g, 1), 100), 2);
+timing('one matchday (60 youth teams)', time(() => playMatchdays(s, 1), 100), 2);
+timing('parse+migrate+validate (60 teams, 1000 h)', time(() => parseSave(stress60.raw), 20), 15);
 {
   // An ordinary 1 s tick: with and without the league (the league adds a sync check only).
   const quiet = advance(at1000, 1);
@@ -79,6 +100,11 @@ timing('one matchday (stress, 6 teams/dept)', time(() => playMatchdays(s, 1, str
 
 console.log(`league-budget (Node ${process.version}, iPhone not measured):`);
 for (const line of sizes) console.log(`  typical ${line}`);
-console.log(`  stress 1000 h: save ${KB(stressRaw).toFixed(1)} KB (ls ${KB(json(s.ls)).toFixed(1)} KB, ${stressTeams} team entries)`);
+for (const x of [stress40, stress60]) {
+  const L = x.g.ls!;
+  console.log(`  stress ${x.teams} youth teams, 1000 h: save ${KB(x.raw).toFixed(1)} KB (ls ${KB(json(L)).toFixed(1)} KB: careers ${KB(json(L.car ?? [])).toFixed(1)}, ` +
+    `alumni ${KB(json(L.alu ?? [])).toFixed(1)}, teams ${KB(json(L.teams)).toFixed(1)}, groups ${KB(json(L.divs)).toFixed(1)}; without ls ${KB(json(stripLeague(x.g))).toFixed(1)} KB; ` +
+    `${L.teams.length} team entries, ${x.g.players.length} players; 12 000 matchdays in ${(x.ms / 1000).toFixed(1)} s)`);
+}
 for (const line of log) console.log(`  ${line}`);
 console.log(`  simulated 12 000 engine matchdays in ${simSeconds.toFixed(1)} s`);

@@ -2,11 +2,11 @@
 export * from './types';
 export * from './config';
 export { hashInts, stream, poisson } from './rng';
-export { applyResult, emptyArchive, emptyRecords, reachMilestone } from './archive';
+export { addDevSummary, applyResult, emptyArchive, emptyRecords, reachMilestone } from './archive';
 export { CURRENT_POOL_VERSION, NAME_BLOCKS, poolClubColor, poolClubFactor, poolClubLabel, poolClubName, poolSize, blockFingerprint } from './clubs';
 export { boosts, expectedGoals, ladder, playerRating, strengthInputs, teamStrength, type StrengthInputs } from './strength';
 export {
-  activeTeam, activeTeams, allocate, cloneLeague, createLeague, endSeason, leagueOrder, leagueSeed, matchdayContext, memberName,
+  activeTeam, activeTeams, allocate, assignTiers, relabel, seasonEvent, type SeniorMatch, groupPoolStrength, teamAmbition, tierOf, type TeamAmbition, cloneLeague, createLeague, endSeason, leagueOrder, leagueSeed, matchdayContext, memberName,
   pairings, playMatchdayInPlace, points, poolStrength, pruneDissolved, registeredIds, rowOf, standings, startSeason, syncSenior, syncTeams, teamLetter,
 } from './core';
 export {
@@ -15,3 +15,7 @@ export {
 } from './migrate';
 export { cloneSharingLeague, leagueStep, leagueSyncSlots, playMatchdays } from './hook';
 export { leagueFromOldSave, leagueMilestoneReached, pendingLeagueMilestones, settleLeagueMilestones } from './milestones';
+export {
+  careerTotals, closeScorerSeason, creditMatch, isHomegrown, pathMask, reconcileCareers, scorerKey, seasonTopScorer, seniorScorerKey, teamOfPlayers,
+} from './careers';
+export { clubFirsts, clubMilestones, type ClubFirst } from './view';

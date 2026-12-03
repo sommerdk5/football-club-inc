@@ -118,6 +118,9 @@ assert.equal(rewardSourceAllowed('ad_free', true, true), true);
   const yb = youthOnly.eventId, ya = advance(youthOnly, 300);
   assert.ok(ya.ls!.cal.md === youthOnly.ls!.cal.md + 1, 'youth matchday played');
   assert.equal(countNewSeniorMatches(ya.events, yb), 0, 'no Senior => +0');
+  const huge = matchdays(clubWith(71, [150, 225, 225, 300, 20], { senior: true }), 20); // 60 youth teams, 45 in the Development League
+  assert.equal(huge.youth, 20);
+  assert.ok(huge.senior <= a.senior, '60 youth teams never give more ads');
 }
 
 console.log('adPolicy checks passed');

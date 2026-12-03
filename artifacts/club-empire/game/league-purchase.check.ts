@@ -22,7 +22,7 @@ function withPurchases(g: Game): Game {
 }
 
 let checked = 0;
-for (const [seed, counts] of [[1, [10, 0, 0, 0, 0]], [2, [30, 45, 45, 60, 20]], [3, [12, 16, 15, 25, 0]]] as const) {
+for (const [seed, counts] of [[1, [10, 0, 0, 0, 0]], [2, [30, 45, 45, 60, 20]], [3, [12, 16, 15, 25, 0]], [4, [80, 120, 120, 160, 20]]] as const) {
   const plain = playActive(clubWith(seed, [...counts]), 15);
   const paid = withPurchases(plain);
   assert.deepEqual(strengthInputs(paid), strengthInputs(plain), 'strength inputs ignore purchases');

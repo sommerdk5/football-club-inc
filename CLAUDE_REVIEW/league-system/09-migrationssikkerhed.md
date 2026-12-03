@@ -17,6 +17,25 @@ Kode: `artifacts/club-empire/game/league/migrate.ts` (pipeline), `game/league/ho
 | `lsq` | valgfri liste | Karantænekopier af defekte `ls` (`{ at, errors, ls }`), højst `quarantineKeep` (1) i savet. |
 | `claimed` (eksisterende) | `string[]` | Engangsflag for ligamilepæle (`ls.kickoff`, `ls.youth-win`, `ls.two-leagues`, `ls.first-trophy`, `ls.four-leagues`). Flagene ligger med vilje **uden for** `ls` (Ø1, R3 §10). |
 
+Nye felter i `ls` med Development League og spillerhistorik (alle i rev 1, se §6 om, hvorfor der ikke er hævet):
+
+| Felt | Betydning | Loft |
+|---|---|---|
+| `ClubTeam.t?: 1` | Holdets niveau. Fraværende = stigehold (A–C), `1` = Development-hold (D+). Gemmes ved sæsonstart, så en config-ændring aldrig flytter et hold midt i en sæson. | – |
+| `ClubTeam.div = 0` | Development League (præcis når `t === 1`). | – |
+| `ClubTeam.dw?` | Development-gruppesejre (permanent tæller). | – |
+| `DivState.div = 0` + `ref` | Development-gruppe. `ref` = holdets styrke ved sæsonstart × 1000. Modstanderne regenereres ud fra den. | én gruppe pr. Development-hold |
+| `TeamSeason.flags` 128 | Development-gruppesejr. Development-sæsoner har division 0 i `hist` (højst `devHistSeasons` = 10) og kommer aldrig i `top`. | 10 |
+| `arc.tro` kind 2 | Development-gruppesejre i arkivet (permanent, aldrig i trofæskabet). | hold × afdelinger |
+| `ls.dsm?` | Development-resultater, én opsummering pr. afdeling og kampdag. De er **ikke** i `recent`, så en stor klub ikke skubber stigens resultater ud. | 40 |
+| `ls.car?` | Karriere for hver nuværende spiller: navn, nationalitet, afdeling sporet fra (`k`), `o = 1` hvis spilleren fandtes før ligaen, peak, stints `[afd, hold, fra-sæson, kampe, mål]`, sæsontællere. | én pr. spiller |
+| `ls.alu?` / `ls.alg?` | Tidligere spillere (bedste bidrag først) og tællere for resten. | 300 |
+| `ls.tsc?` | Top Scorer of the Season pr. afdeling og sæson (med navn). | 200 |
+| `ls.sev?` | Sæsonhændelser: blokeret oprykning (med det hold, der holder pladsen), flyttet ned, trukket fra start, niveau-skift og nye bogstaver. | 120 |
+| `rec[d].scorer?` | Flest ligamål af én spiller i en sæson (stigekampe). | 1 pr. afdeling |
+
+Alle nye `ls`-lister er valgfrie (fraværende = tom). Et save fra 4244ff0 er derfor stadig gyldigt uden reparation. Karrierer oprettes ved første kampdag med `o = 1` for alle, så der ikke opfindes et spor. Ved migration fra et gammelt save gælder det samme: alle eksisterende spillere får `o = 1` ("Tracked from Talent").
+
 `ls` indeholder aldrig `null`. "Ingen værdi" gemmes som `[]`, fordi save-compat-kontrollen tolker `null` som et tabt `NaN`.
 
 ---
@@ -81,10 +100,12 @@ Rækker: hvem **skrev** savet. Kolonner: hvem **læser** det.
 `LS_REV` **skal** hæves med 1, og der **skal** tilføjes en forward-migration i `LS_MIGRATIONS`, ved **enhver** ændring af `ls`' skema eller betydning:
 
 - et nyt felt (også valgfrit), et fjernet felt eller et omdøbt felt;
-- ændret betydning eller enhed for et eksisterende felt, fx at division 0 nu betyder "Development League" (R3: `ClubTeam.t`, `DivState.ref`);
+- ændret betydning eller enhed for et eksisterende felt, fx hvis division 0 fik en ny betydning;
 - nye tilladte værdier, som den nuværende validering afviser.
 
 Begrundelse: rev-1-reparationen genopbygger hold og grupper felt for felt. En ældre L1-build ville derfor "reparere" nye felter væk. Med en rev-bump fryser den i stedet savet (§5). Migrationen fra rev 1 til 2 kan godt være en no-op, men den skal findes og testes mod alle fixtures (`league-migrate`).
+
+**L1 er ikke udgivet.** Development League og spillerhistorik er derfor tilføjet i rev 1. Det eneste save med en ældre rev-1-form er udviklingsgrenen 4244ff0, og de nye felter er valgfrie. Fra den første udgivne build gælder reglen ovenfor uden undtagelse.
 
 Nye **navneblokke** i klubpuljen kræver ikke rev-bump. De styres af `ls.pv`, og blokke tilføjes kun i enden. Blok 1 er frosset med fingeraftryk i `league-table`.
 
@@ -131,16 +152,45 @@ Rene hjælpefunktioner (til support og en senere build, der kan læse en kopi):
 | Check | Dækker |
 |---|---|
 | `league-migrate` | 39 save-former: additivt, idempotent, genindlæsning er no-op, holdpladser, bunddivision (T2), Senior-spejl, ældre build frem og tilbage med præcis én indhentning, frosset nyere revision. |
-| `league-corrupt` | 26 korruptioner: 19 repareret felt for felt, 7 i karantæne. Gendan/fortryd, frossen rev, forward-migrationsrammen, lagernøgler og pre-league-kopi. |
+| `league-corrupt` | 34 korruptioner (inkl. Development-felter, karrierer, alumner og hændelser): 27 repareret felt for felt, 7 i karantæne. Gendan/fortryd, frossen rev, forward-migrationsrammen, lagernøgler og pre-league-kopi. |
+| `league-table` | Op/ned, A2 (B overtager A's plads ved sportsligt resultat, ellers "blocked" med årsag), bogstaver efter placering, Development League, lofter kun på stigehold. |
+| `league-careers` | Karrierer, homegrown-spor, mål og kampe stemmer med resultaterne, Senior-mål, alumner, Top Scorer, ambition og swap-krogen. |
+| `league-purchase` | Styrke og hele `ls` er identiske med og uden købsdata (permanent, A11). |
 | `league-fuzz` | 300 tilfældige sekvenser. |
 | `league-rng` | Intet uden for `ls` ændres, og motoren er byte-identisk med og uden liga. |
 | `league-milestones` | Ø1: $60 i alle udnyttelsesscenarier, $0 for migreret save, frossen liga ignoreres. |
-| `league-budget` | Savestørrelse ved 1, 100 og 1.000 timer samt stress. Indlæsningstid. |
+| `league-budget` | Savestørrelse ved 1, 100 og 1.000 timer samt stress med 40 og 60 ungdomshold. Indlæsnings- og kampdagstid. |
 
 ---
 
 ## 10. Åbne punkter
 
-- **`registerAtLeagueStart`:** migrationen tolkes som "ligasæson 1 starter nu", så eksisterende hold med fuldt format tilmeldes straks. 07 §8 kan læses som "træningskampe indtil næste sæson". Ejeren bør bekræfte.
-- **Development League (R3):** felterne `ClubTeam.t` og `DivState.ref` er kun reserveret. Indførelsen sker som rev 2 efter reglerne i §6.
+- **Ladder swap (ejerundersøgelse):** `ladderSwap` er slået fra. Kan slås til uden save-ændring.
+- **Senior-mål** fordeles på de 11 bedste seniorer ud fra kampens score. Motoren ved ikke, hvem der spillede.
+- **Hall of Fame** er ikke bygget. Alumner (300) og tællere dækker historikken indtil videre.
 - **`version`-afvisning:** et `version: 3`-save i en ældre build falder tilbage til backup. Det er eksisterende adfærd og ikke ændret her.
+
+---
+
+## 11. Ændringer for UI-grenen (L1-b, `claude/league-l1-ui` fra 4244ff0)
+
+Typerne er udvidet, men ingen eksisterende felter har skiftet navn. Disse ændringer skal UI'en kende:
+
+1. **Bogstaver følger placeringen.** `ClubTeam.s` kan ændre sig ved hver sæsonstart: A = klubbens højest placerede hold. Holdets `id` og historik er stabile. Brug `id` som nøgle, aldrig `s`. Skift ses i `ls.sev` (kind 6).
+2. **Development League:**
+   - `t === 1`, `div === 0` og grupper med `div === 0` og `ref`;
+   - `standings()` og `pairings()` virker uændret;
+   - `LEAGUE_NAMES[d]` gælder stigen. Kald Development-grupperne "Development League".
+3. **`recent` indeholder kun stigehold** (kampe og træningskampe). Development-resultater ligger i `ls.dsm` som `[md, afd, V, U, T, walkovers]`. Det passer til den sammenfoldede række (A7).
+4. **`maxLeagueTeamsPerDept` er nu antal stigehold, ikke et loft.** Alle hold med fuldt hold spiller. Defaults er ændret:
+   - `allocation` = `'format-first'`;
+   - `friendlyStrength` = 0,8;
+   - `maxClubTeamsPerDivision` = Infinity;
+   - nyt `maxClubTeamsTopDivision` = 1.
+5. **Nye eksporter:**
+   - fra core: `teamAmbition(ls, t, cfg)` ("Next ambition", C2), `tierOf`, `divisionCap`, `groupPoolStrength`;
+   - fra careers: `isHomegrown`, `pathMask`, `careerTotals`, `seasonTopScorer`;
+   - fra view: `clubFirsts` (C5), `clubMilestones`;
+   - konstanter: `SEASON_EVENT`, `SEASON_FLAGS.devGroupWin`, `TROPHY_KIND.devGroup`.
+6. **Blokerede oprykninger:** `SEASON_FLAGS.blocked` i `hist` plus en hændelse `[sæson, 1, hold, afd, division opnået, eget hold der holder pladsen]`. UI'en kan vise årsagen ærligt.
+7. **Karrierer** (`ls.car`, C1/C4) opdateres kun på kampdage. En ny spiller har først en karriere efter næste kampdag, så UI'en skal tåle, at en karriere mangler. `o === 1` betyder "sporet fra afdeling k", ikke homegrown.

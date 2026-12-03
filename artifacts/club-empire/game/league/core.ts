@@ -13,16 +13,33 @@ import {
   addTrophy, applyResult, emptyArchive, emptyRecords, noteBestFinish, pushRing, pushSeason, reachMilestone, seasonRecords, zero5,
 } from './archive';
 import { CURRENT_POOL_VERSION, poolClubFactor, poolClubName, poolSize } from './clubs';
-import { YOUTH_DEPTS, rounds, type LeagueConfig } from './config';
+import { YOUTH_DEPTS, divisionCap, rounds, type LeagueConfig } from './config';
+import { closeScorerSeason, creditMatch, reconcileCareers, scorerKey, seniorScorerKey, teamOfPlayers } from './careers';
 import { hashInts, poisson, RNG, stream, unit } from './rng';
 import { expectedGoals, ladder, strengthInputs, teamStrength, type StrengthInputs } from './strength';
 import {
-  LS_REV, RESULT_FLAGS, SEASON_FLAGS, TROPHY_KIND,
+  LS_REV, RESULT_FLAGS, SEASON_EVENT, SEASON_FLAGS, TROPHY_KIND,
   type ClubTeam, type DivState, type LeagueState, type Row5, type TeamSeason,
 } from './types';
 
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-export const cloneLeague = (ls: LeagueState): LeagueState => JSON.parse(JSON.stringify(ls));
+/** Deep copy of plain JSON data (no undefined values, no cycles): same result as a JSON
+ *  round trip, about 3x faster on the league state (it is copied once per matchday). */
+function copyJson<T>(v: T): T {
+  if (Array.isArray(v)) {
+    const out = new Array(v.length);
+    for (let i = 0; i < v.length; i++) { const x = v[i]; out[i] = x !== null && typeof x === 'object' ? copyJson(x) : x; }
+    return out as T;
+  }
+  const out: Record<string, unknown> = {};
+  for (const k in v as Record<string, unknown>) {
+    const x = (v as Record<string, unknown>)[k];
+    if (x === undefined) continue;
+    out[k] = x !== null && typeof x === 'object' ? copyJson(x) : x;
+  }
+  return out as T;
+}
+export const cloneLeague = (ls: LeagueState): LeagueState => copyJson(ls);
 export const leagueSeed = (g: Pick<Game, 'identitySeed' | 'club'>) =>
   identityHash(`league:${g.identitySeed ?? identityHash(`legacy-club:${g.club.name}:${g.club.shortName}`)}`);
 
@@ -34,14 +51,67 @@ export const activeTeam = (ls: LeagueState, d: number, s: number) => ls.teams.fi
 export const teamLetter = (s: number): string => (s < 26 ? String.fromCharCode(65 + s) : teamLetter(Math.floor(s / 26) - 1) + teamLetter(s % 26));
 /** Ids of the club teams registered this season (members of a league group). */
 export const registeredIds = (ls: LeagueState) => new Set(ls.divs.map(D => D.m.find(x => x > 0) ?? 0));
+/** 'dev' = Development League tier (D, E, ... by default), 'ladder' = the normal divisions. */
+export const tierOf = (t: ClubTeam): 'ladder' | 'dev' => (t.t === 1 ? 'dev' : 'ladder');
 
-function newTeam(ls: LeagueState, d: number, s: number, div: number, cm: number): ClubTeam {
+function newTeam(ls: LeagueState, d: number, s: number, div: number, cm: number, cfg: LeagueConfig): ClubTeam {
   const t: ClubTeam = {
     id: ls.nextTeamId++, d, s, c: ls.cal.season, cm, div, best: div, form: '',
     tot: zero5(), fo: [0, 0], stk: [0, 0, 0, 0], ttl: [0, 0, 0], fr: [0, 0, 0, 0], hist: [], top: [],
   };
+  // Tier by slot until the next season start decides (A-C ladder, D+ Development).
+  if (d < YOUTH_DEPTS && s >= cfg.maxLeagueTeamsPerDept) { t.t = 1; t.div = 0; }
   ls.teams.push(t);
   return t;
+}
+
+/** Season events ring (blocked promotions, tier changes, letters): shown honestly by the UI. */
+export function seasonEvent(ls: LeagueState, cfg: LeagueConfig, kind: number, t: ClubTeam, a: number, b: number, season = ls.cal.season) {
+  pushRing(ls.sev ?? (ls.sev = []), [season, kind, t.id, t.d, a, b], cfg.seasonEvents);
+}
+
+/** Moves a team between tiers. Ladder teams re-enter at the bottom division. */
+function setTier(ls: LeagueState, t: ClubTeam, ladder: boolean, cfg: LeagueConfig, partner = 0) {
+  if (ladder && t.t === 1) {
+    delete t.t; t.div = cfg.divisions[t.d];
+    seasonEvent(ls, cfg, SEASON_EVENT.toLadder, t, t.div, partner);
+  } else if (!ladder && t.t !== 1) {
+    t.t = 1; t.div = 0;
+    seasonEvent(ls, cfg, SEASON_EVENT.toDevelopment, t, 0, partner);
+  }
+}
+
+/** Letters follow the standing (owner, A2): at every season start the department's teams are
+ *  re-lettered: ladder teams by division, then last season's position (parallel groups),
+ *  then waiting ladder teams, then Development teams. Slots stay a permutation of
+ *  0..g.teams[d]-1, ids and histories never change. */
+export function relabel(ls: LeagueState, d: number, cfg: LeagueConfig, prev: Set<number>, prevPos: Map<number, number>) {
+  const act = activeTeams(ls, d);
+  const bySlot = (a: ClubTeam, b: ClubTeam) => a.s - b.s || a.id - b.id;
+  const pos = (t: ClubTeam) => prevPos.get(t.id) ?? 99;
+  const order = [
+    ...act.filter(t => t.t !== 1 && prev.has(t.id)).sort((a, b) => a.div - b.div || pos(a) - pos(b) || a.id - b.id),
+    ...act.filter(t => t.t !== 1 && !prev.has(t.id)).sort(bySlot),
+    ...act.filter(t => t.t === 1).sort(bySlot),
+  ];
+  order.forEach((t, i) => {
+    if (t.s === i) return;
+    seasonEvent(ls, cfg, SEASON_EVENT.relabel, t, t.s, i);
+    t.s = i;
+  });
+}
+
+/** Season-start tiers of department d: the first maxLeagueTeamsPerDept teams are ladder
+ *  teams, the rest Development teams. With ladderSwap 'off' "first" means by slot (A-C);
+ *  otherwise current ladder teams keep their place (a swap persists) and free places go to
+ *  the lowest slots. Never limits the number of teams. */
+export function assignTiers(ls: LeagueState, d: number, cfg: LeagueConfig) {
+  const act = activeTeams(ls, d).sort((a, b) => a.s - b.s || a.id - b.id);
+  const cap = cfg.maxLeagueTeamsPerDept;
+  const ladder = new Set<ClubTeam>();
+  if (cfg.ladderSwap !== 'off') for (const t of act) if (t.t !== 1 && ladder.size < cap) ladder.add(t);
+  for (const t of act) if (ladder.size < cap) ladder.add(t);
+  for (const t of act) setTier(ls, t, ladder.has(t), cfg);
 }
 
 /** One active team per team slot (department, index). New slots get new ids (never re-used),
@@ -52,7 +122,7 @@ export function syncTeams(g: Game, ls: LeagueState, cfg: LeagueConfig, initial =
     for (let s = 0; s < slots; s++) {
       if (activeTeam(ls, d, s)) continue;
       const div = d === 4 ? g.league.division : cfg.divisions[d];
-      newTeam(ls, d, s, div, initial ? -1 : ls.cal.md);
+      newTeam(ls, d, s, div, initial ? -1 : ls.cal.md, cfg);
     }
     for (const t of ls.teams) {
       if (t.d !== d || t.x !== undefined || t.s < slots) continue;
@@ -99,6 +169,7 @@ export function syncSenior(g: Game, ls: LeagueState, cfg: LeagueConfig) {
     if (h.promoted) { t.ttl[1]++; addTrophy(ls.arc, t.id, TROPHY_KIND.promotion, 4, h.division, h.season); }
     if (h.relegated) t.ttl[2]++;
     noteBestFinish(ls.arc, 4, h.division, h.position, h.season, t.id);
+    closeScorerSeason(ls, 4, h.season, cfg);
     ls.sen = h.season;
   }
 }
@@ -106,12 +177,21 @@ export function syncSenior(g: Game, ls: LeagueState, cfg: LeagueConfig) {
 // ---------------------------------------------------------------------------
 // Allocation (best first, automatic: nothing to select, nothing to manipulate)
 // ---------------------------------------------------------------------------
-/** League order of a department: registered teams by division (then id), then the rest by id. */
+/** League order of a department (who gets players first): registered ladder teams by
+ *  division (then id), registered Development teams by slot, then waiting ladder teams and
+ *  waiting Development teams by slot. Teams in a competition are served before teams that
+ *  only play friendlies, so a new slot never causes walkovers. */
 export function leagueOrder(ls: LeagueState, d: number, registered = registeredIds(ls)): ClubTeam[] {
   const all = activeTeams(ls, d);
-  const reg = all.filter(t => registered.has(t.id)).sort((a, b) => a.div - b.div || a.id - b.id);
-  const rest = all.filter(t => !registered.has(t.id)).sort((a, b) => a.id - b.id);
-  return [...reg, ...rest];
+  const bySlot = (a: ClubTeam, b: ClubTeam) => a.s - b.s || a.id - b.id;
+  const reg = all.filter(t => registered.has(t.id));
+  const wait = all.filter(t => !registered.has(t.id));
+  return [
+    ...reg.filter(t => t.t !== 1).sort((a, b) => a.div - b.div || a.id - b.id),
+    ...reg.filter(t => t.t === 1).sort(bySlot),
+    ...wait.filter(t => t.t !== 1).sort(bySlot),
+    ...wait.filter(t => t.t === 1).sort(bySlot),
+  ];
 }
 
 export const deptPlayers = (g: Game, d: number) =>
@@ -146,9 +226,18 @@ export function allocate(g: Game, d: number, order: readonly ClubTeam[], mode: L
 // ---------------------------------------------------------------------------
 // Fictitious opponents
 // ---------------------------------------------------------------------------
+const seasonForm = (seed: number, d: number, idx: number, season: number) => 0.92 + 0.16 * unit(hashInts(seed, RNG.clubSeason, d, idx, season));
+
+/** A pool club's strength in a LADDER division. */
 export function poolStrength(cfg: LeagueConfig, seed: number, d: number, div: number, idx: number, season: number) {
-  return ladder(cfg, d, div) * poolClubFactor(seed, idx, cfg.opponentSpread)
-    * (0.92 + 0.16 * unit(hashInts(seed, RNG.clubSeason, d, idx, season)));
+  return ladder(cfg, d, div) * poolClubFactor(seed, idx, cfg.opponentSpread) * seasonForm(seed, d, idx, season);
+}
+
+/** A pool club's strength in group D: ladder groups by division, Development groups matched
+ *  to the club team's strength at season start (D.ref / 1000 x devMatch). */
+export function groupPoolStrength(cfg: LeagueConfig, seed: number, D: DivState, idx: number, season: number) {
+  if (D.div !== 0) return poolStrength(cfg, seed, D.d, D.div, idx, season);
+  return ((D.ref ?? 1000) / 1000) * cfg.devMatch * poolClubFactor(seed, idx, cfg.opponentSpread) * seasonForm(seed, D.d, idx, season);
 }
 
 // ---------------------------------------------------------------------------
@@ -167,8 +256,8 @@ function buildGroup(ls: LeagueState, cfg: LeagueConfig, d: number, div: number, 
   }
   const need = n - m.length;
   if (need > 0) {
-    const key = (idx: number) => hashInts(ls.seed, RNG.fill, d, div, grp, season, idx);
-    const all = Array.from({ length: total }, (_, i) => i).sort((a, b) => key(a) - key(b) || a - b);
+    const keys = Array.from({ length: total }, (_, idx) => hashInts(ls.seed, RNG.fill, d, div, grp, season, idx));
+    const all = Array.from({ length: total }, (_, i) => i).sort((a, b) => keys[a] - keys[b] || a - b);
     const inGroup = new Set(m);
     const fresh = all.filter(i => !used.has(i));
     // A very large club can exhaust the pool within one league; clubs may then repeat
@@ -183,44 +272,76 @@ function buildGroup(ls: LeagueState, cfg: LeagueConfig, d: number, div: number, 
 
 /**
  * Registers teams for the new season and builds its groups (G5, G7, own teams never meet).
- *  - Teams registered last season stay registered if the best-first allocation still gives
- *    them their full format; otherwise they withdraw (no season full of 0-3) and re-enter
- *    later at the bottom.
- *  - Other teams register (in the bottom division) only here, only with full format, and
- *    only while the department is below maxLeagueTeamsPerDept.
+ * Every team that can field its format plays; there is no cap on the number of teams.
+ *  - Tiers first (assignTiers): ladder teams (A-C) and Development teams (D+).
+ *  - Ladder teams registered last season stay registered if the allocation still gives them
+ *    their full format; otherwise they withdraw (no season full of 0-3) and re-enter later at
+ *    the bottom. Other ladder teams register in the bottom division, only here, only with
+ *    full format.
+ *  - Development teams register (again) every season with full format: each gets its own
+ *    6-team group with opponents matched to its strength now (DivState.ref).
+ *  - Optional ladderSwap: a much stronger Development team takes the weakest ladder team's place.
  */
-export function startSeason(g: Game, ls: LeagueState, cfg: LeagueConfig, prev: Set<number>, carry: Carry, allowNew = true) {
+export function startSeason(g: Game, ls: LeagueState, cfg: LeagueConfig, prev: Set<number>, carry: Carry, allowNew = true, prevPos: Map<number, number> = new Map()) {
   const groups: DivState[] = [];
+  const inputs = strengthInputs(g);
   for (let d = 0; d < YOUTH_DEPTS; d++) {
-    const bottom = cfg.divisions[d];
+    const bottom = cfg.divisions[d], F = cfg.format[d];
+    relabel(ls, d, cfg, prev, prevPos);
+    assignTiers(ls, d, cfg);
     const active = activeTeams(ls, d);
-    let regs = active.filter(t => prev.has(t.id)).sort((a, b) => a.div - b.div || a.id - b.id);
-    const withdraw = (t: ClubTeam) => { t.div = bottom; };
-    for (const t of regs.slice(cfg.maxLeagueTeamsPerDept)) withdraw(t);
-    regs = regs.slice(0, cfg.maxLeagueTeamsPerDept);
+    const bySlot = (a: ClubTeam, b: ClubTeam) => a.s - b.s || a.id - b.id;
+    const fields = (order: ClubTeam[]) => {
+      const rosters = allocate(g, d, order, cfg.allocation, F);
+      return (t: ClubTeam) => (rosters.get(t.id)?.length ?? 0) >= F;
+    };
+    let regs = active.filter(t => t.t !== 1 && prev.has(t.id)).sort((a, b) => a.div - b.div || a.id - b.id);
     for (;;) {
-      const rosters = allocate(g, d, regs, cfg.allocation, cfg.format[d]);
-      const short = regs.filter(t => (rosters.get(t.id)?.length ?? 0) < cfg.format[d]);
+      const ok = fields(regs);
+      const short = regs.filter(t => !ok(t));
       if (!short.length) break;
-      for (const t of short) withdraw(t);
+      for (const t of short) { seasonEvent(ls, cfg, SEASON_EVENT.withdrew, t, t.div, 0); t.div = bottom; }
       regs = regs.filter(t => !short.includes(t));
     }
     if (allowNew) {
-      for (const c of active.filter(t => !prev.has(t.id)).sort((a, b) => a.id - b.id)) {
-        if (regs.length >= cfg.maxLeagueTeamsPerDept) break;
-        const rosters = allocate(g, d, [...regs, c], cfg.allocation, cfg.format[d]);
-        if ((rosters.get(c.id)?.length ?? 0) < cfg.format[d]) continue;
+      for (const c of active.filter(t => t.t !== 1 && !prev.has(t.id)).sort(bySlot)) {
+        if (!fields([...regs, c])(c)) continue;
         c.div = bottom;
         regs.push(c);
       }
     }
-    // Safety net (repaired or reconfigured saves): above the bottom, at most
-    // maxClubTeamsPerDivision club teams per division; the bottom uses parallel groups.
+    let devs = cfg.developmentLeague ? active.filter(t => t.t === 1 && (allowNew || prev.has(t.id))).sort(bySlot) : [];
+    const dropShortDevs = () => {
+      const ok = fields([...regs, ...devs]);
+      for (const t of devs) if (!ok(t) && prev.has(t.id)) seasonEvent(ls, cfg, SEASON_EVENT.withdrew, t, 0, 0);
+      devs = devs.filter(ok);
+    };
+    dropShortDevs();
+    const strengths = () => {
+      const rosters = allocate(g, d, [...regs, ...devs], cfg.allocation, F);
+      return (t: ClubTeam) => teamStrength(cfg, inputs, d, (rosters.get(t.id) ?? []).map(p => p.level)) ?? 0;
+    };
+    if (cfg.ladderSwap === 'strongest' && regs.length && devs.length) {
+      const st = strengths();
+      const weakest = [...regs].sort((a, b) => st(a) - st(b) || b.id - a.id)[0];
+      const best = [...devs].sort((a, b) => st(b) - st(a) || a.id - b.id)[0];
+      if (st(best) > st(weakest) * (1 + cfg.ladderSwapMargin)) {
+        const div = weakest.div;
+        setTier(ls, best, true, cfg, weakest.id); best.div = div;
+        setTier(ls, weakest, false, cfg, best.id);
+        ls.sev![ls.sev!.length - 2][4] = div; // toLadder: the division it takes over
+        regs = regs.map(t => (t === weakest ? best : t));
+        devs = [...devs.filter(t => t !== best), weakest].sort(bySlot);
+        dropShortDevs();
+      }
+    }
+    // Own teams never meet: at most divisionCap own teams per division (parallel groups);
+    // the bottom division is unlimited.
     regs.sort((a, b) => a.div - b.div || a.id - b.id);
     const perDiv = new Map<number, number>();
     for (const t of regs) {
       if (!(t.div >= 1 && t.div <= bottom)) t.div = bottom;
-      while (t.div < bottom && (perDiv.get(t.div) ?? 0) >= cfg.maxClubTeamsPerDivision) t.div++;
+      while (t.div < bottom && (perDiv.get(t.div) ?? 0) >= divisionCap(cfg, d, t.div)) t.div++;
       perDiv.set(t.div, (perDiv.get(t.div) ?? 0) + 1);
     }
     const used = new Set<number>();
@@ -231,6 +352,12 @@ export function startSeason(g: Game, ls: LeagueState, cfg: LeagueConfig, prev: S
       groups.push(buildGroup(ls, cfg, d, t.div, grp, t, carry.get(t.id) ?? [], used));
       t.best = Math.min(t.best, t.div);
     }
+    const st = strengths();
+    devs.forEach((t, grp) => {
+      const D = buildGroup(ls, cfg, d, 0, grp, t, [], used);
+      D.ref = Math.max(1, Math.round(st(t) * 1000));
+      groups.push(D);
+    });
   }
   ls.divs = groups;
   ls.cal.round = 0;
@@ -297,10 +424,19 @@ export function matchdayContext(g: Game, ls: LeagueState, cfg: LeagueConfig): Ma
 
 /** Plays one shared matchday for every youth group, plus friendlies, IN PLACE on `ls`.
  *  Reads `g`, never writes it. */
-export function playMatchdayInPlace(g: Game, ls: LeagueState, cfg: LeagueConfig) {
+export type SeniorMatch = { id: number; gf: number; season: number };
+
+export function playMatchdayInPlace(g: Game, ls: LeagueState, cfg: LeagueConfig, senior?: SeniorMatch) {
   syncTeams(g, ls, cfg);
-  syncSenior(g, ls, cfg);
   const ctx = matchdayContext(g, ls, cfg);
+  const seniorTeam = activeTeam(ls, 4, 0);
+  reconcileCareers(g, ls, cfg, teamOfPlayers(ctx.rosters, seniorTeam, g));
+  const careers = new Map((ls.car ?? []).map(c => [c.id, c]));
+  // Senior apps/goals from the Senior match just played (score from g.league; scorers drawn
+  // with the league RNG, so g.rng and the engine stay untouched). Before syncSenior, so a
+  // season-ending match counts for that season's top scorer.
+  if (senior && seniorTeam) creditMatch(g, ls, careers, deptPlayers(g, 4).slice(0, 11), senior.gf, seniorScorerKey(ls.seed, senior.id), seniorTeam.id, true, senior.season);
+  syncSenior(g, ls, cfg);
   const teams = new Map(ls.teams.map(t => [t.id, t]));
   const { season, round } = ls.cal;
   const F = cfg.forfeitGoals;
@@ -308,7 +444,7 @@ export function playMatchdayInPlace(g: Game, ls: LeagueState, cfg: LeagueConfig)
     const n = D.m.length, base = cfg.goalBase[D.d];
     const strength = (i: number): number | null => {
       const id = D.m[i];
-      return id > 0 ? ctx.strengthOf.get(id) ?? null : poolStrength(cfg, ls.seed, D.d, D.div, -id - 1, season);
+      return id > 0 ? ctx.strengthOf.get(id) ?? null : groupPoolStrength(cfg, ls.seed, D, -id - 1, season);
     };
     pairings(n, round % (2 * (n - 1))).forEach(([h, a], mi) => {
       const hs = strength(h), as = strength(a);
@@ -331,7 +467,12 @@ export function playMatchdayInPlace(g: Game, ls: LeagueState, cfg: LeagueConfig)
         const id = D.m[i];
         if (id <= 0) continue;
         const t = teams.get(id);
-        if (t) applyResult(ls, t, gf, ga, D.m[o], flags, cfg);
+        if (!t) continue;
+        applyResult(ls, t, gf, ga, D.m[o], flags, cfg);
+        if (!(flags & (RESULT_FLAGS.forfeitLoss | RESULT_FLAGS.walkoverWin))) {
+          const starters = (ctx.rosters.get(id) ?? []).slice(0, cfg.format[D.d]);
+          creditMatch(g, ls, careers, starters, gf, scorerKey(ls.seed, id, ls.cal.md), id, D.div >= 1);
+        }
       }
     });
   }
@@ -345,14 +486,13 @@ export function playMatchdayInPlace(g: Game, ls: LeagueState, cfg: LeagueConfig)
   if (ls.cal.round >= rounds(cfg)) endSeason(g, ls, cfg);
 }
 
-/** Teams waiting for registration (and inside the department's league-team allowance) play a
- *  friendly against a bottom-division pool club: no table, no records, no reward. */
+/** Every team waiting for registration that can field its format plays a friendly against a
+ *  named pool club: no table, no records, no reward, no ads. Development-tier friendlies are
+ *  counted on the team only (not in `recent`). */
 function playFriendlies(ls: LeagueState, cfg: LeagueConfig, ctx: MatchdayContext) {
   const registered = registeredIds(ls), total = poolSize(ls.pv), md = ls.cal.md;
   for (let d = 0; d < YOUTH_DEPTS; d++) {
-    const regCount = activeTeams(ls, d).filter(t => registered.has(t.id)).length;
-    const waiting = activeTeams(ls, d).filter(t => !registered.has(t.id)).sort((a, b) => a.id - b.id)
-      .slice(0, Math.max(0, cfg.maxLeagueTeamsPerDept - regCount));
+    const waiting = activeTeams(ls, d).filter(t => !registered.has(t.id)).sort((a, b) => a.id - b.id);
     for (const t of waiting) {
       const st = ctx.strengthOf.get(t.id) ?? null;
       if (st === null || total <= 0) continue;
@@ -369,7 +509,7 @@ function playFriendlies(ls: LeagueState, cfg: LeagueConfig, ctx: MatchdayContext
       t.fr[0]++;
       if (gf > ga) t.fr[1]++; else if (gf === ga) t.fr[2]++; else t.fr[3]++;
       reachMilestone(ls, 'first-match');
-      pushRing(ls.recent, [md, t.id, gf, ga, -(idx + 1), RESULT_FLAGS.friendly | (home ? RESULT_FLAGS.home : 0)], cfg.recentResults);
+      if (t.t !== 1) pushRing(ls.recent, [md, t.id, gf, ga, -(idx + 1), RESULT_FLAGS.friendly | (home ? RESULT_FLAGS.home : 0)], cfg.recentResults);
     }
   }
 }
@@ -377,10 +517,10 @@ function playFriendlies(ls: LeagueState, cfg: LeagueConfig, ctx: MatchdayContext
 // ---------------------------------------------------------------------------
 // Season end
 // ---------------------------------------------------------------------------
-type Outcome = { t: ClubTeam; D: DivState; pos: number; row: Row5; origDir: number; dir: number; flags: number; mi: number };
+type Outcome = { t: ClubTeam; D: DivState; pos: number; row: Row5; origDir: number; dir: number; flags: number; mi: number; by?: number; earned?: number };
 
-/** Own teams never meet: above the bottom division a club has at most
- *  maxClubTeamsPerDivision teams per division. Teams that kept their division come first,
+/** Own teams never meet; above the bottom division a club has at most divisionCap()
+ *  teams per division (config: Division 1 / other divisions). Teams that kept their division come first,
  *  then teams that came down, then teams that came up (lowest id breaks ties). A promoted
  *  team that does not fit stays down ("blocked"); anyone else moves one division further down. */
 function resolveDivisionCaps(cfg: LeagueConfig, d: number, outs: Outcome[]) {
@@ -388,7 +528,9 @@ function resolveDivisionCaps(cfg: LeagueConfig, d: number, outs: Outcome[]) {
   const rank = (o: Outcome) => (o.dir === 0 ? 0 : o.dir > 0 ? 1 : 2);
   for (let div = 1; div < bottom; div++) {
     const here = outs.filter(o => o.t.div === div).sort((a, b) => rank(a) - rank(b) || a.t.id - b.t.id);
-    for (const o of here.slice(cfg.maxClubTeamsPerDivision)) {
+    const cap = divisionCap(cfg, d, div);
+    for (const o of here.slice(cap)) {
+      o.by = here[0].t.id; o.earned = div;
       o.t.div = div + 1;
       if (o.dir < 0) { o.dir = 0; o.flags |= SEASON_FLAGS.blocked; }
       else { o.dir += 1; o.flags |= SEASON_FLAGS.movedDown; }
@@ -401,7 +543,9 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
   const teams = new Map(ls.teams.map(t => [t.id, t]));
   const outs: Outcome[] = [];
   const poolNext = new Map<DivState, Map<number, number>>(); // group -> pool idx -> next division
+  const prev = new Set<number>();
   for (const D of ls.divs) {
+    if (D.div === 0) { endDevelopmentGroup(ls, D, teams, clubName, season, cfg, prev); continue; }
     const n = D.m.length, bottom = cfg.divisions[D.d];
     const up = D.div === bottom ? cfg.promoteFromBottom : cfg.promote;
     const next = new Map<number, number>();
@@ -437,6 +581,8 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
       if (t.div === 1) reachMilestone(ls, `div1-d${t.d}`);
     }
     if (o.origDir > 0) { flags |= SEASON_FLAGS.relegated; t.ttl[2]++; }
+    if (flags & SEASON_FLAGS.blocked) seasonEvent(ls, cfg, SEASON_EVENT.blocked, t, o.earned ?? 0, o.by ?? 0, season);
+    if (flags & SEASON_FLAGS.movedDown) seasonEvent(ls, cfg, SEASON_EVENT.movedDown, t, t.div, o.by ?? 0, season);
     pushSeason(t, [season, D.div, pos, row[0], row[1], row[2], row[3], row[4], flags] as TeamSeason, cfg);
     seasonRecords(ls, t, row, season);
     noteBestFinish(ls.arc, t.d, D.div, pos, season, t.id);
@@ -444,11 +590,57 @@ export function endSeason(g: Game, ls: LeagueState, cfg: LeagueConfig) {
     const moving = [...(poolNext.get(D) ?? new Map<number, number>()).entries()].filter(([, div]) => div === t.div).map(([idx]) => idx);
     carry.set(t.id, moving);
   }
-  const prev = new Set(outs.map(o => o.t.id));
+  for (const o of outs) prev.add(o.t.id);
+  const prevPos = new Map(outs.map(o => [o.t.id, o.pos]));
+  for (let d = 0; d < YOUTH_DEPTS; d++) closeScorerSeason(ls, d, season, cfg);
   ls.arc.seasons++;
   ls.cal.season++;
   ls.cal.round = 0;
-  startSeason(g, ls, cfg, prev, carry);
+  startSeason(g, ls, cfg, prev, carry, true, prevPos);
+}
+
+/** Development group: no promotion/relegation, no trophy cabinet, no records, no
+ *  milestones. The winner gets a group win (team counter, season flag, archive line). */
+function endDevelopmentGroup(ls: LeagueState, D: DivState, teams: Map<number, ClubTeam>, clubName: string, season: number, cfg: LeagueConfig, prev: Set<number>) {
+  standings(ls, D, clubName).forEach((i, k) => {
+    const t = D.m[i] > 0 ? teams.get(D.m[i]) : undefined;
+    if (!t) return;
+    const pos = k + 1, row = rowOf(D, i);
+    let flags = 0;
+    if (pos === 1) {
+      flags |= SEASON_FLAGS.devGroupWin;
+      t.dw = (t.dw ?? 0) + 1;
+      addTrophy(ls.arc, t.id, TROPHY_KIND.devGroup, t.d, 0, season);
+    }
+    pushSeason(t, [season, 0, pos, row[0], row[1], row[2], row[3], row[4], flags] as TeamSeason, cfg);
+    prev.add(t.id);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Ambition (view model): what a team plays for this season. Derived, never stored.
+// ---------------------------------------------------------------------------
+export type TeamAmbition =
+  | { key: 'field-a-side'; text: string }
+  | { key: 'win-dev-group'; text: string }
+  | { key: 'earn-ladder-place'; text: string }
+  | { key: 'win-title'; text: string }
+  | { key: 'promotion'; text: string }
+  | { key: 'senior'; text: string };
+
+export function teamAmbition(ls: LeagueState, t: ClubTeam, cfg: LeagueConfig, registered = registeredIds(ls)): TeamAmbition {
+  if (t.d >= YOUTH_DEPTS) return { key: 'senior', text: 'Compete in the Professional League' };
+  if (!registered.has(t.id)) {
+    return { key: 'field-a-side', text: t.t === 1 ? 'Field a full side to join the Development League next season' : 'Field a full side to join the league next season' };
+  }
+  if (t.t === 1) {
+    return cfg.ladderSwap !== 'off'
+      ? { key: 'earn-ladder-place', text: 'Earn a place in the league teams' }
+      : { key: 'win-dev-group', text: 'Win the Development group' };
+  }
+  if (t.div <= 1) return { key: 'win-title', text: 'Win Division 1' };
+  const up = t.div === cfg.divisions[t.d] ? cfg.promoteFromBottom : cfg.promote;
+  return { key: 'promotion', text: up === 1 ? `Win the group to reach Division ${t.div - 1}` : `Finish in the top ${up} to reach Division ${t.div - 1}` };
 }
 
 // ---------------------------------------------------------------------------
@@ -466,10 +658,12 @@ export function createLeague(g: Game, period: number, cfg: LeagueConfig, migrate
     nextTeamId: 1,
     teams: [], divs: [], recent: [],
     rec: Array.from({ length: YOUTH_DEPTS }, emptyRecords),
-    arc: emptyArchive(), ms: {}, sen: 0,
+    arc: emptyArchive(), ms: {}, sen: 0, car: [],
   };
   syncTeams(g, ls, cfg, migrated);
   startSeason(g, ls, cfg, new Set(), new Map(), cfg.registerAtLeagueStart);
+  ls.sev = []; // letters and tiers at creation are the starting point, not events
   syncSenior(g, ls, cfg);
+  reconcileCareers(g, ls, cfg, teamOfPlayers(matchdayContext(g, ls, cfg).rosters, activeTeam(ls, 4, 0), g), migrated);
   return ls;
 }

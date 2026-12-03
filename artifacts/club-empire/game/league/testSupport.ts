@@ -87,8 +87,8 @@ export function invariants(g: Game, cfg: LeagueConfig = LEAGUE_CONFIG): string[]
   if (new Set(ls.teams.map(t => t.id)).size !== ls.teams.length) out.push('duplicate team ids');
   const reg = registeredIds(ls);
   for (let d = 0; d < 4; d++) {
-    const n = activeTeams(ls, d).filter(t => reg.has(t.id)).length;
-    if (n > cfg.maxLeagueTeamsPerDept) out.push(`dept ${d}: ${n} registered teams`);
+    const n = activeTeams(ls, d).filter(t => reg.has(t.id) && t.t !== 1).length;
+    if (n > cfg.maxLeagueTeamsPerDept) out.push(`dept ${d}: ${n} registered ladder teams`);
   }
   for (const D of ls.divs) if (D.m.filter(x => x > 0).length !== 1) out.push('own teams meet');
   return out;
