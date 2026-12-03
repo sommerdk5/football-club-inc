@@ -44,7 +44,7 @@ Intet er publiceret eller merget til `main`. Databasen, RevenueCat, AdMob og App
 | [#1](https://github.com/sommerdk5/football-club-inc/pull/1) Fase 1: testfundament | `pnpm test` (samlet), GitHub Actions med midlertidig Postgres, ZIP fjernet (ikke-refereret snapshot af `a4c5f4a`; historikken er ikke omskrevet) | 15 bestået / 0 fejlet / 1 sprunget over | ✅ grøn |
 | [#2](https://github.com/sommerdk5/football-club-inc/pull/2) Tilgængelighed og UX | VoiceOver-roller og -labels, oplæsning af toasts, kontrast (fx 3,86→6,32), trykområder, bekræftelse af Sell/Release, memoiseret squad-liste | 15 / 0 / 2 (ingen DB lokalt) | ✅ grøn |
 | [#3](https://github.com/sommerdk5/football-club-inc/pull/3) Backend og sikkerhed | DB-genstart dræber ikke API'en, JSON-fejl, sikkerhedsheaders, nedlukning, rate limiting, SSV-tidsvindue og nøglerotation, 12 nye tests | 15 / 0 / 1 (13 shop-tests) | ✅ grøn |
-| [#4](https://github.com/sommerdk5/football-club-inc/pull/4) Gemte spil og motor | Backup og gendannelse af ulæselige saves, v1-migrering, urhop, modstanderløft én gang pr. sæson, tolerance på 2 s, gemmefejl synliggøres, ligapause-besked, 4 nye checks | 19 / 0 / 1 | kører ved rapportens udarbejdelse |
+| [#4](https://github.com/sommerdk5/football-club-inc/pull/4) Gemte spil og motor | Backup og gendannelse af ulæselige saves, v1-migrering, urhop, modstanderløft én gang pr. sæson, tolerance på 2 s, gemmefejl synliggøres, ligapause-besked, 4 nye checks | 19 / 0 / 1 | ✅ grøn |
 | Denne PR: `CLAUDE_REVIEW` | Alle rapporter, simuleringer og testlogs | – | – |
 
 **Merge-rækkefølge:** #1 først. Derefter #2, #3 og #4 i vilkårlig rækkefølge; de bygger på #1 og konflikter ikke indbyrdes (tjekket med `git merge-tree`). Når #1 er merget, kan base for #2–#4 skiftes til `main`.
@@ -54,7 +54,7 @@ Intet er publiceret eller merget til `main`. Databasen, RevenueCat, AdMob og App
 ## 4. Tests, der er bestået (faktisk kørt)
 
 - Baseline (`72d8c66`): typecheck ✅, 12 af 13 spilchecks ✅ med den dokumenterede kommando, `ground-assets` ✅ som ESM, og shop-integration ✅ mod isoleret DB.
-- GitHub Actions (PR #1–#3): ✅ grøn. PR #4: lokalt 19/0/1, CI kører.
+- GitHub Actions (PR #1–#4): ✅ grøn på alle fire.
 - 14 sikkerhedsprober ✅ (`test-results/security-probes.log`).
 - **Ikke testet og må ikke betragtes som bestået:** native iOS-build, TestFlight, StoreKit/RevenueCat-sandbox, AdMob på enhed, VoiceOver, FPS og varme på iPhone. Miljøet har ingen iOS-simulator.
 
