@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// Unified test runner for Football Club Inc.
+//
+// Usage (from the repository root):
+//   pnpm test                 typecheck + game checks + shop integration test
+//   pnpm run test:checks      game checks only (no database needed)
+//   node scripts/run-checks.mjs [--skip-typecheck] [--skip-shop] [--require-db] [--only=<name>]
+//
+// The shop integration test needs DATABASE_URL pointing at an ISOLATED local
+// Postgres database named "heliumdb" (the test itself refuses any other name).
+// Without DATABASE_URL it is reported as SKIPPED, unless --require-db is given
+// (CI uses --require-db so a missing database can never look like a pass).
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const appDir = join(root, 'artifacts/club-empire');
+const gameDir = join(appDir, 'game');
+const apiDir = join(root, 'artifacts/api-server');
+const args = new Set(process.argv.slice(2));
+const only = [...args].find(a => a.startsWith('--only='))?.slice('--only='.length);
+
+// Check files that are not tests and must never run automatically.
+const EXCLUDED = new Map([
+  ['capture-office-baseline', 'historical fixture generator; refuses to run on current sources by design'],
+]);
+
+// esbuild is a dependency of the api-server package.
+const { build } = createRequire(join(apiDir, 'package.json'))('esbuild');
+
+const results = [];
+const record = (name, status, ms, note = '') => {
+  results.push({ name, status, ms, note });
+  const icon = status === 'PASS' ? '✔' : status === 'SKIP' ? '–' : '✘';
+  console.log(`${icon} ${status} ${name} (${(ms / 1000).toFixed(1)}s)${note ? ` — ${note}` : ''}`);
+};
+const run = (cmd, cmdArgs, opts = {}) =>
+  spawnSync(cmd, cmdArgs, { stdio: 'inherit', ...opts }).status ?? 1;
+
+if (!args.has('--skip-typecheck') && !only) {
+  console.log('\n=== typecheck ===');
+  const t = Date.now();
+  const code = run('pnpm', ['run', 'typecheck'], { cwd: root });
+  record('typecheck', code === 0 ? 'PASS' : 'FAIL', Date.now() - t);
+}
+
+// Bundles are written next to game/ so relative import.meta.url paths
+// (e.g. '../assets/grounds/') resolve exactly as they do from the source file.
+const outDir = join(appDir, '.check-build');
+rmSync(outDir, { recursive: true, force: true });
+mkdirSync(outDir, { recursive: true });
+try {
+  const checks = readdirSync(gameDir)
+    .filter(f => f.endsWith('.check.ts'))
+    .map(f => f.slice(0, -'.check.ts'.length))
+    .filter(n => !only || n === only)
+    .sort();
+  for (const name of checks) {
+    if (EXCLUDED.has(name)) {
+      record(`check:${name}`, 'SKIP', 0, EXCLUDED.get(name));
+      continue;
+    }
+    console.log(`\n=== check:${name} ===`);
+    const t = Date.now();
+    const outfile = join(outDir, `${name}.mjs`);
+    try {
+      await build({
+        entryPoints: [join(gameDir, `${name}.check.ts`)],
+        outfile, bundle: true, platform: 'node', format: 'esm', logLevel: 'error',
+        // Some transitive CommonJS code calls require(); give ESM bundles one.
+        banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+      });
+    } catch (error) {
+      record(`check:${name}`, 'FAIL', Date.now() - t, `bundle error: ${error.message}`);
+      continue;
+    }
+    const code = run(process.execPath, [outfile], { cwd: appDir });
+    record(`check:${name}`, code === 0 ? 'PASS' : 'FAIL', Date.now() - t);
+  }
+} finally {
+  rmSync(outDir, { recursive: true, force: true });
+}
+
+if (!args.has('--skip-shop') && (!only || only === 'shop')) {
+  const t = Date.now();
+  if (!process.env.DATABASE_URL) {
+    record('shop-integration', args.has('--require-db') ? 'FAIL' : 'SKIP', 0,
+      'DATABASE_URL not set (needs an isolated local Postgres database named heliumdb)');
+  } else {
+    console.log('\n=== shop-integration ===');
+    const code = run('pnpm', ['run', 'test:shop'], { cwd: apiDir });
+    record('shop-integration', code === 0 ? 'PASS' : 'FAIL', Date.now() - t);
+  }
+}
+
+const count = s => results.filter(r => r.status === s).length;
+console.log(`\nSummary: ${count('PASS')} passed, ${count('FAIL')} failed, ${count('SKIP')} skipped`);
+for (const r of results.filter(r => r.status !== 'PASS')) console.log(`  ${r.status} ${r.name}${r.note ? ` — ${r.note}` : ''}`);
+process.exitCode = count('FAIL') > 0 ? 1 : 0;
