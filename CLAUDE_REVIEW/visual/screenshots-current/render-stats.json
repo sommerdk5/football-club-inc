@@ -1,0 +1,74 @@
+[
+  {
+    "key": "1-grassroots",
+    "home": {
+      "svgNodes": 404,
+      "images": 8
+    },
+    "whole": {
+      "svgNodes": 213,
+      "images": 0
+    },
+    "errors": []
+  },
+  {
+    "key": "2-regional",
+    "home": {
+      "svgNodes": 1335,
+      "images": 12
+    },
+    "whole": {
+      "svgNodes": 624,
+      "images": 4
+    },
+    "errors": []
+  },
+  {
+    "key": "3-national",
+    "home": {
+      "svgNodes": 3961,
+      "images": 16
+    },
+    "whole": {
+      "svgNodes": 1353,
+      "images": 8
+    },
+    "errors": []
+  },
+  {
+    "key": "4-international",
+    "home": {
+      "svgNodes": 2586,
+      "images": 12
+    },
+    "whole": {
+      "svgNodes": 1468,
+      "images": 12
+    },
+    "errors": []
+  },
+  {
+    "key": "3-national-matchday",
+    "home": {
+      "svgNodes": 4186,
+      "images": 16
+    },
+    "whole": {
+      "svgNodes": 1578,
+      "images": 8
+    },
+    "errors": []
+  },
+  {
+    "key": "4-international-redclub",
+    "home": {
+      "svgNodes": 2560,
+      "images": 12
+    },
+    "whole": {
+      "svgNodes": 1442,
+      "images": 12
+    },
+    "errors": []
+  }
+]

@@ -1,0 +1,1 @@
+{ "expo": { "name": "FCI visual harness", "slug": "fci-visual-harness", "platforms": ["web"], "web": { "output": "single" }, "plugins": ["expo-router"], "experiments": { "tsconfigPaths": true } } }
