@@ -73,18 +73,26 @@ export async function shopRequest<T>(
   return result as T;
 }
 
-export async function getShopSession(): Promise<ShopSession> {
+/** The saved anonymous shop session, without creating one. */
+export async function getExistingShopSession(): Promise<ShopSession | null> {
+  // A storage read error propagates: it must never lead to replacing a saved session.
   const saved = await AsyncStorage.getItem(SHOP_SESSION_KEY);
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved) as Partial<ShopSession>;
-      if (typeof parsed.appUserId === 'string' && typeof parsed.token === 'string') {
-        return { appUserId: parsed.appUserId, token: parsed.token };
-      }
-    } catch {
-      // Discard malformed local session data and create a new anonymous session.
+  if (!saved) return null;
+  try {
+    const parsed = JSON.parse(saved) as Partial<ShopSession>;
+    if (typeof parsed.appUserId === 'string' && typeof parsed.token === 'string') {
+      return { appUserId: parsed.appUserId, token: parsed.token };
     }
+  } catch {
+    // Malformed local session data: treated as no session.
   }
+  return null;
+}
+
+export async function getShopSession(): Promise<ShopSession> {
+  const existing = await getExistingShopSession();
+  if (existing) return existing;
+  // Missing or malformed local session data: create a new anonymous session.
 
   const created = await shopRequest<ShopSession>('/session', undefined, { method: 'POST' });
   if (
@@ -226,4 +234,43 @@ export async function syncVerifiedCredits(
     });
   }
   return applied;
+}
+
+export type PendingShopReversal = {
+  reversalId: string;
+  transactionId: string;
+  productId: string;
+  cashAmount: number;
+};
+
+/**
+ * Pulls server-verified refunds of credits this save already claimed, applies
+ * each clawback to the save (clamped at 0, idempotent via the save's receipt
+ * history) and acknowledges only those that were saved. adFreeRevoked reports
+ * a refunded Remove Ads purchase; the caller revokes the remembered ad-free
+ * status.
+ */
+export async function syncShopReversals(
+  session: ShopSession,
+  apply: (reversalId: string, productId: string, cashAmount: number) => Promise<boolean>,
+): Promise<{ applied: number; adFreeRevoked: boolean }> {
+  const response = await shopRequest<{ reversals?: PendingShopReversal[]; adFreeRevoked?: boolean }>(
+    '/reversals',
+    session,
+  );
+  const acknowledged: string[] = [];
+  for (const reversal of response?.reversals ?? []) {
+    if (typeof reversal?.reversalId !== 'string' || typeof reversal.productId !== 'string') continue;
+    if (!Number.isSafeInteger(reversal.cashAmount) || reversal.cashAmount < 1) continue;
+    if (await apply(reversal.reversalId, reversal.productId, reversal.cashAmount)) {
+      acknowledged.push(reversal.reversalId);
+    }
+  }
+  if (acknowledged.length) {
+    await shopRequest('/reversals/ack', session, {
+      method: 'POST',
+      body: JSON.stringify({ reversalIds: acknowledged }),
+    });
+  }
+  return { applied: acknowledged.length, adFreeRevoked: response?.adFreeRevoked === true };
 }

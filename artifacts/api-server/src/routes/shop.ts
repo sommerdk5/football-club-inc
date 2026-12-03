@@ -48,6 +48,10 @@ const REVENUECAT_REVERSAL_EVENT_TYPES = new Set([
   'CANCELLATION',
   'REFUND_REVERSED',
 ]);
+// Remove Ads is a non-consumable: RevenueCat reports it as INITIAL_PURCHASE or
+// NON_RENEWING_PURCHASE. Either grants (and a later refund revokes) eligibility.
+const AD_FREE_GRANT_EVENT_TYPES = new Set(['INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE', 'REFUND_REVERSED']);
+const REVERSAL_ID_PATTERN = /^refund_[0-9a-f]{40}$/;
 const SPONSOR_REWARD_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 // Rewarded ad units whose signed SSV callbacks may grant the sponsor-message reward:
 // Google's iOS demo unit and the production "sponsor message" unit. The reward is
@@ -136,6 +140,26 @@ export function constantTimeTextEquals(left: string, right: string) {
   return timingSafeEqual(leftDigest, rightDigest);
 }
 
+/**
+ * Owner decision: once ENABLE_APPLE_PRODUCTION_PURCHASES=true, this server only
+ * credits real App Store production purchases. Sandbox/TestFlight and
+ * RevenueCat Test Store events are acknowledged but never credit. This reads
+ * the flag alone (fail closed): a missing production secret must not reopen
+ * sandbox crediting on a production server.
+ */
+export function sandboxCreditsAccepted() {
+  return process.env.ENABLE_APPLE_PRODUCTION_PURCHASES !== 'true';
+}
+
+/**
+ * Stable, save-safe identifier for the clawback of one refunded credit. The
+ * client stores it in its receipt history (max 255 chars per id), so it is a
+ * fixed-length digest of the store transaction id rather than the id itself.
+ */
+export function shopReversalId(transactionId: string) {
+  return `refund_${createHash('sha256').update(transactionId, 'utf8').digest('hex').slice(0, 40)}`;
+}
+
 function appleProductionPurchaseGateConfigured() {
   return process.env.ENABLE_APPLE_PRODUCTION_PURCHASES === 'true' &&
     Boolean(process.env.REVENUECAT_PRODUCTION_WEBHOOK_SECRET);
@@ -212,7 +236,7 @@ async function latestAdFreeEntitlementEvent(appUserId: string, tx: ShopQueryExec
       eq(clubEmpireShopWebhookEvents.appUserId, appUserId),
       environmentFilter,
       inArray(clubEmpireShopWebhookEvents.eventType, [
-        'INITIAL_PURCHASE',
+        ...AD_FREE_GRANT_EVENT_TYPES,
         ...REVENUECAT_REVERSAL_EVENT_TYPES,
       ]),
     ))
@@ -316,6 +340,7 @@ router.get('/shop/status', async (_req, res) => {
       quoteId: clubEmpireShopTransactions.quoteId,
       lastEventAt: clubEmpireShopTransactions.lastEventAt,
       reversedAt: clubEmpireShopTransactions.reversedAt,
+      reversalAcknowledgedAt: clubEmpireShopTransactions.reversalAcknowledgedAt,
     })
       .from(clubEmpireShopTransactions).limit(0);
     await db.select({ eventId: clubEmpireShopWebhookEvents.eventId })
@@ -333,6 +358,7 @@ router.get('/shop/status', async (_req, res) => {
     schemaReady,
     webhookConfigured,
     appleProductionPurchasesEnabled,
+    sandboxCreditsAccepted: sandboxCreditsAccepted(),
     ready: schemaReady && webhookConfigured,
   });
 });
@@ -606,7 +632,9 @@ router.post('/shop/credits/ack', async (req, res) => {
             eq(clubEmpireShopTransactions.appUserId, wallet.appUserId),
             inArray(clubEmpireShopTransactions.transactionId, transactionIds),
             isNull(clubEmpireShopTransactions.acknowledgedAt),
-            isNull(clubEmpireShopTransactions.reversedAt),
+            // A credit refunded after the client fetched it is still
+            // acknowledged: the client saved the cash, so the refund must now
+            // be clawed back through /shop/reversals instead of being lost.
           ),
         );
       if (quoteIds.length) {
@@ -634,6 +662,86 @@ router.post('/shop/credits/ack', async (req, res) => {
     });
   }
   return res.json({ acknowledged: transactionIds.length });
+});
+
+function pendingReversalConditions(appUserId: string) {
+  return and(
+    eq(clubEmpireShopTransactions.appUserId, appUserId),
+    isNotNull(clubEmpireShopTransactions.acknowledgedAt),
+    isNotNull(clubEmpireShopTransactions.reversedAt),
+    isNull(clubEmpireShopTransactions.reversalAcknowledgedAt),
+  );
+}
+
+/**
+ * Refunds of credits the client already claimed. The client subtracts each
+ * cashAmount (never below 0), records reversalId in its save's receipt
+ * history (so a replay is a no-op), saves, then acknowledges. adFreeRevoked
+ * is true when this wallet's latest verified Remove Ads event is a refund.
+ */
+router.get('/shop/reversals', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const [rows, entitlementEvent] = await Promise.all([
+    db
+      .select({
+        transactionId: clubEmpireShopTransactions.transactionId,
+        productId: clubEmpireShopTransactions.productId,
+        cashAmount: clubEmpireShopTransactions.cashAmount,
+      })
+      .from(clubEmpireShopTransactions)
+      .where(pendingReversalConditions(wallet.appUserId)),
+    latestAdFreeEntitlementEvent(wallet.appUserId),
+  ]);
+  return res.json({
+    reversals: rows.map((row) => ({
+      reversalId: shopReversalId(row.transactionId),
+      transactionId: row.transactionId,
+      productId: row.productId,
+      cashAmount: row.cashAmount,
+    })),
+    adFreeRevoked: entitlementEvent?.eventType === 'CANCELLATION',
+  });
+});
+
+router.post('/shop/reversals/ack', async (req, res) => {
+  const wallet = await getWalletFromRequest(req);
+  if (!wallet) return res.status(401).json({ error: 'Shop session is invalid.' });
+
+  const reversalIds: unknown = req.body?.reversalIds;
+  if (
+    !Array.isArray(reversalIds) ||
+    reversalIds.length > 50 ||
+    !reversalIds.every((id) => typeof id === 'string' && REVERSAL_ID_PATTERN.test(id))
+  ) {
+    return res.status(400).json({ error: 'Invalid reversal acknowledgement.' });
+  }
+  let acknowledged = 0;
+  if (reversalIds.length) {
+    const wanted = new Set(reversalIds as string[]);
+    acknowledged = await db.transaction(async (tx) => {
+      const pending = await tx
+        .select({ transactionId: clubEmpireShopTransactions.transactionId })
+        .from(clubEmpireShopTransactions)
+        .where(pendingReversalConditions(wallet.appUserId))
+        .for('update');
+      const matched = pending
+        .map((row) => row.transactionId)
+        .filter((transactionId) => wanted.has(shopReversalId(transactionId)));
+      if (!matched.length) return 0;
+      const updated = await tx
+        .update(clubEmpireShopTransactions)
+        .set({ reversalAcknowledgedAt: new Date() })
+        .where(and(
+          pendingReversalConditions(wallet.appUserId),
+          inArray(clubEmpireShopTransactions.transactionId, matched),
+        ))
+        .returning({ transactionId: clubEmpireShopTransactions.transactionId });
+      return updated.length;
+    });
+  }
+  return res.json({ acknowledged });
 });
 
 router.post('/shop/ads/nonce', shopRateLimiters.quote, async (req, res) => {
@@ -700,9 +808,7 @@ router.get('/shop/ads/status', async (req, res) => {
     latestAdClaim(wallet.appUserId),
     latestAdFreeEntitlementEvent(wallet.appUserId),
   ]);
-  const adFreeEntitled =
-    entitlementEvent?.eventType === 'INITIAL_PURCHASE' ||
-    entitlementEvent?.eventType === 'REFUND_REVERSED';
+  const adFreeEntitled = !!entitlementEvent && AD_FREE_GRANT_EVENT_TYPES.has(entitlementEvent.eventType);
   const cooldownUntil = claim
     ? new Date(claim.createdAt.getTime() + SPONSOR_REWARD_COOLDOWN_MS)
     : null;
@@ -729,10 +835,7 @@ router.post('/shop/ads/ad-free-claim', async (req, res) => {
     if (!lockedWallet) return { kind: 'missing' as const };
 
     const entitlementEvent = await latestAdFreeEntitlementEvent(wallet.appUserId, tx);
-    if (
-      entitlementEvent?.eventType !== 'INITIAL_PURCHASE' &&
-      entitlementEvent?.eventType !== 'REFUND_REVERSED'
-    ) {
+    if (!entitlementEvent || !AD_FREE_GRANT_EVENT_TYPES.has(entitlementEvent.eventType)) {
       return { kind: 'not_entitled' as const };
     }
 
@@ -911,6 +1014,15 @@ async function handleRevenueCatWebhook(
 
   // RevenueCat's dashboard connection test is not a purchase.
   if (type === 'TEST') return res.json({ received: true, test: true });
+  if (!sandboxCreditsAccepted() && environment !== 'PRODUCTION') {
+    // Production server: sandbox, TestFlight and Test Store events never credit
+    // or change entitlements. Answer 200 so RevenueCat does not retry forever.
+    (req.log ?? logger).info(
+      { reason: 'sandbox_event_on_production_server', eventType: type, environment },
+      'RevenueCat non-production event ignored',
+    );
+    return res.json({ received: true, ignored: true });
+  }
   const store = typeof event.store === 'string' ? event.store.toUpperCase() : '';
   const appId = typeof event.app_id === 'string' ? event.app_id : '';
   const productId = typeof event.product_id === 'string' ? event.product_id : '';
@@ -990,7 +1102,10 @@ async function handleRevenueCatWebhook(
         .select({
           appUserId: clubEmpireShopTransactions.appUserId,
           productId: clubEmpireShopTransactions.productId,
+          quoteId: clubEmpireShopTransactions.quoteId,
           lastEventAt: clubEmpireShopTransactions.lastEventAt,
+          acknowledgedAt: clubEmpireShopTransactions.acknowledgedAt,
+          reversalAcknowledgedAt: clubEmpireShopTransactions.reversalAcknowledgedAt,
         })
         .from(clubEmpireShopTransactions)
         .where(eq(clubEmpireShopTransactions.transactionId, transactionId))
@@ -1025,6 +1140,22 @@ async function handleRevenueCatWebhook(
             reversedAt: type === 'CANCELLATION' ? occurredAt : null,
           })
           .where(eq(clubEmpireShopTransactions.transactionId, transactionId));
+        if (type === 'CANCELLATION' && !transaction.acknowledgedAt && transaction.quoteId) {
+          // Refunded before the client claimed it: /shop/credits withholds the
+          // credit, and its quote is closed so it cannot block the next
+          // purchase of this pack. Claimed credits are clawed back through
+          // /shop/reversals instead.
+          await tx.update(clubEmpireShopQuotes)
+            .set({ cancelledAt: occurredAt })
+            .where(and(
+              eq(clubEmpireShopQuotes.id, transaction.quoteId),
+              isNull(clubEmpireShopQuotes.consumedAt),
+              isNull(clubEmpireShopQuotes.cancelledAt),
+            ));
+        }
+        if (type === 'REFUND_REVERSED' && transaction.reversalAcknowledgedAt) {
+          return 'restored_after_clawback';
+        }
       }
       return 'recorded';
     });
@@ -1032,6 +1163,14 @@ async function handleRevenueCatWebhook(
       return retainForRetry('reversal_awaiting_purchase', 'Refund status is awaiting its verified purchase; retry delivery.');
     }
     if (reversal === 'mismatch') return res.json({ received: true, ignored: true });
+    if (reversal === 'restored_after_clawback') {
+      // The client already removed this cash and it is not re-credited
+      // automatically; logged so support can re-grant it manually.
+      (req.log ?? logger).warn(
+        { reason: 'refund_reversed_after_clawback', eventType: type, environment, store, productId },
+        'RevenueCat refund reversed after the client applied its clawback',
+      );
+    }
     return res.json({ received: true, ignored: reversal === 'duplicate' });
   }
 

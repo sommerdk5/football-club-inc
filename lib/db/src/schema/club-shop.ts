@@ -50,6 +50,10 @@ export const clubEmpireShopTransactions = pgTable(
     reversedAt: timestamp('reversed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }),
+    // Set once the client has applied (and saved) the clawback of a refunded
+    // credit it had already claimed. A reversal is pending while
+    // reversed_at and acknowledged_at are set and this is null.
+    reversalAcknowledgedAt: timestamp('reversal_acknowledged_at', { withTimezone: true }),
   },
   (table) => [
     index('club_empire_shop_pending_idx').on(table.appUserId, table.acknowledgedAt),
