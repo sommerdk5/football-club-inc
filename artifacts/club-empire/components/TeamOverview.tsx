@@ -14,10 +14,12 @@ import type { Game } from '@/game/engine';
 
 const DEV_PAGE = 20;
 type Roster = (ids: number[]) => React.ReactNode;
+/** Per-team "Train <team>" action (same CostBtn, cost and behaviour as before L1). */
+type Train = (ids: number[], label: string, testID: string) => React.ReactNode;
 
 const openTeam = (id: number) => { tap(); router.push({ pathname: '/team/[id]', params: { id: String(id) } }); };
 
-export function TeamOverview({ game, openDept, renderRoster }: { game: Game; openDept: number | null; renderRoster: Roster }) {
+export function TeamOverview({ game, openDept, renderRoster, renderTrain }: { game: Game; openDept: number | null; renderRoster: Roster; renderTrain: Train }) {
   const depts = teamOverview(game);
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(openDept === null ? [] : [openDept]));
   const toggle = (d: number) => setOpen((cur) => { const n = new Set(cur); if (n.has(d)) n.delete(d); else n.add(d); return n; });
@@ -26,13 +28,13 @@ export function TeamOverview({ game, openDept, renderRoster }: { game: Game; ope
       {depts.map((dep) => (
         <DeptSection key={dep.d} dep={dep} open={open.has(dep.d)} onToggle={toggle}
           // Only an open section gets the roster renderer, so collapsed ones keep equal props.
-          renderRoster={open.has(dep.d) ? renderRoster : undefined} />
+          renderRoster={open.has(dep.d) ? renderRoster : undefined} renderTrain={open.has(dep.d) ? renderTrain : undefined} />
       ))}
     </Card>
   );
 }
 
-const DeptSection = memo(function DeptSection({ dep, open, onToggle, renderRoster }: { dep: OverviewDept; open: boolean; onToggle: (d: number) => void; renderRoster?: Roster }) {
+const DeptSection = memo(function DeptSection({ dep, open, onToggle, renderRoster, renderTrain }: { dep: OverviewDept; open: boolean; onToggle: (d: number) => void; renderRoster?: Roster; renderTrain?: Train }) {
   countRender(`dept-${dep.d}${open ? '-open' : ''}`);
   const c = useColors();
   const [devOpen, setDevOpen] = useState(false);
@@ -54,7 +56,7 @@ const DeptSection = memo(function DeptSection({ dep, open, onToggle, renderRoste
       </Pressable>
       {open && (
         <View style={{ paddingBottom: 8 }}>
-          {dep.ladder.map((t) => <TeamRow key={t.id} t={t} renderRoster={renderRoster} />)}
+          {dep.ladder.map((t) => <TeamRow key={t.id} t={t} renderRoster={renderRoster} renderTrain={renderTrain} />)}
           {dep.ladder.length === 0 && <Muted>No team yet.</Muted>}
           {dep.dev && (
             <View style={{ marginTop: 4, marginLeft: 12, borderLeftWidth: 2, borderColor: c.border, paddingLeft: 10 }}>
@@ -68,7 +70,7 @@ const DeptSection = memo(function DeptSection({ dep, open, onToggle, renderRoste
                 </View>
                 <Text style={{ fontFamily: F.b, fontSize: 14, color: c.mutedForeground }}>{devOpen ? '▾' : '▸'}</Text>
               </Pressable>
-              {devOpen && dep.dev.teams.slice(0, shown).map((t) => <TeamRow key={t.id} t={t} renderRoster={renderRoster} />)}
+              {devOpen && dep.dev.teams.slice(0, shown).map((t) => <TeamRow key={t.id} t={t} renderRoster={renderRoster} renderTrain={renderTrain} />)}
               {devOpen && dep.dev.count > shown && (
                 <Pressable accessibilityRole="button" onPress={() => { tap(); setShown(shown + DEV_PAGE); }} style={{ minHeight: 44, justifyContent: 'center' }}>
                   <Text style={{ fontFamily: F.b, fontSize: 13, color: c.primary }}>Show {Math.min(DEV_PAGE, dep.dev.count - shown)} more of {dep.dev.count - shown}</Text>
@@ -92,7 +94,7 @@ const DeptSection = memo(function DeptSection({ dep, open, onToggle, renderRoste
   );
 });
 
-const TeamRow = memo(function TeamRow({ t, renderRoster }: { t: OverviewTeam; renderRoster?: Roster }) {
+const TeamRow = memo(function TeamRow({ t, renderRoster, renderTrain }: { t: OverviewTeam; renderRoster?: Roster; renderTrain?: Train }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   return (
@@ -100,7 +102,7 @@ const TeamRow = memo(function TeamRow({ t, renderRoster }: { t: OverviewTeam; re
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}>
         <Pressable testID={`overview-team-${t.id}`} accessibilityRole="button" accessibilityState={{ expanded: open }}
           accessibilityLabel={`${t.name}${t.role ? `, role ${t.role}` : ''}. ${t.status}. ${t.players} players${t.short ? `, needs ${t.need}` : ''}.`}
-          accessibilityHint="Shows the players" onPress={() => { tap(); setOpen(!open); }}
+          accessibilityHint="Shows the players and the Train team action" onPress={() => { tap(); setOpen(!open); }}
           style={({ pressed }) => ({ flex: 1, paddingVertical: 6, gap: 2, opacity: pressed ? 0.7 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground }} numberOfLines={1}>{t.name}</Text>
@@ -121,6 +123,7 @@ const TeamRow = memo(function TeamRow({ t, renderRoster }: { t: OverviewTeam; re
           </Pressable>
         )}
       </View>
+      {open && t.playerIds.length > 0 && renderTrain && <View style={{ paddingBottom: 6 }}>{renderTrain(t.playerIds, `Train ${t.name}`, `upgrade-team-${t.id}`)}</View>}
       {open && renderRoster?.(t.playerIds)}
     </View>
   );

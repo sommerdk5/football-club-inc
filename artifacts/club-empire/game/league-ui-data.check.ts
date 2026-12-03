@@ -374,6 +374,15 @@ for (const [total, per] of Object.entries(OVERVIEW_SIZES)) {
     eq(listed, dep.players, `${total}: dept ${d} every player in exactly one team or the training squad`);
   });
   eq([ov[4].teams, ov[4].ladder[0]?.name], [1, 'Senior'], `${total}: Senior section`);
+  // "Train <team>" (pre-L1 per-team training) is reachable on every team with players: the
+  // expanded team row gets exactly that team's players (= the matchday allocation).
+  per.forEach((_, d) => {
+    const sq = squadTeams(g).get(d)!;
+    for (const t of [...ov[d].ladder, ...(ov[d].dev?.teams ?? [])]) {
+      eq(t.playerIds, sq.teams.find(x => x.id === t.id)!.players.map(p => p.id), `${total}: Train ${t.name} targets its players`);
+      ok(t.players === 0 || t.playerIds.length === t.players, `${total}: Train ${t.name} reachable`);
+    }
+  });
   ok(teamOverview(g) === ov && teamOverview({ ...g, activeSeconds: g.activeSeconds + 1, cash: g.cash + 1 }) === ov, `${total}: memoised across ticks (stable reference)`);
   ok(ms < 60, `${total}: overview built in ${ms.toFixed(1)} ms`);
 }

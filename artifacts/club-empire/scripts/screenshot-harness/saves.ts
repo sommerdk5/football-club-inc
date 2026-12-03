@@ -43,7 +43,9 @@ function matchdaySoon(g: Game, sec: number): Game {
     { name: '07-mid-department-youth', route: '/squad?department=1', note: 'Squad › Youth: League card, tables, next match' },
     { name: '08-mid-team-youth-a', route: `/team/${idOf(g, 1, 0)}`, note: 'Team page Youth A' },
     { name: '09-mid-team-senior', route: `/team/${idOf(g, 4, 0)}`, note: 'Team page Senior' },
-    { name: '16-mid-squad-team-view', route: '/squad?department=1&view=team', note: 'Squad › Team view: overview, Youth A opened = the league allocation (starter/bench) with career lines', focusBefore: 'overview-dept-0', clicks: [{ testId: `overview-team-${idOf(g, 1, 0)}` }] },
+    { name: '22-mid-team-view-player-card', route: '/squad?department=1&view=team', note: 'Team view: Talent opened from Youth, Talent A expanded, a player tapped: the card opens under the row (department follows)', focusBefore: 'overview-dept-0',
+      clicks: [{ testId: 'overview-dept-2' }, { testId: `overview-team-${idOf(g, 2, 0)}` }, { testId: `player-${[...g.players].filter(p => p.department === 2).sort((a, b) => b.level - a.level || a.id - b.id)[0].id}` }], focus: 'player-career' },
+    { name: '16-mid-squad-team-view', route: '/squad?department=1&view=team', note: 'Squad › Team view: overview, Youth A opened = the league allocation (starter/bench) with career lines', focusBefore: 'overview-dept-0', clicks: [{ testId: `overview-team-${idOf(g, 1, 0)}` }], focus: `upgrade-team-${idOf(g, 1, 0)}` },
   ] });
   out.push({ key: 'mid-banner', save: matchdaySoon(g, 3), shots: [
     { name: '05-mid-matchday-banner', route: '/', note: 'One banner per matchday: W/D/L, headline, consequence, Senior money only', wait: 6000 },

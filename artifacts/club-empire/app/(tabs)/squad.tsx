@@ -132,31 +132,19 @@ function SquadScreen() {
       ready={!isLast && p.level >= cfg.promotion[dept]} on={p.id === sel} onToggle={toggleSel} />
     );
   };
-  const renderRoster = (ids: number[]) => ids.map((id) => g.players.find((p) => p.id === id)).filter((p): p is Player => !!p).map(row);
+  const playersOf = (ids: number[]) => ids.map((id) => g.players.find((p) => p.id === id)).filter((p): p is Player => !!p);
+  // Per-team training (pre-L1 "Train Team n"): same CostBtn, cost and dispatch as before.
+  const renderTrain = (ids: number[], label: string, testID: string) => upgradeBtn(playersOf(ids), label, testID);
+  // Team view: the selected player's card opens right under its row (in context).
+  const renderRoster = (ids: number[]) => playersOf(ids).map((p) => (p.id === sel
+    ? <React.Fragment key={p.id}>{row(p)}{selectedCard ?? <View key="card-wait" />}</React.Fragment>
+    : row(p)));
   // Team view lists every department: selecting a player elsewhere switches the department.
   useEffect(() => { if (view === 'team' && selected && selected.department !== dept) setDept(selected.department); }, [view, selected, dept]);
   const selCareer = selected ? careerOf(g, selected.id) : null;
   const race = topScorerRace(g, dept);
 
-  return (
-    <Screen title="Squad">
-      <Seg options={[0, 1, 2, 3, 4] as const} value={dept as 0 | 1 | 2 | 3 | 4} onChange={(d) => { setDept(d); setSel(null); }} labels={[...DEPARTMENTS]} />
-      {!unlocked ? (
-        <Card title={`${DEPARTMENTS[dept]} is locked`}>
-          <Muted>Open this department to promote players into it.</Muted>
-          <Muted>Requires a level {cfg.promotion[dept - 1]} {DEPARTMENTS[dept - 1]} player and clubhouse, changing rooms and pitch level {dept + 1}.</Muted>
-          <CostBtn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(unlockPrice(g, dept))}
-            cost={unlockPrice(g, dept)}
-            onPress={() => dispatch({ type: 'unlock', department: dept })} />
-        </Card>
-      ) : (
-        <>
-          {!isLast && view === 'department' && <DepartmentLeague game={g} d={dept} />}
-          <Seg testID="squad-view" options={['department', 'team'] as const} value={view} onChange={setView} labels={['Department view', 'Team view']} />
-          {view === 'team' && <TeamOverview game={g} openDept={dept} renderRoster={renderRoster} />}
-          <Card title="Upgrade amount"><Seg options={AMTS} value={amt} onChange={setAmt} labels={['x1', 'x5', 'x10', 'Max']} /></Card>
-
-          {selected && selected.department === dept && (
+  const selectedCard = selected && selected.department === dept ? (<>
             <Card title={selected.name} right={<Text style={{ fontFamily: F.b, color: c.primary }}>Lv {selected.level}</Text>}>
               <PlayerNationality nationality={selected.nationality} showLabel />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -191,7 +179,26 @@ function SquadScreen() {
                 </View>
               ) : <Muted>Career tracking starts at the next matchday.</Muted>}
             </Card>
-          )}
+</>) : null;
+  return (
+    <Screen title="Squad">
+      <Seg options={[0, 1, 2, 3, 4] as const} value={dept as 0 | 1 | 2 | 3 | 4} onChange={(d) => { setDept(d); setSel(null); }} labels={[...DEPARTMENTS]} />
+      {!unlocked ? (
+        <Card title={`${DEPARTMENTS[dept]} is locked`}>
+          <Muted>Open this department to promote players into it.</Muted>
+          <Muted>Requires a level {cfg.promotion[dept - 1]} {DEPARTMENTS[dept - 1]} player and clubhouse, changing rooms and pitch level {dept + 1}.</Muted>
+          <CostBtn testID="unlock" label={`Unlock ${DEPARTMENTS[dept]}`} sub={money(unlockPrice(g, dept))}
+            cost={unlockPrice(g, dept)}
+            onPress={() => dispatch({ type: 'unlock', department: dept })} />
+        </Card>
+      ) : (
+        <>
+          {!isLast && view === 'department' && <DepartmentLeague game={g} d={dept} />}
+          <Seg testID="squad-view" options={['department', 'team'] as const} value={view} onChange={setView} labels={['Department view', 'Team view']} />
+          {view === 'team' && <TeamOverview game={g} openDept={dept} renderRoster={renderRoster} renderTrain={renderTrain} />}
+          <Card title="Upgrade amount"><Seg options={AMTS} value={amt} onChange={setAmt} labels={['x1', 'x5', 'x10', 'Max']} /></Card>
+
+          {view === 'department' && selectedCard}
 
           {view === 'department' && <Card title={`${DEPARTMENTS[dept]} · ${players.length} players`}>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>

@@ -61,6 +61,10 @@ assert.equal(interstitialDecision({ ...idle, matchBannerVisible: true }), 'wait'
 assert.equal(interstitialDecision({ ...idle, rewardedShowing: true }), 'wait');
 assert.equal(interstitialDecision({ ...idle, appActive: false }), 'wait');
 
+// Owner decision (L1): keep the 6 s matchday banner and let it defer ads for as long as it is
+// visible: an interstitial never covers or cuts off the banner/summary. Exact to-the-second
+// parity (reporting only the old 4.8 s to the pacer) was tried and rejected: it would show
+// an ad on top of the still-visible banner. Accepted residual: +1 s, same counts (below).
 // L1 (QA fix): no screen (e.g. League › Matchday) feeds the pacer. The pacer inputs are
 // exactly the pre-L1 ones (keys below). The only L1 change that touches ad TIMING is the banner:
 //  - pre-L1: the Senior match banner was visible 4.8 s after each Senior match (deferral);
@@ -99,6 +103,7 @@ assert.deepEqual(Object.keys(idle).sort(), ['adFree', 'appActive', 'canRequestAd
   for (const busy of [false, true]) for (const every of [1, 2, 3]) {
     const before = session(senior => (senior ? 4_800 : 0), every, busy); // integration candidate
     const after = session(() => 6_000, every, busy); // L1: one combined banner per matchday
+    assert.ok(after.every(t => t % 300 >= 6), 'never an interstitial while the matchday banner is visible');
     assert.equal(after.length, before.length, `same interstitial count (${busy ? 'busy' : 'idle on League tab'}, Senior every ${every})`);
     const extra = after.map((t, i) => t - before[i]);
     const max = Math.max(...extra), mean = extra.reduce((a, b) => a + b, 0) / extra.length;
