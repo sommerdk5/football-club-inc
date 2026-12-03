@@ -160,18 +160,18 @@
     "errors": [],
     "renders": {
       "initial": {
-        "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 13,
-        "dept-3": 13,
-        "dept-4": 13
+        "dept-0": 12,
+        "dept-1-open": 12,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 11
       },
       "after5s": {
-        "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 13,
-        "dept-3": 13,
-        "dept-4": 13
+        "dept-0": 12,
+        "dept-1-open": 12,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 11
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -195,14 +195,14 @@
         "dept-1-open": 14,
         "dept-2": 14,
         "dept-3": 14,
-        "dept-4": 14
+        "dept-4": 13
       },
       "after5s": {
         "dept-0": 14,
         "dept-1-open": 14,
         "dept-2": 14,
         "dept-3": 14,
-        "dept-4": 14
+        "dept-4": 13
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -224,16 +224,16 @@
       "initial": {
         "dept-0": 13,
         "dept-1-open": 13,
-        "dept-2": 12,
-        "dept-3": 12,
-        "dept-4": 12
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 13
       },
       "after5s": {
         "dept-0": 13,
         "dept-1-open": 13,
-        "dept-2": 12,
-        "dept-3": 12,
-        "dept-4": 12
+        "dept-2": 13,
+        "dept-3": 13,
+        "dept-4": 13
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -285,17 +285,17 @@
     "renders": {
       "initial": {
         "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 13,
-        "dept-3": 13,
-        "dept-4": 13
+        "dept-1-open": 12,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
       },
       "after5s": {
         "dept-0": 13,
-        "dept-1-open": 13,
-        "dept-2": 13,
-        "dept-3": 13,
-        "dept-4": 13
+        "dept-1-open": 12,
+        "dept-2": 12,
+        "dept-3": 12,
+        "dept-4": 12
       },
       "extraPerSection": {
         "dept-0": 0,
@@ -318,15 +318,15 @@
     "file": "23-names-longest-team-page.png",
     "full": "23-names-longest-team-page-full.png",
     "scenario": "names",
-    "route": "/team/3",
-    "note": "Permanent names: longest full name in this club (\"Gorsefield Children Greens\") on the team page at 390 pt, role chip + slot below",
+    "route": "/team/10",
+    "note": "Permanent names: longest full name in this club (\"Hollyquay Academy Hedgehogs\") on the team page at 390 pt, role chip + slot below",
     "errors": []
   },
   {
     "file": "23-names-department-tiles.png",
     "full": "23-names-department-tiles-full.png",
     "scenario": "names",
-    "route": "/squad?department=0",
+    "route": "/squad?department=3",
     "note": "Permanent names on the department tiles (role chip + division above the name)",
     "errors": []
   },
@@ -399,7 +399,7 @@
     "full": "31-milestone-toast-full.png",
     "scenario": "milestone",
     "route": "/",
-    "note": "First matchday: one-time milestone toast (+$5) above the matchday banner; non-blocking, no ad, banner timing unchanged",
+    "note": "First matchday: one-time league milestone toast (\"$5 added to your cash\", no second \"+$5\" next to the HUD chip) above the matchday banner; non-blocking, no ad, banner timing unchanged",
     "errors": []
   }
 ]

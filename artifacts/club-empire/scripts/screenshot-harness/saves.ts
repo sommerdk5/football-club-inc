@@ -218,7 +218,7 @@ const synced = (g: Game, ahead = 150): Game => {
   g = { ...g, players: [...g.players, ...more], nextId: 8, cash: 84 };
   g = advance(g, 1);
   out.push({ key: 'milestone', save: matchdaySoon(g, 2), shots: [
-    { name: '31-milestone-toast', route: '/', note: 'First matchday: one-time milestone toast (+$5) above the matchday banner; non-blocking, no ad, banner timing unchanged', wait: 4200 },
+    { name: '31-milestone-toast', route: '/', note: 'First matchday: one-time league milestone toast ("$5 added to your cash", no second "+$5" next to the HUD chip) above the matchday banner; non-blocking, no ad, banner timing unchanged', wait: 4200 },
   ] });
 }
 

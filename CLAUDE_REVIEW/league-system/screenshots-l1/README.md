@@ -33,8 +33,8 @@ Not iOS device screenshots (fonts, blur and native tabs differ). Each PNG also h
 | `20-overview-060-teams.png` | `/squad?department=1&view=team` | Team overview, 60 teams: departments collapsed except Youth (A–C + collapsed Development League) (extra renders in 5 s of ticks: dept-0 0, dept-1-open 0, dept-2 0, dept-3 0, dept-4 0) | 0 |
 | `20-overview-100-teams.png` | `/squad?department=1&view=team` | Team overview, 100 teams: departments collapsed except Youth (A–C + collapsed Development League) (extra renders in 5 s of ticks: dept-0 0, dept-1-open 0, dept-2 0, dept-3 0, dept-4 0) | 0 |
 | `21-overview-100-dev-open.png` | `/squad?department=1&view=team` | 100 teams: Youth Development League opened (first 20, then "Show more") | 0 |
-| `23-names-longest-team-page.png` | `/team/3` | Permanent names: longest full name in this club ("Gorsefield Children Greens") on the team page at 390 pt, role chip + slot below | 0 |
-| `23-names-department-tiles.png` | `/squad?department=0` | Permanent names on the department tiles (role chip + division above the name) | 0 |
+| `23-names-longest-team-page.png` | `/team/10` | Permanent names: longest full name in this club ("Hollyquay Academy Hedgehogs") on the team page at 390 pt, role chip + slot below | 0 |
+| `23-names-department-tiles.png` | `/squad?department=3` | Permanent names on the department tiles (role chip + division above the name) | 0 |
 | `24-dev-results-department.png` | `/squad?department=3` | Academy › Development League opened: every team with its latest score (core ls.dr), Dev chip | 0 |
 | `25-dev-team-results.png` | `/team/43` | Development team page › Results: scores instead of form-only rows | 0 |
 | `26-playoff-hub-season-end.png` | `/league` | Matchday hub on the matchday that ended Season 2: Ladder Playoff result card (challenger won 3–1) | 0 |
@@ -43,6 +43,6 @@ Not iOS device screenshots (fonts, blur and native tabs differ). Each PNG also h
 | `29-playoff-team-cooldown.png` | `/team/3` | Team page of the team that lost its ladder place: cooldown line in the header, playoff result | 0 |
 | `29b-playoff-team-cooldown-history.png` | `/team/3` | Same team, History: honour "Lost the Ladder Playoff", season change with the reason | 0 |
 | `30-blocked-honour-history.png` | `/team/1` | History tab: honour "Champions – promotion blocked" + the season change naming the team that took the place | 0 |
-| `31-milestone-toast.png` | `/` | First matchday: one-time milestone toast (+$5) above the matchday banner; non-blocking, no ad, banner timing unchanged | 0 |
+| `31-milestone-toast.png` | `/` | First matchday: one-time league milestone toast ("$5 added to your cash", no second "+$5" next to the HUD chip) above the matchday banner; non-blocking, no ad, banner timing unchanged | 0 |
 
 Total: 36 screenshots, 0 page/console errors.
