@@ -5,15 +5,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   TEST_AD_REWARD_CASH,
 } from '@workspace/api-zod';
-import { act, advance, createGame, parseSave, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
+import { act, advance, createGame, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
 import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
+import { loadSave, SAVE_KEY, startNewClub as startNewClubSlot, UnreadableSaveError } from '@/game/savePersistence';
 import { gameNow, refreshGameClock } from '@/components/gameClock';
 import { applyShopCredit } from '@/game/shopCredit';
 import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/adPolicy';
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
 
-const SAVE_KEY = 'club-empire/save/v1';
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
 type Action = Parameters<typeof act>[1];
@@ -23,6 +23,13 @@ export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: '
 interface GameCtx {
   status: Status;
   error: string | null;
+  /** True when the error is an unreadable save (it has been preserved), so a new club may be started. */
+  canStartNewClub: boolean;
+  /** Start a new club from the error screen. The unreadable save stays preserved on the device. */
+  startNewClub: () => void;
+  /** Shown once after the save was restored from its backup or a new club replaced an unreadable save. */
+  recoveryNotice: string | null;
+  dismissRecoveryNotice: () => void;
   game: Game | null;
   onboarded: boolean;
   message: string | null;
@@ -50,6 +57,10 @@ const Ctx = createContext<GameCtx | null>(null);
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [canStartNewClub, setCanStartNewClub] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+  const dismissRecoveryNotice = useCallback(() => setRecoveryNotice(null), []);
+  const freshClubRequested = useRef(false);
   const [game, setGame] = useState<Game | null>(null);
   const [onboarded, setOnb] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
@@ -122,20 +133,34 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     settling.current = true;
     setStatus('loading');
     setError(null);
+    setCanStartNewClub(false);
+    const warn = (what: string, cause: unknown) => console.warn(what, cause);
     (async () => {
       try {
         await writeChain.current;
-        const [raw, onb, timeSource] = await Promise.all([
-          AsyncStorage.getItem(SAVE_KEY), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
+        const fresh = freshClubRequested.current;
+        freshClubRequested.current = false;
+        const [loaded, onb, timeSource] = await Promise.all([
+          fresh ? null : loadSave(AsyncStorage, Date.now(), warn), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
         ]);
         let g: Game;
         let summary: OfflineSummary | null = null;
-        if (raw) {
-          const parsed = parseSave(raw);
-          const r = reconcile(parsed, gameNow());
+        let notice: string | null = null;
+        if (loaded?.kind === 'loaded') {
+          const r = reconcile(loaded.game, gameNow());
           g = r.game;
           const { game: _settledGame, ...details } = r;
           if (r.clockChanged || r.seconds >= 60) summary = details;
+          if (loaded.source === 'backup') {
+            notice = loaded.primaryError
+              ? `Your latest save could not be read, so the backup from your last successful start was restored. The unreadable save is kept on this device. (${loaded.primaryError.replace(/\s*Your stored save has not been overwritten\.?/, '')})`
+              : 'Your save was missing, so the backup from your last successful start was restored.';
+          }
+        } else if (fresh) {
+          // Explicit choice on the error screen: the unreadable save is preserved first.
+          const started = await startNewClubSlot(AsyncStorage, gameNow());
+          g = started.game;
+          if (started.preservedKey) notice = 'A new club was started. Your unreadable save is kept on this device and was not deleted.';
         } else {
           g = createGame(gameNow());
         }
@@ -145,16 +170,20 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         lastTick.current = performance.now();
         lastSave.current = performance.now();
         active.current = AppState.currentState === 'active';
-        setOnb(onb === '1' || !!raw);
+        setOnb(!fresh && (onb === '1' || loaded?.kind === 'loaded'));
+        if (fresh) AsyncStorage.removeItem(ONBOARD_KEY).catch(() => {});
         commit(g, false);
+        setRecoveryNotice(notice);
         setOfflineSummary(summary);
         setOfflineTimeSource(timeSource);
         settling.current = false;
         setStatus('ready');
       } catch (e) {
         if (cancelled) return;
-        // Never overwrite an unreadable save.
+        // Never overwrite an unreadable save. A new club is only offered once
+        // the unreadable save has been preserved under its own key.
         setError(e instanceof Error ? e.message : 'Save could not be read.');
+        setCanStartNewClub(e instanceof UnreadableSaveError && e.preservedKey !== null);
         setStatus('error');
       }
     })();
@@ -320,13 +349,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const retry = useCallback(() => setLoadNonce((n) => n + 1), []);
+  const startNewClub = useCallback(() => {
+    freshClubRequested.current = true;
+    setLoadNonce((n) => n + 1);
+  }, []);
 
   const value = useMemo<GameCtx>(() => ({
-    status, error, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
+    status, error, canStartNewClub, startNewClub, recoveryNotice, dismissRecoveryNotice, game, onboarded, message, speed, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
     applyVerifiedShopCredit, claimSponsorMessage,
     sponsorMessageClaimedAt: game?.testAdClaimedAt ?? 0,
     banner, dismissBanner, offlineSummary, dismissOfflineSummary, offlineTimeSource,
-  }), [status, error, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, banner, dismissBanner, offlineSummary, dismissOfflineSummary, offlineTimeSource]);
+  }), [status, error, canStartNewClub, startNewClub, recoveryNotice, dismissRecoveryNotice, game, onboarded, message, speed, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, banner, dismissBanner, offlineSummary, dismissOfflineSummary, offlineTimeSource]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
