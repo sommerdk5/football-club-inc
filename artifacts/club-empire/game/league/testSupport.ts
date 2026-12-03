@@ -129,3 +129,62 @@ export function allFixtures(historic: HistoricRow[], baselines: BaselineRow[]): 
   out.push({ label: 'current league-rich mid-season', raw: json(playActive(big, 37)) });
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Timing budgets that are robust on shared machines without hiding regressions (QA L1).
+// Method (documented in league-budget.check.ts and 12-l1b-ui-status.md):
+//  1. warm-up: every workload runs WARMUP times before anything is measured (JIT, caches);
+//  2. interleaved rounds: ROUNDS rounds, each = median of n runs of a fixed CALIBRATION
+//     workload (plain JSON/array work, no game code) directly followed by the median of n runs
+//     of the subject. Load spikes hit both halves of a round alike;
+//  3. relative budget: per round ratio = subject / calibration; the verdict uses the median
+//     ratio x CAL_REF_MS, i.e. the time the subject would take on the reference machine where
+//     the calibration workload takes CAL_REF_MS. A slower or busier machine does not fail,
+//     a faster one is not more lenient;
+//  4. hard upper bound: the raw median must also stay <= hard x target on ANY machine, so a
+//     wildly wrong calibration (or a pathological machine) can never wave a real problem through.
+// Fail: normalised > tolerance x target, or raw > hard x target. Log: OVER when normalised >
+// target. league-budget retries a failed timing (best of 3: noise only slows a run down) and
+// proves with a self-test that the method still FAILS a 2x slowdown of the 60-team matchday.
+// ---------------------------------------------------------------------------
+/** Calibration workload on the reference machine (Linux, Node 22.23, the shared 4-core dev
+ *  container where L1 was measured): 0.70-0.77 ms idle and with 4 parallel CPU hogs, so the
+ *  normalised values equal the raw ones there. Change only together with a new measurement. */
+export const CAL_REF_MS = 0.75;
+const CAL_DATA = Array.from({ length: 400 }, (_, i) => ({ id: i, r: Array.from({ length: 30 }, (_, k) => (i * 7919 + k * 104729) % 1009), f: '' }));
+let calSink = 0;
+const copyRows = (v: typeof CAL_DATA) => v.map(o => ({ id: o.id, r: o.r.slice(), f: o.f }));
+/** The fixed calibration workload: deep copy + small sorts + Map + integer hashing, the same
+ *  kinds of work a league matchday does (cloneLeague, allocate, standings, hashInts). */
+export function calibrationWork() {
+  const c = copyRows(CAL_DATA);
+  const m = new Map<number, number>();
+  let h = 0x811c9dc5;
+  for (const o of c) {
+    o.r.sort((a, b) => a - b);
+    for (const x of o.r) h = Math.imul(h ^ x, 0x01000193) >>> 0;
+    m.set(o.id, h);
+    o.f = h & 1 ? 'W' : 'L';
+  }
+  calSink ^= m.size ^ h;
+}
+const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+export type BudgetTiming = { ms: number; cal: number; ratio: number; normalised: number };
+/** Measures `fn` against the calibration workload (steps 1-3 above). */
+export function measureRelative(fn: () => void, n: number, rounds = 7, warmup = 10): BudgetTiming {
+  for (let i = 0; i < warmup; i++) { calibrationWork(); fn(); }
+  const ms: number[] = [], cal: number[] = [], ratio: number[] = [];
+  const runs = (f: () => void) => { const xs: number[] = []; for (let i = 0; i < n; i++) { const t = performance.now(); f(); xs.push(performance.now() - t); } return med(xs); };
+  for (let r = 0; r < rounds; r++) {
+    const c = runs(calibrationWork), m = runs(fn);
+    cal.push(c); ms.push(m); ratio.push(m / Math.max(1e-6, c));
+  }
+  const rt = med(ratio);
+  return { ms: med(ms), cal: med(cal), ratio: rt, normalised: rt * CAL_REF_MS };
+}
+/** Verdict of one timing against its target (step 4 above). */
+export function budgetVerdict(t: Pick<BudgetTiming, 'ms' | 'normalised'>, target: number, tolerance = 1.25, hard = 5): { ok: boolean; over: boolean; why: string } {
+  if (t.normalised > target * tolerance) return { ok: false, over: true, why: `normalised ${t.normalised.toFixed(3)} ms > ${tolerance} x ${target} ms` };
+  if (t.ms > target * hard) return { ok: false, over: true, why: `raw ${t.ms.toFixed(3)} ms > hard bound ${hard} x ${target} ms` };
+  return { ok: true, over: t.normalised > target, why: '' };
+}

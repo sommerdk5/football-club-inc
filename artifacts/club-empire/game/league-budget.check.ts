@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { advance, parseSave, type Game } from './engine';
 import { LEAGUE_CONFIG, migrateLeague, playMatchdays, validateLeague } from './league';
-import { clone, clubWith, json, PERIOD, stripLeague } from './league/testSupport';
+import { budgetVerdict, CAL_REF_MS, clone, clubWith, json, measureRelative, PERIOD, stripLeague } from './league/testSupport';
 
 // Save-size and performance budget (T4, 05 §6). Node only: the iPhone is NOT measured here.
 // Targets: whole save at 1000 active hours <= 160 KB (budget 130-150 KB), stress <= 220 KB
@@ -9,21 +9,39 @@ import { clone, clubWith, json, PERIOD, stripLeague } from './league/testSupport
 // churn stress ~3x more teams carry a 40-season ladder history: 169 -> 207 KB. Tuple-encoded
 // careers would save ~28-32 KB there; documented, not implemented: 09 §12),
 // parse + migrate + validate <= 15 ms, one matchday <= 2 ms, an ordinary 1 s tick <= 1 ms of
-// league overhead. Sizes are deterministic and asserted exactly against the targets; timings
-// fail only beyond 3x the target (shared CI machines) and are logged against the target.
+// league overhead. Sizes are deterministic and asserted exactly against the targets.
+//
+// Timings (QA L1: the 60-team matchday measured 1.29 ms in one run and 1.978 ms in the next on
+// the same machine, so a fixed threshold was flaky; the old 3x fail margin hid regressions).
+// Method (testSupport measureRelative / budgetVerdict):
+//  - warm-up of 10 runs per workload; 7 interleaved rounds of [calibration median, subject
+//    median]; the verdict uses the median ratio subject/calibration x CAL_REF_MS ("normalised":
+//    the time on the reference machine), so machine speed and load spikes cancel out;
+//  - FAIL if normalised > target (tolerance 1.0: the target itself) or raw > 5 x target (hard
+//    upper bound on any machine);
+//  - a failed timing is measured again, up to 3 attempts, and the BEST attempt counts: noise
+//    only ever makes a run slower, a real regression fails every attempt;
+//  - self-test: the same method applied to the 60-team matchday run TWICE per call (a 2x
+//    slowdown) must FAIL, so the check demonstrably still catches a real regression.
 
 const KB = (s: string) => Buffer.byteLength(s, 'utf8') / 1024;
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-function time(fn: () => void, n: number): number {
-  for (let i = 0; i < 3; i++) fn();
-  const xs: number[] = [];
-  for (let i = 0; i < n; i++) { const t = performance.now(); fn(); xs.push(performance.now() - t); }
-  return median(xs);
-}
 const log: string[] = [];
-const timing = (label: string, ms: number, target: number) => {
-  log.push(`${label} ${ms.toFixed(3)} ms (target ${target} ms${ms > target ? ', OVER' : ''})`);
-  assert.ok(ms <= target * 3, `${label}: ${ms.toFixed(2)} ms is far beyond ${target} ms`);
+type Measured = { ms: number; normalised: number; cal: number };
+/** Best of up to `attempts` relative measurements: stops at the first that meets the budget. */
+function measured(fn: () => void, n: number, target: number, attempts = 3): Measured & { tries: number } {
+  let best: Measured | null = null, tries = 0;
+  for (; tries < attempts; ) {
+    tries++;
+    const t = measureRelative(fn, n);
+    if (!best || t.normalised < best.normalised) best = t;
+    if (budgetVerdict(best, target).ok) break;
+  }
+  return { ...best!, tries };
+}
+const timing = (label: string, t: Measured & { tries?: number }, target: number) => {
+  const v = budgetVerdict(t, target, 1.0);
+  log.push(`${label} ${t.normalised.toFixed(3)} ms normalised (raw ${t.ms.toFixed(3)} ms, calibration ${t.cal.toFixed(3)} ms${t.tries && t.tries > 1 ? `, best of ${t.tries}` : ''}; target ${target} ms${v.over ? ', OVER' : ''})`);
+  assert.ok(v.ok, `${label}: ${v.why}`);
 };
 
 // 1. Typical league-rich club with Senior, played through the engine (1 matchday = 5 min).
@@ -86,23 +104,36 @@ function stress(perDept: number, seed: number): Stress {
 const stress40 = stress(10, 92), stress60 = stress(15, 93);
 const s = stress60.g;
 
-// 3. Timings.
-timing('parse+migrate+validate (1000 h save)', time(() => parseSave(raw1000), 30), 15);
-timing('league part of load (migrate+validate)', time(() => migrateLeague(JSON.parse(raw1000), PERIOD), 30), 15);
-timing('one matchday (league-rich)', time(() => playMatchdays(at1000, 1), 200), 2);
-timing('one matchday (40 youth teams)', time(() => playMatchdays(stress40.g, 1), 100), 2);
-timing('one matchday (60 youth teams)', time(() => playMatchdays(s, 1), 100), 2);
-timing('parse+migrate+validate (60 teams, 1000 h)', time(() => parseSave(stress60.raw), 20), 15);
+// 3. Timings (method: header). Normalised to the reference machine (CAL_REF_MS).
+const T = (label: string, fn: () => void, n: number, target: number) => timing(label, measured(fn, n, target), target);
+T('parse+migrate+validate (1000 h save)', () => parseSave(raw1000), 30, 15);
+T('league part of load (migrate+validate)', () => migrateLeague(JSON.parse(raw1000), PERIOD), 30, 15);
+T('one matchday (league-rich)', () => playMatchdays(at1000, 1), 60, 2);
+T('one matchday (40 youth teams)', () => playMatchdays(stress40.g, 1), 40, 2);
+T('one matchday (60 youth teams)', () => playMatchdays(s, 1), 40, 2);
+T('parse+migrate+validate (60 teams, 1000 h)', () => parseSave(stress60.raw), 20, 15);
 {
   // An ordinary 1 s tick: with and without the league (the league adds a sync check only).
   const quiet = advance(at1000, 1);
-  const withLs = time(() => advance(quiet, 1), 300);
   const noLs = stripLeague(quiet);
-  const without = time(() => advance(noLs, 1), 300);
-  timing(`1 s tick league overhead (tick ${withLs.toFixed(3)} vs ${without.toFixed(3)} ms)`, Math.max(0, withLs - without), 1);
+  let best: Measured & { tries: number } = { ms: Infinity, normalised: Infinity, cal: 0, tries: 0 };
+  let w = 0, wo = 0;
+  for (let k = 0; k < 3 && best.normalised > 1; k++) {
+    const a = measureRelative(() => advance(quiet, 1), 150), b = measureRelative(() => advance(noLs, 1), 150);
+    const d = { ms: Math.max(0, a.ms - b.ms), normalised: Math.max(0, a.normalised - b.normalised), cal: a.cal, tries: k + 1 };
+    if (d.normalised < best.normalised) { best = d; w = a.normalised; wo = b.normalised; }
+  }
+  timing(`1 s tick league overhead (tick ${w.toFixed(3)} vs ${wo.toFixed(3)} ms normalised)`, best, 1);
+}
+{
+  // Self-test: a 2x slowdown of the 60-team matchday must fail the same budget, every attempt.
+  const slow = measured(() => { playMatchdays(s, 1); playMatchdays(s, 1); }, 40, 2);
+  const v = budgetVerdict(slow, 2, 1.0);
+  log.push(`self-test: 60-team matchday x2 ${slow.normalised.toFixed(3)} ms normalised -> ${v.ok ? 'PASSED (method too lenient!)' : 'FAILS as it must'}`);
+  assert.ok(!v.ok, 'the timing method must catch a 2x slowdown of the 60-team matchday');
 }
 
-console.log(`league-budget (Node ${process.version}, iPhone not measured):`);
+console.log(`league-budget (Node ${process.version}, iPhone not measured; timings normalised to CAL_REF_MS ${CAL_REF_MS} ms):`);
 for (const line of sizes) console.log(`  typical ${line}`);
 for (const x of [stress40, stress60]) {
   const L = x.g.ls!;
