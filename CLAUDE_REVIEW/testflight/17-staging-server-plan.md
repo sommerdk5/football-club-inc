@@ -1,5 +1,9 @@
 # 17 – Staging-server på Replit: opsætning, pris og budgetkontrol
 
+> **Vigtigt (ejer 2026-12-04): Replits "Pause" stopper IKKE faktureringen.** Budgetstop og nedlukning sker altid med **Unpublish** af fci-staging (Publishing → Unpublish), aldrig med Pause. Hvor der i dette dokument står "Shut down", betyder det Unpublish.
+> **RevenueCat (ejer 2026-12-04):** separat webhook "Club Empire STAGING sandbox" → `https://fci-staging.replit.app/api/shop/webhook/revenuecat`, Sandbox only, iOS-app, 5 events inkl. Transfer; testevent lykkedes. De to eksisterende webhooks uændrede. Ved nedlukning: slet eller deaktivér kun STAGING-webhooken (ejergodkendelse).
+
+
 > **Status 2026-12-03 (staging publiceret, ejer):** `fci-staging.replit.app` publiceret 3. dec. 2026 fra RC-branchen (a6662a4). Autoscale 1 vCPU / 0,5 GiB, max 1 maskine; panelet viser $0.00/time (muligvis afrundet). Egen database (værtsnavn forskelligt fra produktionen, kontrolleret af ejer). `/api/healthz` = `{"status":"ok"}`; `/api/shop/status`: `sandboxOnly:true`, `schemaReady:true`, `webhookConfigured:true`, `appleProductionPurchasesEnabled:false`, `productionPurchasesBlockedReason:"flag_off"`, `sandboxTestEconomy:true`, `walletEnvironmentIsolation:true`, `ready:true`. Ingen forbrugsadvarsel fundet i Replit → dagligt tjek (§6.4) er eneste budgetkontrol; stop ved $1,50/dag eller $9 i alt; **senest nedlukning 31. dec. 2026** (dag 28). Betalingskort gyldigt, auto-reload fra. `eas.json` `staging-a` peger nu på `fci-staging.replit.app`.
 
 

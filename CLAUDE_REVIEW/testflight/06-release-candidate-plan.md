@@ -277,3 +277,5 @@ Bygges B med EAS, gælder samme sikre kommando som for A (`--non-interactive --f
 - Afhængigheder: cross-spawn 7.1.2 (`ea3c39e`) og vite 7.3.8 (`a6662a4`) efter Replits pakke-firewall; 888/888 tilladt (ejerens scanning).
 - Tests på denne commit: `pnpm typecheck` PASS; `check-test-save-build.mjs --export` 200 assertions PASS (9 expo-exports); iOS-export med præcis build A-miljø (`EAS_BUILD_PROFILE=staging-a`, flag sat, staging-domæne) exit 0 med test-save-funktionen med; `run-checks --require-db` 41 PASS / 0 FAIL / 1 SKIP (bevidst).
 - Build A er **ikke** godkendt eller startet.
+
+- 2026-12-04: RevenueCat STAGING sandbox-webhook oprettet og testet (eksisterende uændrede). ASC API-nøgle (rolle Developer, Key ID 65X6PGAJ46) oprettet og uploadet til Expo – bruges kun til `eas submit`, ikke til build. Expo: distribution certificate og provisioning profile Valid. Budgetstop = Unpublish (Pause stopper ikke fakturering).
