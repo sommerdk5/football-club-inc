@@ -9,6 +9,7 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:shop": "node tests/run-shop-tests.mjs",
+    "test:security": "node tests/run-security-tests.mjs",
     "shop:activation": "node scripts/shop-activation.mjs"
   },
   "dependencies": {

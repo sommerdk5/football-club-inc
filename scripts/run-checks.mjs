@@ -6,6 +6,8 @@
 //   pnpm run test:checks      game checks only (no database needed)
 //   node scripts/run-checks.mjs [--skip-typecheck] [--skip-shop] [--require-db] [--only=<name>] [--with-bundle-export]
 //
+// api-security (artifacts/api-server/tests/security.test.ts: rate-limit client IP, bounded limiter,
+// CORS allowlist; database-free) always runs.
 // test-save-build-guard (scripts/check-test-save-build.mjs) and signing-secrets-guard
 // (scripts/check-no-signing-secrets.mjs: no .p12/.p8/profile/credentials.json/.env/private key may be
 // tracked) always run; --with-bundle-export
@@ -104,6 +106,13 @@ if (!only || only === 'signing-secrets-guard') {
   const t = Date.now();
   const code = run(process.execPath, [join(root, 'scripts/check-no-signing-secrets.mjs')], { cwd: root });
   record('signing-secrets-guard', code === 0 ? 'PASS' : 'FAIL', Date.now() - t);
+}
+
+if (!only || only === 'api-security') {
+  console.log('\n=== api-security ===');
+  const t = Date.now();
+  const code = run('pnpm', ['run', 'test:security'], { cwd: apiDir });
+  record('api-security', code === 0 ? 'PASS' : 'FAIL', Date.now() - t, 'database-free');
 }
 
 if (!args.has('--skip-shop') && (!only || only === 'shop')) {

@@ -5,7 +5,7 @@ import express from 'express';
 import { pool } from '@workspace/db';
 import app from '../src/app';
 import { createShutdownHandler } from '../src/lib/shutdown';
-import { clientKey, createRateLimiter, shopRateLimitConfig } from '../src/middlewares/rate-limit';
+import { clientKey, createRateLimiter, createTrustProxy, shopRateLimitConfig } from '../src/middlewares/rate-limit';
 import shopRouter, {
   ADMOB_SSV_MAX_AGE_MS,
   ADMOB_SSV_MAX_FUTURE_SKEW_MS,
@@ -95,7 +95,10 @@ test('app: security headers, no x-powered-by, JSON 404 and JSON 400 for malforme
     assert.equal(health.headers.get('referrer-policy'), 'no-referrer');
     assert.equal(health.headers.get('x-frame-options'), 'DENY');
     assert.match(health.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
-    assert.equal(health.headers.get('access-control-allow-origin'), '*', 'CORS unchanged (owner decision)');
+    assert.equal(health.headers.get('access-control-allow-origin'), null, 'no Origin: no CORS headers, request served');
+    const crossOrigin = await fetch(`${base}/api/healthz`, { headers: { origin: 'https://evil.example' } });
+    assert.equal(crossOrigin.status, 200);
+    assert.equal(crossOrigin.headers.get('access-control-allow-origin'), null, 'origins are not allowed by default');
 
     const missing = await fetch(`${base}/api/does-not-exist`);
     assert.equal(missing.status, 404);
@@ -218,24 +221,29 @@ test('graceful shutdown: a stuck request cannot block exit beyond the timeout', 
   assert.equal(await stuck, 'aborted');
 });
 
-test('rate limiter unit: per-client buckets, Retry-After, window reset, fail-open, disable, env', async () => {
+test('rate limiter unit: per-client buckets, Retry-After, window reset, bounded eviction, disable, env', async () => {
   let clock = 1_000_000;
   const limiter = createRateLimiter({ name: 'unit', max: 3, windowMs: 60_000, maxKeys: 2, now: () => clock });
-  const mini = express().post('/x', limiter, (_req, res) => { res.json({ ok: true }); });
+  const mini = express().set('trust proxy', createTrustProxy({ hops: 1, cidrs: [] }))
+    .post('/x', limiter, (_req, res) => { res.json({ ok: true }); });
   const { base, close } = await listenOn(mini);
-  const hit = (ip: string) => fetch(`${base}/x`, { method: 'POST', headers: { 'x-forwarded-for': `${ip}, 10.0.0.1` } });
+  // The edge appends the real client address last; anything before it is client-supplied.
+  const hit = (ip: string, spoof = '198.51.100.250') =>
+    fetch(`${base}/x`, { method: 'POST', headers: { 'x-forwarded-for': `${spoof}, ${ip}` } });
   try {
-    for (let i = 0; i < 3; i += 1) assert.equal((await hit('203.0.113.1')).status, 200);
-    const limited = await hit('203.0.113.1');
-    assert.equal(limited.status, 429);
+    for (let i = 0; i < 3; i += 1) assert.equal((await hit('203.0.113.1', `198.51.100.${i}`)).status, 200);
+    const limited = await hit('203.0.113.1', '198.51.100.99');
+    assert.equal(limited.status, 429, 'a rotated client-supplied prefix does not change the key');
     assert.equal(limited.headers.get('retry-after'), '60');
     assert.deepEqual(await limited.json(), { error: 'Too many requests. Please try again shortly.' });
     assert.equal((await hit('203.0.113.2')).status, 200, 'another client has its own bucket');
-    assert.equal((await hit('203.0.113.3')).status, 200, 'key table full: fail open, never block');
-    assert.equal(limiter.size(), 2);
+    assert.equal((await hit('203.0.113.3')).status, 200, 'key table full: the oldest bucket is evicted');
+    assert.equal(limiter.size(), 2, 'never more than maxKeys buckets');
+    assert.equal(limiter.evictions(), 1);
+    for (let i = 0; i < 2; i += 1) assert.equal((await hit('203.0.113.3')).status, 200);
+    assert.equal((await hit('203.0.113.3')).status, 429, 'limiting stays active while the table is full');
     clock += 60_001;
     assert.equal((await hit('203.0.113.1')).status, 200, 'window reset');
-    assert.equal((await hit('203.0.113.3')).status, 200, 'expired buckets are swept to make room');
   } finally {
     await close();
   }
@@ -251,7 +259,7 @@ test('rate limiter unit: per-client buckets, Retry-After, window reset, fail-ope
   assert.equal(custom.session.max, 5);
   assert.equal(custom.quote.windowMs, 600_000, 'invalid values fall back to safe defaults');
   assert.equal(clientKey({ headers: {}, socket: { remoteAddress: '198.51.100.7' } } as never), '198.51.100.7');
-  assert.equal(clientKey({ headers: { 'x-forwarded-for': '198.51.100.9' }, socket: { remoteAddress: '10.0.0.1' } } as never, 'socket'), '10.0.0.1');
+  assert.equal(clientKey({ ip: '198.51.100.9', headers: {}, socket: { remoteAddress: '10.0.0.1' } } as never, 'socket'), '10.0.0.1');
 });
 
 test('rate limiter wiring: session and quote endpoints limited, webhooks never limited', async () => {
