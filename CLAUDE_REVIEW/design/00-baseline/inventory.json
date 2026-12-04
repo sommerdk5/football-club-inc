@@ -1,0 +1,5582 @@
+[
+ {
+  "id": "ob-01-found-your-club",
+  "area": "onboarding",
+  "state": "fresh",
+  "route": "/",
+  "title": "Found your club (ClubForm, first launch)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-01-found-your-club.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 27,
+  "smallTargets": 20,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Red",
+    "testId": "primary-#E4482F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Navy",
+    "testId": "primary-#14213D"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Yellow",
+    "testId": "primary-#F4C430"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Green",
+    "testId": "primary-#3FA35B"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Blue",
+    "testId": "primary-#4F7CFF"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Purple",
+    "testId": "primary-#8C5CF0"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Orange",
+    "testId": "primary-#FF8A3D"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Teal",
+    "testId": "primary-#2BB3A8"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: White",
+    "testId": "primary-#FFFBF0"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Black",
+    "testId": "primary-#1B1B1F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Secondary color: Red",
+    "testId": "secondary-#E4482F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Secondary color: Navy",
+    "testId": "secondary-#14213D"
+   }
+  ],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 5,
+   "13": 1,
+   "15": 2,
+   "28": 1,
+   "20.16": 1,
+   "11.52": 3
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "ob-02-found-your-club-edited",
+  "area": "onboarding",
+  "state": "fresh",
+  "route": "/",
+  "title": "ClubForm after typing a name and picking crest + colours",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-02-found-your-club-edited.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 27,
+  "smallTargets": 20,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Red",
+    "testId": "primary-#E4482F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Navy",
+    "testId": "primary-#14213D"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Yellow",
+    "testId": "primary-#F4C430"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Green",
+    "testId": "primary-#3FA35B"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Blue",
+    "testId": "primary-#4F7CFF"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Purple",
+    "testId": "primary-#8C5CF0"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Orange",
+    "testId": "primary-#FF8A3D"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Teal",
+    "testId": "primary-#2BB3A8"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: White",
+    "testId": "primary-#FFFBF0"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Black",
+    "testId": "primary-#1B1B1F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Secondary color: Red",
+    "testId": "secondary-#E4482F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Secondary color: Navy",
+    "testId": "secondary-#14213D"
+   }
+  ],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 5,
+   "13": 1,
+   "15": 2,
+   "28": 1,
+   "20.16": 1,
+   "11.52": 3
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "ob-03-new-club-grounds",
+  "area": "onboarding",
+  "state": "fresh",
+  "route": "/",
+  "title": "Brand-new club after \"Skip\": Club tab, first view",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-03-new-club-grounds.png",
+  "full": "full/ob-03-new-club-grounds.png",
+  "scrollHeight": 1414,
+  "visibleHeight": 627,
+  "screens": 2.3,
+  "tapTargets": 17,
+  "smallTargets": 2,
+  "smallTargetSamples": [
+   {
+    "w": 224,
+    "h": 30,
+    "label": "Matchday 1 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 106,
+    "h": 36,
+    "label": "Open Squad",
+    "testId": "first-step-training"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 7,
+   "10": 2,
+   "11": 30,
+   "12": 3,
+   "13": 15,
+   "14": 9,
+   "15": 6,
+   "16": 1,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "ob-04-new-club-first-steps",
+  "area": "onboarding",
+  "state": "fresh",
+  "route": "/",
+  "title": "Brand-new club: FirstSteps checklist (scrolled)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-04-new-club-first-steps.png",
+  "full": "full/ob-04-new-club-first-steps.png",
+  "scrollHeight": 1414,
+  "visibleHeight": 627,
+  "screens": 2.3,
+  "tapTargets": 17,
+  "smallTargets": 2,
+  "smallTargetSamples": [
+   {
+    "w": 224,
+    "h": 30,
+    "label": "Matchday 1 in 4 minutes 56 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 106,
+    "h": 36,
+    "label": "Open Squad",
+    "testId": "first-step-training"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 7,
+   "10": 2,
+   "11": 30,
+   "12": 3,
+   "13": 15,
+   "14": 9,
+   "15": 6,
+   "16": 1,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "ob-05-early-first-steps",
+  "area": "onboarding",
+  "state": "early-10min",
+  "route": "/",
+  "title": "~10 min: FirstSteps (scrolled)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-05-early-first-steps.png",
+  "full": "full/ob-05-early-first-steps.png",
+  "scrollHeight": 1381,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 17,
+  "smallTargets": 2,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Open stadium",
+    "testId": "first-step-stadium"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 30,
+   "12": 3,
+   "13": 14,
+   "14": 9,
+   "15": 6,
+   "16": 1,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "ob-06-welcome-back",
+  "area": "onboarding",
+  "state": "h1",
+  "route": "/",
+  "title": "Welcome back (offline summary after 3 h away)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-06-welcome-back.png",
+  "full": "full/ob-06-welcome-back.png",
+  "scrollHeight": 1730,
+  "visibleHeight": 627,
+  "screens": 2.8,
+  "tapTargets": 18,
+  "smallTargets": 2,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 13 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Open stadium",
+    "testId": "first-step-stadium"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 31,
+   "12": 3,
+   "13": 30,
+   "14": 9,
+   "15": 7,
+   "16": 2,
+   "19": 1,
+   "20": 6,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "ob-07-new-club-squad",
+  "area": "onboarding",
+  "state": "fresh",
+  "route": "/",
+  "title": "Brand-new club: Squad (Children)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-07-new-club-squad.png",
+  "full": "full/ob-07-new-club-squad.png",
+  "scrollHeight": 1655,
+  "visibleHeight": 627,
+  "screens": 2.6,
+  "tapTargets": 28,
+  "smallTargets": 13,
+  "smallTargetSamples": [
+   {
+    "w": 224,
+    "h": 30,
+    "label": "Matchday 1 in 4 minutes 55 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Full table & fixtures \u203a",
+    "testId": "dept-full-table"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 14,
+   "11": 29,
+   "12": 34,
+   "13": 36,
+   "14": 3,
+   "15": 5,
+   "16": 4,
+   "17": 1,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "ob-08-new-club-league",
+  "area": "onboarding",
+  "state": "fresh",
+  "route": "/",
+  "title": "Brand-new club: League (early hub)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/ob-08-new-club-league.png",
+  "full": "full/ob-08-new-club-league.png",
+  "scrollHeight": 958,
+  "visibleHeight": 627,
+  "screens": 1.5,
+  "tapTargets": 12,
+  "smallTargets": 4,
+  "smallTargetSamples": [
+   {
+    "w": 224,
+    "h": 30,
+    "label": "Matchday 1 in 4 minutes 56 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   },
+   {
+    "w": 90,
+    "h": 33,
+    "label": "Full table \u203a",
+    "testId": "mini-full-table"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 1,
+   "10": 7,
+   "11": 19,
+   "12": 19,
+   "13": 20,
+   "14": 2,
+   "15": 1,
+   "16": 2,
+   "17": 1,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-01-club-10min",
+  "area": "nav",
+  "state": "early-10min",
+  "route": "/",
+  "title": "Club tab, ~10 min",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-01-club-10min.png",
+  "full": "full/nav-01-club-10min.png",
+  "scrollHeight": 1381,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 17,
+  "smallTargets": 2,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Open stadium",
+    "testId": "first-step-stadium"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 30,
+   "12": 3,
+   "13": 14,
+   "14": 9,
+   "15": 6,
+   "16": 1,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-02-club-1h",
+  "area": "nav",
+  "state": "h1",
+  "route": "/",
+  "title": "Club tab, ~1 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-02-club-1h.png",
+  "full": "full/nav-02-club-1h.png",
+  "scrollHeight": 1381,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 17,
+  "smallTargets": 2,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 13 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Open stadium",
+    "testId": "first-step-stadium"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 30,
+   "12": 3,
+   "13": 14,
+   "14": 9,
+   "15": 6,
+   "16": 1,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-03-club-10h",
+  "area": "nav",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Club tab, ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-03-club-10h.png",
+  "full": "full/nav-03-club-10h.png",
+  "scrollHeight": 886,
+  "visibleHeight": 627,
+  "screens": 1.4,
+  "tapTargets": 15,
+  "smallTargets": 1,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 22,
+   "12": 2,
+   "13": 10,
+   "14": 1,
+   "15": 2,
+   "18": 2,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-04-club-100h",
+  "area": "nav",
+  "state": "h100",
+  "route": "/",
+  "title": "Club tab, ~100 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-04-club-100h.png",
+  "full": "full/nav-04-club-100h.png",
+  "scrollHeight": 886,
+  "visibleHeight": 627,
+  "screens": 1.4,
+  "tapTargets": 16,
+  "smallTargets": 1,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 1201 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 23,
+   "12": 3,
+   "13": 10,
+   "14": 1,
+   "15": 2,
+   "18": 2,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-05-club-1000h",
+  "area": "nav",
+  "state": "late-1000h",
+  "route": "/",
+  "title": "Club tab, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-05-club-1000h.png",
+  "full": "full/nav-05-club-1000h.png",
+  "scrollHeight": 886,
+  "visibleHeight": 627,
+  "screens": 1.4,
+  "tapTargets": 16,
+  "smallTargets": 1,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 23,
+   "12": 3,
+   "13": 10,
+   "14": 1,
+   "15": 2,
+   "18": 2,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-06-club-details-10h",
+  "area": "nav",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Club tab: \"Finances and matchday\" expanded",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-06-club-details-10h.png",
+  "full": "full/nav-06-club-details-10h.png",
+  "scrollHeight": 1210,
+  "visibleHeight": 627,
+  "screens": 1.9,
+  "tapTargets": 17,
+  "smallTargets": 3,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 177,
+    "h": 33,
+    "label": "League",
+    "testId": "go-league"
+   },
+   {
+    "w": 177,
+    "h": 33,
+    "label": "Stadium",
+    "testId": "go-stadium"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 29,
+   "12": 2,
+   "13": 24,
+   "14": 1,
+   "15": 2,
+   "16": 2,
+   "18": 9,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-07-club-details-10min",
+  "area": "nav",
+  "state": "early-10min",
+  "route": "/",
+  "title": "Club tab: details expanded before Senior league (No fixtures yet)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-07-club-details-10min.png",
+  "full": "full/nav-07-club-details-10min.png",
+  "scrollHeight": 1709,
+  "visibleHeight": 627,
+  "screens": 2.7,
+  "tapTargets": 19,
+  "smallTargets": 4,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Open stadium",
+    "testId": "first-step-stadium"
+   },
+   {
+    "w": 177,
+    "h": 33,
+    "label": "League",
+    "testId": "go-league"
+   },
+   {
+    "w": 177,
+    "h": 33,
+    "label": "Stadium",
+    "testId": "go-stadium"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 34,
+   "12": 3,
+   "13": 24,
+   "14": 9,
+   "15": 6,
+   "16": 3,
+   "18": 3,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-08-matchday-banner",
+  "area": "nav",
+  "state": "mid-10h-matchday",
+  "route": "/",
+  "title": "Matchday banner over the Club tab",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-08-matchday-banner.png",
+  "full": "full/nav-08-matchday-banner.png",
+  "scrollHeight": 886,
+  "visibleHeight": 627,
+  "screens": 1.4,
+  "tapTargets": 16,
+  "smallTargets": 1,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 122 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 9,
+   "10": 2,
+   "11": 25,
+   "12": 2,
+   "13": 10,
+   "14": 1,
+   "15": 3,
+   "16": 3,
+   "17": 2,
+   "18": 2,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-09-matchday-banner-early",
+  "area": "nav",
+  "state": "early-10min-matchday",
+  "route": "/",
+  "title": "Matchday banner, early club (youth only)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-09-matchday-banner-early.png",
+  "full": "full/nav-09-matchday-banner-early.png",
+  "scrollHeight": 1381,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 18,
+  "smallTargets": 2,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 4 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Open stadium",
+    "testId": "first-step-stadium"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 9,
+   "10": 2,
+   "11": 33,
+   "12": 3,
+   "13": 14,
+   "14": 9,
+   "15": 7,
+   "16": 1,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "26": 3,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-10-more-10h",
+  "area": "nav",
+  "state": "mid-10h",
+  "route": "/more",
+  "title": "More: club identity, milestones, danger zone",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-10-more-10h.png",
+  "full": "full/nav-10-more-10h.png",
+  "scrollHeight": 1002,
+  "visibleHeight": 627,
+  "screens": 1.6,
+  "tapTargets": 21,
+  "smallTargets": 13,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 48,
+    "h": 33,
+    "label": "Edit",
+    "testId": "edit-club"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-first-level"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-first-win"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-ten-players"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-fans-100"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-youth"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-promoted"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-stadium-500"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-academy"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-senior"
+   },
+   {
+    "w": 67,
+    "h": 33,
+    "label": "$2000",
+    "testId": "claim-div-10"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 9,
+   "12": 2,
+   "13": 34,
+   "15": 12,
+   "16": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-11-more-1000h",
+  "area": "nav",
+  "state": "late-1000h",
+  "route": "/more",
+  "title": "More, late game (milestones claimed state)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-11-more-1000h.png",
+  "full": "full/nav-11-more-1000h.png",
+  "scrollHeight": 1002,
+  "visibleHeight": 627,
+  "screens": 1.6,
+  "tapTargets": 22,
+  "smallTargets": 13,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 48,
+    "h": 33,
+    "label": "Edit",
+    "testId": "edit-club"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-first-level"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-first-win"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-ten-players"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-fans-100"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-youth"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-promoted"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-stadium-500"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-academy"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-senior"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-div-10"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 10,
+   "12": 3,
+   "13": 34,
+   "15": 12,
+   "16": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-12-more-edit-club",
+  "area": "nav",
+  "state": "mid-10h",
+  "route": "/more",
+  "title": "More: Club identity in edit mode (ClubForm)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-12-more-edit-club.png",
+  "full": "full/nav-12-more-edit-club.png",
+  "scrollHeight": 1592,
+  "visibleHeight": 627,
+  "screens": 2.5,
+  "tapTargets": 46,
+  "smallTargets": 32,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Red",
+    "testId": "primary-#E4482F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Navy",
+    "testId": "primary-#14213D"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Yellow",
+    "testId": "primary-#F4C430"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Green",
+    "testId": "primary-#3FA35B"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Blue",
+    "testId": "primary-#4F7CFF"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Purple",
+    "testId": "primary-#8C5CF0"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Orange",
+    "testId": "primary-#FF8A3D"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Teal",
+    "testId": "primary-#2BB3A8"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: White",
+    "testId": "primary-#FFFBF0"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Primary color: Black",
+    "testId": "primary-#1B1B1F"
+   },
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Secondary color: Red",
+    "testId": "secondary-#E4482F"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 14,
+   "12": 2,
+   "13": 27,
+   "15": 13,
+   "16": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "20.16": 1,
+   "11.52": 3
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "nav-13-reset-confirm",
+  "area": "nav",
+  "state": "mid-10h",
+  "route": "/more",
+  "title": "Reset club -> confirmation (web: window.confirm, text recorded)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-13-reset-confirm.png",
+  "full": "full/nav-13-reset-confirm.png",
+  "scrollHeight": 1002,
+  "visibleHeight": 627,
+  "screens": 1.6,
+  "tapTargets": 21,
+  "smallTargets": 13,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 48,
+    "h": 33,
+    "label": "Edit",
+    "testId": "edit-club"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-first-level"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-first-win"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-ten-players"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-fans-100"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-youth"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-promoted"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-stadium-500"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-academy"
+   },
+   {
+    "w": 76,
+    "h": 33,
+    "label": "Claimed",
+    "testId": "claim-senior"
+   },
+   {
+    "w": 67,
+    "h": 33,
+    "label": "$2000",
+    "testId": "claim-div-10"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 9,
+   "12": 2,
+   "13": 34,
+   "15": 12,
+   "16": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [
+   "confirm: Reset club?\n\nAll progress and current cash, including unspent Club Cash, will be lost."
+  ],
+  "errors": []
+ },
+ {
+  "id": "nav-14-not-found",
+  "area": "nav",
+  "state": "mid-10h",
+  "route": "/does-not-exist",
+  "title": "+not-found route",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/nav-14-not-found.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 5,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 241,
+    "h": 20,
+    "label": "http://127.0.0.1:37527/does-not-exist",
+    "testId": null
+   },
+   {
+    "w": 241,
+    "h": 20,
+    "label": "http://127.0.0.1:37527/does-not-exist",
+    "testId": null
+   },
+   {
+    "w": 79,
+    "h": 24,
+    "label": "Go back",
+    "testId": null
+   },
+   {
+    "w": 77,
+    "h": 24,
+    "label": "Sitemap",
+    "testId": null
+   },
+   {
+    "w": 77,
+    "h": 24,
+    "label": "Sitemap",
+    "testId": null
+   }
+  ],
+  "minFont": 14,
+  "fontSizes": {
+   "14": 1,
+   "20": 3,
+   "34": 1,
+   "64": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-01-children-10min",
+  "area": "squad",
+  "state": "early-10min",
+  "route": "/squad",
+  "title": "Squad \u203a Children, ~10 min",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-01-children-10min.png",
+  "full": "full/sq-01-children-10min.png",
+  "scrollHeight": 2659,
+  "visibleHeight": 627,
+  "screens": 4.2,
+  "tapTargets": 38,
+  "smallTargets": 13,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Full table & fixtures \u203a",
+    "testId": "dept-full-table"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   }
+  ],
+  "minFont": 8.28,
+  "fontSizes": {
+   "10": 24,
+   "11": 41,
+   "12": 43,
+   "13": 50,
+   "14": 4,
+   "15": 14,
+   "16": 4,
+   "17": 1,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "8.28": 2
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-02-children-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=0",
+  "title": "Squad \u203a Children, ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-02-children-10h.png",
+  "full": "full/sq-02-children-10h.png",
+  "scrollHeight": 9264,
+  "visibleHeight": 627,
+  "screens": 14.8,
+  "tapTargets": 108,
+  "smallTargets": 16,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Frostwick Beacons \u00b7 Div 2",
+    "testId": "dept-table-0"
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Meadowcross Pioneers \u00b7 Div 3",
+    "testId": "dept-table-1"
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Yewbank Plovers \u00b7 Div 4",
+    "testId": "dept-table-2"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Full table & fixtures \u203a",
+    "testId": "dept-full-table"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   }
+  ],
+  "minFont": 8.28,
+  "fontSizes": {
+   "10": 91,
+   "11": 110,
+   "12": 111,
+   "13": 116,
+   "14": 15,
+   "15": 79,
+   "16": 5,
+   "17": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "8.28": 9
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-03-youth-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=1",
+  "title": "Squad \u203a Youth (DepartmentLeague card), ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-03-youth-10h.png",
+  "full": "full/sq-03-youth-10h.png",
+  "scrollHeight": 1621,
+  "visibleHeight": 627,
+  "screens": 2.6,
+  "tapTargets": 29,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 10,
+   "11": 26,
+   "12": 26,
+   "13": 29,
+   "14": 1,
+   "15": 7,
+   "16": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-04-talent-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=2",
+  "title": "Squad \u203a Talent, ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-04-talent-10h.png",
+  "full": "full/sq-04-talent-10h.png",
+  "scrollHeight": 1357,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 26,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 7,
+   "11": 23,
+   "12": 23,
+   "13": 26,
+   "14": 1,
+   "15": 4,
+   "16": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-05-academy-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=3",
+  "title": "Squad \u203a Academy, ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-05-academy-10h.png",
+  "full": "full/sq-05-academy-10h.png",
+  "scrollHeight": 1149,
+  "visibleHeight": 627,
+  "screens": 1.8,
+  "tapTargets": 24,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 5,
+   "11": 21,
+   "12": 21,
+   "13": 24,
+   "14": 1,
+   "15": 2,
+   "16": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-06-senior-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=4",
+  "title": "Squad \u203a Senior team, ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-06-senior-10h.png",
+  "full": "full/sq-06-senior-10h.png",
+  "scrollHeight": 2010,
+  "visibleHeight": 627,
+  "screens": 3.2,
+  "tapTargets": 34,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 15,
+   "11": 23,
+   "12": 26,
+   "13": 37,
+   "15": 13,
+   "16": 2,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-07-player-card-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=1",
+  "title": "Player card opened (tap on a player row)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-07-player-card-10h.png",
+  "full": "full/sq-07-player-card-10h.png",
+  "scrollHeight": 1894,
+  "visibleHeight": 627,
+  "screens": 3,
+  "tapTargets": 32,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 10,
+   "11": 29,
+   "12": 47,
+   "13": 32,
+   "14": 4,
+   "15": 7,
+   "16": 4,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-08-sell-confirm",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=1",
+  "title": "Sell player -> confirmation (web: window.confirm, text recorded)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-08-sell-confirm.png",
+  "full": "full/sq-08-sell-confirm.png",
+  "scrollHeight": 1894,
+  "visibleHeight": 627,
+  "screens": 3,
+  "tapTargets": 32,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 10,
+   "11": 29,
+   "12": 47,
+   "13": 32,
+   "14": 4,
+   "15": 7,
+   "16": 4,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [
+   "confirm: Release Wesley de Souza?\n\nThe player leaves your club for good. No transfer fee is paid."
+  ],
+  "errors": []
+ },
+ {
+  "id": "sq-09-team-view-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=1&view=team",
+  "title": "Squad \u203a Team view (TeamOverview)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-09-team-view-10h.png",
+  "full": "full/sq-09-team-view-10h.png",
+  "scrollHeight": 760,
+  "visibleHeight": 627,
+  "screens": 1.2,
+  "tapTargets": 26,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 10,
+   "12": 24,
+   "13": 4,
+   "15": 1,
+   "16": 11,
+   "18": 1,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-10-team-view-open-10h",
+  "area": "squad",
+  "state": "mid-10h",
+  "route": "/squad?department=1&view=team",
+  "title": "Team view: department and a team opened",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-10-team-view-open-10h.png",
+  "full": "full/sq-10-team-view-open-10h.png",
+  "scrollHeight": 1401,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 34,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 9,
+   "11": 18,
+   "12": 31,
+   "13": 12,
+   "15": 8,
+   "16": 11,
+   "18": 1,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-11-locked-dept-10min",
+  "area": "squad",
+  "state": "early-10min",
+  "route": "/squad?department=2",
+  "title": "Locked department (unlock card), ~10 min",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-11-locked-dept-10min.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 14,
+  "smallTargets": 6,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 10,
+   "12": 7,
+   "13": 11,
+   "15": 1,
+   "16": 1,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-12-senior-10min",
+  "area": "squad",
+  "state": "early-10min",
+  "route": "/squad?department=4",
+  "title": "Senior department before it exists, ~10 min",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-12-senior-10min.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 14,
+  "smallTargets": 6,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 10,
+   "12": 7,
+   "13": 11,
+   "15": 1,
+   "16": 1,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-13-children-1000h",
+  "area": "squad",
+  "state": "late-1000h",
+  "route": "/squad?department=0",
+  "title": "Squad \u203a Children, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-13-children-1000h.png",
+  "full": "full/sq-13-children-1000h.png",
+  "scrollHeight": 2462,
+  "visibleHeight": 627,
+  "screens": 3.9,
+  "tapTargets": 38,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 18,
+   "11": 65,
+   "12": 35,
+   "13": 23,
+   "14": 16,
+   "16": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-14-senior-1000h",
+  "area": "squad",
+  "state": "late-1000h",
+  "route": "/squad?department=4",
+  "title": "Squad \u203a Senior, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-14-senior-1000h.png",
+  "full": "full/sq-14-senior-1000h.png",
+  "scrollHeight": 3184,
+  "visibleHeight": 627,
+  "screens": 5.1,
+  "tapTargets": 47,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 17,
+   "11": 41,
+   "12": 43,
+   "13": 49,
+   "15": 25,
+   "16": 2,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-15-academy-60teams",
+  "area": "squad",
+  "state": "teams-60",
+  "route": "/squad?department=3",
+  "title": "Squad \u203a Academy with 15 teams (60-team club)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-15-academy-60teams.png",
+  "full": "full/sq-15-academy-60teams.png",
+  "scrollHeight": 30865,
+  "visibleHeight": 627,
+  "screens": 49.2,
+  "tapTargets": 331,
+  "smallTargets": 16,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 25 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Quillmere Ambers \u00b7 Div 8",
+    "testId": "dept-table-0"
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Kilnbrook Avocets \u00b7 Div 8",
+    "testId": "dept-table-1"
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Hollyquay Wagtails \u00b7 Div 8",
+    "testId": "dept-table-2"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Full table & fixtures \u203a",
+    "testId": "dept-full-table"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   }
+  ],
+  "minFont": 8.28,
+  "fontSizes": {
+   "10": 13,
+   "11": 383,
+   "12": 337,
+   "13": 343,
+   "14": 15,
+   "15": 300,
+   "16": 305,
+   "17": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "8.28": 9
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-16-team-view-60teams",
+  "area": "squad",
+  "state": "teams-60",
+  "route": "/squad?department=1&view=team",
+  "title": "Team view, 60-team club",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-16-team-view-60teams.png",
+  "full": "full/sq-16-team-view-60teams.png",
+  "scrollHeight": 926,
+  "visibleHeight": 627,
+  "screens": 1.5,
+  "tapTargets": 33,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 25 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 14,
+   "12": 39,
+   "13": 4,
+   "14": 5,
+   "15": 3,
+   "16": 11,
+   "18": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sq-17-youth-1h",
+  "area": "squad",
+  "state": "h1",
+  "route": "/squad?department=1",
+  "title": "Squad \u203a Youth, ~1 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sq-17-youth-1h.png",
+  "full": "full/sq-17-youth-1h.png",
+  "scrollHeight": 1245,
+  "visibleHeight": 627,
+  "screens": 2,
+  "tapTargets": 25,
+  "smallTargets": 12,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 13 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x1",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x5",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "x10",
+    "testId": null
+   },
+   {
+    "w": 76,
+    "h": 31,
+    "label": "Max",
+    "testId": null
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 6,
+   "11": 22,
+   "12": 22,
+   "13": 25,
+   "14": 1,
+   "15": 3,
+   "16": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-01-hub-10min",
+  "area": "league",
+  "state": "early-10min",
+  "route": "/league",
+  "title": "League \u203a Matchday hub, ~10 min (early layout)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-01-hub-10min.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 12,
+  "smallTargets": 3,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 1,
+   "10": 3,
+   "11": 15,
+   "12": 15,
+   "13": 10,
+   "15": 2,
+   "16": 1,
+   "17": 7,
+   "18": 2,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "12.88": 2
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-02-hub-1h",
+  "area": "league",
+  "state": "h1",
+  "route": "/league",
+  "title": "League \u203a Matchday hub, ~1 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-02-hub-1h.png",
+  "full": "full/lg-02-hub-1h.png",
+  "scrollHeight": 1067,
+  "visibleHeight": 627,
+  "screens": 1.7,
+  "tapTargets": 16,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 13 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior \u00b7 matches paused \u203a",
+    "testId": "hub-senior"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Develop players in Squad",
+    "testId": "senior-hold-squad"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 1,
+   "10": 4,
+   "11": 17,
+   "12": 20,
+   "13": 22,
+   "15": 3,
+   "16": 2,
+   "17": 10,
+   "18": 3,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "12.88": 3
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-03-hub-10h",
+  "area": "league",
+  "state": "mid-10h",
+  "route": "/league",
+  "title": "League \u203a Matchday hub, ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-03-hub-10h.png",
+  "full": "full/lg-03-hub-10h.png",
+  "scrollHeight": 1231,
+  "visibleHeight": 627,
+  "screens": 2,
+  "tapTargets": 21,
+  "smallTargets": 8,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior \u00b7 Division 15 table \u203a",
+    "testId": "hub-senior"
+   },
+   {
+    "w": 64,
+    "h": 36,
+    "label": "All, 10 results",
+    "testId": "chip-all"
+   },
+   {
+    "w": 95,
+    "h": 36,
+    "label": "Senior, 1 result",
+    "testId": "chip-4"
+   },
+   {
+    "w": 91,
+    "h": 36,
+    "label": "Youth, 1 result",
+    "testId": "chip-1"
+   },
+   {
+    "w": 110,
+    "h": 36,
+    "label": "Children, 8 results",
+    "testId": "chip-0"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 2,
+   "10": 6,
+   "11": 20,
+   "12": 25,
+   "13": 32,
+   "15": 5,
+   "16": 1,
+   "17": 16,
+   "18": 5,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "12.88": 5
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-04-hub-100h",
+  "area": "league",
+  "state": "h100",
+  "route": "/league",
+  "title": "League \u203a Matchday hub, ~100 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-04-hub-100h.png",
+  "full": "full/lg-04-hub-100h.png",
+  "scrollHeight": 1378,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 23,
+  "smallTargets": 8,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 1201 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior \u00b7 Division 2 table \u203a",
+    "testId": "hub-senior"
+   },
+   {
+    "w": 66,
+    "h": 36,
+    "label": "All, 20 results",
+    "testId": "chip-all"
+   },
+   {
+    "w": 95,
+    "h": 36,
+    "label": "Senior, 1 result",
+    "testId": "chip-4"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Academy, 2 results",
+    "testId": "chip-3"
+   },
+   {
+    "w": 114,
+    "h": 36,
+    "label": "Children, 17 results",
+    "testId": "chip-0"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 1,
+   "10": 9,
+   "11": 23,
+   "12": 25,
+   "13": 35,
+   "14": 1,
+   "15": 6,
+   "16": 2,
+   "17": 19,
+   "18": 6,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "12.88": 6
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-05-hub-1000h",
+  "area": "league",
+  "state": "late-1000h",
+  "route": "/league",
+  "title": "League \u203a Matchday hub, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-05-hub-1000h.png",
+  "full": "full/lg-05-hub-1000h.png",
+  "scrollHeight": 1097,
+  "visibleHeight": 627,
+  "screens": 1.7,
+  "tapTargets": 19,
+  "smallTargets": 7,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior \u00b7 Division 2 table \u203a",
+    "testId": "hub-senior"
+   },
+   {
+    "w": 64,
+    "h": 36,
+    "label": "All, 10 results",
+    "testId": "chip-all"
+   },
+   {
+    "w": 95,
+    "h": 36,
+    "label": "Senior, 1 result",
+    "testId": "chip-4"
+   },
+   {
+    "w": 116,
+    "h": 36,
+    "label": "Academy, 9 results",
+    "testId": "chip-3"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 1,
+   "10": 4,
+   "11": 19,
+   "12": 21,
+   "13": 25,
+   "14": 1,
+   "15": 3,
+   "16": 2,
+   "17": 10,
+   "18": 3,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "12.88": 3
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-06-hub-60teams",
+  "area": "league",
+  "state": "teams-60",
+  "route": "/league",
+  "title": "League \u203a Matchday hub, 60-team club",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-06-hub-60teams.png",
+  "full": "full/lg-06-hub-60teams.png",
+  "scrollHeight": 1337,
+  "visibleHeight": 627,
+  "screens": 2.1,
+  "tapTargets": 28,
+  "smallTargets": 10,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 25 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior \u00b7 Division 20 table \u203a",
+    "testId": "hub-senior"
+   },
+   {
+    "w": 63,
+    "h": 36,
+    "label": "All, 61 results",
+    "testId": "chip-all"
+   },
+   {
+    "w": 95,
+    "h": 36,
+    "label": "Senior, 1 result",
+    "testId": "chip-4"
+   },
+   {
+    "w": 121,
+    "h": 36,
+    "label": "Academy, 15 results",
+    "testId": "chip-3"
+   },
+   {
+    "w": 100,
+    "h": 36,
+    "label": "Talent, 15 results",
+    "testId": "chip-2"
+   },
+   {
+    "w": 98,
+    "h": 36,
+    "label": "Youth, 15 results",
+    "testId": "chip-1"
+   },
+   {
+    "w": 115,
+    "h": 36,
+    "label": "Children, 15 results",
+    "testId": "chip-0"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 1,
+   "10": 8,
+   "11": 24,
+   "12": 31,
+   "13": 49,
+   "15": 5,
+   "16": 1,
+   "17": 16,
+   "18": 5,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "12.88": 5
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-07-hub-60teams-expanded",
+  "area": "league",
+  "state": "teams-60",
+  "route": "/league",
+  "title": "Hub: Academy summary expanded",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-07-hub-60teams-expanded.png",
+  "full": "full/lg-07-hub-60teams-expanded.png",
+  "scrollHeight": 1518,
+  "visibleHeight": 627,
+  "screens": 2.4,
+  "tapTargets": 31,
+  "smallTargets": 11,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 25 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior \u00b7 Division 20 table \u203a",
+    "testId": "hub-senior"
+   },
+   {
+    "w": 63,
+    "h": 36,
+    "label": "All, 61 results",
+    "testId": "chip-all"
+   },
+   {
+    "w": 95,
+    "h": 36,
+    "label": "Senior, 1 result",
+    "testId": "chip-4"
+   },
+   {
+    "w": 121,
+    "h": 36,
+    "label": "Academy, 15 results",
+    "testId": "chip-3"
+   },
+   {
+    "w": 100,
+    "h": 36,
+    "label": "Talent, 15 results",
+    "testId": "chip-2"
+   },
+   {
+    "w": 98,
+    "h": 36,
+    "label": "Youth, 15 results",
+    "testId": "chip-1"
+   },
+   {
+    "w": 115,
+    "h": 36,
+    "label": "Children, 15 results",
+    "testId": "chip-0"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Fold Academy",
+    "testId": "collapse-3"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 1,
+   "10": 10,
+   "11": 26,
+   "12": 33,
+   "13": 55,
+   "15": 7,
+   "16": 1,
+   "17": 22,
+   "18": 7,
+   "19": 1,
+   "20": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "12.88": 7
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-08-trophies-10h",
+  "area": "league",
+  "state": "mid-10h",
+  "route": "/league?view=trophies",
+  "title": "League \u203a Trophies (cabinet + record book), ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-08-trophies-10h.png",
+  "full": "full/lg-08-trophies-10h.png",
+  "scrollHeight": 2802,
+  "visibleHeight": 627,
+  "screens": 4.5,
+  "tapTargets": 10,
+  "smallTargets": 3,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 19,
+   "11": 34,
+   "12": 78,
+   "13": 35,
+   "14": 21,
+   "15": 7,
+   "16": 17,
+   "19": 1,
+   "22": 10,
+   "24": 4,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-09-trophies-1000h",
+  "area": "league",
+  "state": "late-1000h",
+  "route": "/league?view=trophies",
+  "title": "League \u203a Trophies, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-09-trophies-1000h.png",
+  "full": "full/lg-09-trophies-1000h.png",
+  "scrollHeight": 3504,
+  "visibleHeight": 627,
+  "screens": 5.6,
+  "tapTargets": 11,
+  "smallTargets": 3,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Matchday",
+    "testId": "league-view-matchday"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Trophies",
+    "testId": "league-view-trophies"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 31,
+   "11": 49,
+   "12": 93,
+   "13": 41,
+   "14": 23,
+   "15": 9,
+   "16": 19,
+   "19": 1,
+   "22": 10,
+   "24": 4,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-10-senior-table-10h",
+  "area": "league",
+  "state": "mid-10h",
+  "route": "/league",
+  "title": "Team page: Senior (table)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-10-senior-table-10h.png",
+  "full": "full/lg-10-senior-table-10h.png",
+  "scrollHeight": 849,
+  "visibleHeight": 780,
+  "screens": 1.1,
+  "tapTargets": 5,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Go back",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior squad \u203a",
+    "testId": "team-to-squad"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Table",
+    "testId": "team-tab-table"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Results",
+    "testId": "team-tab-results"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "History",
+    "testId": "team-tab-history"
+   }
+  ],
+  "minFont": 9.2,
+  "fontSizes": {
+   "10": 10,
+   "11": 18,
+   "12": 46,
+   "13": 19,
+   "16": 2,
+   "18": 3,
+   "22": 1,
+   "24": 1,
+   "9.2": 5
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-11-senior-results-10h",
+  "area": "league",
+  "state": "mid-10h",
+  "route": "/league",
+  "title": "Team page: Senior \u203a Results",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-11-senior-results-10h.png",
+  "full": "full/lg-11-senior-results-10h.png",
+  "scrollHeight": 907,
+  "visibleHeight": 780,
+  "screens": 1.2,
+  "tapTargets": 5,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Go back",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior squad \u203a",
+    "testId": "team-to-squad"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Table",
+    "testId": "team-tab-table"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Results",
+    "testId": "team-tab-results"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "History",
+    "testId": "team-tab-history"
+   }
+  ],
+  "minFont": 9.2,
+  "fontSizes": {
+   "11": 14,
+   "12": 10,
+   "13": 17,
+   "15": 6,
+   "16": 2,
+   "18": 3,
+   "22": 1,
+   "24": 1,
+   "9.2": 5,
+   "12.88": 6
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-12-senior-history-1000h",
+  "area": "league",
+  "state": "late-1000h",
+  "route": "/league",
+  "title": "Team page: Senior \u203a History, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-12-senior-history-1000h.png",
+  "full": "full/lg-12-senior-history-1000h.png",
+  "scrollHeight": 2423,
+  "visibleHeight": 780,
+  "screens": 3.1,
+  "tapTargets": 5,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Go back",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Senior squad \u203a",
+    "testId": "team-to-squad"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Table",
+    "testId": "team-tab-table"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Results",
+    "testId": "team-tab-results"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "History",
+    "testId": "team-tab-history"
+   }
+  ],
+  "minFont": 9.2,
+  "fontSizes": {
+   "11": 22,
+   "12": 4,
+   "13": 45,
+   "14": 80,
+   "16": 2,
+   "18": 3,
+   "22": 1,
+   "24": 1,
+   "9.2": 5
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-13-youth-team-10h",
+  "area": "league",
+  "state": "mid-10h",
+  "route": "/squad?department=1",
+  "title": "Team page: a Youth team (from department league card)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-13-youth-team-10h.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 5,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Go back",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Youth squad \u203a",
+    "testId": "team-to-squad"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Table",
+    "testId": "team-tab-table"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Results",
+    "testId": "team-tab-results"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "History",
+    "testId": "team-tab-history"
+   }
+  ],
+  "minFont": 9.2,
+  "fontSizes": {
+   "11": 12,
+   "12": 5,
+   "13": 10,
+   "16": 1,
+   "18": 1,
+   "24": 1,
+   "9.2": 5
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-14-dept-full-table-60teams",
+  "area": "league",
+  "state": "teams-60",
+  "route": "/squad?department=1",
+  "title": "Department league: \"Full table\"",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-14-dept-full-table-60teams.png",
+  "full": "full/lg-14-dept-full-table-60teams.png",
+  "scrollHeight": 823,
+  "visibleHeight": 780,
+  "screens": 1.1,
+  "tapTargets": 5,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Go back",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Youth squad \u203a",
+    "testId": "team-to-squad"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Table",
+    "testId": "team-tab-table"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Results",
+    "testId": "team-tab-results"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "History",
+    "testId": "team-tab-history"
+   }
+  ],
+  "minFont": 9.2,
+  "fontSizes": {
+   "10": 10,
+   "11": 19,
+   "12": 41,
+   "13": 17,
+   "16": 2,
+   "18": 3,
+   "22": 1,
+   "24": 1,
+   "9.2": 5
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-15-dev-league-60teams",
+  "area": "league",
+  "state": "teams-60",
+  "route": "/squad?department=3",
+  "title": "Department card: Development League section opened",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-15-dev-league-60teams.png",
+  "full": "full/lg-15-dev-league-60teams.png",
+  "scrollHeight": 31617,
+  "visibleHeight": 627,
+  "screens": 50.4,
+  "tapTargets": 343,
+  "smallTargets": 16,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 25 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Children",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Youth",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Talent",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Academy",
+    "testId": null
+   },
+   {
+    "w": 65,
+    "h": 31,
+    "label": "Senior",
+    "testId": null
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Quillmere Ambers \u00b7 Div 8",
+    "testId": "dept-table-0"
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Kilnbrook Avocets \u00b7 Div 8",
+    "testId": "dept-table-1"
+   },
+   {
+    "w": 103,
+    "h": 31,
+    "label": "Hollyquay Wagtails \u00b7 Div 8",
+    "testId": "dept-table-2"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Full table & fixtures \u203a",
+    "testId": "dept-full-table"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Department view",
+    "testId": "squad-view-department"
+   },
+   {
+    "w": 174,
+    "h": 31,
+    "label": "Team view",
+    "testId": "squad-view-team"
+   }
+  ],
+  "minFont": 8.28,
+  "fontSizes": {
+   "10": 13,
+   "11": 395,
+   "12": 363,
+   "13": 343,
+   "14": 27,
+   "15": 312,
+   "16": 305,
+   "17": 3,
+   "19": 1,
+   "20": 5,
+   "22": 10,
+   "24": 1,
+   "9.6": 1,
+   "8.28": 9,
+   "10.12": 12
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "lg-16-children-team-10min",
+  "area": "league",
+  "state": "early-10min",
+  "route": "/squad",
+  "title": "Team page: Children A, ~10 min",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/lg-16-children-team-10min.png",
+  "full": "full/lg-16-children-team-10min.png",
+  "scrollHeight": 838,
+  "visibleHeight": 780,
+  "screens": 1.1,
+  "tapTargets": 5,
+  "smallTargets": 5,
+  "smallTargetSamples": [
+   {
+    "w": 30,
+    "h": 30,
+    "label": "Go back",
+    "testId": null
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Children squad \u203a",
+    "testId": "team-to-squad"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Table",
+    "testId": "team-tab-table"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Results",
+    "testId": "team-tab-results"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "History",
+    "testId": "team-tab-history"
+   }
+  ],
+  "minFont": 9.2,
+  "fontSizes": {
+   "10": 10,
+   "11": 17,
+   "12": 41,
+   "13": 17,
+   "16": 2,
+   "18": 3,
+   "22": 1,
+   "24": 1,
+   "9.2": 2
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-01-stadium-10min",
+  "area": "business",
+  "state": "early-10min",
+  "route": "/business",
+  "title": "Business \u203a Stadium, ~10 min (not built)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-01-stadium-10min.png",
+  "full": "full/bz-01-stadium-10min.png",
+  "scrollHeight": 2378,
+  "visibleHeight": 627,
+  "screens": 3.8,
+  "tapTargets": 28,
+  "smallTargets": 7,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   },
+   {
+    "w": 146,
+    "h": 33,
+    "label": "After season 1",
+    "testId": "sponsor"
+   },
+   {
+    "w": 99,
+    "h": 33,
+    "label": "Reduce one",
+    "testId": "downsize-staff"
+   },
+   {
+    "w": 99,
+    "h": 33,
+    "label": "Reduce one",
+    "testId": "downsize-marketing"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 5,
+   "11": 36,
+   "12": 13,
+   "13": 52,
+   "14": 16,
+   "15": 9,
+   "16": 10,
+   "17": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "40": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-02-stadium-10h",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/business",
+  "title": "Business \u203a Stadium, ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-02-stadium-10h.png",
+  "full": "full/bz-02-stadium-10h.png",
+  "scrollHeight": 2960,
+  "visibleHeight": 627,
+  "screens": 4.7,
+  "tapTargets": 51,
+  "smallTargets": 7,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   },
+   {
+    "w": 146,
+    "h": 33,
+    "label": "Collect",
+    "testId": "sponsor"
+   },
+   {
+    "w": 99,
+    "h": 33,
+    "label": "Reduce one",
+    "testId": "downsize-staff"
+   },
+   {
+    "w": 99,
+    "h": 33,
+    "label": "Reduce one",
+    "testId": "downsize-marketing"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 5,
+   "11": 59,
+   "12": 93,
+   "13": 73,
+   "14": 16,
+   "15": 16,
+   "16": 9,
+   "17": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "40": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-03-stadium-1000h",
+  "area": "business",
+  "state": "late-1000h",
+  "route": "/business",
+  "title": "Business \u203a Stadium, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-03-stadium-1000h.png",
+  "full": "full/bz-03-stadium-1000h.png",
+  "scrollHeight": 3115,
+  "visibleHeight": 627,
+  "screens": 5,
+  "tapTargets": 52,
+  "smallTargets": 7,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   },
+   {
+    "w": 146,
+    "h": 33,
+    "label": "Collect",
+    "testId": "sponsor"
+   },
+   {
+    "w": 99,
+    "h": 33,
+    "label": "Reduce one",
+    "testId": "downsize-staff"
+   },
+   {
+    "w": 99,
+    "h": 33,
+    "label": "Reduce one",
+    "testId": "downsize-marketing"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 5,
+   "11": 60,
+   "12": 97,
+   "13": 73,
+   "14": 16,
+   "15": 16,
+   "16": 9,
+   "17": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "40": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-04-training-10min",
+  "area": "business",
+  "state": "early-10min",
+  "route": "/business?tab=club",
+  "title": "Business \u203a Training ground, ~10 min",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-04-training-10min.png",
+  "full": "full/bz-04-training-10min.png",
+  "scrollHeight": 3000,
+  "visibleHeight": 627,
+  "screens": 4.8,
+  "tapTargets": 31,
+  "smallTargets": 4,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 22,
+   "12": 49,
+   "13": 27,
+   "14": 48,
+   "15": 19,
+   "16": 10,
+   "18": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-05-training-10h",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/business?tab=club",
+  "title": "Business \u203a Training ground (facilities + offices), ~10 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-05-training-10h.png",
+  "full": "full/bz-05-training-10h.png",
+  "scrollHeight": 3143,
+  "visibleHeight": 627,
+  "screens": 5,
+  "tapTargets": 33,
+  "smallTargets": 4,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 24,
+   "12": 49,
+   "13": 30,
+   "14": 51,
+   "15": 19,
+   "16": 10,
+   "18": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-06-training-1000h",
+  "area": "business",
+  "state": "late-1000h",
+  "route": "/business?tab=club",
+  "title": "Business \u203a Training ground, ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-06-training-1000h.png",
+  "full": "full/bz-06-training-1000h.png",
+  "scrollHeight": 3333,
+  "visibleHeight": 627,
+  "screens": 5.3,
+  "tapTargets": 37,
+  "smallTargets": 4,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 59 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 28,
+   "12": 50,
+   "13": 33,
+   "14": 54,
+   "15": 19,
+   "16": 10,
+   "18": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-07-offices-10h",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/business?tab=club",
+  "title": "Business \u203a Training ground: offices list (scrolled)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-07-offices-10h.png",
+  "full": "full/bz-07-offices-10h.png",
+  "scrollHeight": 3622,
+  "visibleHeight": 627,
+  "screens": 5.8,
+  "tapTargets": 34,
+  "smallTargets": 4,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 26,
+   "12": 51,
+   "13": 34,
+   "14": 53,
+   "15": 21,
+   "16": 10,
+   "18": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-08-grounds-ticket-office",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Grounds tap: office not yet bought (Ticket Office sheet)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-08-grounds-ticket-office.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 3,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 3,
+   "12": 2,
+   "13": 5,
+   "14": 1,
+   "15": 2,
+   "20": 2,
+   "24": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-09-grounds-stand",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Grounds tap: stadium stand (North End) GroundUpgrade",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-09-grounds-stand.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 3,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 2,
+   "13": 4,
+   "15": 3,
+   "20": 2,
+   "24": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-10-grounds-clubhouse",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Grounds tap: Clubhouse GroundUpgrade",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-10-grounds-clubhouse.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 3,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 2,
+   "13": 4,
+   "15": 4,
+   "20": 2,
+   "24": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-11-grounds-logistics",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Grounds tap: Logistics Office (preview table)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-11-grounds-logistics.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 3,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 3,
+   "12": 2,
+   "13": 12,
+   "14": 1,
+   "15": 2,
+   "20": 2,
+   "24": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-12-grounds-recruitment",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Grounds tap: Recruitment Office (owned, running)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-12-grounds-recruitment.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 3,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 3,
+   "12": 2,
+   "13": 4,
+   "14": 2,
+   "15": 3,
+   "24": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-13-grounds-pitch",
+  "area": "business",
+  "state": "mid-10h",
+  "route": "/",
+  "title": "Grounds tap: Training pitch",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-13-grounds-pitch.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 3,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 11,
+  "fontSizes": {
+   "11": 2,
+   "13": 4,
+   "15": 4,
+   "20": 2,
+   "24": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-15-grounds-zoomed-out-1000h",
+  "area": "business",
+  "state": "late-1000h",
+  "route": "/",
+  "title": "Grounds \"show whole club\", ~1000 h",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-15-grounds-zoomed-out-1000h.png",
+  "full": "full/bz-15-grounds-zoomed-out-1000h.png",
+  "scrollHeight": 886,
+  "visibleHeight": 627,
+  "screens": 1.4,
+  "tapTargets": 16,
+  "smallTargets": 1,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 12001 in 4 minutes 56 seconds",
+    "testId": "hud-league"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 23,
+   "12": 3,
+   "13": 10,
+   "14": 1,
+   "15": 2,
+   "18": 2,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 2,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "bz-16-grounds-zoomed-out-60teams",
+  "area": "business",
+  "state": "teams-60",
+  "route": "/",
+  "title": "Grounds \"show whole club\", 60-team club",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/bz-16-grounds-zoomed-out-60teams.png",
+  "full": "full/bz-16-grounds-zoomed-out-60teams.png",
+  "scrollHeight": 875,
+  "visibleHeight": 627,
+  "screens": 1.4,
+  "tapTargets": 17,
+  "smallTargets": 1,
+  "smallTargetSamples": [
+   {
+    "w": 219,
+    "h": 30,
+    "label": "Matchday 25 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   }
+  ],
+  "minFont": 9,
+  "fontSizes": {
+   "9": 8,
+   "10": 2,
+   "11": 24,
+   "12": 4,
+   "13": 10,
+   "14": 1,
+   "15": 2,
+   "18": 2,
+   "19": 1,
+   "20": 4,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": 3,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sh-01-shop-web-real",
+  "area": "shop",
+  "state": "mid-10h",
+  "route": "/business?tab=shop",
+  "title": "Club shop as the web build renders it (non-iOS branch)",
+  "note": "",
+  "kind": "real web render",
+  "screen": "screens/sh-01-shop-web-real.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 11,
+  "smallTargets": 4,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 58 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 9,
+   "12": 5,
+   "13": 5,
+   "16": 1,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sh-02-shop-ios-sandbox",
+  "area": "shop",
+  "state": "mid-10h",
+  "route": "/business?tab=shop",
+  "title": "RECONSTRUCTED: iOS sandbox shop (cash packs, Remove ads, sponsor)",
+  "note": "",
+  "kind": "reconstructed (web render, iOS shop branch with offline mocks)",
+  "screen": "screens/sh-02-shop-ios-sandbox.png",
+  "full": "full/sh-02-shop-ios-sandbox.png",
+  "scrollHeight": 1379,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 18,
+  "smallTargets": 11,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-small_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-club_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-major_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-elite_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-empire_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "review-ad-removal"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Restore purchases",
+    "testId": "restore-purchases"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 12,
+   "12": 5,
+   "13": 28,
+   "14": 7,
+   "16": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sh-03-shop-ios-confirm-cash",
+  "area": "shop",
+  "state": "mid-10h",
+  "route": "/business?tab=shop",
+  "title": "RECONSTRUCTED: Confirm sandbox purchase (cash pack)",
+  "note": "",
+  "kind": "reconstructed (web render, iOS shop branch with offline mocks)",
+  "screen": "screens/sh-03-shop-ios-confirm-cash.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 2,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 13,
+  "fontSizes": {
+   "13": 1,
+   "15": 3,
+   "17": 3,
+   "20": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sh-04-shop-ios-confirm-remove-ads",
+  "area": "shop",
+  "state": "mid-10h",
+  "route": "/business?tab=shop",
+  "title": "RECONSTRUCTED: Confirm sandbox purchase (Remove ads)",
+  "note": "",
+  "kind": "reconstructed (web render, iOS shop branch with offline mocks)",
+  "screen": "screens/sh-04-shop-ios-confirm-remove-ads.png",
+  "full": null,
+  "scrollHeight": 844,
+  "visibleHeight": 844,
+  "screens": 1,
+  "tapTargets": 2,
+  "smallTargets": 0,
+  "smallTargetSamples": [],
+  "minFont": 13,
+  "fontSizes": {
+   "13": 1,
+   "15": 3,
+   "17": 3,
+   "20": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sh-05-shop-ios-ad-free",
+  "area": "shop",
+  "state": "mid-10h",
+  "route": "/business?tab=shop",
+  "title": "RECONSTRUCTED: shop with ad removal owned",
+  "note": "",
+  "kind": "reconstructed (web render, iOS shop branch with offline mocks)",
+  "screen": "screens/sh-05-shop-ios-ad-free.png",
+  "full": "full/sh-05-shop-ios-ad-free.png",
+  "scrollHeight": 1298,
+  "visibleHeight": 627,
+  "screens": 2.1,
+  "tapTargets": 17,
+  "smallTargets": 10,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 121 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-small_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-club_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-major_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-elite_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-empire_investment"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Restore purchases",
+    "testId": "restore-purchases"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 12,
+   "12": 5,
+   "13": 27,
+   "14": 6,
+   "16": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ },
+ {
+  "id": "sh-06-shop-ios-10min",
+  "area": "shop",
+  "state": "early-10min",
+  "route": "/business?tab=shop",
+  "title": "RECONSTRUCTED: iOS sandbox shop, ~10 min",
+  "note": "",
+  "kind": "reconstructed (web render, iOS shop branch with offline mocks)",
+  "screen": "screens/sh-06-shop-ios-10min.png",
+  "full": "full/sh-06-shop-ios-10min.png",
+  "scrollHeight": 1379,
+  "visibleHeight": 627,
+  "screens": 2.2,
+  "tapTargets": 18,
+  "smallTargets": 11,
+  "smallTargetSamples": [
+   {
+    "w": 215,
+    "h": 30,
+    "label": "Matchday 3 in 4 minutes 57 seconds",
+    "testId": "hud-league"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Stadium",
+    "testId": "business-tab-stadium"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Training ground",
+    "testId": "business-tab-club"
+   },
+   {
+    "w": 113,
+    "h": 31,
+    "label": "Club shop",
+    "testId": "business-tab-shop"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-small_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-club_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-major_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-elite_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "buy-cash-empire_investment"
+   },
+   {
+    "w": 70,
+    "h": 33,
+    "label": "Review",
+    "testId": "review-ad-removal"
+   },
+   {
+    "w": 332,
+    "h": 33,
+    "label": "Restore purchases",
+    "testId": "restore-purchases"
+   }
+  ],
+  "minFont": 9.6,
+  "fontSizes": {
+   "10": 2,
+   "11": 12,
+   "12": 5,
+   "13": 28,
+   "14": 7,
+   "16": 3,
+   "19": 1,
+   "22": 10,
+   "24": 1,
+   "9.6": 1
+  },
+  "svgTextMinHeight": null,
+  "dialogs": [],
+  "errors": []
+ }
+]
