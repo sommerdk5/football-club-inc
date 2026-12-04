@@ -71,3 +71,20 @@ Ingen lootboxes · ingen abonnementer · ingen prestige-reset · ingen serverran
 - Køb for rigtige penge må give et forspring, men aldrig garantere succes.
 - Reklamer og køb må ikke ødelægge spiloplevelsen.
 - Prioritér dybde i eksisterende funktioner frem for konstant at tilføje nye.
+
+## Gruppe 6 – Samlet revision og stadion (besvaret 4. dec 2026, grundlag plan/05)
+26. **Godkendt** – én samlet økonomisk revision med indfasning over 10 sæsoner. Eksisterende spilleres klubber og tidligere investeringer skal respekteres.
+27. **Godkendt** – lønbudget 40 % af kampdagsindtægten (ligakampdage) **med blødt lønloft**, forudsat at den nye simulering bekræfter balancen. Ejeren foretrækker økonomiske konsekvenser frem for kunstige begrænsninger.
+28. **Godkendt** – 10 stadionringe, +10 % pr. ring, prisfaktor 2,5. Funktionsflaget fastholdes.
+29. **Godkendt** – stadionringe kun for tjente penge. Stadionudvikling skal være et resultat af spillerens arbejde med klubben.
+30. **Godkendt** – klubåret med én ekstra plads i overgangsgruppen (6 pladser).
+- **Pokal: godkendt** – båndet format med 16 hold, sensationsmuligheder og præmiestruktur som foreslået i plan/05. Store pokalsensationer skal registreres i klubbens historik (Klubbog).
+- **Empire 340 → 400: godkendt til planen.** Ingen ændringer i App Store Connect uden særskilt godkendelse.
+- **De fire tuningrettelser** (blødt lønloft, højere salgsværdi for 4–5★ i bedste alder, +1 plads i overgangsgruppen, rewarded = 0,5 kampdagsindtægt) **godkendt til fornyet simulering** (ikke implementering).
+
+### Supplerende krav til den fornyede simulering (ejeren)
+Undersøg: selvforstærkende økonomisk spiral (stadion/løn/succes); modgang og svære generationsskifter for en dominerende Div 1-klub; rewarded attraktiv uden at være nødvendig; Handelsklub som reelt alternativ; konkurrencedygtig Talentfabrik; meningsfuld progression i sessioner på 2–5 min; tydelig værdi for betalende spillere; attraktive investeringer og beslutninger efter 40/100/250/500 t; særskilt langtidssimulering ved 50/100/200 sæsoner.
+- Seks måneder til Division 1 for den afslappede spiller er ikke i sig selv et problem; problemet er, hvis spilleren keder sig undervejs.
+- **Division 1 er ikke slutningen, men begyndelsen på en ny æra, hvor spilleren forsøger at skabe et dynasti.**
+- Problemer løses ikke ved ukritisk at tilføje funktioner; undersøg først, om eksisterende mekanikker kan justeres til mere dybde, variation og langsigtet spilleglæde.
+- Resultat: `plan/07-fornyet-simulering.md` (under udarbejdelse).
