@@ -249,3 +249,25 @@ Du har **ingen** App Store Connect API-nøgle i Expo. Så skal `eas submit` have
 | Menunavne på account.apple.com og expo.dev, portalens profil-layout | **Ikke verificeret** |
 | Git-downloadside, PowerShell-blokering, corepack i nye Node-versioner, menunavne på expo.dev, hvad `whoami` viser | **Ikke verificeret** |
 | At trinene virker på din Windows-PC | **Ikke afprøvet** (vi har ingen Windows-maskine) |
+
+## Tillæg 2026-12-04: lokale credentials til build A (ejerens valg A)
+
+**Baggrund:** første build A-forsøg fejlede i "Prepare credentials": `macOS could not verify the PKCS#12 MAC`. Årsag: P12 lavet med OpenSSL 3-standard (AES-256/PBES2, MAC sha256), som macOS' `security import` ikke kan verificere. Ejeren har lavet `AS-Studio-macos.p12` i legacy-format (MAC sha1, pbeWithSHA1And3-KeyTripleDES-CBC); fingeraftryk `CCC484A72BAF7465C6F62C2EC057A2164CBC8A3F` og nøgle/certifikat-match verificeret af ejeren. Samme certifikat og nøgle; intet tilbagekaldt.
+
+**Hvorfor lokalt:** at udskifte P12 i Expo kræver at fjerne det gamle certifikat; `eas credentials` → Remove spørger "Do you also want to revoke this Distribution Certificate on Apple Developer Portal?" med **standardsvar Ja** (verificeret i eas-cli 27.11.0, `RemoveDistributionCertificate.js` + `confirmAsync` initial true) og sletter også profilen i Expo. Lokale credentials rører hverken Expo eller Apple.
+
+**Konfiguration:** `eas.json` → `staging-a` har `"credentialsSource": "local"`. eas-cli læser `credentials.json` i projektmappen `artifacts/club-empire` (absolutte stier tilladt, `read.js` `getAbsolutePath`). `credentials.json`, `*.p12`, `*.mobileprovision` er git-ignoreret (`git check-ignore` verificeret) og uploades ikke.
+
+Skabelon (`artifacts\club-empire\credentials.json`, brug `/` i stierne):
+```json
+{
+  "ios": {
+    "provisioningProfilePath": "C:/Users/<BRUGER>/AppData/Local/AS-Studio-Signing/<PROFIL>.mobileprovision",
+    "distributionCertificate": {
+      "path": "C:/Users/<BRUGER>/AppData/Local/AS-Studio-Signing/AS-Studio-macos.p12",
+      "password": "<P12-ADGANGSKODE>"
+    }
+  }
+}
+```
+Slet `credentials.json` efter buildet. De gemte credentials i Expo (gammelt P12 + profil) forbliver urørte; oprydning der er en separat beslutning.
