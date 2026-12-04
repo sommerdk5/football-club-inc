@@ -1,0 +1,116 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="base.css">
+<script src="icons.js"></script><script src="crest.js"></script><script src="common.js"></script>
+<style>
+body { background: var(--c-bg); width: 1200px; padding: 40px 48px 48px; }
+h1 { font: 800 34px/40px var(--font-ui); letter-spacing: -.02em; }
+h2 { font: 700 22px/28px var(--font-ui); margin: 34px 0 12px; }
+.sub { font: 500 15px/22px var(--font-ui); color: var(--c-ink-2); max-width: 1000px; }
+.tag-p { display: inline-block; font: 700 11px var(--font-ui); letter-spacing: .1em; background: #E4482F; color: #fff; padding: 3px 7px; border-radius: 4px; vertical-align: middle; margin-left: 10px; }
+.panel { background: var(--c-chalk); border: 1px solid var(--c-border); border-radius: 20px; box-shadow: var(--edge-card); padding: 20px; }
+.lab { font: 700 11px/14px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--c-ink-2); }
+.sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.s { border-radius: 14px; overflow: hidden; border: 1px solid var(--c-border); background: var(--c-chalk); }
+.s .c { height: 64px; display: flex; align-items: flex-end; padding: 8px; font: 700 13px var(--font-ui); }
+.s .m { padding: 8px 10px; font: 500 11px/15px var(--font-ui); color: var(--c-ink-2); }
+.s .m b { display: block; font: 700 13px var(--font-ui); color: var(--c-ink); }
+.keep { display: inline-block; font: 800 10px var(--font-ui); letter-spacing: .08em; padding: 2px 5px; border-radius: 4px; background: var(--c-turf-soft); color: var(--c-turf-edge); margin-left: 4px; vertical-align: 1px; }
+.chg { background: #FFE6D3; color: #A84A0C; }
+.new { background: #E3E9FB; color: #2F5BD3; }
+.tt { display: grid; grid-template-columns: 150px 1fr 230px; gap: 8px 18px; align-items: baseline; }
+.tt .meta { font: 500 13px var(--font-ui); color: var(--c-ink-2); }
+.cmp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+table { border-collapse: collapse; width: 100%; font: 500 13px/18px var(--font-ui); }
+td, th { padding: 7px 8px; border-bottom: 1px solid #E8E6D2; text-align: left; vertical-align: top; }
+th { font: 700 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--c-ink-2); }
+.ok { color: var(--c-turf); font-weight: 700; } .bad { color: var(--c-destructive); font-weight: 700; }
+</style></head><body>
+<h1>Football Club Inc. – design system v1 <span class="tag-p">PROTOTYPE</span></h1>
+<p class="sub"><b>Keep "Floodlit Saturday".</b> Navy floodlit header, yellow-card gold, fresh-cut turf and chalk-line cream already give the game its own, non-generic look and match the isometric grounds art. v1 does not repaint the game – it tightens the system: fewer type sizes, a display face for numbers, 44-pt controls, one icon family, a crest that renders cleanly, and colour roles that pass contrast. Tokens: <code>tokens.css</code>.</p>
+
+<h2>Colour – brand & roles <span class="keep">KEEP</span> = unchanged · <span class="keep chg">CHANGED</span> · <span class="keep new">NEW</span></h2>
+<div class="sw" id="sw"></div>
+<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px">
+  <div class="panel"><div class="lab">Contrast check (WCAG 2.x, text ≥ 4.5:1) – computed, see README</div>
+    <table id="ct" style="margin-top:8px"><tr><th>Text</th><th>On</th><th>Ratio</th><th>Use</th></tr></table></div>
+  <div class="panel"><div class="lab">Departments – dot colour + text ink</div><div id="dept" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+    <div class="foot" style="margin-top:10px"><b>Proposal:</b> Talent moves off alarm-red (#E4482F → #D9467A) so red only ever means warning / loss / destructive.</div></div>
+</div>
+
+<h2>Typography – 7 UI sizes (code uses 18 today) + display numerals</h2>
+<div class="panel"><div class="tt" id="tt"></div>
+  <div class="foot" style="margin-top:14px">Minimum running text 13 pt; 11 pt only for uppercase captions/kickers (today 28 % of text nodes are ≤ 11 pt, smallest 8.3 pt). All sizes map to iOS text styles so Dynamic Type scales them; HUD and big numerals cap at 1.3× to protect the header.</div></div>
+
+<h2>Components</h2>
+<div class="cmp">
+  <div class="panel"><div class="lab">Buttons – chunky bottom edge kept (signature)</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      <button class="btn turf">Open the gates</button><button class="btn gold">Senior · Division 15 table ›</button>
+      <button class="btn sm turf left">Train Noah Weber<small id="c1"></small></button><button class="btn sm off">Promote eligible<small>0 players</small></button>
+      <div style="display:flex;gap:10px"><button class="btn sm muted" style="flex:1">Review</button><button class="btn sm danger" style="flex:1">Release<small>free</small></button></div>
+      <div class="foot">Min height 44 pt (sm) / 48 pt (default). Label 17/15 pt bold, sub-line 13 pt (was 11). Radius 14 instead of full pill → reads as game button, not web link. Pressed: edge 4 → 1 pt, 90 ms.</div>
+    </div></div>
+  <div class="panel"><div class="lab">Segmented control · chips · stat</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      <div class="seg"><div>Children</div><div class="on">Youth</div><div>Talent</div></div>
+      <div class="seg dark"><div class="on">Matchday</div><div>Trophies</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip navy">All 10</span><span class="chip"><span class="dot" style="background:#14213D"></span>Senior 1</span><span class="chip"><span class="dot" style="background:#FF8A3D"></span>Youth 1</span><span class="chip turf">2W</span><span class="chip">2D</span><span class="chip" style="background:#B3261E;color:#FFF8EC">1L</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="stat"><span class="cap">Attendance</span><span class="v">548</span></div><div class="stat"><span class="cap">Net / min</span><span class="v" style="color:var(--c-positive)">+$91.83</span></div></div>
+      <div class="foot">Segments 44 pt tall (31 today). Active = raised chalk on light track; navy fill only for primary mode switch.</div>
+    </div></div>
+  <div class="panel"><div class="lab">List row · card · HUD</div>
+    <div class="list" style="margin-top:12px" id="lr"></div>
+    <div style="background:var(--mat-navy);border-radius:16px;padding:12px;margin-top:12px" id="hud"></div>
+    <div class="foot" style="margin-top:10px">Card radius 20 + 3 pt chalk edge (kept). HUD pills 44 pt (30 today), countdown in display numerals with thin progress line.</div></div>
+</div>
+
+<h2>Elevation, materials & motion</h2>
+<div class="cmp">
+  <div class="panel"><div class="lab">Elevation levels</div><div style="display:flex;gap:14px;margin-top:14px;align-items:flex-end">
+    <div style="flex:1;height:70px;border-radius:14px;background:var(--c-bg);border:1px dashed var(--c-border);display:grid;place-items:center" class="foot">0 · flat</div>
+    <div style="flex:1;height:70px;border-radius:14px;background:var(--c-chalk);border:1px solid var(--c-border);box-shadow:var(--edge-card);display:grid;place-items:center" class="foot">1 · card</div>
+    <div style="flex:1;height:70px;border-radius:14px;background:var(--c-chalk);box-shadow:var(--shadow-2);display:grid;place-items:center" class="foot">2 · sheet</div>
+    <div style="flex:1;height:70px;border-radius:14px;background:var(--c-chalk);box-shadow:var(--shadow-3);display:grid;place-items:center" class="foot">3 · modal</div></div>
+    <div class="lab" style="margin-top:18px">Materials</div><div style="display:flex;gap:10px;margin-top:8px">
+      <div style="flex:1;height:70px;border-radius:14px;background:var(--mat-floodlight),var(--mat-mow),var(--mat-navy)"></div>
+      <div style="flex:1;height:70px;border-radius:14px;background:rgba(255,251,240,.8);box-shadow:var(--shadow-1);border:1px solid #fff"></div>
+      <div style="flex:1;height:70px;border-radius:14px;background:var(--c-elite)"></div></div>
+    <div class="foot" style="margin-top:8px">Floodlit navy (header, hero cards) with faint mowing stripes · glass (map controls, tab bar – matches iOS 26 Liquid Glass) · gold only for honours.</div></div>
+  <div class="panel" style="grid-column:span 2"><div class="lab">Motion principles</div>
+    <table style="margin-top:8px"><tr><th>Moment</th><th>Normal</th><th>Reduce Motion</th></tr>
+      <tr><td>Tap / button press</td><td>90 ms press-down, haptic selection</td><td>same (no movement besides edge)</td></tr>
+      <tr><td>Tab / segment change</td><td>160 ms cross-fade, no slide</td><td>instant</td></tr>
+      <tr><td>Cash tick / income</td><td>number rolls 240 ms, coin pulses once</td><td>number swaps, no pulse</td></tr>
+      <tr><td>Matchday result</td><td>banner slides up 240 ms ease-out</td><td>120 ms fade</td></tr>
+      <tr><td>Reward (promotion, trophy, legend)</td><td>600 ms spring scale + gold sheen; confetti max 1.2 s, never blocks input</td><td>static card + fade, no particles</td></tr>
+      <tr><td>Grounds map</td><td>ambient players/flags (existing Reanimated)</td><td>ambient loops off; purchases cross-fade</td></tr></table>
+    <div class="foot" style="margin-top:8px">Rule: motion confirms something the player did or earned – never decoration that loops in the UI chrome. Durations from <code>--dur-*</code>; reduced via <code>prefers-reduced-motion</code> / <code>AccessibilityInfo.isReduceMotionEnabled</code>.</div></div>
+</div>
+
+<h2>One game: isometric art and UI chrome share one palette</h2>
+<div class="panel" style="display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:center">
+  <div style="height:250px;border-radius:16px;background:url(../../00-baseline/screens/nav-03-club-10h.png) -380px -2200px / 1560px 3376px;border:1px solid var(--c-border);position:relative">
+    <div style="position:absolute;left:10px;top:10px;background:rgba(20,33,61,.88);color:#FFF8EC;border-radius:12px;padding:8px 12px"><div class="kicker">11 fields · 105 players</div><div style="font:700 15px var(--font-ui)">Full time · 548 attended</div></div></div>
+  <div><table id="art"><tr><th>Grounds art (GroundsArt.tsx)</th><th>UI token</th><th>Shared role</th></tr></table>
+    <div class="foot" style="margin-top:10px">Rules for S4/grounds: overlays on the map use the same navy glass + gold kicker as the header; map labels ≥ 11 pt (today 3–9 pt SVG text); buildings carry the player's crest via the same <code>crest</code> component; no UI chrome inside the art other than pins/labels; A+C sprites keep their palette (navy/chalk/gold/coral + turf tiers).</div></div>
+</div>
+<script>
+const SW = [['Navy','#14213D','#FFF8EC','header, ink','keep'],['Navy 700','#24345E','#FFF8EC','HUD pills, inner','keep'],['Navy 300','#A9B3C9','#14213D','text on navy 7.6:1','new'],['Gold','#F4C430','#14213D','kickers, honours','keep'],['Gold ink','#7A5A00','#FFF8EC','gold text on light','new'],['Gold soft','#FFF0BF','#14213D','own-row highlight','keep'],
+  ['Turf','#1B7A43','#FFF8EC','actions, + money','chg'],['Turf edge','#12592F','#FFF8EC','button edge','keep'],['Turf 500','#3FA35B','#14213D','art, fills','keep'],['Mint','#9BE5AE','#14213D','+ money on navy','keep'],['Rose','#FFA594','#14213D','− money on navy','keep'],['Destructive','#B3261E','#FFF8EC','− money, release','chg'],
+  ['Alert','#E4482F','#FFF8EC','fills/dots only','chg'],['Chalk','#FFFBF0','#14213D','cards','keep'],['Background','#EEF1E2','#14213D','screen','keep'],['Muted','#E3E3CF','#14213D','tracks, 2nd btn','keep'],['Ink 2','#5E6253','#FFF8EC','secondary text','keep'],['Info','#2F5BD3','#FFF8EC','links/info','new']];
+document.getElementById('sw').innerHTML = SW.map(([n,h,f,u,k]) => `<div class="s"><div class="c" style="background:${h};color:${f}">${h}</div><div class="m"><b>${n}<span class="keep ${k==='chg'?'chg':k==='new'?'new':''}">${k==='chg'?'ROLE':k.toUpperCase()}</span></b>${u}</div></div>`).join('');
+const CT = [['#14213D','#FFFBF0','Body text'],['#5E6253','#FFFBF0','Secondary text'],['#5E6253','#EEF1E2','Secondary on bg'],['#1B7A43','#EEF1E2','+ money on bg (new)'],['#2E7F45','#EEF1E2','+ money on bg (old) – fails'],['#E4482F','#FFFBF0','Alert as text (old) – fails'],['#B3261E','#FFFBF0','− money / destructive'],['#F4C430','#14213D','Kicker on navy'],['#9BE5AE','#14213D','+ money on navy'],['#FFF8EC','#1B7A43','Button label'],['#FF8A3D','#FFFBF0','Youth orange as text – fails'],['#A84A0C','#FFFBF0','Youth ink (new)'],['#4F7CFF','#FFFBF0','Academy blue as text – fails'],['#7A5A00','#FFF0BF','Gold ink on gold soft']];
+document.getElementById('ct').innerHTML += CT.map(([a,b,u]) => { const r = contrastRatio(a,b); return `<tr><td><span class="dot" style="background:${a};width:12px;height:12px;border:1px solid #0002"></span> ${a}</td><td>${b}</td><td class="${r>=4.5?'ok':'bad'}">${r.toFixed(2)}:1</td><td>${u}</td></tr>`; }).join('');
+const DP = [['Children','#F4C430','#7A5A00'],['Youth','#FF8A3D','#A84A0C'],['Talent','#D9467A','#A3254F'],['Academy','#4F7CFF','#2F5BD3'],['Senior','#14213D','#14213D']];
+document.getElementById('dept').innerHTML = DP.map(([n,d,i]) => `<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${d};width:14px;height:14px"></span><b style="font:700 15px var(--font-ui);color:${i};width:90px">${n}</b><span class="foot">${d} / ink ${i} · ${contrastRatio(i,'#FFFBF0').toFixed(1)}:1</span><span class="path" style="margin-left:auto"><span style="background:${d};width:26px"></span></span></div>`).join('');
+const TT = [['Display XL','64 / FCI Display','font-family:var(--font-display);font-size:64px;line-height:1','$2,587'],['Display M','30 / FCI Display','font-family:var(--font-display);font-size:30px','4:58  ·  3–1  ·  +$91.83'],
+  ['Title 1','32/38 · 800 · title1','font:800 32px/38px var(--font-ui);letter-spacing:-.02em','Found your club'],['Title 2','24/30 · 700 · title2','font:700 24px/30px var(--font-ui)','Wesley de Souza'],['Title 3','20/25 · 700 · title3','font:700 20px/25px var(--font-ui)','Club investments'],
+  ['Headline','17/22 · 600–700 · headline','font:700 17px/22px var(--font-ui)','Andrés Torres Méndez'],['Body','15/21 · 400–500 · subheadline','font:400 15px/21px var(--font-ui)','All your teams play on the same matchday, every 5 active minutes.'],['Footnote','13/18 · 500 · footnote','font:500 13px/18px var(--font-ui);color:var(--c-ink-2)','Age 25 · $2.25/min · next level $1,981'],['Caption','11/14 · 700 caps · caption2','font:700 11px/14px var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--c-turf)','Matchday 120 · Full time']];
+document.getElementById('tt').innerHTML = TT.map(([n,m,st,tx]) => `<div class="lab">${n}</div><div style="${st}">${tx}</div><div class="meta">${m}</div>`).join('');
+document.getElementById('c1').innerHTML = coin(13) + ' $2.00';
+document.getElementById('lr').innerHTML = `<div class="row"><div class="lv"><svg style="position:absolute;inset:0" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="#14213D"/></svg><b style="color:#FFF8EC">61</b><i>LV</i></div><div class="main"><div style="display:flex;gap:7px;align-items:center"><span class="t">Leandro Martins</span>${FCI.flag('br')}</div><div class="s">Age 25 · $1.72/min · next level $502</div></div>${icon('chevron',20,'#5E6253',2.2)}</div>
+<div class="row" style="min-height:56px"><span style="font:700 15px var(--font-ui);width:22px">3</span><span class="dot" style="background:#4F7CFF"></span><span class="t" style="flex:1;font-size:15px">Sandhollow Larks</span><span class="foot">2</span><b style="font:700 15px var(--font-ui);width:20px;text-align:right">3</b></div>`;
+document.getElementById('hud').innerHTML = `<div class="hud" style="margin:0"><div class="hud-pill"><span class="lbl">Net</span><span class="val pos" style="margin-left:auto">+$91.83</span></div><div class="hud-pill"><span class="lbl" style="color:#F4C430">Matchday 121</span><span class="val" style="margin-left:auto">4:58</span><div class="hud-bar"><span style="width:30%"></span></div></div></div>`;
+const ART = [['NAVY #14213D','--c-navy','stand roofs, signs, header'],['CHALK #FFFBF0','--c-chalk','pitch lines, cards'],['GOLD #F4C430','--c-gold','flags, seats, kickers'],['CORAL (orange #FF8A3D)','--c-dept-youth','youth pitches, accents'],['Turf tiers #86A85A → #2C9A50','--c-turf-500 / --c-turf','grass ↔ progress fills'],['Club primary/secondary','crest()','seats, flags, fascia, crest']];
+document.getElementById('art').innerHTML += ART.map(([a,b,c]) => `<tr><td>${a}</td><td><code>${b}</code></td><td>${c}</td></tr>`).join('');
+</script></body></html>

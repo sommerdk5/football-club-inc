@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="base.css">
+<style>
+body { background: var(--c-bg); width: 1180px; padding: 28px 32px 32px; }
+h1 { font: 800 26px/32px var(--font-ui); letter-spacing: -.01em; }
+.tag-p { display: inline-block; font: 700 11px var(--font-ui); letter-spacing: .1em; background: #E4482F; color: #fff; padding: 3px 7px; border-radius: 4px; vertical-align: middle; margin-left: 10px; }
+.wrap { display: grid; grid-template-columns: 390px 390px 1fr; gap: 22px; margin-top: 16px; align-items: start; }
+.lbl { font: 700 12px var(--font-ui); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; color: var(--c-ink-2); }
+.ph { width: 390px; height: 844px; border-radius: 34px; overflow: hidden; box-shadow: 0 0 0 6px #14213D, 0 14px 40px rgba(20,33,61,.25); }
+.ph img { width: 390px; height: 844px; display: block; }
+.notes { background: var(--c-chalk); border: 1px solid var(--c-border); border-radius: 20px; box-shadow: var(--edge-card); padding: 18px; font: 500 13px/19px var(--font-ui); color: var(--c-ink-2); }
+.notes h3 { font: 700 15px/20px var(--font-ui); color: var(--c-ink); margin: 12px 0 4px; }
+.notes h3:first-child { margin-top: 0; }
+.notes ul { padding-left: 16px; } .notes li { margin: 3px 0; }
+.src { font: 500 11px/15px var(--font-ui); color: var(--c-ink-2); margin-top: 10px; }
+</style></head><body>
+<h1 id="t"></h1>
+<div class="wrap">
+  <div><div class="lbl">Before · RC 1.2.0 (real web render)</div><div class="ph"><img id="b"></div></div>
+  <div><div class="lbl" style="color:var(--c-turf)">After · S1 prototype</div><div class="ph"><img id="a"></div></div>
+  <div class="notes" id="n"></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const C = {
+  club: { t: 'Club home (nav-03, ~10 h)', b: 'nav-03-club-10h', a: 'after-club',
+    keep: ['Navy floodlit header, crest-left / cash-right layout', 'Isometric grounds map as hero (art untouched)', 'Turf "Train" quick action with chunky edge', 'Same texts and data'],
+    chg: ['Crest: bar moved below initials (no "strike-through"), enamel sheen', 'Cash in display numerals + coin glyph = instant money read', 'HUD pills 44 pt (30 today); matchday countdown with progress line', 'Map overlay chip: 11 pt caps + 17 pt status (was 9 pt) with icons', 'Map controls: 44 pt glass buttons, one icon family (was Ionicons)', 'Tab bar: iOS 26 floating glass with SF-compatible glyphs (web shows Feather)', 'Offline note 13 pt footnote with info icon, below the map'] },
+  squad: { t: 'Squad › Senior list (sq-06, ~10 h)', b: 'sq-06-senior-10h', a: 'after-squad',
+    keep: ['Department tabs, Department/Team view switch', 'Level number per player (navy disc)', 'All player facts: age, wage, next level, apps, goals, homegrown, flag'],
+    chg: ['First players visible without scrolling (today the first player starts ~740 pt down)', 'The 4 explanatory paragraphs (top-scorer rule, 25-senior cap, wage raise, team forming) move unchanged behind an (i) info sheet – placement is S2/S3\'s call', 'Summary as 2 stat tiles; upgrade amount merged into same card', 'Department tabs get colour dots (same colours as the map/league chips)', 'Career path "Children → Youth → … → Senior" becomes 5 coloured pips + apps/goals (was 9.6–11 pt text line)', 'Homegrown = icon tile with label for VoiceOver', 'Rows 13 pt minimum, name 17 pt; level in display numerals'] },
+  player: { t: 'Player card (sq-07, ~10 h)', b: 'sq-07-player-card-10h', a: 'after-player',
+    keep: ['Inline expanded card in the list (structure is S3\'s call)', 'Same three actions and the same career data'],
+    chg: ['Big level disc + 24 pt name: the player is the hero of the card', 'Department as coloured chip (Youth) next to flag', 'Actions 44 pt in one row; Release as outlined destructive (not a solid red button next to green)', 'Career as a timeline in department colours, matches/goals as chips', 'All secondary text 13 pt+ (was 9.6–12)'] },
+  shop: { t: 'Business › Club shop (sh-02, reconstructed iOS sandbox)', b: 'sh-02-shop-ios-sandbox', a: 'after-shop',
+    keep: ['Products, names, prices (placeholders), order, "Review" step before purchase', 'Honest intro copy incl. "one-time purchase, no subscription, play without buying", kicker "Optional"', 'Sandbox notes, Remove ads, Restore purchases and Sponsor message cards below (not shown; same styling)', 'No badges like "Best value", no timers, no strike-through prices'],
+    chg: ['Repeated subline shown once above the list (same text) → 5 rows fit in less space', 'Each pack gets an own-art coin stack (taller = bigger pack) instead of plain text', 'Price in display numerals, always visible next to the name', 'Review buttons 44 pt (33 today)', 'Presentation only – products, prices, RevenueCat/AdMob untouched'] },
+};
+const c = C[q.get('k')];
+document.getElementById('t').innerHTML = 'Before / after – ' + c.t + '<span class="tag-p">PROTOTYPE</span>';
+document.getElementById('b').src = '../../00-baseline/screens/' + c.b + '.png';
+document.getElementById('a').src = '../png/' + c.a + '.png';
+document.getElementById('n').innerHTML = `<h3>Kept</h3><ul>${c.keep.map(x => `<li>${x}</li>`).join('')}</ul><h3>Changed (S1 system)</h3><ul>${c.chg.map(x => `<li>${x}</li>`).join('')}</ul>
+<div class="src">Before: 00-baseline/screens/${c.b}.png (web render 390×844; iOS uses native tab bar & safe areas). After: HTML/CSS prototype rendered with Playwright – not tested on iPhone.</div>`;
+</script></body></html>

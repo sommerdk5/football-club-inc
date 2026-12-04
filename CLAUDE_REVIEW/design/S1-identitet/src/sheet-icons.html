@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="base.css">
+<script src="icons.js"></script>
+<style>
+body { background: var(--c-bg); width: 1200px; padding: 40px 48px 48px; }
+h1 { font: 800 34px/40px var(--font-ui); letter-spacing: -.02em; }
+h2 { font: 700 20px/26px var(--font-ui); margin: 34px 0 12px; }
+.sub { font: 500 15px/22px var(--font-ui); color: var(--c-ink-2); max-width: 900px; }
+.grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+.ic { background: var(--c-chalk); border: 1px solid var(--c-border); border-radius: 14px; padding: 14px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--c-navy); }
+.ic .n { font: 700 13px var(--font-ui); }
+.ic .sf { font: 500 11px var(--font-ui); color: var(--c-ink-2); text-align: center; word-break: break-all; }
+.navyband { background: var(--mat-floodlight), var(--mat-navy); border-radius: 20px; padding: 22px; display: flex; gap: 22px; align-items: center; color: #FFF8EC; flex-wrap: wrap; }
+.row2 { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+.lab { font: 600 11px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--c-ink-2); margin-top: 6px; text-align: center; }
+.tag-p { display: inline-block; font: 700 11px var(--font-ui); letter-spacing: .1em; background: #E4482F; color: #fff; padding: 3px 7px; border-radius: 4px; vertical-align: middle; margin-left: 10px; }
+.rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.rules div { background: var(--c-chalk); border: 1px solid var(--c-border); border-radius: 14px; padding: 14px; font: 500 13px/18px var(--font-ui); color: var(--c-ink-2); }
+.rules b { display: block; font: 700 15px/20px var(--font-ui); color: var(--c-ink); margin-bottom: 4px; }
+</style></head><body>
+<h1>FCI icon set <span class="tag-p">PROTOTYPE</span></h1>
+<p class="sub">Own vector art on a 24-pt grid, 2-pt stroke, round caps – sits next to SF Symbols "regular/medium" without looking foreign. Native tab bar keeps SF Symbols (column "SF" = closest symbol); custom glyphs are for in-game content where SF has no football/tycoon meaning. Replaces today's mix of Feather (web/Android tabs), Ionicons (map zoom) and SF Symbols.</p>
+<div class="rules" style="margin-top:18px">
+  <div><b>One stroke weight</b>2 pt at 24 pt; 2.2–2.4 pt below 18 pt so glyphs don't go thin.</div>
+  <div><b>Outline = UI, badge = game</b>Navigation/actions are outline. Currencies, facilities, rewards get a filled badge tile.</div>
+  <div><b>Colour carries meaning</b>Coin gold = money, turf = growth/homegrown, navy+gold = honours. Never colour alone – always label or number.</div>
+  <div><b>Sizes</b>16 · 20 · 24 · 28 (tab). Badges 32 · 40 · 52. Hit area always ≥ 44 pt.</div>
+</div>
+<h2>Navigation (tab bar · native SF Symbols on iOS, these glyphs on Android/web)</h2>
+<div class="grid" id="nav"></div>
+<h2>Game icons</h2>
+<div class="grid" id="game"></div>
+<h2>Badge variants (filled "game icon" tiles) – 52 / 40 / 32</h2>
+<div class="row2" id="badges"></div>
+<h2>Money glyph & sizes · on chalk and on navy header</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  <div class="card" style="display:flex;gap:26px;align-items:flex-end" id="sizes"></div>
+  <div class="navyband" id="onnavy"></div>
+</div>
+<script>
+const nav = ['club','squad','league','business','more'];
+const game = Object.keys(FCI_ICONS).filter(k => !nav.includes(k));
+const cell = k => `<div class="ic">${icon(k, 28, '#14213D', 2)}<div class="n">${k}</div><div class="sf">${FCI_ICONS[k].sf}</div></div>`;
+document.getElementById('nav').innerHTML = nav.map(cell).join('');
+document.getElementById('game').innerHTML = game.map(cell).join('');
+const B = ['cash','clubcash','trophy','cup','legend','records','history','youth','homegrown','stadium','training','coach','kit','scout','fans','ticket','income','matchday','sponsor','star'];
+document.getElementById('badges').innerHTML = B.map(k => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${badge(k,52)}${badge(k,40)}${badge(k,32)}<div class="lab">${k}</div></div>`).join('');
+document.getElementById('sizes').innerHTML = [16,20,24,28,40].map(s => `<div style="text-align:center">${coin(s)}<div class="lab">${s}</div></div>`).join('') + [16,20,24,28].map(s => `<div style="text-align:center">${icon('trophy',s,'#14213D', s<18?2.4:2)}<div class="lab">${s}</div></div>`).join('') +
+  `<div style="font:700 17px var(--font-ui);display:flex;gap:6px;align-items:center">${coin(18)}<span>$2,587</span></div>`;
+document.getElementById('onnavy').innerHTML = ['income','matchday','stadium','coach','trophy','legend','squad','fans'].map(k => icon(k, 28, '#FFF8EC', 2)).join('') +
+  `<span style="font-family:var(--font-display);font-size:34px;display:flex;gap:6px;align-items:center">${coin(24)}$2,587</span><span style="display:flex;gap:6px;align-items:center;color:#9BE5AE;font:700 17px var(--font-ui)">${icon('income',20,'#9BE5AE',2.4)}+$91.83/min</span>`;
+</script></body></html>

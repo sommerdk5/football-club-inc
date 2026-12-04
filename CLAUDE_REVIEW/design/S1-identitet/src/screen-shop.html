@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="base.css">
+<script src="icons.js"></script><script src="crest.js"></script><script src="common.js"></script>
+<style>
+.prod { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.prod + .prod { border-top: 1px solid #E8E6D2; }
+.art { width: 52px; height: 52px; border-radius: 14px; background: radial-gradient(80% 80% at 50% 30%, #FFF6D6 0%, #FFE9A3 100%); display: grid; place-items: center; box-shadow: inset 0 -2px 0 rgba(122,90,0,.15); flex: none; }
+.price { font-family: var(--font-display); font-size: 24px; line-height: 1; text-align: right; }
+</style></head><body>
+<div class="phone" id="p"></div>
+<script>
+// Coin stack: n coins, own vector art. Bigger pack = taller stack (honest, no "best value" badges).
+function stack(n) {
+  let g = ''; const base = 29 + (n - 1) * 2.6;
+  for (let i = 0; i < n; i++) { const y = base - i * 5.2; g += `<ellipse cx="26" cy="${y+2.4}" rx="15" ry="5.2" fill="#C99A0E"/><ellipse cx="26" cy="${y}" rx="15" ry="5.2" fill="#F4C430" stroke="#C99A0E" stroke-width="1"/>`; }
+  const top = base - (n - 1) * 5.2;
+  g += `<ellipse cx="26" cy="${top}" rx="9" ry="2.8" fill="none" stroke="#C99A0E" stroke-width="1.2"/>`;
+  return `<svg width="52" height="52" viewBox="0 0 52 52">${g}</svg>`;
+}
+const P = [['Small Investment','$0.99',1],['Club Investment','$2.99',2],['Major Investment','$4.99',3],['Elite Investment','$9.99',4],['Empire Investment','$19.99',5]];
+const p = document.getElementById('p');
+p.innerHTML = FCI.statusBar() + FCI.header({ kicker: 'Business · Div 15', cash: '2,589', time: '4:57' }) + `
+<div class="content" style="gap:10px">
+  <div class="seg"><div>Stadium</div><div>Training ground</div><div class="on">Club shop</div></div>
+  <div class="card" style="padding:16px 16px 6px">
+    <div class="card-k">Optional · Apple sandbox</div>
+    <div class="card-t" style="margin-top:2px">Club investments</div>
+    <div class="body" style="margin-top:6px;color:var(--c-ink)">A small head start, never a shortcut to success. Every facility, league goal and milestone remains available through free play.</div>
+    <div class="foot" style="margin-top:6px">Each pack is a one-time purchase. No subscription is required, and you can play without buying anything.</div>
+    <div class="foot" style="margin-top:8px;display:flex;gap:6px;align-items:center;color:var(--c-ink)">${icon('info',16,'#1B7A43',2.2)}Income-based cash · exact reward shown before purchase</div>
+    <div style="margin-top:4px">${P.map(([n,pr,k]) => `
+      <div class="prod"><div class="art">${stack(k)}</div>
+        <div style="flex:1;min-width:0"><div style="font:700 17px/22px var(--font-ui)">${n}</div><div class="price" style="text-align:left;margin-top:3px">${pr}</div></div><button class="btn sm muted" style="padding:0 14px">Review</button>
+      </div>`).join('')}</div>
+  </div>
+</div>` + FCI.tabbar('business') + '<div class="proto-tag">PROTOTYPE</div>';
+</script></body></html>

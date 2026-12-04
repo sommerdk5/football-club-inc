@@ -1,0 +1,124 @@
+/* ==========================================================================
+   Football Club Inc. – design tokens  (S1 · PROTOTYPE, v1 · 4 dec 2026)
+   Base: the existing "Floodlit Saturday" palette in
+   artifacts/club-empire/constants/colors.ts (kept 1:1 where it works).
+   Rules: only ADDITIVE changes after v1; changed values are marked CHANGED.
+   Usage in prototypes:  <link rel="stylesheet" href="../../S1-identitet/tokens.css">
+   ========================================================================== */
+
+@font-face { font-family: "FCI Display"; src: url("fonts/BigShoulders-Bold.ttf") format("truetype"); font-weight: 700; }
+/* Inter is bundled in the app (@expo-google-fonts/inter); prototypes use the
+   system-installed Inter via local(). Display face = Big Shoulders (SIL OFL 1.1),
+   used ONLY for numbers/score/cash/wordmark – never for body text. */
+
+:root {
+  /* ---------- Brand (unchanged from colors.ts) ---------- */
+  --c-navy-900: #0E1830;   /* NEW: deepest header/sheet shade (gradient end) */
+  --c-navy:     #14213D;   /* = secondary / foreground */
+  --c-navy-700: #24345E;   /* = navySoft (HUD pills, inner cards on navy) */
+  --c-navy-500: #3A4C7A;   /* NEW: dividers/tracks on navy */
+  --c-navy-300: #A9B3C9;   /* NEW: secondary text on navy (7.6:1 on navy) */
+
+  --c-gold:      #F4C430;  /* = accent (kickers on navy, highlight, trophies) */
+  --c-gold-600:  #C99A0E;  /* NEW: gold edge/bevel (button bottom edge) */
+  --c-gold-soft: #FFF0BF;  /* = goldSoft (own-row highlight in tables) */
+  --c-gold-ink:  #7A5A00;  /* NEW: gold-family TEXT on light (6.1:1 on chalk) */
+
+  --c-turf:      #1B7A43;  /* = primary (actions, purchases) */
+  --c-turf-edge: #12592F;  /* = primaryEdge */
+  --c-turf-500:  #3FA35B;  /* = turf (art, progress fills) */
+  --c-turf-soft: #DDF2E3;  /* = primarySoft */
+  --c-mint:      #9BE5AE;  /* = mint (positive money ON NAVY) */
+  --c-rose:      #FFA594;  /* = rose (negative money ON NAVY) */
+
+  --c-chalk:     #FFFBF0;  /* = card */
+  --c-chalk-2:   #FFF8EC;  /* = primaryForeground (text on turf/navy) */
+  --c-bg:        #EEF1E2;  /* = background */
+  --c-muted:     #E3E3CF;  /* = muted (segment track, secondary button) */
+  --c-border:    #D6D6BE;  /* = border */
+  --c-ink:       #14213D;  /* body text on light */
+  --c-ink-2:     #5E6253;  /* = mutedForeground (6.1:1 chalk, 5.5:1 bg) */
+
+  /* ---------- Semantic ---------- */
+  --c-money:        #14213D;  /* cash amounts on light: plain ink, coin icon carries "money" */
+  --c-money-on-navy:#FFF8EC;
+  --c-positive:     #1B7A43;  /* CHANGED: +income on light = turf (5.2:1 chalk, 4.7:1 bg). Old #2E7F45 fails on bg (4.3:1) */
+  --c-positive-on-navy: var(--c-mint);
+  --c-negative:     #B3261E;  /* CHANGED role: negative TEXT uses destructive red (6.3:1) */
+  --c-negative-on-navy: var(--c-rose);
+  --c-alert:        #E4482F;  /* fills/dots/badges only – NOT text on light (3.9:1) */
+  --c-destructive:  #B3261E;
+  --c-unavailable:  #CDD0C4;
+  --c-unavailable-edge: #B3B7A8;
+  --c-unavailable-ink:  #4F5346;
+  --c-info:         #2F5BD3;  /* NEW: neutral info links/tags (5.6:1 chalk) */
+
+  /* ---------- Departments (dot/fill colour + text-safe ink) ---------- */
+  --c-dept-children: #F4C430;  --c-dept-children-ink: #7A5A00;
+  --c-dept-youth:    #FF8A3D;  --c-dept-youth-ink:    #A84A0C;
+  --c-dept-talent:   #D9467A;  --c-dept-talent-ink:   #A3254F; /* CHANGED proposal: was #E4482F (= alert red) */
+  --c-dept-academy:  #4F7CFF;  --c-dept-academy-ink:  #2F5BD3;
+  --c-dept-senior:   #14213D;  --c-dept-senior-ink:   #14213D;
+
+  /* ---------- Division tiers (badge fill / ink). Badge text always says "DIV n" ---------- */
+  --c-tier-1:  #F4C430;  --c-tier-1-ink: #14213D;   /* Div 1          gold   */
+  --c-tier-2:  #C9D2E3;  --c-tier-2-ink: #14213D;   /* Div 2–5        silver */
+  --c-tier-3:  #E2B48A;  --c-tier-3-ink: #14213D;   /* Div 6–10       bronze */
+  --c-tier-4:  #DDF2E3;  --c-tier-4-ink: #12592F;   /* Div 11+/local  grass  */
+
+  /* ---------- Stars / quality (level, potential) – no loot-box rarity rainbow ---------- */
+  --c-star-on:   #F4C430;
+  --c-star-edge: #C99A0E;
+  --c-star-off:  #D6D6BE;
+  --c-elite:     linear-gradient(135deg, #FFE27A 0%, #F4C430 45%, #C99A0E 100%); /* 5★ / legend only */
+
+  /* ---------- Typography ---------- */
+  --font-ui: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "FCI Display", "Inter", sans-serif;
+  /* 7 UI sizes (was 18 in code). size / line-height / weight. iOS text style in [] */
+  --t-caption:   11px; --lh-caption: 14px;   /* 600, captions & kickers only, never body  [caption2] */
+  --t-footnote:  13px; --lh-footnote: 18px;  /* 400/500, minimum running text            [footnote] */
+  --t-body:      15px; --lh-body: 21px;      /* 400/500, default text                     [subheadline] */
+  --t-headline:  17px; --lh-headline: 22px;  /* 600/700, row titles, buttons              [headline]  */
+  --t-title3:    20px; --lh-title3: 25px;    /* 700, card titles                          [title3]    */
+  --t-title2:    24px; --lh-title2: 30px;    /* 700, screen/sheet titles                  [title2]    */
+  --t-title1:    32px; --lh-title1: 38px;    /* 800, onboarding / celebration             [title1]    */
+  /* Display numerals (FCI Display, tabular) */
+  --t-num-s:  22px;  --t-num-m: 30px;  --t-num-l: 44px;  --t-num-xl: 64px;
+  --kicker-tracking: 0.08em;   /* uppercase kicker; was 1.2–1.6 pt */
+
+  /* ---------- Spacing (4-pt grid) ---------- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px;
+  --screen-pad: 16px;        /* was 14 */
+  --tap-min: 44px;
+
+  /* ---------- Radii ---------- */
+  --r-xs: 6px;    /* tags, tiny badges */
+  --r-sm: 10px;   /* chips, inner tiles */
+  --r-md: 14px;   /* = colors.radius; inner cards, list groups */
+  --r-lg: 20px;   /* cards, sheets (was radius+4 = 18) */
+  --r-xl: 28px;   /* header bottom, hero cards */
+  --r-pill: 999px;
+
+  /* ---------- Elevation / materials ---------- */
+  --edge-card:   0 3px 0 #D6D6BE;                 /* signature "chalk card" bottom edge (kept) */
+  --edge-turf:   0 4px 0 #12592F;                 /* chunky button edge (kept) */
+  --edge-gold:   0 4px 0 #C99A0E;
+  --edge-muted:  0 4px 0 #C9C9B0;
+  --edge-red:    0 4px 0 #7E1A14;
+  --shadow-1:    0 1px 2px rgba(20,33,61,.06), 0 4px 12px rgba(20,33,61,.06);
+  --shadow-2:    0 2px 4px rgba(20,33,61,.08), 0 10px 24px rgba(20,33,61,.12);   /* sheets, banners */
+  --shadow-3:    0 8px 32px rgba(14,24,48,.28);                                    /* modal, celebration */
+  --mat-navy:    linear-gradient(180deg, #1A2A4D 0%, #14213D 55%, #0E1830 100%);
+  --mat-floodlight: radial-gradient(120% 80% at 85% -10%, rgba(255,240,191,.18) 0%, rgba(255,240,191,0) 60%);
+  --mat-mow: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 28px, rgba(255,255,255,0) 28px 56px);
+
+  /* ---------- Motion ---------- */
+  --dur-tap: 90ms; --dur-quick: 160ms; --dur-base: 240ms; --dur-reward: 600ms;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --ease-spring: cubic-bezier(.34,1.56,.64,1);  /* rewards only */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-quick: 0ms; --dur-base: 0ms; --dur-reward: 120ms; --ease-spring: linear; } /* fades only */
+}

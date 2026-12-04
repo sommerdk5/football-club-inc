@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="base.css">
+<script src="icons.js"></script><script src="crest.js"></script><script src="common.js"></script>
+<style>
+.seg.depts > div { font-size: 13px; gap: 5px; }
+.prow { align-items: flex-start; }
+.prow .lv { margin-top: 2px; }
+.meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.ring-lv { position: absolute; inset: 0; }
+.stat { padding: 8px 10px; } .stat .v { font-size: 22px; }
+</style></head><body>
+<div class="phone" id="p"></div>
+<script>
+const D = [['Children','--c-dept-children'],['Youth','--c-dept-youth'],['Talent','--c-dept-talent'],['Academy','--c-dept-academy'],['Senior','--c-dept-senior']];
+const path = () => `<span class="path" aria-label="Children, Youth, Talent, Academy, Senior">${D.map(([,v]) => `<span style="background:var(${v})"></span>`).join('')}</span>`;
+const players = [
+  ['Andrés Torres Méndez','es',80,'Age 25 · $2.25/min · next level $1,981','88 apps · 43 goals'],
+  ['Leandro Martins','br',61,'Age 25 · $1.72/min · next level $502','91 apps · 36 goals'],
+  ['Yamada Takumi','jp',56,'Age 25 · $1.58/min · next level $350','97 apps · 42 goals'],
+  ['David Santos Sanz','es',50,'Age 25 · $1.41/min · next level $227','97 apps · 38 goals'],
+];
+const lvBadge = (n) => `<div class="lv"><svg class="ring-lv" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="#14213D"/><circle cx="23" cy="23" r="17.5" fill="none" stroke="#F4C430" stroke-width="1.5" opacity=".5"/></svg><b style="color:#FFF8EC">${n}</b><i>LV</i></div>`;
+const p = document.getElementById('p');
+p.innerHTML = FCI.statusBar() + FCI.header({ kicker: 'Squad · Div 15', cash: '2,588' }) + `
+<div class="content" style="gap:10px">
+  <div class="seg depts">${D.map(([n,v]) => `<div class="${n==='Senior'?'on':''}"><span class="dot" style="background:var(${v})"></span>${n}</div>`).join('')}</div>
+  <div class="seg dark"><div class="on">Department view</div><div>Team view</div></div>
+  <div class="card" style="padding:14px 14px 16px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="card-t">Senior · 13 players</div><span class="tag" style="background:var(--c-tier-4);color:var(--c-tier-4-ink)">Div 15</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin-top:10px">
+      <div class="stat"><span class="cap">Wages</span><span class="v">$14.05<small style="font:600 12px var(--font-ui);color:var(--c-ink-2)">/min</small></span></div>
+      <div class="stat"><span class="cap" style="display:flex;gap:4px;align-items:center">${icon('ball',13,'#5E6253',2.2)}Top scorer so far</span><span style="font:700 15px/19px var(--font-ui)">Yamada Takumi</span><span class="foot" style="font-size:13px;line-height:16px">1 goal in 2 matches</span></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:stretch">
+      <button class="btn sm turf" style="flex:1">Train all ×1<small>up to ${coin(13)} $3,588</small></button>
+      <button class="btn sm off" style="flex:1">Promote eligible<small>0 players</small></button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span class="cap" style="white-space:nowrap">Upgrade</span>
+      <div class="seg" style="flex:1"><div class="on">×1</div><div>×5</div><div>×10</div><div>Max</div></div></div>
+  </div>
+  <div class="list">${players.map(([n,cc,lv,s,a]) => `
+    <div class="row prow">${lvBadge(lv)}
+      <div class="main"><div style="display:flex;align-items:center;gap:7px"><span class="t">${n}</span>${FCI.flag(cc)}<span title="Homegrown" style="margin-left:auto;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--c-turf-soft)">${icon('homegrown',16,'#12592F',2.2)}</span></div>
+        <div class="s">${s}</div>
+        <div class="meta">${path()}<span class="s" style="color:var(--c-ink)">${a}</span></div></div>
+    </div>`).join('')}</div>
+</div>` + FCI.tabbar('squad') + '<div class="proto-tag">PROTOTYPE</div>';
+</script></body></html>
