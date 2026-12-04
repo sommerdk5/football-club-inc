@@ -1,0 +1,325 @@
+{
+ "club-10min": {
+  "screens": 1.15,
+  "scrollHeight": 602,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 10,
+   "13": 6,
+   "14": 1,
+   "15": 7,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "20": 2,
+   "30": 1
+  },
+  "targets": 13,
+  "smallTargets": 0,
+  "small": []
+ },
+ "club-10h": {
+  "screens": 1.82,
+  "scrollHeight": 950,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 15,
+   "13": 10,
+   "15": 11,
+   "16": 1,
+   "17": 2,
+   "19": 1,
+   "20": 3,
+   "30": 2
+  },
+  "targets": 12,
+  "smallTargets": 0,
+  "small": []
+ },
+ "club-1000h": {
+  "screens": 1.65,
+  "scrollHeight": 864,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 13,
+   "13": 10,
+   "15": 12,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "20": 2,
+   "30": 2
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": []
+ },
+ "club-since-you-left": {
+  "screens": 1.15,
+  "scrollHeight": 603,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 10,
+   "13": 8,
+   "15": 6,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "24": 3,
+   "30": 1,
+   "40": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": []
+ },
+ "business-training-10h": {
+  "screens": 1.59,
+  "scrollHeight": 1032,
+  "visibleHeight": 651,
+  "minFont": 12,
+  "fontHist": {
+   "12": 4,
+   "13": 16,
+   "14": 19,
+   "15": 11,
+   "16": 1,
+   "17": 2,
+   "20": 2,
+   "26": 1
+  },
+  "targets": 27,
+  "smallTargets": 0,
+  "small": []
+ },
+ "business-stadium-10h": {
+  "screens": 2.36,
+  "scrollHeight": 1537,
+  "visibleHeight": 651,
+  "minFont": 12,
+  "fontHist": {
+   "12": 13,
+   "13": 20,
+   "14": 23,
+   "15": 16,
+   "16": 1,
+   "17": 3,
+   "20": 1,
+   "26": 1,
+   "44": 1
+  },
+  "targets": 31,
+  "smallTargets": 0,
+  "small": []
+ },
+ "squad-children-10h": {
+  "screens": 1.83,
+  "scrollHeight": 1193,
+  "visibleHeight": 651,
+  "minFont": 12,
+  "fontHist": {
+   "12": 14,
+   "13": 18,
+   "14": 33,
+   "15": 17,
+   "16": 1,
+   "17": 1,
+   "20": 6,
+   "26": 1
+  },
+  "targets": 42,
+  "smallTargets": 0,
+  "small": []
+ },
+ "squad-academy-60teams": {
+  "screens": 1.43,
+  "scrollHeight": 930,
+  "visibleHeight": 651,
+  "minFont": 12,
+  "fontHist": {
+   "12": 19,
+   "13": 14,
+   "14": 12,
+   "15": 11,
+   "16": 1,
+   "17": 1,
+   "20": 10,
+   "26": 1
+  },
+  "targets": 22,
+  "smallTargets": 0,
+  "small": []
+ },
+ "squad-academy-60teams-open": {
+  "screens": 3.05,
+  "scrollHeight": 1987,
+  "visibleHeight": 651,
+  "minFont": 12,
+  "fontHist": {
+   "12": 30,
+   "13": 34,
+   "14": 41,
+   "15": 31,
+   "16": 1,
+   "17": 1,
+   "20": 10,
+   "26": 1
+  },
+  "targets": 51,
+  "smallTargets": 0,
+  "small": []
+ },
+ "history-tab-10h": {
+  "screens": 1.26,
+  "scrollHeight": 714,
+  "visibleHeight": 566,
+  "minFont": 12,
+  "fontHist": {
+   "12": 7,
+   "13": 9,
+   "15": 9,
+   "16": 1,
+   "19": 1,
+   "20": 8,
+   "30": 3
+  },
+  "targets": 13,
+  "smallTargets": 0,
+  "small": []
+ },
+ "ob1-found-your-club": {
+  "screens": 1,
+  "scrollHeight": 0,
+  "visibleHeight": 0,
+  "minFont": 12,
+  "fontHist": {
+   "12": 4,
+   "13": 1,
+   "15": 2,
+   "16": 1,
+   "17": 2,
+   "30": 1
+  },
+  "targets": 25,
+  "smallTargets": 0,
+  "small": []
+ },
+ "ob2-first-tap": {
+  "screens": 1,
+  "scrollHeight": 523,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 6,
+   "13": 3,
+   "15": 7,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "20": 1,
+   "30": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": []
+ },
+ "ob3-first-goal": {
+  "screens": 1,
+  "scrollHeight": 523,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 9,
+   "13": 4,
+   "15": 6,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "26": 1,
+   "30": 1
+  },
+  "targets": 10,
+  "smallTargets": 0,
+  "small": []
+ },
+ "ob4-grounds": {
+  "screens": 1,
+  "scrollHeight": 523,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 6,
+   "13": 3,
+   "15": 7,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "20": 1,
+   "30": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": []
+ },
+ "ob5-first-matchday": {
+  "screens": 1,
+  "scrollHeight": 523,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 9,
+   "13": 4,
+   "15": 7,
+   "16": 1,
+   "19": 1,
+   "20": 1,
+   "26": 1,
+   "30": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": []
+ },
+ "ob6-long-goal": {
+  "screens": 1.11,
+  "scrollHeight": 582,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 7,
+   "13": 9,
+   "15": 10,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "30": 1
+  },
+  "targets": 15,
+  "smallTargets": 0,
+  "small": []
+ },
+ "ob7-since-you-left": {
+  "screens": 1.15,
+  "scrollHeight": 603,
+  "visibleHeight": 523,
+  "minFont": 12,
+  "fontHist": {
+   "12": 10,
+   "13": 8,
+   "15": 6,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "24": 3,
+   "30": 1,
+   "40": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": []
+ }
+}
