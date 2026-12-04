@@ -1,5 +1,7 @@
 # 15 – Build A: hvad er klar, og hvad du mangler at gøre
 
+> **2026-12-04:** Byg build A med lokale credentials efter **[20-build-a-hjemme.md](20-build-a-hjemme.md)**; upload efter [21](21-testflight-upload.md); iPhone-test efter [22](22-iphone-testplan.md).
+
 > **Status 2026-12-03 (staging publiceret, ejer):** `fci-staging.replit.app` publiceret 3. dec. 2026 fra RC-branchen (a6662a4). Autoscale 1 vCPU / 0,5 GiB, max 1 maskine; panelet viser $0.00/time (muligvis afrundet). Egen database (værtsnavn forskelligt fra produktionen, kontrolleret af ejer). `/api/healthz` = `{"status":"ok"}`; `/api/shop/status`: `sandboxOnly:true`, `schemaReady:true`, `webhookConfigured:true`, `appleProductionPurchasesEnabled:false`, `productionPurchasesBlockedReason:"flag_off"`, `sandboxTestEconomy:true`, `walletEnvironmentIsolation:true`, `ready:true`. Ingen forbrugsadvarsel fundet i Replit → dagligt tjek (§6.4) er eneste budgetkontrol; stop ved $1,50/dag eller $9 i alt; **senest nedlukning 31. dec. 2026** (dag 28). Betalingskort gyldigt, auto-reload fra. `eas.json` `staging-a` peger nu på `fci-staging.replit.app`.
 
 

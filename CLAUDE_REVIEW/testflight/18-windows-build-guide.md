@@ -271,3 +271,5 @@ Skabelon (`artifacts\club-empire\credentials.json`, brug `/` i stierne):
 }
 ```
 Slet `credentials.json` efter buildet. De gemte credentials i Expo (gammelt P12 + profil) forbliver urørte; oprydning der er en separat beslutning.
+
+**Opdateret 2026-12-04 (eftermiddag):** Brug nu **[20-build-a-hjemme.md](20-build-a-hjemme.md)** (én side, trin A–H). Skabelonen ligger i repoet som `artifacts/club-empire/credentials.example.json` (kun pladsholdere; kopiér til `credentials.json`). Før builden: `node ..\..\scripts\check-local-signing.mjs` (eas-cli tjekker **ikke** P12-kodeord eller certifikat/profil-match med lokale credentials, verificeret i eas-cli 27.11.0). Med lokale credentials viser builden `✔ Using local iOS credentials (credentials.json)` og **ikke** tabellen "Project Credentials Configuration" fra trin 9. Upload: [21-testflight-upload.md](21-testflight-upload.md) (erstatter trin 10). iPhone-test: [22-iphone-testplan.md](22-iphone-testplan.md).
