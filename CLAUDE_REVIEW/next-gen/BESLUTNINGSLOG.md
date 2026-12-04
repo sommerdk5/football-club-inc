@@ -88,3 +88,16 @@ Undersøg: selvforstærkende økonomisk spiral (stadion/løn/succes); modgang og
 - **Division 1 er ikke slutningen, men begyndelsen på en ny æra, hvor spilleren forsøger at skabe et dynasti.**
 - Problemer løses ikke ved ukritisk at tilføje funktioner; undersøg først, om eksisterende mekanikker kan justeres til mere dybde, variation og langsigtet spilleglæde.
 - Resultat: `plan/07-fornyet-simulering.md` (under udarbejdelse).
+
+## Gruppe 7 – Aldersmodellen (besvaret 4. dec 2026)
+31. **Godkendt** – aldersbånd og rekruttering. Spillerne udvikler sig gennem ungdomsafdelingerne; særligt talentfulde kan rykke op før tid. **Det skal føles som en særlig begivenhed, når et stort talent dukker op i akademiet.**
+32. **Godkendt** – karrierekurve. Generationsskifter skal være en naturlig del af spillet; samme stærke trup kan ikke fastholdes for evigt. **Undersøg individuel variation i karrierekurven inden for den eksisterende model** (tidlig top vs. højt niveau langt op i 30'erne). Spilleren skal kunne forberede sig på et generationsskifte; aldring og pension må ikke føles som vilkårlig straf. → indgår i `plan/07`.
+33. **Godkendt** – maks. 25 seniorer. Den automatiske rekruttering skal være en hjælp og ikke skabe unødvendig administration; spilleren skal fortsat have kontrol over truppens sammensætning.
+34. **Godkendt** – overgangsgruppe med 6 pladser × 6 kampdage. Det skal være meget tydeligt: hvilke spillere der er i gruppen, hvor lang tid der er tilbage, hvad de kan sælges for, og hvad der sker ved passivitet. **Undersøg fuld overgangsgruppe, når flere ungdomsspillere bliver seniorer samtidig** (→ `plan/07`). Ingen spillere må forsvinde ubemærket; automatiske salg skal fremgå tydeligt af klubbens historik.
+35. **Godkendt** – save og migration med den foreslåede indfasning. Eksisterende investeringer, klubhistorik og fremskridt respekteres. **Testkrav:** migrationen testes med gamle, nye, små, store og ekstreme saves; den skal være **idempotent** (kan aldrig gennemføres to gange på samme save); kompatibilitet med 1.2.0 kontrolleres ved både **indlæsning og efterfølgende lagring**, så nye aldersdata ikke forsvinder (round trip ny → 1.2.0 → ny).
+
+### Klubhistorik (ejeren, 4. dec 2026)
+Undersøg, hvad eksisterende data og mekanikker kan understøtte: spillere fra eget akademi, seniordebut, kampe og mål, oprykninger og mesterskaber, pokaltitler, sæsoner i klubben, pensionering, klubbens største spillere gennem tiden. Målet er følelsesmæssig tilknytning; det skal være noget særligt, når en spiller fra ungdomsårene stopper efter en lang karriere. Først eksisterende data; nye funktioner præsenteres særskilt. → `plan/08-klubhistorik-eksisterende-data.md`.
+
+## Build A (ejeren, 4. dec 2026)
+Status i `testflight/23-build-a-testresultater.md` (branch `claude/testflight-plan`) accepteret. **Gate 2 forbliver afventende**, indtil manglende tests og dokumentation er på plads. Automatiske tests må ikke erstatte den nødvendige dokumentation fra staging, RevenueCat og den fysiske iPhone.
