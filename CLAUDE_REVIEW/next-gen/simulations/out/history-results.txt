@@ -1,0 +1,66 @@
+# history-run (RC 1.2.0 autopilot 'manager', alumni uncapped), seeds 1-3
+{"season":50,"hours":52.25,"saveBytes":94363,"lsBytes":54348,"aluN":41,"aluBytes":2275,"carN":196,"carBytes":19902,"tscBytes":5476,"elapsedS":4.106,"lostAwards":7,"lostAwardCandidates":7,"lostSure":6}
+{"season":100,"hours":102.25,"saveBytes":116262,"lsBytes":71244,"aluN":107,"aluBytes":6051,"carN":200,"carBytes":22858,"tscBytes":7140,"elapsedS":8.28,"lostAwards":19,"lostAwardCandidates":19,"lostSure":18}
+{"season":200,"hours":202.25,"saveBytes":137976,"lsBytes":91120,"aluN":241,"aluBytes":14052,"carN":198,"carBytes":28291,"tscBytes":7168,"elapsedS":17.376,"lostAwards":40,"lostAwardCandidates":40,"lostSure":37}
+{"season":500,"hours":502.25,"saveBytes":164335,"lsBytes":117422,"aluN":656,"aluBytes":39475,"carN":199,"carBytes":26801,"tscBytes":7425,"elapsedS":48.595,"lostAwards":102,"lostAwardCandidates":102,"lostSure":87}
+{"season":1000,"hours":1002.25,"saveBytes":208666,"lsBytes":161368,"aluN":1339,"aluBytes":81579,"carN":200,"carBytes":27721,"tscBytes":7611,"elapsedS":99.556,"lostAwards":210,"lostAwardCandidates":210,"lostSure":177}
+{"season":50,"hours":53.833333333333336,"saveBytes":92256,"lsBytes":52255,"aluN":39,"aluBytes":2173,"carN":194,"carBytes":19500,"tscBytes":5330,"elapsedS":4.82,"lostAwards":5,"lostAwardCandidates":5,"lostSure":3}
+{"season":100,"hours":103.83333333333333,"saveBytes":115866,"lsBytes":71004,"aluN":108,"aluBytes":6119,"carN":200,"carBytes":23526,"tscBytes":6858,"elapsedS":9.349,"lostAwards":15,"lostAwardCandidates":15,"lostSure":12}
+{"season":200,"hours":203.83333333333334,"saveBytes":138654,"lsBytes":91979,"aluN":243,"aluBytes":14122,"carN":198,"carBytes":27906,"tscBytes":7145,"elapsedS":18.782,"lostAwards":34,"lostAwardCandidates":34,"lostSure":27}
+{"season":500,"hours":503.8333333333333,"saveBytes":163739,"lsBytes":117017,"aluN":656,"aluBytes":39158,"carN":198,"carBytes":26587,"tscBytes":7279,"elapsedS":46.868,"lostAwards":111,"lostAwardCandidates":111,"lostSure":93}
+{"season":50,"hours":52.25,"saveBytes":94600,"lsBytes":53876,"aluN":41,"aluBytes":2304,"carN":200,"carBytes":20221,"tscBytes":5373,"elapsedS":4.001,"lostAwards":12,"lostAwardCandidates":12,"lostSure":12}
+{"season":100,"hours":102.25,"saveBytes":111254,"lsBytes":66308,"aluN":111,"aluBytes":6317,"carN":199,"carBytes":21540,"tscBytes":7090,"elapsedS":7.983,"lostAwards":23,"lostAwardCandidates":23,"lostSure":21}
+{"season":200,"hours":202.25,"saveBytes":139090,"lsBytes":92214,"aluN":245,"aluBytes":14375,"carN":199,"carBytes":28433,"tscBytes":7286,"elapsedS":16.165,"lostAwards":39,"lostAwardCandidates":39,"lostSure":34}
+{"season":500,"hours":502.25,"saveBytes":163968,"lsBytes":117377,"aluN":659,"aluBytes":39571,"carN":196,"carBytes":25888,"tscBytes":7272,"elapsedS":42.959,"lostAwards":87,"lostAwardCandidates":87,"lostSure":77}
+
+# history-legends
+r1-s50.recs.json: score p50/p75/p90/p95/p99 = 415/476/529/554/667
+r1-s100.recs.json: score p50/p75/p90/p95/p99 = 356/407/476/503/554
+r1-s200.recs.json: score p50/p75/p90/p95/p99 = 336/390/430/471/535
+r1-s500.recs.json: score p50/p75/p90/p95/p99 = 319/370/410/437/503
+r1-s1000.recs.json: score p50/p75/p90/p95/p99 = 309/364/401/426/482
+r2-s200.recs.json: score p50/p75/p90/p95/p99 = 333/382/436/488/548
+r3-s200.recs.json: score p50/p75/p90/p95/p99 = 338/390/444/481/575
+r2-s500.recs.json: score p50/p75/p90/p95/p99 = 320/373/417/447/526
+r3-s500.recs.json: score p50/p75/p90/p95/p99 = 325/378/421/450/503
+| Sæsoner | Tidl. seniorer | Club servant | Club legend | One-club legend | Icon | Pr. 100 sæsoner efter sæson 60: servant / legend / icon |
+| 50 | 41 | 22 (53.7 %) | 17 (41.5 %) | 16 (39.0 %) | 2 (4.9 %) | – / – / – |
+| 100 | 107 | 40 (37.4 %) | 19 (17.8 %) | 18 (16.8 %) | 2 (1.9 %) | 32.5 / 0.0 / 0.0 |
+| 200 | 241 | 74 (30.7 %) | 25 (10.4 %) | 24 (10.0 %) | 2 (0.8 %) | 33.6 / 4.3 / 0.0 |
+| 500 | 656 | 172 (26.2 %) | 42 (6.4 %) | 40 (6.1 %) | 2 (0.3 %) | 33.0 / 5.2 / 0.0 |
+| 1000 | 1339 | 325 (24.3 %) | 60 (4.5 %) | 57 (4.3 %) | 2 (0.1 %) | 31.7 / 4.4 / 0.0 |
+| 200 | 243 | 60 (24.7 %) | 26 (10.7 %) | 24 (9.9 %) | 2 (0.8 %) | 27.9 / 7.1 / 0.0 |
+| 200 | 245 | 65 (26.5 %) | 31 (12.7 %) | 28 (11.4 %) | 2 (0.8 %) | 30.7 / 9.3 / 0.0 |
+| 500 | 656 | 155 (23.6 %) | 53 (8.1 %) | 47 (7.2 %) | 2 (0.3 %) | 30.5 / 8.4 / 0.0 |
+| 500 | 659 | 165 (25.0 %) | 58 (8.8 %) | 52 (7.9 %) | 2 (0.3 %) | 32.5 / 9.1 / 0.0 |
+
+# history-goals (cols: GK DEF MID FWD % | top scorer pos GK/DEF/MID/FWD % | top scorer goals p10-p50-p90 | % seasons with GK goal | FWD in XI)
+| RC i dag (kun niveau) | 9.2 | 36.5 | 36.3 | 18.0 | 8.3 / 36.5 / 36.8 / 18.4 | 3–4–6 | 81.5 | 2 |
+| N5 lav: 4/2/1/0,1 | 0.5 | 20.2 | 40.0 | 39.3 | 0.0 / 3.9 / 26.1 / 70.0 | 3–5–7 | 8.9 | 2 |
+| N5 forslag: 0,1/1/2,6/10 | 0.4 | 11.9 | 30.3 | 57.5 | 0.0 / 0.5 / 5.4 / 94.1 | 4–7–10 | 6.3 | 2 |
+| N5 endelig: 0,03/0,9/2,4/10 | 0.1 | 11.2 | 29.0 | 59.7 | 0.0 / 0.2 / 3.9 / 95.9 | 5–7–10 | 1.5 | 2 |
+| N5 endelig + niveau^2 | 0.1 | 11.4 | 29.4 | 59.2 | 0.0 / 0.3 / 7.0 / 92.7 | 5–7–11 | 1.6 | 2 |
+| Proxy-rolle (RC, 12/32/32/24) endelig | 0.1 | 10.3 | 25.9 | 63.7 | 0.0 / 1.1 / 7.6 / 91.3 | 4–6–10 | 2.1 | 2.69 (0 FWD: 5.0 %) |
+seasons=2000 matches=24000 lambda=1.6
+
+# history-perf (cols: variant | alumni | alu KB | save KB | stringify ms | parse ms | write+fsync ms), Node v22.23.5
+# r1-s50.save.json: 50 seasons, bytes/alumnus 55.5
+| 50 s · loft 300 (RC) | 41 | 2.2 | 92.2 | 0.45 | 0.54 | 8.00 |
+| 50 s · uden loft (RC-autopilot) | 41 | 2.2 | 92.2 | 0.42 | 0.87 | 7.98 |
+| 50 s · alderssystem 5 afgange/sæson [A] | 250 | 14.3 | 104.2 | 0.82 | 0.92 | 7.32 |
+# r1-s100.save.json: 100 seasons, bytes/alumnus 56.6
+| 100 s · loft 300 (RC) | 107 | 5.9 | 113.5 | 0.67 | 0.56 | 7.54 |
+| 100 s · uden loft (RC-autopilot) | 107 | 5.9 | 113.5 | 0.66 | 0.55 | 7.99 |
+| 100 s · alderssystem 5 afgange/sæson [A] | 500 | 29.0 | 136.6 | 0.85 | 0.93 | 7.99 |
+# r1-s200.save.json: 200 seasons, bytes/alumnus 58.3
+| 200 s · loft 300 (RC) | 241 | 13.7 | 134.7 | 0.85 | 0.95 | 7.72 |
+| 200 s · uden loft (RC-autopilot) | 241 | 13.7 | 134.7 | 0.90 | 1.07 | 7.98 |
+| 200 s · alderssystem 5 afgange/sæson [A] | 1000 | 59.3 | 180.3 | 0.88 | 0.80 | 7.98 |
+# r1-s500.save.json: 500 seasons, bytes/alumnus 60.2
+| 500 s · loft 300 (RC) | 300 | 18.2 | 140.1 | 0.66 | 0.65 | 7.99 |
+| 500 s · uden loft (RC-autopilot) | 656 | 38.5 | 160.5 | 1.15 | 1.18 | 7.99 |
+| 500 s · alderssystem 5 afgange/sæson [A] | 2500 | 152.4 | 274.3 | 1.38 | 1.10 | 8.00 |
+# r1-s1000.save.json: 1000 seasons, bytes/alumnus 60.9
+| 1000 s · loft 300 (RC) | 300 | 18.2 | 142.3 | 0.64 | 0.63 | 7.07 |
+| 1000 s · uden loft (RC-autopilot) | 1339 | 79.7 | 203.8 | 0.95 | 0.90 | 7.99 |
+| 1000 s · alderssystem 5 afgange/sæson [A] | 5000 | 307.3 | 431.4 | 2.25 | 1.67 | 8.00 |
