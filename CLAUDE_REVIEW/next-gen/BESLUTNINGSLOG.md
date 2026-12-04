@@ -35,3 +35,10 @@ Ingen lootboxes · ingen abonnementer · ingen prestige-reset · ingen serverran
 8. **Ja** – undo 5 s. Fortrydelse skal gendanne spilleren og økonomien korrekt uden mulighed for dobbeltbetaling, overskridelse af trupkapacitet eller andre økonomiske smuthuller (kræver dedikerede tests).
 9. **Ja, med præcisering** – automatiserede simuleringer med 20 seeds og faste kvalitetskrav. Skeln mellem hurtige udviklingstests (pr. ændring, lav omkostning) og fulde frigivelsestests. Alle relevante frigivelseskrav skal være grønne før en ny TestFlight-kandidat eller offentlig udgivelse.
 10. **Ja** – sikkerhedsrettelser (rate limiter, CORS), stagingtest og derefter særskilt godkendelse af produktionsændringer. Øvrige punkter (compat-tests i CI, bundle-export i CI, Test Store-nøgle) i fundamentsetapen.
+
+## Gruppe 3 – Division 1-pakken (besvaret 4. dec 2026; ejerens besked blev afbrudt midt i punkt 11)
+11. **Ja, med præcisering** – V2 (6 navngivne rivaler + ærkerival, titelvinduer, udfordrer). Rivalernes udvikling skal opleves naturlig og troværdig; storhedstid, forfald og comeback må ikke fremstå som kunstigt manipulerede resultater, der alene skal sikre spilleren en titel. Relevante rivalbegivenheder bevares i Klubbogen, så rivaliseringerne bliver en del af klubb[ens historie] — *resten af præciseringen mangler (afbrudt besked).*
+12. **Ja** – oprykningsplayoff (Div 2 nr. 2 mod Div 1 nr. 6), ingen ekstra reklame.
+13. **Ja** – save-sektioner for rivaler, playoff, rekorder (backfill mærket), claim-nøgler; indgår i den samlede lanceringsmigration.
+14. **Ja, med præcisering** – *præciseringen mangler (afbrudt besked).*
+15. **Ja** – kun trofæer, badges, kapitler og kosmetiske landemærker; ingen cash ved lancering.
