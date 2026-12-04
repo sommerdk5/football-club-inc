@@ -137,3 +137,6 @@ Det er fint at sende fund i kort form (ID + OK/FEJL + tal), gerne med screenshot
 | Største restrisiko | At sandbox-købet ikke er registreret som `SANDBOX` på staging, eller at et kald fra testenheden har ramt produktionen. Begge dele er udelukket i kode og tests, men ikke bekræftet i de faktiske data. Det lukkes med punkt 1–4 i §5. |
 
 **Anbefaling:** behold `390eac2` uændret som release candidate. Ejeren gennemfører §5 punkt 1–5 (skrivebord) og 6–9 (iPhone). Når alle P0 er OK, og P1 er kørt, er Gate 2 GO. Build B, upload og publicering kræver stadig hver deres særskilte godkendelse. Staging er under budgetkontrol (dagligt tjek, stop ved $1,50/dag eller $9 i alt) og skal unpublishes senest 31.12.2026.
+
+## 7. Ejerens beslutning (2026-12-04)
+Ejeren accepterer status ovenfor. **Gate 2 forbliver afventende**, indtil de manglende tests og dokumentationen er på plads. Automatiske tests (§3) **erstatter ikke** dokumentationen fra staging (logs, DB), RevenueCat og den fysiske iPhone (§5).
