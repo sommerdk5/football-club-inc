@@ -101,3 +101,14 @@ Undersøg, hvad eksisterende data og mekanikker kan understøtte: spillere fra e
 
 ## Build A (ejeren, 4. dec 2026)
 Status i `testflight/23-build-a-testresultater.md` (branch `claude/testflight-plan`) accepteret. **Gate 2 forbliver afventende**, indtil manglende tests og dokumentation er på plads. Automatiske tests må ikke erstatte den nødvendige dokumentation fra staging, RevenueCat og den fysiske iPhone.
+
+## Klubhistorik – ejerens vurdering (4. dec 2026, grundlag plan/08)
+- Klubhistorikken har **stort potentiale som en af Football Club Inc.s særlige identiteter**. Designteamet skal have analysen og tænke klubhistorikken ind i det samlede visuelle design.
+- **Foreløbigt designforslag (ikke implementeringsbestilling):** samlet *Club History*-sektion med Trophy Room, Hall of Legends, Club Records, Season Archive og Former Players.
+- **Undersøges før idéstoppet:**
+  - **Tidligere spillere:** er loftet på 300 nødvendigt? Kan hele klubbens historie bevares uden væsentlige problemer med save-størrelse og performance? **Minimum: klublegender, rekorder og historiske milepæle må aldrig forsvinde.**
+  - **Klublegender:** 180 seniorkampe er et udgangspunkt, men antal kampe alene bør ikke afgøre det. Undersøg loyalitet, mål, titler, antal sæsoner, akademibaggrund og sportslige præstationer. En *One-club legend* skal have været loyal over for samme klub gennem karrieren. **Ejeren vil selv kunne optage kvalificerede spillere i Hall of Legends.**
+  - **Afskedsøjeblikket:** Farewell Season og afskedskort godkendt i retning; skal være en positiv, følelsesladet milepæl – ikke en straf for at miste en god spiller.
+  - **Målfordeling:** mere troværdig fordeling efter position (angribere scorer typisk mest, forsvar og målmænd mindre). **Kun spillere, der faktisk deltog i kampen, må få registreret mål.**
+- **Fejlrettelse (sidste kamp ved pension):** rettes i næste version. **RC 1.2.0 forbliver urørt.**
+- **N1–N6** bevares til den samlede beslutningsrunde ved idéstoppet.
