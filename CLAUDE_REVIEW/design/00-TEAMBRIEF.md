@@ -24,3 +24,7 @@ Visuel identitet og genkendelighed · farver, typografi, ikoner, grafisk sammenh
 - Butik: kun præsentation. Ingen ændring af produkter, priser, RevenueCat/AdMob eller annoncefrekvens; ingen manipulerende mønstre (falsk knaphed, nedtællinger, skjulte priser).
 - Spillets UI forbliver engelsk; tilgængelighed (kontrast ≥ 4,5:1, trykflader ≥ 44 pt, Dynamic Type, Reducer bevægelse).
 - Alt markeres som prototype; ingen påstand om, at noget er testet på iPhone, hvis det ikke er.
+
+## Tillæg (ejeren, 4. dec 2026): Club History som særlig identitet
+Klubhistorikken kan blive en af spillets særlige identiteter og skal tænkes ind i det samlede visuelle design. Foreløbigt designforslag (ikke implementering): en samlet **Club History**-sektion med **Trophy Room, Hall of Legends, Club Records, Season Archive, Former Players**, inkl. **Farewell Season og afskedskort** (positiv, følelsesladet milepæl – ikke en straf), og ejerens mulighed for selv at optage kvalificerede spillere i Hall of Legends.
+Grundlag (branch `claude/next-gen-design`, worktree `/home/user/fci-nextgen`): `CLAUDE_REVIEW/next-gen/plan/08-klubhistorik-eksisterende-data.md` (hvad data kan bære i dag), `plan/09-klubhistorik-uddybning.md` (under udarbejdelse: legendekriterier, fuld historik, målfordeling efter position), eksisterende prototyper i `plan/prototypes/` (Klubbog, Legendernes mur, Sæsonkort, Rekorder). Designet skal vise tomme tilstande for nye klubber og vækst over 10 min / 10 t / 100 t / 1000 t. Ansvar: S4 (historie og belønninger) med S3 (spillerkort/karriere).
