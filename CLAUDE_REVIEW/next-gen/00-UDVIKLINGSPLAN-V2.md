@@ -1,5 +1,7 @@
 # 00 – Udviklingsplan V2: Football Club Inc. efter RC 1.2.0
 
+> **Opdatering 2026-12-04:** Efter ejerens nye lanceringsstrategi (`BESLUTNINGSLOG.md`) er pakning og rækkefølge erstattet af [`plan/04-lanceringsplan.md`](plan/04-lanceringsplan.md). Der er ingen offentlig 1.3 og 1.4. I stedet kommer interne TestFlight-etaper L0–L4 og én offentlig lancering med alder, positioner, center, generationsskifte og salg. Indhold, tal og beslutning 1–50 nedenfor gælder fortsat. Versionskolonnen i §8 suppleres af kolonnen "Lanceringsfase" i 04 §7.
+
 **Rolle:** Synteseansvarlig · **Gren:** `claude/next-gen-design` · **Dato:** 2026-12-04
 **Erstatter:** planlægningsdelen af `00-SAMLET-RAPPORT.md` (v1). v1 står uændret som grundlag (svagheder, top 20, konflikter K1–K11). Hvor V2 og v1 er uenige, gælder V2.
 **Grundlag:** `00-SAMLET-RAPPORT.md`, `plan/01-historie-funktioner.md`, `plan/02-klubrejse-og-division-1.md`, `plan/03-mekanik-dossierer.md`, `plan/alder/00-EJER-BRIEF.md` (inkl. tillæg om positioner og rekrutteringscenter), `plan/alder/01-aldersmodel-og-oekonomi.md`, `plan/alder/02-holdoversigt-og-saesonafslutning.md` og simuleringsoutputs i `simulations/out/` (`plan-div1-*`, `plan-mech-*`, `plan-age-*` samt v1's `summary.md` og `monetization-paygap.txt`).
