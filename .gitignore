@@ -69,3 +69,39 @@ credentials.json
 *.key
 *.cer
 *.certSigningRequest
+# Extended 2026-12-04 (CLAUDE_REVIEW/testflight/20). Also enforced for TRACKED files by
+# scripts/check-no-signing-secrets.mjs (run by scripts/run-checks.mjs).
+# Upper-case variants matter on case-sensitive checkouts; Windows Git ignores case by default.
+credentials*.json
+!credentials.example.json
+*.[pP]12
+*.[pP][fF][xX]
+*.[pP]8
+*.[pP][eE][mM]
+*.[kK][eE][yY]
+*.[cC][eE][rR]
+*.[cC][rR][tT]
+*.[dD][eE][rR]
+*.[cC][sS][rR]
+*.[cC][eE][rR][tT][sS][iI][gG][nN][iI][nN][gG][rR][eE][qQ][uU][eE][sS][tT]
+*.[mM][oO][bB][iI][lL][eE][pP][rR][oO][vV][iI][sS][iI][oO][nN]
+*.[pP][rR][oO][vV][iI][sS][iI][oO][nN][pP][rR][oO][fF][iI][lL][eE]
+*.jks
+*.keystore
+AS-Studio-Signing/
+# Environment files may hold secrets; only *.example templates may be committed.
+.env
+.env.*
+!.env.example
+# Password notes (never store signing passwords in the repo)
+*[pP]assword*.txt
+*[pP]assword*.rtf
+*[pP]assword*.doc*
+*[kK]odeord*.txt
+*[kK]odeord*.rtf
+*[kK]odeord*.doc*
+*[aA]dgangskode*.txt
+*[aA]dgangskode*.rtf
+*[aA]dgangskode*.doc*
+*.secret
+*.secrets

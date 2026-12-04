@@ -6,7 +6,9 @@
 //   pnpm run test:checks      game checks only (no database needed)
 //   node scripts/run-checks.mjs [--skip-typecheck] [--skip-shop] [--require-db] [--only=<name>] [--with-bundle-export]
 //
-// test-save-build-guard (scripts/check-test-save-build.mjs) always runs; --with-bundle-export
+// test-save-build-guard (scripts/check-test-save-build.mjs) and signing-secrets-guard
+// (scripts/check-no-signing-secrets.mjs: no .p12/.p8/profile/credentials.json/.env/private key may be
+// tracked) always run; --with-bundle-export
 // adds its `expo export` stage (flag set + production domain spellings → 0 feature strings).
 //
 // The shop integration test needs DATABASE_URL pointing at an ISOLATED local
@@ -95,6 +97,13 @@ if (!only || only === 'test-save-build-guard') {
   const guardArgs = [join(root, 'scripts/check-test-save-build.mjs'), ...(args.has('--with-bundle-export') ? ['--export'] : [])];
   const code = run(process.execPath, guardArgs, { cwd: root });
   record('test-save-build-guard', code === 0 ? 'PASS' : 'FAIL', Date.now() - t, args.has('--with-bundle-export') ? 'with expo export' : '');
+}
+
+if (!only || only === 'signing-secrets-guard') {
+  console.log('\n=== signing-secrets-guard ===');
+  const t = Date.now();
+  const code = run(process.execPath, [join(root, 'scripts/check-no-signing-secrets.mjs')], { cwd: root });
+  record('signing-secrets-guard', code === 0 ? 'PASS' : 'FAIL', Date.now() - t);
 }
 
 if (!args.has('--skip-shop') && (!only || only === 'shop')) {
