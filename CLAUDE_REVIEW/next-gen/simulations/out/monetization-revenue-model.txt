@@ -1,0 +1,67 @@
+ANTAGELSESMODEL – ikke en prognose. Pr. 1.000 DAU, netto DKK efter Apple/moms (annoncer: rapporteret eCPM).
+
+Scenarie current
+case | interstitial | rewarded | RemoveAds | ClubCash | starter | kosmetik | sæsonkort | supporter | i alt/md | ARPDAU DKK
+low  |          232 |       82 |       191 |      793 |       0 |        0 |         0 |         0 |    1.299 | 0.043
+base |        1.551 |      485 |       597 |    1.795 |       0 |        0 |         0 |         0 |    4.428 | 0.148
+high |        5.885 |    1.635 |     2.399 |    4.208 |       0 |        0 |         0 |         0 |   14.126 | 0.471
+
+Scenarie proposal
+case | interstitial | rewarded | RemoveAds | ClubCash | starter | kosmetik | sæsonkort | supporter | i alt/md | ARPDAU DKK
+low  |          232 |      124 |       191 |      793 |     116 |      302 |     1.041 |         0 |    2.799 | 0.093
+base |        1.551 |      727 |       597 |    1.795 |     388 |      816 |     1.676 |         0 |    7.550 | 0.252
+high |        5.885 |    2.452 |     2.399 |    4.208 |   1.085 |    1.913 |     2.611 |         0 |   20.552 | 0.685
+
+Scenarie proposalSub
+case | interstitial | rewarded | RemoveAds | ClubCash | starter | kosmetik | sæsonkort | supporter | i alt/md | ARPDAU DKK
+low  |          232 |      124 |       191 |      793 |     116 |      302 |     1.041 |       144 |    2.943 | 0.098
+base |        1.551 |      727 |       597 |    1.795 |     388 |      816 |     1.676 |       310 |    7.860 | 0.262
+high |        5.885 |    2.452 |     2.399 |    4.208 |   1.085 |    1.913 |     2.611 |       638 |   21.189 | 0.706
+
+Tornado (scenarie proposal, base = 7.550 DKK/md pr. 1.000 DAU): parameter low -> high
+dauMauRatio          9.218 ..   6.612  (DAU/MAU (stickiness))
+packPayerMau         6.653 ..   9.046  (månedlig andel af MAU der køber Club Cash)
+passAttachMau        6.545 ..   8.891  (Sæsonkort (premium) købere pr. MAU pr. 30 dage)
+interEcpmUsd         6.775 ..   8.714  (interstitial eCPM USD (DK/EU, non-personalised mix))
+packArppuDkk         6.898 ..   8.693  (Club Cash ARPPU DKK/md)
+interPerLeagueDau    6.775 ..   8.326  (interstitials pr. liga-DAU pr. dag (nuv. regel: hver 2. kamp, 12 kampe/t))
+cosmeticPayerMau     7.061 ..   8.366  (kosmetik-købere pr. MAU pr. md)
+newInstallsPerDau    7.157 ..   8.141  (nye installationer pr. dag pr. DAU)
+rewardedOptIn        7.114 ..   8.096  (rewarded views pr. DAU pr. dag (nu maks 1/dag))
+adFreeConv           7.272 ..   8.147  (Remove Ads-konvertering pr. ny installation (livstid))
+rewardedEcpmUsd      7.211 ..   8.035  (rewarded eCPM USD)
+leagueShare          7.162 ..   7.938  (andel af DAU i ligafase (interstitials kun i liga))
+cosmeticArppuDkk     7.278 ..   7.958  (kosmetik ARPPU DKK/md)
+adRequestable        7.148 ..   7.818  (andel hvor annoncer kan vises (samtykke/UMP))
+passPriceDkk         7.550 ..   8.128  (Sæsonkort pris DKK)
+passCannibal         7.748 ..   7.255  (andel af sæsonkort-omsætning der kannibaliserer Club Cash)
+starterConvNew       7.357 ..   7.841  (Starter-pakke konvertering pr. ny installation (engang))
+usdDkk               7.445 ..   7.691  (DKK pr. USD)
+adFreePriceDkk       7.550 ..   7.703  (Remove Ads pris DKK)
+adFreeShareDau       7.585 ..   7.492  (andel af DAU der ejer Remove Ads (fjernes fra interstitial-lager))
+
+Forudsætninger:
+dauMauRatio        low 0.18 / base 0.25 / high 0.32 – DAU/MAU (stickiness)
+leagueShare        low 0.45 / base 0.6 / high 0.75 – andel af DAU i ligafase (interstitials kun i liga)
+adRequestable      low 0.7 / base 0.85 / high 0.95 – andel hvor annoncer kan vises (samtykke/UMP)
+interPerLeagueDau  low 1 / base 2 / high 3 – interstitials pr. liga-DAU pr. dag (nuv. regel: hver 2. kamp, 12 kampe/t)
+interEcpmUsd       low 4 / base 8 / high 14 – interstitial eCPM USD (DK/EU, non-personalised mix)
+rewardedOptIn      low 0.08 / base 0.2 / high 0.35 – rewarded views pr. DAU pr. dag (nu maks 1/dag)
+rewardedEcpmUsd    low 8 / base 15 / high 25 – rewarded eCPM USD
+adFreeShareDau     low 0.01 / base 0.025 / high 0.05 – andel af DAU der ejer Remove Ads (fjernes fra interstitial-lager)
+newInstallsPerDau  low 0.03 / base 0.05 / high 0.08 – nye installationer pr. dag pr. DAU
+adFreeConv         low 0.008 / base 0.015 / high 0.03 – Remove Ads-konvertering pr. ny installation (livstid)
+adFreePriceDkk     low 39 / base 39 / high 49 – Remove Ads pris DKK
+packPayerMau       low 0.006 / base 0.012 / high 0.022 – månedlig andel af MAU der køber Club Cash
+packArppuDkk       low 35 / base 55 / high 90 – Club Cash ARPPU DKK/md
+starterConvNew     low 0.01 / base 0.02 / high 0.035 – Starter-pakke konvertering pr. ny installation (engang)
+starterPriceDkk    low 19 / base 19 / high 19 – Starter-pakke pris DKK
+cosmeticPayerMau   low 0.004 / base 0.01 / high 0.02 – kosmetik-købere pr. MAU pr. md
+cosmeticArppuDkk   low 20 / base 30 / high 45 – kosmetik ARPPU DKK/md
+passAttachMau      low 0.01 / base 0.025 / high 0.045 – Sæsonkort (premium) købere pr. MAU pr. 30 dage
+passPriceDkk       low 29 / base 29 / high 39 – Sæsonkort pris DKK
+passCannibal       low 0.05 / base 0.15 / high 0.3 – andel af sæsonkort-omsætning der kannibaliserer Club Cash
+supporterSubMau    low 0.002 / base 0.006 / high 0.012 – Supporterklub-abonnenter pr. MAU (kun scenarie C)
+supporterPriceDkk  low 19 / base 19 / high 25 – Supporterklub DKK/md
+usdDkk             low 6.2 / base 6.5 / high 6.9 – DKK pr. USD
+appleNet           low 0.68 / base 0.68 / high 0.68 – netto pr. brutto-DKK (moms 25 % + Apple 15 % SBP)

@@ -1,0 +1,47 @@
+## A. Tidsmanipulation (enhedsur, offline-tilstand)
+MAX_OFFLINE_SECONDS=7200 s, MAX_CLOCK_DEBT_SECONDS=86400 s
+
+| scenarie | rigtig tid | krediteret offline-tid | gæld bagefter | netto ekstra efter 7 dages ærligt spil (4 sessioner/dag) |
+|---|---|---|---|---|
+| ærlig reference | 0 min | 0.0 t | 0.0 t | 0.0 t |
+| 12 spring à +2 t | 2 min | 24.0 t | 24.0 t | 16.0 t |
+| 48 spring à +2 t | 8 min | 96.0 t | 24.0 t | 88.0 t |
+| 360 spring à +2 t | 60 min | 720.0 t | 24.0 t | 712.0 t |
+| 12 spring à +24 t | 2 min | 24.0 t | 24.0 t | 16.0 t |
+
+## B. Håndredigerede saves (JSON i AsyncStorage / iCloud-backup)
+| redigering | parseSave |
+|---|---|
+| cash = 1e15 | ACCEPTERET (cash=1.00e+15) |
+| cash = 1e300 | ACCEPTERET (cash=1.00e+300) |
+| cash = -1e12 | ACCEPTERET (cash=-1.00e+12) |
+| alle spillere level 1e6 | ACCEPTERET (cash=2.74e+2) |
+| league.division = 1, best = 1 | ACCEPTERET (cash=2.74e+2) |
+| claimed = [] (milepæle kan hentes igen) | ACCEPTERET (cash=2.74e+2) |
+| shopReceiptIds = [] (kvitteringshistorik slettet) | ACCEPTERET (cash=2.74e+2) |
+| config.moneyGrowth = 1e6 (økonomi i savet) | ACCEPTERET (cash=2.74e+2) |
+| config.offlineHours = 4 | ACCEPTERET (cash=2.74e+2) |
+| clockDebtSeconds = 0 (fjern gæld) | ACCEPTERET (cash=2.74e+2) |
+| lastSeen = 0 (fremtidig gevinst?) | ACCEPTERET (cash=2.74e+2) |
+| cash = "abc" (type) | afvist: Save numbers are invalid |
+| version = 3 | afvist: Save data is from an unsupported version |
+
+lastSeen=0, åbnet 10 dage senere -> reconcile krediterer 7200 s (= cap 7200); ingen integritetskontrol, men offline-loftet holder.
+
+## C. Overlever ukendte felter load -> 3 t aktivt spil m. handlinger -> gem -> load?
+| placering af ukendt felt | overlever |
+|---|---|
+(save til C: 9 sæsoner i league.history, 30 events)
+| top-level `cup` | JA |
+| `league.nx` | JA |
+| `league.history[0].nx` | JA |
+| `players[i].nx` (fx transferværdi) | JA (115/115 spillere har feltet; 115 før) |
+| `club.nx` (fx kosmetik) | JA |
+| `config.nx` | JA |
+| `stadium.nx` | JA |
+| `facilities.nx` | JA |
+| `stock.nx` | JA |
+| `offices.nyKontor` (dokumenteret understøttet) | JA |
+| `ls.nx` (samme rev) | JA |
+| `ls` med rev+1 (frosset) | JA |
+| `events[i].nx` | **NEJ – tabt** |

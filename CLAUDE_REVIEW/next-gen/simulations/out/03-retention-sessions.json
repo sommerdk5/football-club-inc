@@ -1,0 +1,7222 @@
+{
+ "days": 90,
+ "step": 10,
+ "patterns": [
+  {
+   "key": "casual",
+   "tally": {
+    "milestone": 10,
+    "dept-open": 4,
+    "league-ms": 4,
+    "stadium-built": 1,
+    "senior-league-start": 1,
+    "first": 12,
+    "club-record": 95,
+    "youth-title": 32,
+    "youth-promotion": 32,
+    "top-scorer-crowned": 44,
+    "senior-promoted": 14,
+    "senior-season-end": 8,
+    "senior-best": 2,
+    "retirement-announced": 25,
+    "retirement": 25
+   },
+   "sessionShare": {
+    "sessions": 270,
+    "withBig": 0.14,
+    "smallOnly": 0.32,
+    "nothing": 0.54
+   },
+   "name": "Casual 3x5 min/dag",
+   "totalActiveMin": 1350,
+   "matchdays": 269,
+   "firsts": {
+    "seniorDept": 1,
+    "seniorLeague": 1,
+    "firstSeniorPromotion": 5,
+    "youthTitle": 4,
+    "div15": 37,
+    "div10": 69,
+    "div5": null,
+    "div1": null
+   },
+   "checkpoints": {
+    "D1": {
+     "seniorDiv": 20,
+     "seniorBest": 20,
+     "seniorSeasons": 0,
+     "cash": 15,
+     "netPerMin": 80.5,
+     "players": 100,
+     "seniors": 13,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:10",
+     "youthTitles": 0,
+     "youthPromotions": 0,
+     "youthSeasons": 0,
+     "alumni": 0,
+     "topScorers": 0,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 1,
+      "goals": 1,
+      "homegrown": true
+     },
+     "homegrownSeniors": 13,
+     "nextMilestone": "First win (+$10)",
+     "activeHours": 0.25
+    },
+    "D7": {
+     "seniorDiv": 19,
+     "seniorBest": 19,
+     "seniorSeasons": 1,
+     "cash": 13,
+     "netPerMin": 75.8,
+     "players": 125,
+     "seniors": 25,
+     "youthLadder": "C:3 CB:4 CC:4 Y:10 T:10 A:9 AB:10 AC:10",
+     "youthTitles": 6,
+     "youthPromotions": 6,
+     "youthSeasons": 2,
+     "alumni": 0,
+     "topScorers": 4,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 19,
+      "goals": 13,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Proper stadium (+$150)",
+     "activeHours": 1.75
+    },
+    "D30": {
+     "seniorDiv": 16,
+     "seniorBest": 16,
+     "seniorSeasons": 7,
+     "cash": 12,
+     "netPerMin": 2.1,
+     "players": 125,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:3 AB:4 YB:10 AC:4",
+     "youthTitles": 28,
+     "youthPromotions": 28,
+     "youthSeasons": 8,
+     "alumni": 0,
+     "topScorers": 17,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 88,
+      "goals": 23,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Halfway up (+$2000)",
+     "activeHours": 7.5
+    },
+    "D90": {
+     "seniorDiv": 6,
+     "seniorBest": 6,
+     "seniorSeasons": 22,
+     "cash": 48,
+     "netPerMin": 244.7,
+     "players": 175,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:1 YB:10 AB:2 AC:2",
+     "youthTitles": 59,
+     "youthPromotions": 55,
+     "youthSeasons": 26,
+     "alumni": 25,
+     "topScorers": 50,
+     "longestServingSenior": {
+      "n": "William Edwards",
+      "apps": 249,
+      "goals": 59,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Top flight (+$50000)",
+     "activeHours": 22.5
+    }
+   },
+   "bigPerWeek": [
+    22,
+    6,
+    4,
+    2,
+    2,
+    5,
+    3,
+    3,
+    2,
+    7,
+    3,
+    4,
+    5
+   ],
+   "smallPerWeek": [
+    36,
+    30,
+    27,
+    27,
+    18,
+    7,
+    7,
+    5,
+    9,
+    24,
+    36,
+    9,
+    6
+   ],
+   "deadZones": [
+    {
+     "from": 46,
+     "to": 52,
+     "playDays": 7,
+     "activeMin": 105
+    },
+    {
+     "from": 70,
+     "to": 73,
+     "playDays": 4,
+     "activeMin": 60
+    },
+    {
+     "from": 28,
+     "to": 30,
+     "playDays": 3,
+     "activeMin": 45
+    },
+    {
+     "from": 38,
+     "to": 40,
+     "playDays": 3,
+     "activeMin": 45
+    },
+    {
+     "from": 58,
+     "to": 60,
+     "playDays": 3,
+     "activeMin": 45
+    }
+   ],
+   "offlineSummary": [
+    {
+     "days": "1-1",
+     "avgCredited": 7728,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "2-7",
+     "avgCredited": 9569,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "8-30",
+     "avgCredited": 2623,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "31-90",
+     "avgCredited": 4854,
+     "avgMinutesOfNet": 96,
+     "cappedShare": 1
+    }
+   ],
+   "longestOffline": {
+    "day": 2,
+    "awayH": 10.9,
+    "credited": 9662,
+    "minutesOfNet": 120,
+    "capped": true
+   },
+   "days": [
+    {
+     "day": 1,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 2,
+     "big": [
+      "milestone:ten-players",
+      "milestone:first-level",
+      "milestone:youth",
+      "dept-open:Youth",
+      "dept-open:Talent",
+      "league-ms:ls.kickoff",
+      "league-ms:ls.youth-win",
+      "milestone:academy",
+      "dept-open:Academy",
+      "milestone:senior",
+      "dept-open:Senior",
+      "stadium-built",
+      "senior-league-start"
+     ],
+     "small": [
+      "first:first-league-match",
+      "first:first-goal",
+      "first:first-win",
+      "first:first-clean-sheet",
+      "first:first-match",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 15,
+     "net": 80.5
+    },
+    {
+     "day": 2,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "milestone:first-win"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 15,
+     "net": 84.7
+    },
+    {
+     "day": 3,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 13,
+     "net": 79.9
+    },
+    {
+     "day": 4,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "league-ms:ls.first-trophy",
+      "youth-title x1",
+      "league-ms:ls.two-leagues"
+     ],
+     "small": [
+      "club-record",
+      "first:first-title",
+      "first:title-d0",
+      "first:first-promotion",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "first:two-leagues",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 13,
+     "net": 75.9
+    },
+    {
+     "day": 5,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div19",
+      "youth-title x1",
+      "milestone:fans-100",
+      "milestone:promoted"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 19,
+     "cash": 14,
+     "net": 78.7
+    },
+    {
+     "day": 6,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 19,
+     "cash": 14,
+     "net": 78.6
+    },
+    {
+     "day": 7,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x4"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "first:title-d3",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 19,
+     "cash": 13,
+     "net": 75.8
+    },
+    {
+     "day": 8,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 19,
+     "cash": 14,
+     "net": 79.8
+    },
+    {
+     "day": 9,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div18",
+      "youth-title x1"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 18,
+     "cash": 14,
+     "net": 84.7
+    },
+    {
+     "day": 10,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 11,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x4"
+     ],
+     "small": [
+      "first:title-d1",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 18,
+     "cash": 9,
+     "net": 39.8
+    },
+    {
+     "day": 12,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 18,
+     "cash": 4,
+     "net": 24
+    },
+    {
+     "day": 13,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div17",
+      "youth-title x1"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 17,
+     "cash": 8,
+     "net": 15.5
+    },
+    {
+     "day": 14,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 3,
+     "net": 13.5
+    },
+    {
+     "day": 15,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 3,
+     "net": 13.1
+    },
+    {
+     "day": 16,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 10,
+     "net": 12.8
+    },
+    {
+     "day": 17,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div16",
+      "youth-title x4"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 15,
+     "net": 11.6
+    },
+    {
+     "day": 18,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 10,
+     "net": 11.1
+    },
+    {
+     "day": 19,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 10,
+     "net": 10.6
+    },
+    {
+     "day": 20,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "milestone:stadium-500"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 4,
+     "net": 10.2
+    },
+    {
+     "day": 21,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "senior-season-end:pos2",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 21,
+     "net": 9.3
+    },
+    {
+     "day": 22,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 12,
+     "net": 8.8
+    },
+    {
+     "day": 23,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 3,
+     "net": 8.5
+    },
+    {
+     "day": 24,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 13,
+     "net": 8.1
+    },
+    {
+     "day": 25,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "senior-season-end:pos3",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 19,
+     "net": 5.9
+    },
+    {
+     "day": 26,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 16,
+     "net": 5.5
+    },
+    {
+     "day": 27,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 18,
+     "net": 5.2
+    },
+    {
+     "day": 28,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 26,
+     "net": 4.9
+    },
+    {
+     "day": 29,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "senior-season-end:pos2",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 24,
+     "net": 2.4
+    },
+    {
+     "day": 30,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 12,
+     "net": 2.1
+    },
+    {
+     "day": 31,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x3",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 16,
+     "net": 1.8
+    },
+    {
+     "day": 32,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 14,
+     "net": 1.5
+    },
+    {
+     "day": 33,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 1,
+     "net": -0.8
+    },
+    {
+     "day": 34,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "first:div1-d3",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": -2,
+     "net": -1
+    },
+    {
+     "day": 35,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 16,
+     "cash": -3,
+     "net": -1.2
+    },
+    {
+     "day": 36,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 16,
+     "cash": 11,
+     "net": -1.3
+    },
+    {
+     "day": 37,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div15",
+      "senior-best:div15",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 15,
+     "cash": 34,
+     "net": 1.4
+    },
+    {
+     "day": 38,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 15,
+     "cash": 7,
+     "net": 1.2
+    },
+    {
+     "day": 39,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 15,
+     "cash": 39,
+     "net": 0.9
+    },
+    {
+     "day": 40,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 15,
+     "cash": 23,
+     "net": 0.6
+    },
+    {
+     "day": 41,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div14",
+      "youth-title x1"
+     ],
+     "small": [
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 14,
+     "cash": 22,
+     "net": 1.7
+    },
+    {
+     "day": 42,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 14,
+     "cash": 8,
+     "net": 1.4
+    },
+    {
+     "day": 43,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 14,
+     "cash": 9,
+     "net": 1.1
+    },
+    {
+     "day": 44,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 14,
+     "cash": 5,
+     "net": 0.8
+    },
+    {
+     "day": 45,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div13",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": 31,
+     "net": 3.5
+    },
+    {
+     "day": 46,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 13,
+     "cash": 23,
+     "net": 2.8
+    },
+    {
+     "day": 47,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": 39,
+     "net": 2.3
+    },
+    {
+     "day": 48,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 13,
+     "cash": 38,
+     "net": 1.9
+    },
+    {
+     "day": 49,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": -2,
+     "net": -1.2
+    },
+    {
+     "day": 50,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 13,
+     "cash": 15,
+     "net": -1.7
+    },
+    {
+     "day": 51,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": -8,
+     "net": -1.9
+    },
+    {
+     "day": 52,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 13,
+     "cash": 28,
+     "net": -2.2
+    },
+    {
+     "day": 53,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div12",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 38,
+     "net": 2.4
+    },
+    {
+     "day": 54,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 9,
+     "net": 13.8
+    },
+    {
+     "day": 55,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 10,
+     "net": 7.3
+    },
+    {
+     "day": 56,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 11,
+     "net": 6.8
+    },
+    {
+     "day": 57,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 47,
+     "net": 3
+    },
+    {
+     "day": 58,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 2,
+     "net": 9
+    },
+    {
+     "day": 59,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 8,
+     "net": 4.1
+    },
+    {
+     "day": 60,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 10,
+     "net": 3.7
+    },
+    {
+     "day": 61,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 16,
+     "net": -0.6
+    },
+    {
+     "day": 62,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 17,
+     "net": -0.9
+    },
+    {
+     "day": 63,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": -3,
+     "net": -1.3
+    },
+    {
+     "day": 64,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 3,
+     "net": -1.6
+    },
+    {
+     "day": 65,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div11",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 11,
+     "cash": 6,
+     "net": 11.9
+    },
+    {
+     "day": 66,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 11,
+     "cash": 6,
+     "net": 16.2
+    },
+    {
+     "day": 67,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 11,
+     "cash": 8,
+     "net": 10.9
+    },
+    {
+     "day": 68,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 11,
+     "cash": 49,
+     "net": 10.2
+    },
+    {
+     "day": 69,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div10",
+      "senior-best:div10",
+      "youth-title x1",
+      "milestone:div-10"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 7,
+     "net": 40.7
+    },
+    {
+     "day": 70,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 9,
+     "net": 40.3
+    },
+    {
+     "day": 71,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 10,
+     "net": 45
+    },
+    {
+     "day": 72,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 41,
+     "net": 39.8
+    },
+    {
+     "day": 73,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "senior-season-end:pos2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 16,
+     "net": 76.1
+    },
+    {
+     "day": 74,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 12,
+     "net": 56.4
+    },
+    {
+     "day": 75,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 10,
+     "cash": 83,
+     "net": 54.5
+    },
+    {
+     "day": 76,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 67,
+     "net": 52.3
+    },
+    {
+     "day": 77,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div9",
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 9,
+     "cash": 18,
+     "net": 104
+    },
+    {
+     "day": 78,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 9,
+     "cash": 21,
+     "net": 94.9
+    },
+    {
+     "day": 79,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 9,
+     "cash": 19,
+     "net": 91.7
+    },
+    {
+     "day": 80,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 9,
+     "cash": 17,
+     "net": 93.1
+    },
+    {
+     "day": 81,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x1",
+      "senior-promoted:div8",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 25,
+     "net": 137.2
+    },
+    {
+     "day": 82,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 8,
+     "cash": 25,
+     "net": 136.4
+    },
+    {
+     "day": 83,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 8,
+     "cash": 68,
+     "net": 134.1
+    },
+    {
+     "day": 84,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 72,
+     "net": 132.6
+    },
+    {
+     "day": 85,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div7",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 7,
+     "cash": 68,
+     "net": 187.2
+    },
+    {
+     "day": 86,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 7,
+     "cash": 41,
+     "net": 188.4
+    },
+    {
+     "day": 87,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 7,
+     "cash": 80,
+     "net": 186.7
+    },
+    {
+     "day": 88,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 7,
+     "cash": 128,
+     "net": 185.2
+    },
+    {
+     "day": 89,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div6",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 6,
+     "cash": 130,
+     "net": 244.1
+    },
+    {
+     "day": 90,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [],
+     "seniorDiv": 6,
+     "cash": 48,
+     "net": 244.7
+    }
+   ]
+  },
+  {
+   "key": "active",
+   "tally": {
+    "milestone": 11,
+    "dept-open": 4,
+    "league-ms": 4,
+    "stadium-built": 1,
+    "senior-league-start": 1,
+    "youth-title": 101,
+    "first": 13,
+    "club-record": 99,
+    "youth-promotion": 96,
+    "top-scorer-crowned": 179,
+    "senior-promoted": 21,
+    "senior-best": 4,
+    "senior-season-end": 65,
+    "retirement-announced": 109,
+    "retirement": 105,
+    "senior-relegated": 3
+   },
+   "sessionShare": {
+    "sessions": 360,
+    "withBig": 0.29,
+    "smallOnly": 0.23,
+    "nothing": 0.48
+   },
+   "name": "Aktiv 4x15 min/dag",
+   "totalActiveMin": 5400,
+   "matchdays": 1080,
+   "firsts": {
+    "seniorDept": 1,
+    "seniorLeague": 1,
+    "firstSeniorPromotion": 2,
+    "youthTitle": 1,
+    "div15": 6,
+    "div10": 14,
+    "div5": 20,
+    "div1": 31
+   },
+   "checkpoints": {
+    "D1": {
+     "seniorDiv": 20,
+     "seniorBest": 20,
+     "seniorSeasons": 0,
+     "cash": 24,
+     "netPerMin": 77.6,
+     "players": 105,
+     "seniors": 25,
+     "youthLadder": "C:4 CB:5 CC:5 Y:10 T:10 A:10",
+     "youthTitles": 1,
+     "youthPromotions": 1,
+     "youthSeasons": 1,
+     "alumni": 0,
+     "topScorers": 1,
+     "longestServingSenior": {
+      "n": "Emil Schäfer",
+      "apps": 8,
+      "goals": 4,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Local favourites (+$40)",
+     "activeHours": 1
+    },
+    "D7": {
+     "seniorDiv": 15,
+     "seniorBest": 15,
+     "seniorSeasons": 6,
+     "cash": 2626,
+     "netPerMin": 15.7,
+     "players": 125,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:4 AB:4 AC:5 YB:10 TB:10",
+     "youthTitles": 26,
+     "youthPromotions": 27,
+     "youthSeasons": 8,
+     "alumni": 0,
+     "topScorers": 16,
+     "longestServingSenior": {
+      "n": "Emil Schäfer",
+      "apps": 80,
+      "goals": 24,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Halfway up (+$2000)",
+     "activeHours": 7
+    },
+    "D30": {
+     "seniorDiv": 2,
+     "seniorBest": 2,
+     "seniorSeasons": 29,
+     "cash": 683182,
+     "netPerMin": 864.3,
+     "players": 200,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 AC:2 A:1 YB:10 TB:10 AB:2",
+     "youthTitles": 69,
+     "youthPromotions": 65,
+     "youthSeasons": 36,
+     "alumni": 25,
+     "topScorers": 67,
+     "longestServingSenior": {
+      "n": "William Edwards",
+      "apps": 331,
+      "goals": 82,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Top flight (+$50000)",
+     "activeHours": 30
+    },
+    "D90": {
+     "seniorDiv": 2,
+     "seniorBest": 1,
+     "seniorSeasons": 89,
+     "cash": 711268,
+     "netPerMin": 1689.4,
+     "players": 205,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:1 YB:10 TB:10 AC:2 AB:2",
+     "youthTitles": 142,
+     "youthPromotions": 118,
+     "youthSeasons": 108,
+     "alumni": 105,
+     "topScorers": 199,
+     "longestServingSenior": {
+      "n": "Hashimoto Sora",
+      "apps": 862,
+      "goals": 124,
+      "homegrown": true
+     },
+     "homegrownSeniors": 20,
+     "nextMilestone": "ingen",
+     "activeHours": 90
+    }
+   },
+   "bigPerWeek": [
+    37,
+    17,
+    20,
+    8,
+    11,
+    7,
+    8,
+    6,
+    6,
+    11,
+    7,
+    6,
+    6
+   ],
+   "smallPerWeek": [
+    115,
+    47,
+    79,
+    24,
+    39,
+    67,
+    25,
+    63,
+    39,
+    34,
+    69,
+    27,
+    38
+   ],
+   "deadZones": [
+    {
+     "from": 55,
+     "to": 57,
+     "playDays": 3,
+     "activeMin": 180
+    },
+    {
+     "from": 27,
+     "to": 28,
+     "playDays": 2,
+     "activeMin": 120
+    },
+    {
+     "from": 88,
+     "to": 89,
+     "playDays": 2,
+     "activeMin": 120
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "playDays": 1,
+     "activeMin": 60
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "playDays": 1,
+     "activeMin": 60
+    }
+   ],
+   "offlineSummary": [
+    {
+     "days": "1-1",
+     "avgCredited": 8086,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "2-7",
+     "avgCredited": 4631,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "8-30",
+     "avgCredited": 40194,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "31-90",
+     "avgCredited": 173801,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    }
+   ],
+   "longestOffline": {
+    "day": 2,
+    "awayH": 10.8,
+    "credited": 9312,
+    "minutesOfNet": 120,
+    "capped": true
+   },
+   "days": [
+    {
+     "day": 1,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "milestone:ten-players",
+      "milestone:first-level",
+      "milestone:youth",
+      "dept-open:Youth",
+      "dept-open:Talent",
+      "league-ms:ls.kickoff",
+      "league-ms:ls.youth-win",
+      "milestone:academy",
+      "dept-open:Academy",
+      "milestone:senior",
+      "dept-open:Senior",
+      "stadium-built",
+      "senior-league-start",
+      "milestone:first-win",
+      "league-ms:ls.first-trophy",
+      "youth-title x1",
+      "league-ms:ls.two-leagues"
+     ],
+     "small": [
+      "first:first-league-match",
+      "first:first-goal",
+      "first:first-win",
+      "first:first-clean-sheet",
+      "first:first-match",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "first:first-title",
+      "first:title-d0",
+      "first:first-promotion",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "first:two-leagues",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 24,
+     "net": 77.6
+    },
+    {
+     "day": 2,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div19",
+      "youth-title x1",
+      "milestone:promoted",
+      "youth-title x2"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 19,
+     "cash": 82,
+     "net": 74.6
+    },
+    {
+     "day": 3,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "milestone:fans-100",
+      "senior-promoted:div18",
+      "youth-title x4"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "first:title-d1",
+      "first:title-d3",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 18,
+     "cash": 230,
+     "net": 34.1
+    },
+    {
+     "day": 4,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x3",
+      "senior-promoted:div17",
+      "youth-title x1"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 562,
+     "net": 20
+    },
+    {
+     "day": 5,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x3",
+      "senior-promoted:div16",
+      "youth-title x1",
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 16,
+     "cash": 1182,
+     "net": 17.2
+    },
+    {
+     "day": 6,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div15",
+      "senior-best:div15",
+      "youth-title x1",
+      "milestone:stadium-500",
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 15,
+     "cash": 2024,
+     "net": 18.7
+    },
+    {
+     "day": 7,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "senior-season-end:pos3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 15,
+     "cash": 2626,
+     "net": 15.7
+    },
+    {
+     "day": 8,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div14",
+      "youth-title x4"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 14,
+     "cash": 4209,
+     "net": 16.1
+    },
+    {
+     "day": 9,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x3",
+      "senior-promoted:div13",
+      "youth-title x1"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 13,
+     "cash": 6871,
+     "net": 17.5
+    },
+    {
+     "day": 10,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos3",
+      "top-scorer-crowned",
+      "club-record",
+      "first:div1-d3",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": 8021,
+     "net": 16.8
+    },
+    {
+     "day": 11,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div12",
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "club-record",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 12723,
+     "net": 30.9
+    },
+    {
+     "day": 12,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div11",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 11,
+     "cash": 19307,
+     "net": 33.9
+    },
+    {
+     "day": 13,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 11,
+     "cash": 22980,
+     "net": 28.1
+    },
+    {
+     "day": 14,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2",
+      "senior-promoted:div10",
+      "senior-best:div10",
+      "youth-title x1",
+      "milestone:div-10"
+     ],
+     "small": [
+      "youth-promotion x2",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 34210,
+     "net": 48.7
+    },
+    {
+     "day": 15,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos3",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 40515,
+     "net": 42.6
+    },
+    {
+     "day": 16,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div9",
+      "youth-title x1",
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 9,
+     "cash": 60544,
+     "net": 55.7
+    },
+    {
+     "day": 17,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div8",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 89506,
+     "net": 84.1
+    },
+    {
+     "day": 18,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div7",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 7,
+     "cash": 133483,
+     "net": 137.7
+    },
+    {
+     "day": 19,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2",
+      "senior-promoted:div6",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 6,
+     "cash": 193764,
+     "net": 198.5
+    },
+    {
+     "day": 20,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2",
+      "senior-promoted:div5",
+      "senior-best:div5",
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 5,
+     "cash": 257614,
+     "net": 298.9
+    },
+    {
+     "day": 21,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div4",
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 4,
+     "cash": 355542,
+     "net": 416.7
+    },
+    {
+     "day": 22,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 4,
+     "cash": 368339,
+     "net": 442.3
+    },
+    {
+     "day": 23,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div3",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 3,
+     "cash": 491913,
+     "net": 588.9
+    },
+    {
+     "day": 24,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div2",
+      "youth-title x1"
+     ],
+     "small": [
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 660559,
+     "net": 788.8
+    },
+    {
+     "day": 25,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos6",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 681903,
+     "net": 782.9
+    },
+    {
+     "day": 26,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 682298,
+     "net": 832.8
+    },
+    {
+     "day": 27,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos4",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 681276,
+     "net": 826.9
+    },
+    {
+     "day": 28,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 680913,
+     "net": 820.8
+    },
+    {
+     "day": 29,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos5",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 682889,
+     "net": 814.5
+    },
+    {
+     "day": 30,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos6",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 683182,
+     "net": 864.3
+    },
+    {
+     "day": 31,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div1",
+      "senior-best:div1",
+      "youth-title x1",
+      "milestone:div-1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 897002,
+     "net": 1129.6
+    },
+    {
+     "day": 32,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos4",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 913194,
+     "net": 1122.2
+    },
+    {
+     "day": 33,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "first:champion-d3",
+      "senior-season-end:pos4",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 909724,
+     "net": 1114.9
+    },
+    {
+     "day": 34,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos6",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 912560,
+     "net": 1178.9
+    },
+    {
+     "day": 35,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 909660,
+     "net": 1177.1
+    },
+    {
+     "day": 36,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 909428,
+     "net": 1189.8
+    },
+    {
+     "day": 37,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 909432,
+     "net": 1206
+    },
+    {
+     "day": 38,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos4",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 909707,
+     "net": 1304.2
+    },
+    {
+     "day": 39,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-relegated"
+     ],
+     "small": [
+      "top-scorer-crowned",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 701063,
+     "net": 990.3
+    },
+    {
+     "day": 40,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 699430,
+     "net": 1007.9
+    },
+    {
+     "day": 41,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 699669,
+     "net": 1014.9
+    },
+    {
+     "day": 42,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos6",
+      "top-scorer-crowned",
+      "youth-promotion x2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 700785,
+     "net": 1065.4
+    },
+    {
+     "day": 43,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos5",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 700369,
+     "net": 1060.2
+    },
+    {
+     "day": 44,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 700442,
+     "net": 1054.8
+    },
+    {
+     "day": 45,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2",
+      "senior-promoted:div1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 911805,
+     "net": 1369.8
+    },
+    {
+     "day": 46,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos6",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 923394,
+     "net": 1436.5
+    },
+    {
+     "day": 47,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos1",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 924205,
+     "net": 1430.2
+    },
+    {
+     "day": 48,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos6",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 924549,
+     "net": 1423.2
+    },
+    {
+     "day": 49,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos6",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 924732,
+     "net": 1416.3
+    },
+    {
+     "day": 50,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos4",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 922525,
+     "net": 1482.2
+    },
+    {
+     "day": 51,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos5",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 921172,
+     "net": 1473.9
+    },
+    {
+     "day": 52,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 921456,
+     "net": 1471.3
+    },
+    {
+     "day": 53,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 922683,
+     "net": 1475.3
+    },
+    {
+     "day": 54,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 922840,
+     "net": 1551.8
+    },
+    {
+     "day": 55,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "top-scorer-crowned",
+      "senior-season-end:pos3",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 922118,
+     "net": 1553.4
+    },
+    {
+     "day": 56,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos6",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 921354,
+     "net": 1573.3
+    },
+    {
+     "day": 57,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos5",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 921311,
+     "net": 1607.7
+    },
+    {
+     "day": 58,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos6",
+      "youth-promotion x1",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 921911,
+     "net": 1671.1
+    },
+    {
+     "day": 59,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos5",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 922961,
+     "net": 1677.7
+    },
+    {
+     "day": 60,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "senior-relegated"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 711291,
+     "net": 1284.3
+    },
+    {
+     "day": 61,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos3",
+      "retirement",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 711014,
+     "net": 1286.4
+    },
+    {
+     "day": 62,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos4",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 709962,
+     "net": 1337.2
+    },
+    {
+     "day": 63,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos6",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 710433,
+     "net": 1331.7
+    },
+    {
+     "day": 64,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos6",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 708561,
+     "net": 1326.1
+    },
+    {
+     "day": 65,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos6",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 712226,
+     "net": 1319.6
+    },
+    {
+     "day": 66,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "senior-promoted:div1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 924597,
+     "net": 1791.2
+    },
+    {
+     "day": 67,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 925969,
+     "net": 1784.7
+    },
+    {
+     "day": 68,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos5",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 926003,
+     "net": 1777.2
+    },
+    {
+     "day": 69,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos1",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 925171,
+     "net": 1769.8
+    },
+    {
+     "day": 70,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 922974,
+     "net": 1846.7
+    },
+    {
+     "day": 71,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos1",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 921797,
+     "net": 1838.8
+    },
+    {
+     "day": 72,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos6",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 922405,
+     "net": 1843
+    },
+    {
+     "day": 73,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos1",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 921373,
+     "net": 1859.3
+    },
+    {
+     "day": 74,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2",
+      "senior-relegated"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 708633,
+     "net": 1490.1
+    },
+    {
+     "day": 75,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 708845,
+     "net": 1503.7
+    },
+    {
+     "day": 76,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos5",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 709033,
+     "net": 1499.3
+    },
+    {
+     "day": 77,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 708749,
+     "net": 1515.8
+    },
+    {
+     "day": 78,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos4",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 708558,
+     "net": 1566.4
+    },
+    {
+     "day": 79,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos3",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 709867,
+     "net": 1561.1
+    },
+    {
+     "day": 80,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos3",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 711872,
+     "net": 1555.6
+    },
+    {
+     "day": 81,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos5",
+      "retirement",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 710272,
+     "net": 1556.7
+    },
+    {
+     "day": 82,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos6",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 710983,
+     "net": 1607.5
+    },
+    {
+     "day": 83,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 712869,
+     "net": 1601
+    },
+    {
+     "day": 84,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 715255,
+     "net": 1594.4
+    },
+    {
+     "day": 85,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos5",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 710579,
+     "net": 1587.7
+    },
+    {
+     "day": 86,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos4",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 714252,
+     "net": 1636.9
+    },
+    {
+     "day": 87,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 710677,
+     "net": 1629.3
+    },
+    {
+     "day": 88,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 709789,
+     "net": 1627.8
+    },
+    {
+     "day": 89,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [],
+     "small": [
+      "top-scorer-crowned",
+      "senior-season-end:pos3",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 709637,
+     "net": 1637.6
+    },
+    {
+     "day": 90,
+     "min": 60,
+     "sessions": 4,
+     "matchdays": 12,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 711268,
+     "net": 1689.4
+    }
+   ]
+  },
+  {
+   "key": "weekend",
+   "tally": {
+    "milestone": 11,
+    "dept-open": 4,
+    "league-ms": 4,
+    "first": 13,
+    "club-record": 95,
+    "stadium-built": 1,
+    "senior-league-start": 1,
+    "youth-title": 55,
+    "senior-promoted": 20,
+    "youth-promotion": 54,
+    "top-scorer-crowned": 85,
+    "senior-season-end": 21,
+    "senior-best": 4,
+    "retirement-announced": 50,
+    "retirement": 50,
+    "senior-relegated": 1
+   },
+   "sessionShare": {
+    "sessions": 140,
+    "withBig": 0.39,
+    "smallOnly": 0.23,
+    "nothing": 0.39
+   },
+   "name": "Weekend (hverdag 1x5, weekend 3x30)",
+   "totalActiveMin": 2575,
+   "matchdays": 514,
+   "firsts": {
+    "seniorDept": 2,
+    "seniorLeague": 3,
+    "firstSeniorPromotion": 6,
+    "youthTitle": 6,
+    "div15": 19,
+    "div10": 28,
+    "div5": 42,
+    "div1": 69
+   },
+   "checkpoints": {
+    "D1": {
+     "seniorDiv": 20,
+     "seniorBest": 20,
+     "seniorSeasons": 0,
+     "cash": 23,
+     "netPerMin": 43.3,
+     "players": 40,
+     "seniors": 0,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10",
+     "youthTitles": 0,
+     "youthPromotions": 0,
+     "youthSeasons": 0,
+     "alumni": 0,
+     "topScorers": 0,
+     "longestServingSenior": null,
+     "homegrownSeniors": 0,
+     "nextMilestone": "First win (+$10)",
+     "activeHours": 0.08
+    },
+    "D7": {
+     "seniorDiv": 17,
+     "seniorBest": 17,
+     "seniorSeasons": 3,
+     "cash": 9,
+     "netPerMin": 23.2,
+     "players": 125,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:7 AB:8 AC:8 YB:10",
+     "youthTitles": 14,
+     "youthPromotions": 15,
+     "youthSeasons": 4,
+     "alumni": 0,
+     "topScorers": 9,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 39,
+      "goals": 14,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Proper stadium (+$150)",
+     "activeHours": 3.42
+    },
+    "D30": {
+     "seniorDiv": 10,
+     "seniorBest": 10,
+     "seniorSeasons": 13,
+     "cash": 64,
+     "netPerMin": 47.5,
+     "players": 145,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:1 AB:2 YB:10 AC:2",
+     "youthTitles": 43,
+     "youthPromotions": 43,
+     "youthSeasons": 16,
+     "alumni": 0,
+     "topScorers": 31,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 164,
+      "goals": 35,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Top flight (+$50000)",
+     "activeHours": 13.83
+    },
+    "D90": {
+     "seniorDiv": 1,
+     "seniorBest": 1,
+     "seniorSeasons": 42,
+     "cash": 2303,
+     "netPerMin": 1373.7,
+     "players": 200,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 AC:2 YB:10 AB:2 A:1",
+     "youthTitles": 88,
+     "youthPromotions": 78,
+     "youthSeasons": 51,
+     "alumni": 50,
+     "topScorers": 95,
+     "longestServingSenior": {
+      "n": "Suzuki Takuya",
+      "apps": 473,
+      "goals": 87,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "ingen",
+     "activeHours": 42.92
+    }
+   },
+   "bigPerWeek": [
+    28,
+    6,
+    11,
+    8,
+    7,
+    9,
+    6,
+    3,
+    5,
+    8,
+    4,
+    3,
+    3
+   ],
+   "smallPerWeek": [
+    65,
+    53,
+    27,
+    12,
+    18,
+    58,
+    12,
+    14,
+    12,
+    16,
+    59,
+    15,
+    7
+   ],
+   "deadZones": [
+    {
+     "from": 8,
+     "to": 12,
+     "playDays": 5,
+     "activeMin": 25
+    },
+    {
+     "from": 22,
+     "to": 26,
+     "playDays": 5,
+     "activeMin": 25
+    },
+    {
+     "from": 29,
+     "to": 33,
+     "playDays": 5,
+     "activeMin": 25
+    },
+    {
+     "from": 57,
+     "to": 61,
+     "playDays": 5,
+     "activeMin": 25
+    },
+    {
+     "from": 78,
+     "to": 82,
+     "playDays": 5,
+     "activeMin": 25
+    }
+   ],
+   "offlineSummary": [
+    {
+     "days": "1-1",
+     "avgCredited": 0,
+     "avgMinutesOfNet": 0,
+     "cappedShare": 0
+    },
+    {
+     "days": "2-7",
+     "avgCredited": 8471,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "8-30",
+     "avgCredited": 2740,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "31-90",
+     "avgCredited": 84158,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    }
+   ],
+   "longestOffline": {
+    "day": 8,
+    "awayH": 24.5,
+    "credited": 2787,
+    "minutesOfNet": 120,
+    "capped": true
+   },
+   "days": [
+    {
+     "day": 1,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "milestone:ten-players",
+      "milestone:first-level",
+      "milestone:youth",
+      "dept-open:Youth",
+      "dept-open:Talent",
+      "league-ms:ls.kickoff",
+      "league-ms:ls.youth-win"
+     ],
+     "small": [
+      "first:first-league-match",
+      "first:first-goal",
+      "first:first-win",
+      "first:first-clean-sheet",
+      "first:first-match",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 23,
+     "net": 43.3
+    },
+    {
+     "day": 2,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "milestone:academy",
+      "dept-open:Academy",
+      "milestone:senior",
+      "dept-open:Senior"
+     ],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 15,
+     "net": 85.5
+    },
+    {
+     "day": 3,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 0,
+     "big": [
+      "stadium-built",
+      "senior-league-start"
+     ],
+     "small": [],
+     "seniorDiv": 20,
+     "cash": 15,
+     "net": 80.5
+    },
+    {
+     "day": 4,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "milestone:first-win"
+     ],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 14,
+     "net": 79.5
+    },
+    {
+     "day": 5,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 15,
+     "net": 78.6
+    },
+    {
+     "day": 6,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "league-ms:ls.first-trophy",
+      "youth-title x1",
+      "league-ms:ls.two-leagues",
+      "senior-promoted:div19",
+      "youth-title x1",
+      "milestone:promoted",
+      "youth-title x3",
+      "milestone:fans-100"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "first:first-title",
+      "first:title-d0",
+      "first:first-promotion",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "first:two-leagues",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "first:title-d3",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 19,
+     "cash": 14,
+     "net": 81.7
+    },
+    {
+     "day": 7,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div18",
+      "youth-title x1",
+      "youth-title x4",
+      "senior-promoted:div17",
+      "youth-title x1",
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "first:title-d1",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 17,
+     "cash": 9,
+     "net": 23.2
+    },
+    {
+     "day": 8,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 9,
+     "net": 22.8
+    },
+    {
+     "day": 9,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 13,
+     "net": 22.3
+    },
+    {
+     "day": 10,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 17,
+     "net": 21.9
+    },
+    {
+     "day": 11,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 18,
+     "net": 21.5
+    },
+    {
+     "day": 12,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 21,
+     "net": 21.1
+    },
+    {
+     "day": 13,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div16",
+      "youth-title x4",
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "senior-season-end:pos3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 26,
+     "net": 18.2
+    },
+    {
+     "day": 14,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x3",
+      "milestone:stadium-500",
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "senior-season-end:pos2",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 9,
+     "net": 14.7
+    },
+    {
+     "day": 15,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 28,
+     "net": 14.6
+    },
+    {
+     "day": 16,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 22,
+     "net": 14.5
+    },
+    {
+     "day": 17,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 33,
+     "net": 14.3
+    },
+    {
+     "day": 18,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 12,
+     "net": 14.2
+    },
+    {
+     "day": 19,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "senior-promoted:div15",
+      "senior-best:div15",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 15,
+     "cash": 20,
+     "net": 15.7
+    },
+    {
+     "day": 20,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x3",
+      "senior-promoted:div14",
+      "youth-title x1",
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "top-scorer-crowned",
+      "club-record",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "club-record",
+      "first:div1-d3",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 14,
+     "cash": 26,
+     "net": 15.4
+    },
+    {
+     "day": 21,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div13",
+      "youth-title x1",
+      "senior-promoted:div12",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 11,
+     "net": 24.7
+    },
+    {
+     "day": 22,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 55,
+     "net": 24.6
+    },
+    {
+     "day": 23,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 12,
+     "net": 24.3
+    },
+    {
+     "day": 24,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 58,
+     "net": 24
+    },
+    {
+     "day": 25,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 62,
+     "net": 23.8
+    },
+    {
+     "day": 26,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 18,
+     "net": 23.6
+    },
+    {
+     "day": 27,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1",
+      "senior-promoted:div11",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 11,
+     "cash": 6,
+     "net": 33.3
+    },
+    {
+     "day": 28,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div10",
+      "senior-best:div10",
+      "youth-title x1",
+      "milestone:div-10",
+      "youth-title x3"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 55,
+     "net": 48.4
+    },
+    {
+     "day": 29,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 70,
+     "net": 48.1
+    },
+    {
+     "day": 30,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 64,
+     "net": 47.5
+    },
+    {
+     "day": 31,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 66,
+     "net": 47.1
+    },
+    {
+     "day": 32,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 72,
+     "net": 46.8
+    },
+    {
+     "day": 33,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 47,
+     "net": 46.5
+    },
+    {
+     "day": 34,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1",
+      "youth-title x2",
+      "senior-promoted:div9",
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 9,
+     "cash": 44,
+     "net": 58.2
+    },
+    {
+     "day": 35,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x2",
+      "senior-promoted:div8",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 147,
+     "net": 83.9
+    },
+    {
+     "day": 36,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 8,
+     "cash": 134,
+     "net": 83.7
+    },
+    {
+     "day": 37,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "senior-promoted:div7",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 7,
+     "cash": 24,
+     "net": 139.8
+    },
+    {
+     "day": 38,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 7,
+     "cash": 52,
+     "net": 138.3
+    },
+    {
+     "day": 39,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 7,
+     "cash": 25,
+     "net": 140.3
+    },
+    {
+     "day": 40,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 7,
+     "cash": 25,
+     "net": 138.8
+    },
+    {
+     "day": 41,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div6",
+      "youth-title x1",
+      "youth-title x2"
+     ],
+     "small": [
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 6,
+     "cash": 211,
+     "net": 202.4
+    },
+    {
+     "day": 42,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div5",
+      "senior-best:div5",
+      "youth-title x3",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 5,
+     "cash": 111,
+     "net": 307.8
+    },
+    {
+     "day": 43,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 5,
+     "cash": 162,
+     "net": 307.2
+    },
+    {
+     "day": 44,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 5,
+     "cash": 212,
+     "net": 306.7
+    },
+    {
+     "day": 45,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 5,
+     "cash": 214,
+     "net": 306.3
+    },
+    {
+     "day": 46,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 5,
+     "cash": 230,
+     "net": 305.9
+    },
+    {
+     "day": 47,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 5,
+     "cash": 213,
+     "net": 305.5
+    },
+    {
+     "day": 48,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div4",
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 4,
+     "cash": 461,
+     "net": 436.1
+    },
+    {
+     "day": 49,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div3",
+      "youth-title x1"
+     ],
+     "small": [
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 3,
+     "cash": 785,
+     "net": 583.2
+    },
+    {
+     "day": 50,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 108,
+     "net": 582.9
+    },
+    {
+     "day": 51,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 609,
+     "net": 582.7
+    },
+    {
+     "day": 52,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 680,
+     "net": 582.5
+    },
+    {
+     "day": 53,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos3",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 3,
+     "cash": 528,
+     "net": 579.1
+    },
+    {
+     "day": 54,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 292,
+     "net": 578.7
+    },
+    {
+     "day": 55,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 3,
+     "cash": 939,
+     "net": 615.6
+    },
+    {
+     "day": 56,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "top-scorer-crowned",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 3,
+     "cash": 680,
+     "net": 604.3
+    },
+    {
+     "day": 57,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 1598,
+     "net": 604
+    },
+    {
+     "day": 58,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 1199,
+     "net": 603.9
+    },
+    {
+     "day": 59,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 3,
+     "cash": 1360,
+     "net": 603.6
+    },
+    {
+     "day": 60,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 1455,
+     "net": 603.2
+    },
+    {
+     "day": 61,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 3,
+     "cash": 218,
+     "net": 602.9
+    },
+    {
+     "day": 62,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x2",
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos4",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos6",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 3,
+     "cash": 1907,
+     "net": 634.4
+    },
+    {
+     "day": 63,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1",
+      "senior-promoted:div2",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 556,
+     "net": 857.7
+    },
+    {
+     "day": 64,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 1738,
+     "net": 857.4
+    },
+    {
+     "day": 65,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 239,
+     "net": 857
+    },
+    {
+     "day": 66,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 782,
+     "net": 856.7
+    },
+    {
+     "day": 67,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 1611,
+     "net": 856.5
+    },
+    {
+     "day": 68,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 700,
+     "net": 856.1
+    },
+    {
+     "day": 69,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-promoted:div1",
+      "senior-best:div1",
+      "youth-title x1",
+      "milestone:div-1",
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "top-scorer-crowned",
+      "senior-season-end:pos2",
+      "top-scorer-crowned",
+      "first:champion-d3",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 3295,
+     "net": 1113.5
+    },
+    {
+     "day": 70,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1",
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos1",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 2372,
+     "net": 1177.1
+    },
+    {
+     "day": 71,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos5",
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 258,
+     "net": 1180.2
+    },
+    {
+     "day": 72,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 265,
+     "net": 1179.4
+    },
+    {
+     "day": 73,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 1069,
+     "net": 1179
+    },
+    {
+     "day": 74,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 863,
+     "net": 1178.7
+    },
+    {
+     "day": 75,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 1217,
+     "net": 1178.4
+    },
+    {
+     "day": 76,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "top-scorer-crowned",
+      "senior-season-end:pos5",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 1055,
+     "net": 1183.6
+    },
+    {
+     "day": 77,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1",
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos4",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos3",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 218,
+     "net": 1303.1
+    },
+    {
+     "day": 78,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 220,
+     "net": 1302.2
+    },
+    {
+     "day": 79,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 272,
+     "net": 1301.4
+    },
+    {
+     "day": 80,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 478,
+     "net": 1300.7
+    },
+    {
+     "day": 81,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 258,
+     "net": 1300.4
+    },
+    {
+     "day": 82,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 1,
+     "cash": 247,
+     "net": 1299.9
+    },
+    {
+     "day": 83,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "senior-relegated",
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 738,
+     "net": 1014.1
+    },
+    {
+     "day": 84,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "senior-season-end:pos5",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 368,
+     "net": 1007.7
+    },
+    {
+     "day": 85,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 680,
+     "net": 1007.5
+    },
+    {
+     "day": 86,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 1548,
+     "net": 1007.2
+    },
+    {
+     "day": 87,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 2,
+     "cash": 571,
+     "net": 1060
+    },
+    {
+     "day": 88,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 1824,
+     "net": 1059.8
+    },
+    {
+     "day": 89,
+     "min": 5,
+     "sessions": 1,
+     "matchdays": 1,
+     "big": [],
+     "small": [],
+     "seniorDiv": 2,
+     "cash": 998,
+     "net": 1059.6
+    },
+    {
+     "day": 90,
+     "min": 90,
+     "sessions": 3,
+     "matchdays": 18,
+     "big": [
+      "youth-title x2",
+      "senior-promoted:div1",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x2",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 1,
+     "cash": 2303,
+     "net": 1373.7
+    }
+   ]
+  },
+  {
+   "key": "lapsed",
+   "tally": {
+    "milestone": 10,
+    "dept-open": 4,
+    "league-ms": 4,
+    "stadium-built": 1,
+    "senior-league-start": 1,
+    "first": 12,
+    "club-record": 95,
+    "youth-title": 30,
+    "youth-promotion": 30,
+    "top-scorer-crowned": 43,
+    "senior-promoted": 12,
+    "senior-season-end": 9,
+    "senior-best": 2,
+    "retirement-announced": 25,
+    "retirement": 25
+   },
+   "sessionShare": {
+    "sessions": 148,
+    "withBig": 0.24,
+    "smallOnly": 0.39,
+    "nothing": 0.37
+   },
+   "name": "Bortfald dag 11-31, retur 2x10",
+   "totalActiveMin": 1330,
+   "matchdays": 265,
+   "firsts": {
+    "seniorDept": 1,
+    "seniorLeague": 1,
+    "firstSeniorPromotion": 5,
+    "youthTitle": 4,
+    "div15": 52,
+    "div10": 76,
+    "div5": null,
+    "div1": null
+   },
+   "checkpoints": {
+    "D1": {
+     "seniorDiv": 20,
+     "seniorBest": 20,
+     "seniorSeasons": 0,
+     "cash": 15,
+     "netPerMin": 80.5,
+     "players": 100,
+     "seniors": 13,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:10",
+     "youthTitles": 0,
+     "youthPromotions": 0,
+     "youthSeasons": 0,
+     "alumni": 0,
+     "topScorers": 0,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 1,
+      "goals": 1,
+      "homegrown": true
+     },
+     "homegrownSeniors": 13,
+     "nextMilestone": "First win (+$10)",
+     "activeHours": 0.25
+    },
+    "D7": {
+     "seniorDiv": 19,
+     "seniorBest": 19,
+     "seniorSeasons": 1,
+     "cash": 13,
+     "netPerMin": 75.8,
+     "players": 125,
+     "seniors": 25,
+     "youthLadder": "C:3 CB:4 CC:4 Y:10 T:10 A:9 AB:10 AC:10",
+     "youthTitles": 6,
+     "youthPromotions": 6,
+     "youthSeasons": 2,
+     "alumni": 0,
+     "topScorers": 4,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 19,
+      "goals": 13,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Proper stadium (+$150)",
+     "activeHours": 1.75
+    },
+    "D30": {
+     "seniorDiv": 18,
+     "seniorBest": 18,
+     "seniorSeasons": 2,
+     "cash": 13,
+     "netPerMin": 63.1,
+     "players": 125,
+     "seniors": 25,
+     "youthLadder": "C:3 CB:4 CC:4 Y:10 T:10 A:9 AB:10 AC:10 YB:10",
+     "youthTitles": 7,
+     "youthPromotions": 7,
+     "youthSeasons": 2,
+     "alumni": 0,
+     "topScorers": 5,
+     "longestServingSenior": {
+      "n": "David Schäfer",
+      "apps": 28,
+      "goals": 14,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Proper stadium (+$150)",
+     "activeHours": 2.5
+    },
+    "D90": {
+     "seniorDiv": 8,
+     "seniorBest": 8,
+     "seniorSeasons": 21,
+     "cash": 60,
+     "netPerMin": 135.9,
+     "players": 165,
+     "seniors": 25,
+     "youthLadder": "C:5 CB:5 CC:5 Y:10 T:10 A:1 YB:10 AB:2 AC:2",
+     "youthTitles": 57,
+     "youthPromotions": 53,
+     "youthSeasons": 26,
+     "alumni": 25,
+     "topScorers": 49,
+     "longestServingSenior": {
+      "n": "William Edwards",
+      "apps": 245,
+      "goals": 55,
+      "homegrown": true
+     },
+     "homegrownSeniors": 25,
+     "nextMilestone": "Top flight (+$50000)",
+     "activeHours": 22.17
+    }
+   },
+   "bigPerWeek": [
+    22,
+    2,
+    0,
+    0,
+    4,
+    5,
+    3,
+    5,
+    3,
+    5,
+    7,
+    4,
+    4
+   ],
+   "smallPerWeek": [
+    36,
+    11,
+    0,
+    0,
+    23,
+    36,
+    32,
+    7,
+    8,
+    13,
+    25,
+    37,
+    11
+   ],
+   "deadZones": [
+    {
+     "from": 59,
+     "to": 63,
+     "playDays": 5,
+     "activeMin": 100
+    },
+    {
+     "from": 35,
+     "to": 36,
+     "playDays": 2,
+     "activeMin": 40
+    },
+    {
+     "from": 40,
+     "to": 41,
+     "playDays": 2,
+     "activeMin": 40
+    },
+    {
+     "from": 45,
+     "to": 46,
+     "playDays": 2,
+     "activeMin": 40
+    },
+    {
+     "from": 50,
+     "to": 51,
+     "playDays": 2,
+     "activeMin": 40
+    }
+   ],
+   "offlineSummary": [
+    {
+     "days": "1-1",
+     "avgCredited": 7728,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "2-7",
+     "avgCredited": 9569,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "8-30",
+     "avgCredited": 9502,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    },
+    {
+     "days": "31-90",
+     "avgCredited": 3482,
+     "avgMinutesOfNet": 120,
+     "cappedShare": 1
+    }
+   ],
+   "longestOffline": {
+    "day": 32,
+    "awayH": 518.9,
+    "credited": 7574,
+    "minutesOfNet": 120,
+    "capped": true
+   },
+   "days": [
+    {
+     "day": 1,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 2,
+     "big": [
+      "milestone:ten-players",
+      "milestone:first-level",
+      "milestone:youth",
+      "dept-open:Youth",
+      "dept-open:Talent",
+      "league-ms:ls.kickoff",
+      "league-ms:ls.youth-win",
+      "milestone:academy",
+      "dept-open:Academy",
+      "milestone:senior",
+      "dept-open:Senior",
+      "stadium-built",
+      "senior-league-start"
+     ],
+     "small": [
+      "first:first-league-match",
+      "first:first-goal",
+      "first:first-win",
+      "first:first-clean-sheet",
+      "first:first-match",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 15,
+     "net": 80.5
+    },
+    {
+     "day": 2,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "milestone:first-win"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 15,
+     "net": 84.7
+    },
+    {
+     "day": 3,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 13,
+     "net": 79.9
+    },
+    {
+     "day": 4,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "league-ms:ls.first-trophy",
+      "youth-title x1",
+      "league-ms:ls.two-leagues"
+     ],
+     "small": [
+      "club-record",
+      "first:first-title",
+      "first:title-d0",
+      "first:first-promotion",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "first:two-leagues",
+      "club-record"
+     ],
+     "seniorDiv": 20,
+     "cash": 13,
+     "net": 75.9
+    },
+    {
+     "day": 5,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div19",
+      "youth-title x1",
+      "milestone:fans-100",
+      "milestone:promoted"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 19,
+     "cash": 14,
+     "net": 78.7
+    },
+    {
+     "day": 6,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 19,
+     "cash": 14,
+     "net": 78.6
+    },
+    {
+     "day": 7,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "youth-title x4"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "first:title-d3",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 19,
+     "cash": 13,
+     "net": 75.8
+    },
+    {
+     "day": 8,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 19,
+     "cash": 14,
+     "net": 79.8
+    },
+    {
+     "day": 9,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [
+      "senior-promoted:div18",
+      "youth-title x1"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 18,
+     "cash": 14,
+     "net": 84.7
+    },
+    {
+     "day": 10,
+     "min": 15,
+     "sessions": 3,
+     "matchdays": 3,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 11,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 12,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 13,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 14,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 15,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 16,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 17,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 18,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 19,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 20,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 21,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 22,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 23,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 24,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 25,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 26,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 27,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 28,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 29,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 30,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 31,
+     "min": 0,
+     "sessions": 0,
+     "matchdays": 0,
+     "big": [],
+     "small": [],
+     "seniorDiv": 18,
+     "cash": 13,
+     "net": 63.1
+    },
+    {
+     "day": 32,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x4"
+     ],
+     "small": [
+      "first:title-d1",
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 18,
+     "cash": 6,
+     "net": 32.8
+    },
+    {
+     "day": 33,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 18,
+     "cash": 5,
+     "net": 19.6
+    },
+    {
+     "day": 34,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div17",
+      "youth-title x1",
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 12,
+     "net": 13.8
+    },
+    {
+     "day": 35,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 14,
+     "net": 13.5
+    },
+    {
+     "day": 36,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 17,
+     "cash": 9,
+     "net": 13.2
+    },
+    {
+     "day": 37,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div16",
+      "youth-title x4"
+     ],
+     "small": [
+      "youth-promotion x4",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 11,
+     "net": 11.9
+    },
+    {
+     "day": 38,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "milestone:stadium-500"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 27,
+     "net": 11.5
+    },
+    {
+     "day": 39,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 13,
+     "net": 11.1
+    },
+    {
+     "day": 40,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "senior-season-end:pos2",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 15,
+     "net": 10.2
+    },
+    {
+     "day": 41,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 2,
+     "net": 9.8
+    },
+    {
+     "day": 42,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 23,
+     "net": 9.4
+    },
+    {
+     "day": 43,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "senior-season-end:pos3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 17,
+     "net": 7.4
+    },
+    {
+     "day": 44,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "club-record",
+      "club-record",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 10,
+     "net": 7
+    },
+    {
+     "day": 45,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "club-record",
+      "club-record",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 39,
+     "net": 6.7
+    },
+    {
+     "day": 46,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "senior-season-end:pos2",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 26,
+     "net": 4.3
+    },
+    {
+     "day": 47,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x3",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 35,
+     "net": 3.9
+    },
+    {
+     "day": 48,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 16,
+     "cash": 18,
+     "net": 3.6
+    },
+    {
+     "day": 49,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x3"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "top-scorer-crowned",
+      "club-record",
+      "first:div1-d3",
+      "youth-promotion x3",
+      "club-record",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 16,
+     "cash": 9,
+     "net": 1.3
+    },
+    {
+     "day": 50,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 16,
+     "cash": 5,
+     "net": 1.1
+    },
+    {
+     "day": 51,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 16,
+     "cash": 2,
+     "net": 0.7
+    },
+    {
+     "day": 52,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div15",
+      "senior-best:div15",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "club-record"
+     ],
+     "seniorDiv": 15,
+     "cash": 21,
+     "net": 3.3
+    },
+    {
+     "day": 53,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 15,
+     "cash": 25,
+     "net": 2.9
+    },
+    {
+     "day": 54,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 15,
+     "cash": 12,
+     "net": 2.2
+    },
+    {
+     "day": 55,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div14",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 14,
+     "cash": 32,
+     "net": 3.5
+    },
+    {
+     "day": 56,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 14,
+     "cash": 18,
+     "net": 3.2
+    },
+    {
+     "day": 57,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 14,
+     "cash": 29,
+     "net": 2.6
+    },
+    {
+     "day": 58,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div13",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": 29,
+     "net": 5
+    },
+    {
+     "day": 59,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": 12,
+     "net": 4.6
+    },
+    {
+     "day": 60,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 13,
+     "cash": 21,
+     "net": 4.1
+    },
+    {
+     "day": 61,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "senior-season-end:pos3",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": 30,
+     "net": 0.9
+    },
+    {
+     "day": 62,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 13,
+     "cash": 26,
+     "net": 0.5
+    },
+    {
+     "day": 63,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 13,
+     "cash": 27,
+     "net": 0.1
+    },
+    {
+     "day": 64,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div12",
+      "youth-title x1",
+      "youth-title x3"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned",
+      "youth-promotion x2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 3,
+     "net": 15.3
+    },
+    {
+     "day": 65,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 10,
+     "net": 10
+    },
+    {
+     "day": 66,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 13,
+     "net": 9.4
+    },
+    {
+     "day": 67,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 5,
+     "net": 9.3
+    },
+    {
+     "day": 68,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 11,
+     "net": 7.2
+    },
+    {
+     "day": 69,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 36,
+     "net": 6.6
+    },
+    {
+     "day": 70,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "senior-season-end:pos2",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 45,
+     "net": 2.4
+    },
+    {
+     "day": 71,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 12,
+     "cash": 21,
+     "net": 1.8
+    },
+    {
+     "day": 72,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 12,
+     "cash": 19,
+     "net": 1.4
+    },
+    {
+     "day": 73,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div11",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 11,
+     "cash": 9,
+     "net": 21.1
+    },
+    {
+     "day": 74,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 11,
+     "cash": 6,
+     "net": 14.3
+    },
+    {
+     "day": 75,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 11,
+     "cash": 47,
+     "net": 13.2
+    },
+    {
+     "day": 76,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div10",
+      "senior-best:div10",
+      "youth-title x1",
+      "milestone:div-10"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 20,
+     "net": 44.1
+    },
+    {
+     "day": 77,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 8,
+     "net": 44.7
+    },
+    {
+     "day": 78,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 10,
+     "net": 42.1
+    },
+    {
+     "day": 79,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x2"
+     ],
+     "small": [
+      "senior-season-end:pos2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned",
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 10,
+     "cash": 30,
+     "net": 57.8
+    },
+    {
+     "day": 80,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "club-record"
+     ],
+     "seniorDiv": 10,
+     "cash": 93,
+     "net": 54.8
+    },
+    {
+     "day": 81,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 10,
+     "cash": 94,
+     "net": 53.7
+    },
+    {
+     "day": 82,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div9",
+      "youth-title x2"
+     ],
+     "small": [
+      "youth-promotion x2",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement",
+      "retirement-announced",
+      "retirement-announced",
+      "retirement-announced",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 9,
+     "cash": 34,
+     "net": 95.1
+    },
+    {
+     "day": 83,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 9,
+     "cash": 51,
+     "net": 91.2
+    },
+    {
+     "day": 84,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 9,
+     "cash": 38,
+     "net": 91.8
+    },
+    {
+     "day": 85,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "senior-promoted:div8",
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "retirement",
+      "retirement",
+      "retirement",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 48,
+     "net": 136.2
+    },
+    {
+     "day": 86,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 8,
+     "cash": 70,
+     "net": 133.3
+    },
+    {
+     "day": 87,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 71,
+     "net": 131
+    },
+    {
+     "day": 88,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [
+      "senior-season-end:pos2",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 53,
+     "net": 138.9
+    },
+    {
+     "day": 89,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [
+      "youth-title x1"
+     ],
+     "small": [
+      "youth-promotion x1",
+      "top-scorer-crowned"
+     ],
+     "seniorDiv": 8,
+     "cash": 28,
+     "net": 137.2
+    },
+    {
+     "day": 90,
+     "min": 20,
+     "sessions": 2,
+     "matchdays": 4,
+     "big": [],
+     "small": [],
+     "seniorDiv": 8,
+     "cash": 60,
+     "net": 135.9
+    }
+   ]
+  }
+ ]
+}

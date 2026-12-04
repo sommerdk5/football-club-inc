@@ -1,0 +1,2341 @@
+[
+ {
+  "name": "free",
+  "seed": 0,
+  "firsts": {
+   "league": 6.333333333333333,
+   "div15": 12.25,
+   "div10": 18.25,
+   "div5": 25.25,
+   "div3": 30.25,
+   "div1": 46.25
+  },
+  "atHour": {
+   "5": {
+    "div": 20,
+    "best": 20,
+    "cash": 283,
+    "strength": 18,
+    "refRate": 57.37,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 17,
+    "best": 17,
+    "cash": 1019,
+    "strength": 27,
+    "refRate": 73.04,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 9,
+    "best": 9,
+    "cash": 56844,
+    "strength": 60,
+    "refRate": 193.75,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 4,
+    "best": 4,
+    "cash": 391839,
+    "strength": 101,
+    "refRate": 588.46,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 3,
+    "best": 3,
+    "cash": 524707,
+    "strength": 107,
+    "refRate": 871.84,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 945816,
+    "strength": 109,
+    "refRate": 1599.19,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728624,
+    "strength": 110,
+    "refRate": 1445.06,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 0,
+  "earned": 277366144.5287994,
+  "paidShare": 0,
+  "passiveNetEnd": 1444.6572086922902,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "free",
+  "seed": 1,
+  "firsts": {
+   "league": 3,
+   "div15": 8.916666666666666,
+   "div10": 15.916666666666666,
+   "div5": 20.916666666666668,
+   "div3": 27.916666666666668,
+   "div1": 35.916666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 517,
+    "strength": 15,
+    "refRate": 68.17,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 15,
+    "best": 15,
+    "cash": 2864,
+    "strength": 31,
+    "refRate": 87.34,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 186918,
+    "strength": 70,
+    "refRate": 272.09,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524305,
+    "strength": 105,
+    "refRate": 797.04,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 945519,
+    "strength": 102,
+    "refRate": 1446.36,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 728116,
+    "strength": 113,
+    "refRate": 1338.09,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947390,
+    "strength": 105,
+    "refRate": 1831.77,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 0,
+  "earned": 356432141.3536672,
+  "paidShare": 0,
+  "passiveNetEnd": 1913.7906037689788,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "free",
+  "seed": 2,
+  "firsts": {
+   "league": 2.4166666666666665,
+   "div15": 8.333333333333334,
+   "div10": 13.333333333333334,
+   "div5": 20.333333333333332,
+   "div3": 26.333333333333332,
+   "div1": 29.333333333333332
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 573,
+    "strength": 15,
+    "refRate": 64.84,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 4451,
+    "strength": 29,
+    "refRate": 103.76,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 209463,
+    "strength": 81,
+    "refRate": 337.93,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 1,
+    "best": 1,
+    "cash": 921773,
+    "strength": 103,
+    "refRate": 1289.5,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 945381,
+    "strength": 115,
+    "refRate": 1512.34,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 946115,
+    "strength": 120,
+    "refRate": 1662.3,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947220,
+    "strength": 111,
+    "refRate": 1881.89,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 0,
+  "earned": 396156747.853531,
+  "paidShare": 0,
+  "passiveNetEnd": 1879.9837905636107,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "free",
+  "seed": 3,
+  "firsts": {
+   "league": 2.75,
+   "div15": 9.666666666666666,
+   "div10": 14.666666666666666,
+   "div5": 20.666666666666668,
+   "div3": 24.666666666666668,
+   "div1": 37.666666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 483,
+    "strength": 14,
+    "refRate": 61.97,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 15,
+    "best": 15,
+    "cash": 2793,
+    "strength": 33,
+    "refRate": 90.51,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 210616,
+    "strength": 72,
+    "refRate": 329.95,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706979,
+    "strength": 114,
+    "refRate": 1025.41,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 945452,
+    "strength": 112,
+    "refRate": 1445.76,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 946305,
+    "strength": 111,
+    "refRate": 1687.84,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728871,
+    "strength": 111,
+    "refRate": 1442.5,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 0,
+  "earned": 357588610.6900977,
+  "paidShare": 0,
+  "passiveNetEnd": 1494.1295450348662,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "free",
+  "seed": 4,
+  "firsts": {
+   "league": 2.1666666666666665,
+   "div15": 8.083333333333334,
+   "div10": 15.083333333333334,
+   "div5": 22.083333333333332,
+   "div3": 25.083333333333332,
+   "div1": 44.083333333333336
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 587,
+    "strength": 14,
+    "refRate": 63.14,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 4513,
+    "strength": 30,
+    "refRate": 94.99,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 7,
+    "best": 7,
+    "cash": 154090,
+    "strength": 72,
+    "refRate": 278.62,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706843,
+    "strength": 112,
+    "refRate": 995.23,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 3,
+    "best": 2,
+    "cash": 544508,
+    "strength": 118,
+    "refRate": 920.33,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 727768,
+    "strength": 117,
+    "refRate": 1282.57,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728851,
+    "strength": 112,
+    "refRate": 1491.91,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 0,
+  "earned": 310971795.6306456,
+  "paidShare": 0,
+  "passiveNetEnd": 1490.1405137224824,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "adScaled",
+  "seed": 0,
+  "firsts": {
+   "league": 3.8333333333333335,
+   "div15": 8.75,
+   "div10": 15.75,
+   "div5": 21.75,
+   "div3": 25.75,
+   "div1": 37.75
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 416,
+    "strength": 15,
+    "refRate": 70.76,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 15,
+    "best": 15,
+    "cash": 2444,
+    "strength": 32,
+    "refRate": 97.37,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 7,
+    "best": 7,
+    "cash": 139081,
+    "strength": 71,
+    "refRate": 211.3,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 707038,
+    "strength": 108,
+    "refRate": 1033.45,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 945090,
+    "strength": 109,
+    "refRate": 1450.95,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 727902,
+    "strength": 121,
+    "refRate": 1308.36,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728432,
+    "strength": 109,
+    "refRate": 1408.11,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 457603,
+  "earned": 332096547.1686943,
+  "paidShare": 0.0013779215830496197,
+  "passiveNetEnd": 1406.2937125682722,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "adScaled",
+  "seed": 1,
+  "firsts": {
+   "league": 3.5,
+   "div15": 8.416666666666666,
+   "div10": 18.416666666666668,
+   "div5": 29.416666666666668,
+   "div3": 33.416666666666664,
+   "div1": 45.416666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 470,
+    "strength": 15,
+    "refRate": 70.87,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 3771,
+    "strength": 33,
+    "refRate": 111.22,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 9,
+    "best": 9,
+    "cash": 63018,
+    "strength": 68,
+    "refRate": 196.98,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 5,
+    "best": 5,
+    "cash": 288604,
+    "strength": 102,
+    "refRate": 490.39,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 693827,
+    "strength": 112,
+    "refRate": 1135.28,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 728047,
+    "strength": 111,
+    "refRate": 1329.46,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728595,
+    "strength": 118,
+    "refRate": 1444.17,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 399912,
+  "earned": 263634274.35436693,
+  "paidShare": 0.0015169196075865835,
+  "passiveNetEnd": 1438.9685230935675,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "adScaled",
+  "seed": 2,
+  "firsts": {
+   "league": 2,
+   "div15": 8.916666666666666,
+   "div10": 14.916666666666666,
+   "div5": 20.916666666666668,
+   "div3": 23.916666666666668,
+   "div1": 33.916666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 620,
+    "strength": 16,
+    "refRate": 68.78,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 4229,
+    "strength": 34,
+    "refRate": 96.11,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 205737,
+    "strength": 75,
+    "refRate": 294.24,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706929,
+    "strength": 112,
+    "refRate": 1016.55,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 1,
+    "cash": 727391,
+    "strength": 109,
+    "refRate": 1515.23,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 3,
+    "best": 1,
+    "cash": 560156,
+    "strength": 111,
+    "refRate": 1040.97,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947270,
+    "strength": 119,
+    "refRate": 1891.94,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 500744,
+  "earned": 361573157.08756673,
+  "paidShare": 0.0013849036915058617,
+  "passiveNetEnd": 1889.848174081463,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "adScaled",
+  "seed": 3,
+  "firsts": {
+   "league": 2.5,
+   "div15": 8.416666666666666,
+   "div10": 14.416666666666666,
+   "div5": 19.416666666666668,
+   "div3": 24.416666666666668,
+   "div1": 28.416666666666668
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 583,
+    "strength": 14,
+    "refRate": 72.57,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 4296,
+    "strength": 33,
+    "refRate": 104.81,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 5,
+    "best": 5,
+    "cash": 271888,
+    "strength": 69,
+    "refRate": 431.9,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 1,
+    "best": 1,
+    "cash": 944227,
+    "strength": 109,
+    "refRate": 1285.19,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 1,
+    "cash": 727350,
+    "strength": 108,
+    "refRate": 1188.69,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 727889,
+    "strength": 110,
+    "refRate": 1298.08,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 3,
+    "best": 1,
+    "cash": 560681,
+    "strength": 111,
+    "refRate": 1157.55,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 462735,
+  "earned": 335133253.2800827,
+  "paidShare": 0.0013807492854589277,
+  "passiveNetEnd": 1151.7773487770958,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "adScaled",
+  "seed": 4,
+  "firsts": {
+   "league": 3.3333333333333335,
+   "div15": 9.25,
+   "div10": 17.25,
+   "div5": 23.25,
+   "div3": 26.25,
+   "div1": 42.25
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 454,
+    "strength": 16,
+    "refRate": 70.48,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 15,
+    "best": 15,
+    "cash": 2903,
+    "strength": 32,
+    "refRate": 93.38,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 8,
+    "best": 8,
+    "cash": 101973,
+    "strength": 72,
+    "refRate": 204.21,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706878,
+    "strength": 110,
+    "refRate": 1006.78,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 707437,
+    "strength": 110,
+    "refRate": 1111.64,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 727924,
+    "strength": 114,
+    "refRate": 1305.3,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728463,
+    "strength": 117,
+    "refRate": 1414.24,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 0,
+  "packs": 0,
+  "packCash": 0,
+  "adCash": 451457,
+  "earned": 320043083.96121997,
+  "paidShare": 0.0014106132037357308,
+  "passiveNetEnd": 1412.4193257533123,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "starter",
+  "seed": 0,
+  "firsts": {
+   "league": 4.5,
+   "div15": 9.416666666666666,
+   "div10": 15.416666666666666,
+   "div5": 24.416666666666668,
+   "div3": 27.416666666666668
+  },
+  "atHour": {
+   "5": {
+    "div": 20,
+    "best": 20,
+    "cash": 296,
+    "strength": 17,
+    "refRate": 55.77,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 15,
+    "best": 15,
+    "cash": 2390,
+    "strength": 27,
+    "refRate": 85.62,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 8,
+    "best": 8,
+    "cash": 108052,
+    "strength": 74,
+    "refRate": 226.3,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524331,
+    "strength": 102,
+    "refRate": 796.66,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 686051,
+    "strength": 104,
+    "refRate": 1135.1,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 2,
+    "cash": 708438,
+    "strength": 110,
+    "refRate": 1311.88,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 2,
+    "cash": 709009,
+    "strength": 116,
+    "refRate": 1426.34,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 19,
+  "packs": 1,
+  "packCash": 556,
+  "adCash": 0,
+  "earned": 265253692.1348538,
+  "paidShare": 0.0000020961065443618107,
+  "passiveNetEnd": 1426.2877174758705,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "starter",
+  "seed": 1,
+  "firsts": {
+   "league": 2.0833333333333335,
+   "div15": 7,
+   "div10": 15,
+   "div5": 20,
+   "div3": 26,
+   "div1": 43
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 736,
+    "strength": 16,
+    "refRate": 66.15,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 6913,
+    "strength": 35,
+    "refRate": 115.39,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 5,
+    "best": 5,
+    "cash": 211926,
+    "strength": 70,
+    "refRate": 344.36,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 530114,
+    "strength": 104,
+    "refRate": 789.63,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 714764,
+    "strength": 100,
+    "refRate": 1193.74,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 947799,
+    "strength": 116,
+    "refRate": 1664.03,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 735819,
+    "strength": 111,
+    "refRate": 1501.41,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 19,
+  "packs": 1,
+  "packCash": 569,
+  "adCash": 0,
+  "earned": 347941583.78950596,
+  "paidShare": 0.0000016353319824635496,
+  "passiveNetEnd": 1501.5090766139178,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "starter",
+  "seed": 2,
+  "firsts": {
+   "league": 2.25,
+   "div15": 8.166666666666666,
+   "div10": 14.166666666666666,
+   "div5": 20.166666666666668,
+   "div3": 26.166666666666668,
+   "div1": 31.166666666666668
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 608,
+    "strength": 15,
+    "refRate": 67.85,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 4560,
+    "strength": 29,
+    "refRate": 99.62,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 204507,
+    "strength": 76,
+    "refRate": 345.46,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706981,
+    "strength": 105,
+    "refRate": 1023.9,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 945436,
+    "strength": 109,
+    "refRate": 1524.88,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 946166,
+    "strength": 118,
+    "refRate": 1672.59,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728770,
+    "strength": 118,
+    "refRate": 1477.06,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 19,
+  "packs": 1,
+  "packCash": 569,
+  "adCash": 0,
+  "earned": 391405419.5941821,
+  "paidShare": 0.000001453735619169382,
+  "passiveNetEnd": 1473.9632730299572,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "starter",
+  "seed": 3,
+  "firsts": {
+   "league": 2.0833333333333335,
+   "div15": 9,
+   "div10": 15,
+   "div5": 21,
+   "div3": 23,
+   "div1": 31
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 631,
+    "strength": 16,
+    "refRate": 65.83,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 3629,
+    "strength": 33,
+    "refRate": 94,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 154984,
+    "strength": 64,
+    "refRate": 289.02,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 714570,
+    "strength": 107,
+    "refRate": 1025.62,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 954447,
+    "strength": 106,
+    "refRate": 1530.43,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 955258,
+    "strength": 118,
+    "refRate": 1689.05,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 730851,
+    "strength": 121,
+    "refRate": 1505.52,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 19,
+  "packs": 1,
+  "packCash": 569,
+  "adCash": 0,
+  "earned": 368564130.4709473,
+  "paidShare": 0.000001543829019044631,
+  "passiveNetEnd": 1500.6079638047825,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "starter",
+  "seed": 4,
+  "firsts": {
+   "league": 3.75,
+   "div15": 8.666666666666666,
+   "div10": 13.666666666666666,
+   "div5": 18.666666666666668,
+   "div3": 22.666666666666668,
+   "div1": 31.666666666666668
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 394,
+    "strength": 17,
+    "refRate": 57.84,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 3574,
+    "strength": 29,
+    "refRate": 100.48,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 5,
+    "best": 5,
+    "cash": 282501,
+    "strength": 82,
+    "refRate": 403.21,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706903,
+    "strength": 114,
+    "refRate": 1009.77,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 1,
+    "cash": 726990,
+    "strength": 116,
+    "refRate": 1109.72,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 728024,
+    "strength": 111,
+    "refRate": 1327.71,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 946942,
+    "strength": 107,
+    "refRate": 1802.87,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 19,
+  "packs": 1,
+  "packCash": 597,
+  "adCash": 0,
+  "earned": 369356990.6386975,
+  "paidShare": 0.0000016163224607382113,
+  "passiveNetEnd": 1824.3055619275774,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "empire",
+  "seed": 0,
+  "firsts": {
+   "league": 1.5,
+   "div15": 6.416666666666667,
+   "div10": 12.416666666666666,
+   "div5": 17.416666666666668,
+   "div3": 19.416666666666668,
+   "div1": 57.416666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 809,
+    "strength": 17,
+    "refRate": 72.09,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 12,
+    "best": 12,
+    "cash": 10088,
+    "strength": 38,
+    "refRate": 121.1,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 3,
+    "best": 3,
+    "cash": 498673,
+    "strength": 90,
+    "refRate": 691.83,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706950,
+    "strength": 104,
+    "refRate": 1013.34,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 707774,
+    "strength": 108,
+    "refRate": 1178.42,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 2,
+    "cash": 708396,
+    "strength": 110,
+    "refRate": 1303.58,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947185,
+    "strength": 116,
+    "refRate": 1873.47,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 179,
+  "packs": 1,
+  "packCash": 1513,
+  "adCash": 0,
+  "earned": 351668691.49524117,
+  "paidShare": 0.0000043023448961775835,
+  "passiveNetEnd": 1872.8933558155645,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "empire",
+  "seed": 1,
+  "firsts": {
+   "league": 1.5,
+   "div15": 7.416666666666667,
+   "div10": 14.416666666666666,
+   "div5": 20.416666666666668,
+   "div3": 23.416666666666668,
+   "div1": 54.416666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 831,
+    "strength": 18,
+    "refRate": 74.23,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 4951,
+    "strength": 36,
+    "refRate": 100.56,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 206499,
+    "strength": 79,
+    "refRate": 346.59,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524238,
+    "strength": 119,
+    "refRate": 779.92,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 707810,
+    "strength": 107,
+    "refRate": 1186.19,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 2,
+    "cash": 708407,
+    "strength": 109,
+    "refRate": 1306.42,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947351,
+    "strength": 109,
+    "refRate": 1906.04,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 179,
+  "packs": 1,
+  "packCash": 1513,
+  "adCash": 0,
+  "earned": 321932342.107213,
+  "paidShare": 0.000004699745263543997,
+  "passiveNetEnd": 1905.8497329948232,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "empire",
+  "seed": 2,
+  "firsts": {
+   "league": 1.5,
+   "div15": 7.416666666666667,
+   "div10": 13.416666666666666,
+   "div5": 21.416666666666668,
+   "div3": 25.416666666666668,
+   "div1": 35.416666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 699,
+    "strength": 18,
+    "refRate": 70.56,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 7298,
+    "strength": 33,
+    "refRate": 107.76,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 6,
+    "best": 6,
+    "cash": 207245,
+    "strength": 72,
+    "refRate": 348.25,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706967,
+    "strength": 111,
+    "refRate": 1017.6,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 1,
+    "cash": 727370,
+    "strength": 108,
+    "refRate": 1195.12,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 727962,
+    "strength": 111,
+    "refRate": 1313.65,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728848,
+    "strength": 114,
+    "refRate": 1489.89,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 179,
+  "packs": 1,
+  "packCash": 1513,
+  "adCash": 0,
+  "earned": 325882188.94333804,
+  "paidShare": 0.000004642782119838618,
+  "passiveNetEnd": 1489.6693704053346,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "empire",
+  "seed": 3,
+  "firsts": {
+   "league": 1.5,
+   "div15": 7.416666666666667,
+   "div10": 13.416666666666666,
+   "div5": 18.416666666666668,
+   "div3": 23.416666666666668,
+   "div1": 28.416666666666668
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 679,
+    "strength": 18,
+    "refRate": 67.99,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 6457,
+    "strength": 35,
+    "refRate": 107.6,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 5,
+    "best": 5,
+    "cash": 284557,
+    "strength": 90,
+    "refRate": 452.16,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 1,
+    "best": 1,
+    "cash": 944241,
+    "strength": 112,
+    "refRate": 1287.74,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 945382,
+    "strength": 110,
+    "refRate": 1515.18,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 946135,
+    "strength": 111,
+    "refRate": 1665.06,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947234,
+    "strength": 109,
+    "refRate": 1882.81,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 179,
+  "packs": 1,
+  "packCash": 1513,
+  "adCash": 0,
+  "earned": 426321678.7906884,
+  "paidShare": 0.0000035489633187122983,
+  "passiveNetEnd": 1882.6354585915544,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "empire",
+  "seed": 4,
+  "firsts": {
+   "league": 1.5,
+   "div15": 7.416666666666667,
+   "div10": 14.416666666666666,
+   "div5": 24.416666666666668,
+   "div3": 31.416666666666668,
+   "div1": 34.416666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 830,
+    "strength": 17,
+    "refRate": 68.28,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 6607,
+    "strength": 31,
+    "refRate": 115.04,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 7,
+    "best": 7,
+    "cash": 152495,
+    "strength": 77,
+    "refRate": 293.33,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 4,
+    "best": 4,
+    "cash": 396828,
+    "strength": 101,
+    "refRate": 621.94,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 1,
+    "cash": 727481,
+    "strength": 106,
+    "refRate": 1216.31,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 3,
+    "best": 1,
+    "cash": 560256,
+    "strength": 104,
+    "refRate": 1065.2,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947547,
+    "strength": 107,
+    "refRate": 1945.6,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 179,
+  "packs": 1,
+  "packCash": 1513,
+  "adCash": 0,
+  "earned": 282632421.3039764,
+  "paidShare": 0.000005353242890605039,
+  "passiveNetEnd": 1945.3095200087703,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "dolphin",
+  "seed": 0,
+  "firsts": {
+   "league": 1.8333333333333333,
+   "div15": 7.75,
+   "div10": 13.75,
+   "div5": 21.75,
+   "div3": 26.75,
+   "div1": 33.75
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 805,
+    "strength": 17,
+    "refRate": 74.42,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 6264,
+    "strength": 32,
+    "refRate": 120.6,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 7,
+    "best": 7,
+    "cash": 144933,
+    "strength": 69,
+    "refRate": 263.31,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524394,
+    "strength": 98,
+    "refRate": 809.39,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 1,
+    "cash": 727447,
+    "strength": 110,
+    "refRate": 1203.4,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 946138,
+    "strength": 119,
+    "refRate": 1667.25,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728888,
+    "strength": 109,
+    "refRate": 1497.77,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 474,
+  "packs": 6,
+  "packCash": 610259,
+  "adCash": 0,
+  "earned": 350137082.5401246,
+  "paidShare": 0.0017429145052925558,
+  "passiveNetEnd": 1497.6447482094309,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "dolphin",
+  "seed": 1,
+  "firsts": {
+   "league": 3.5,
+   "div15": 8.416666666666666,
+   "div10": 14.416666666666666,
+   "div5": 22.416666666666668,
+   "div3": 27.416666666666668,
+   "div1": 37.416666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 407,
+    "strength": 17,
+    "refRate": 59.06,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 3766,
+    "strength": 30,
+    "refRate": 105.24,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 7,
+    "best": 7,
+    "cash": 147625,
+    "strength": 75,
+    "refRate": 253.22,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524265,
+    "strength": 112,
+    "refRate": 787.46,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 1,
+    "cash": 727094,
+    "strength": 105,
+    "refRate": 1141.11,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 727967,
+    "strength": 117,
+    "refRate": 1313.65,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728518,
+    "strength": 121,
+    "refRate": 1427.98,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 474,
+  "packs": 6,
+  "packCash": 540773,
+  "adCash": 0,
+  "earned": 304420196.8256181,
+  "paidShare": 0.0017764031612849019,
+  "passiveNetEnd": 1423.4776891273302,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "dolphin",
+  "seed": 2,
+  "firsts": {
+   "league": 1.5833333333333333,
+   "div15": 8.5,
+   "div10": 14.5,
+   "div5": 19.5,
+   "div3": 24.5,
+   "div1": 46.5
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 646,
+    "strength": 16,
+    "refRate": 63.27,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 4463,
+    "strength": 33,
+    "refRate": 85.6,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 5,
+    "best": 5,
+    "cash": 271003,
+    "strength": 67,
+    "refRate": 431.6,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706890,
+    "strength": 106,
+    "refRate": 1004.98,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 707847,
+    "strength": 115,
+    "refRate": 1196.14,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 946230,
+    "strength": 115,
+    "refRate": 1682.1,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 728873,
+    "strength": 108,
+    "refRate": 1494.51,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 474,
+  "packs": 6,
+  "packCash": 660730,
+  "adCash": 0,
+  "earned": 333650801.5530795,
+  "paidShare": 0.001980303949291986,
+  "passiveNetEnd": 1494.5058829094412,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "dolphin",
+  "seed": 3,
+  "firsts": {
+   "league": 3.5,
+   "div15": 8.416666666666666,
+   "div10": 14.416666666666666,
+   "div5": 23.416666666666668,
+   "div3": 26.416666666666668,
+   "div1": 43.416666666666664
+  },
+  "atHour": {
+   "5": {
+    "div": 19,
+    "best": 19,
+    "cash": 431,
+    "strength": 17,
+    "refRate": 59.06,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 14,
+    "best": 14,
+    "cash": 3775,
+    "strength": 32,
+    "refRate": 108.19,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 8,
+    "best": 8,
+    "cash": 108003,
+    "strength": 76,
+    "refRate": 217.18,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524252,
+    "strength": 107,
+    "refRate": 781.95,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 707437,
+    "strength": 111,
+    "refRate": 1113.02,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 946121,
+    "strength": 110,
+    "refRate": 1658.09,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 946934,
+    "strength": 108,
+    "refRate": 1823.04,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 474,
+  "packs": 6,
+  "packCash": 582433,
+  "adCash": 0,
+  "earned": 331235111.8224311,
+  "paidShare": 0.0017583673324832526,
+  "passiveNetEnd": 1822.4919683166377,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "dolphin",
+  "seed": 4,
+  "firsts": {
+   "league": 2.9166666666666665,
+   "div15": 7.833333333333333,
+   "div10": 13.833333333333334,
+   "div5": 23.833333333333332,
+   "div3": 27.833333333333332,
+   "div1": 55.833333333333336
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 529,
+    "strength": 17,
+    "refRate": 61.51,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 5476,
+    "strength": 33,
+    "refRate": 106.29,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 7,
+    "best": 7,
+    "cash": 149913,
+    "strength": 74,
+    "refRate": 277.9,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524287,
+    "strength": 99,
+    "refRate": 777.51,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 707735,
+    "strength": 108,
+    "refRate": 1119.4,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 2,
+    "cash": 708414,
+    "strength": 101,
+    "refRate": 1301.13,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 947213,
+    "strength": 119,
+    "refRate": 1806.65,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 474,
+  "packs": 6,
+  "packCash": 538003,
+  "adCash": 0,
+  "earned": 307192868.7389775,
+  "paidShare": 0.0017513525044005576,
+  "passiveNetEnd": 1878.2698159915942,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "whale",
+  "seed": 0,
+  "firsts": {
+   "league": 1.1666666666666667,
+   "div15": 6.083333333333333,
+   "div10": 11.083333333333334,
+   "div5": 17.083333333333332,
+   "div3": 21.083333333333332,
+   "div1": 34.083333333333336
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 1174,
+    "strength": 31,
+    "refRate": 115.68,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 12,
+    "best": 12,
+    "cash": 12629,
+    "strength": 51,
+    "refRate": 139.2,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 4,
+    "best": 4,
+    "cash": 391538,
+    "strength": 99,
+    "refRate": 532.48,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 706895,
+    "strength": 109,
+    "refRate": 1006.12,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 947137,
+    "strength": 122,
+    "refRate": 1488.64,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 755328,
+    "strength": 118,
+    "refRate": 1305.12,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 756180,
+    "strength": 117,
+    "refRate": 1474.6,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 10740,
+  "packs": 60,
+  "packCash": 17469721,
+  "adCash": 0,
+  "earned": 378565084.8712531,
+  "paidShare": 0.04614720611633086,
+  "passiveNetEnd": 1472.5834222343049,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "whale",
+  "seed": 1,
+  "firsts": {
+   "league": 1.1666666666666667,
+   "div15": 7.083333333333333,
+   "div10": 16.083333333333332,
+   "div5": 25.083333333333332,
+   "div3": 30.083333333333332,
+   "div1": 45.083333333333336
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 1136,
+    "strength": 31,
+    "refRate": 115.85,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 7986,
+    "strength": 49,
+    "refRate": 129.52,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 8,
+    "best": 8,
+    "cash": 110907,
+    "strength": 79,
+    "refRate": 246.91,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 4,
+    "best": 4,
+    "cash": 397686,
+    "strength": 97,
+    "refRate": 624.65,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 707814,
+    "strength": 108,
+    "refRate": 1190.02,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 736421,
+    "strength": 110,
+    "refRate": 1312.8,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 974374,
+    "strength": 113,
+    "refRate": 1907.8,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 10740,
+  "packs": 60,
+  "packCash": 14415502,
+  "adCash": 0,
+  "earned": 286389835.7070318,
+  "paidShare": 0.05033524309412512,
+  "passiveNetEnd": 1907.3060098598078,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "whale",
+  "seed": 2,
+  "firsts": {
+   "league": 1.1666666666666667,
+   "div15": 6.083333333333333,
+   "div10": 13.083333333333334,
+   "div5": 22.083333333333332,
+   "div3": 27.083333333333332,
+   "div1": 38.083333333333336
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 1171,
+    "strength": 30,
+    "refRate": 113.99,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 12,
+    "best": 12,
+    "cash": 12255,
+    "strength": 52,
+    "refRate": 140.43,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 7,
+    "best": 7,
+    "cash": 158987,
+    "strength": 78,
+    "refRate": 304.36,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 3,
+    "best": 3,
+    "cash": 524555,
+    "strength": 106,
+    "refRate": 782.07,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 1,
+    "best": 1,
+    "cash": 945335,
+    "strength": 118,
+    "refRate": 1510.03,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 2,
+    "best": 1,
+    "cash": 746387,
+    "strength": 113,
+    "refRate": 1320.17,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 2,
+    "best": 1,
+    "cash": 758157,
+    "strength": 110,
+    "refRate": 1520.92,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 10740,
+  "packs": 60,
+  "packCash": 16450136,
+  "adCash": 0,
+  "earned": 337809022.9368206,
+  "paidShare": 0.048696555991864725,
+  "passiveNetEnd": 1516.0730722715543,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "whale",
+  "seed": 3,
+  "firsts": {
+   "league": 1.1666666666666667,
+   "div15": 10.083333333333334,
+   "div10": 17.083333333333332,
+   "div5": 24.083333333333332,
+   "div3": 30.083333333333332,
+   "div1": 40.083333333333336
+  },
+  "atHour": {
+   "5": {
+    "div": 18,
+    "best": 18,
+    "cash": 959,
+    "strength": 30,
+    "refRate": 108.98,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 16,
+    "best": 16,
+    "cash": 2533,
+    "strength": 49,
+    "refRate": 123.04,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 8,
+    "best": 8,
+    "cash": 97899,
+    "strength": 64,
+    "refRate": 255.83,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 4,
+    "best": 4,
+    "cash": 399026,
+    "strength": 100,
+    "refRate": 639.62,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 727529,
+    "strength": 102,
+    "refRate": 1227.8,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 3,
+    "best": 1,
+    "cash": 581276,
+    "strength": 119,
+    "refRate": 1056.54,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 983047,
+    "strength": 109,
+    "refRate": 1918.31,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 10740,
+  "packs": 60,
+  "packCash": 16067938,
+  "adCash": 0,
+  "earned": 324661019.4430257,
+  "paidShare": 0.04949142963810516,
+  "passiveNetEnd": 1917.0633177745988,
+  "stepsPerHour": 12
+ },
+ {
+  "name": "whale",
+  "seed": 4,
+  "firsts": {
+   "league": 1.1666666666666667,
+   "div15": 6.083333333333333,
+   "div10": 12.083333333333334,
+   "div5": 19.083333333333332,
+   "div3": 21.083333333333332,
+   "div1": 48.083333333333336
+  },
+  "atHour": {
+   "5": {
+    "div": 17,
+    "best": 17,
+    "cash": 1165,
+    "strength": 37,
+    "refRate": 104.35,
+    "earnedLastHour": 0
+   },
+   "10": {
+    "div": 13,
+    "best": 13,
+    "cash": 8400,
+    "strength": 53,
+    "refRate": 125.13,
+    "earnedLastHour": 0
+   },
+   "20": {
+    "div": 5,
+    "best": 5,
+    "cash": 287832,
+    "strength": 86,
+    "refRate": 429.08,
+    "earnedLastHour": 0
+   },
+   "30": {
+    "div": 2,
+    "best": 2,
+    "cash": 704441,
+    "strength": 108,
+    "refRate": 1019.09,
+    "earnedLastHour": 0
+   },
+   "40": {
+    "div": 2,
+    "best": 2,
+    "cash": 744406,
+    "strength": 114,
+    "refRate": 1192.7,
+    "earnedLastHour": 0
+   },
+   "50": {
+    "div": 1,
+    "best": 1,
+    "cash": 970239,
+    "strength": 111,
+    "refRate": 1681.09,
+    "earnedLastHour": 0
+   },
+   "60": {
+    "div": 1,
+    "best": 1,
+    "cash": 994385,
+    "strength": 115,
+    "refRate": 1885.36,
+    "earnedLastHour": 0
+   }
+  },
+  "spentDkk": 10740,
+  "packs": 60,
+  "packCash": 17539392,
+  "adCash": 0,
+  "earned": 375432833.9512527,
+  "paidShare": 0.04671778921253693,
+  "passiveNetEnd": 1889.1207413956422,
+  "stepsPerHour": 12
+ }
+]

@@ -1,0 +1,183 @@
+# Part A: active-time arc, manager autopilot, 150 active hours, seeds 1,2,3,4
+
+== seed 1 ==
+marks (active hours): {"10min":0.17,"senior-dept":1.24,"league-eligible":2.22,"div15":7.14,"div10":12.14,"div5":19.14,"div1":32.14}
+ hrs  div  seasons titles  novelty  decisions  train-actions  youthTro   net/min      hoard(min)
+   5   18        2      2       47        291            531        29         54              9
+  10   13        5      5       47        129            150        30         98             56
+  15    8        5      5       43        215            163        27        192            393
+  20    5        5      3       34        162            175        25        393            691
+  25    3        5      2       16         83            175        10        698            720
+  30    3        5      1       19         24            152        17        731            687
+  35    2        5      2       25         65            143        18        988            705
+  40    2        5      0       20         34            179        20       1084            643
+  45    2        5      0       14         33            165        14       1167            598
+  50    2        5      0       18         29            146        18       1219            572
+  55    2        5      0       21         28            137        21       1230            567
+  60    1        5      1       22         41            203        20       1754            518
+  65    1        5      0       13         32            185        13       1840            494
+  70    2        5      0       12         31            147        12       1475            474
+  75    1        5      1       24         35            172        22       1953            465
+  80    2        5      0       14         43            186        14       1649            424
+  85    2        5      0       19         32            145        19       1708            410
+  90    1        5      2       22         29            151        19       2233            408
+  95    2        5      0       23         41            177        23       1805            388
+ 100    2        5      1       22         28            162        20       1921            365
+ 105    3        5      0       11         30            155        11       1541            350
+ 110    2        5      1       26         32            164        24       2010            349
+ 115    1        5      1       17         36            194        15       2669            342
+ 120    2        5      0       19         45            188        19       2128            330
+ 125    2        5      0       18         32            165        18       2138            328
+ 130    3        5      0       21         35            165        21       1662            325
+ 135    2        5      1       22         30            170        20       2137            329
+ 140    2        5      0       13         35            177        13       2139            328
+ 145    2        5      0       16         27            148        16       2128            330
+ 150    2        5      0       17         36            164        17       2134            329
+Div1 seasons 29, Div1 titles 1, relegated from Div1 5, avg Div1 pos 4.66; youth titles 262; youth best div (C/Y/T/A) 1/5/3/1
+longest gap without a novelty event: 2.5 h overall, 2.5 h after Div 1
+end: cash $7.02e+5, net $2.13e+3/min, str 112.9, seniors 25, players 200, offices left 10, next stand $6.00e+5 (= 281.1 min of net), milestones 11/11 + ls 5
+
+== seed 2 ==
+marks (active hours): {"10min":0.17,"senior-dept":1.24,"league-eligible":2.22,"div15":7.14,"div10":12.14,"div5":18.14,"div1":44.14}
+ hrs  div  seasons titles  novelty  decisions  train-actions  youthTro   net/min      hoard(min)
+   5   18        2      2       46        292            533        28         62              8
+  10   13        5      5       47        136            140        30        100             59
+  15    8        5      5       39        210            164        23        199            378
+  20    4        5      4       53        185            154        41        512            710
+  25    2        5      2       23         83            207        17        920            736
+  30    2        5      0       13         33            152        13        972            697
+  35    2        5      0       22         25            145        22        964            703
+  40    2        5      0       34         42            197        34       1074            631
+  45    1        5      1       20         54            181        16       1454            623
+  50    2        5      0       14         42            172        14       1199            582
+  55    2        5      0       33         38            187        33       1224            570
+  60    2        5      0       21         40            188        21       1370            510
+  65    2        5      0       23         28            158        23       1425            490
+  70    1        5      1       19         36            145        17       1858            489
+  75    1        5      1       18         42            190        16       1924            472
+  80    2        5      0       16         50            211        16       1609            435
+  85    2        5      0       14         34            170        14       1670            419
+  90    2        5      0       14         42            162        14       1694            413
+  95    1        5      1       16         39            212        14       2297            396
+ 100    2        5      0       11         45            185        11       1895            370
+ 105    2        5      0       21         39            160        21       1878            373
+ 110    1        5      1       10         31            216         8       2539            359
+ 115    2        5      1       16         41            203        14       2017            348
+ 120    1        5      1       12         30            170        10       2703            338
+ 125    2        5      0        6          6            139         6       2050            342
+ 130    2        5      1       17         37            217        15       2058            341
+ 135    2        5      0        8         37            187         8       2063            340
+ 140    2        5      1       10         20            163         8       2062            340
+ 145    2        5      1       10         18            193         8       2056            341
+ 150    2        5      0       15         40            184        15       2078            338
+Div1 seasons 26, Div1 titles 0, relegated from Div1 9, avg Div1 pos 5.62; youth titles 243; youth best div (C/Y/T/A) 1/4/3/1
+longest gap without a novelty event: 4.2 h overall, 4.2 h after Div 1
+end: cash $7.02e+5, net $2.08e+3/min, str 109.3, seniors 25, players 200, offices left 10, next stand $6.00e+5 (= 288.7 min of net), milestones 11/11 + ls 5
+
+== seed 3 ==
+marks (active hours): {"10min":0.17,"senior-dept":1.24,"league-eligible":2.22,"div15":8.14,"div10":13.14,"div5":20.14,"div1":29.14}
+ hrs  div  seasons titles  novelty  decisions  train-actions  youthTro   net/min      hoard(min)
+   5   18        2      2       49        290            530        31         61              8
+  10   14        5      4       43        114            136        30         92             44
+  15    9        5      5       41        191            167        24        166            289
+  20    6        5      3       35        185            178        26        314            657
+  25    3        5      3       29         97            189        20        711            698
+  30    1        5      3       31         66            153        22       1203            752
+  35    1        5      0       28         30            170        28       1242            729
+  40    2        5      0       29         36            189        29       1061            657
+  45    1        5      1       25         44            189        23       1463            619
+  50    2        5      0       19         40            179        19       1200            581
+  55    1        5      1       29         41            164        27       1639            554
+  60    1        5      0       33         35            191        33       1784            509
+  65    1        5      0       15         42            204        15       1821            499
+  70    1        5      0       19         39            216        19       1864            487
+  75    1        5      0       10         36            195        10       1917            474
+  80    1        5      1       14         41            210        12       2045            445
+  85    1        5      0        7         34            180         7       2117            430
+  90    1        5      0        8         18            130         8       2162            421
+  95    1        5      0        6         40            209         6       2249            405
+ 100    1        5      1       14         37            206        12       2406            379
+ 105    1        5      0       11         20            165        11       2468            369
+ 110    2        5      1        6         16            164         5       1927            364
+ 115    2        5      0        8         42            215         8       2006            350
+ 120    1        5      1       12         30            165        10       2693            339
+ 125    1        5      0       12         23            188        12       2686            340
+ 130    1        5      0       10         17            155        10       2664            342
+ 135    2        5      0        5         38            255         5       2062            340
+ 140    2        5      0       12         24            184        12       2063            340
+ 145    2        5      0        2         24            165         2       2059            341
+ 150    2        5      1       16         31            202        14       2055            341
+Div1 seasons 78, Div1 titles 1, relegated from Div1 6, avg Div1 pos 4.55; youth titles 228; youth best div (C/Y/T/A) 2/4/2/1
+longest gap without a novelty event: 4.2 h overall, 4.2 h after Div 1
+end: cash $7.02e+5, net $2.06e+3/min, str 125.8, seniors 25, players 200, offices left 10, next stand $6.00e+5 (= 291.9 min of net), milestones 11/11 + ls 5
+
+== seed 4 ==
+marks (active hours): {"10min":0.17,"senior-dept":1.28,"league-eligible":3.45,"div15":11.37,"div10":16.37,"div5":22.37,"div1":35.37}
+ hrs  div  seasons titles  novelty  decisions  train-actions  youthTro   net/min      hoard(min)
+   5   19        1      1       40        255            602        26         18              6
+  10   17        5      2       34         91            116        27         41             20
+  15   12        5      5       41        139            153        25         89            115
+  20    7        5      5       45        236            178        29        232            540
+  25    4        5      3       24        151            192        15        541            694
+  30    2        5      2       22         61            148        16        949            714
+  35    2        5      0       12         21            140        12        971            698
+  40    1        5      1       24         56            190        20       1321            686
+  45    2        5      0       13         39            201        13       1174            594
+  50    1        5      1       19         34            158        17       1539            589
+  55    3        5      0       25         34            177        25        944            569
+  60    3        5      1       29         47            205        27       1007            533
+  65    2        5      1       23         37            174        21       1419            492
+  70    1        5      1       19         29            149        17       1875            484
+  75    2        5      1       18         29            162        16       1483            471
+  80    2        5      1       15         44            196        13       1569            446
+  85    2        5      0        9         35            162         9       1674            418
+  90    1        5      1       19         38            173        17       2227            409
+  95    1        5      0       21         36            177        21       2300            396
+ 100    1        5      0       16         43            212        16       2392            381
+ 105    1        5      0       25         37            162        25       2530            360
+ 110    1        5      0       19         34            170        19       2582            353
+ 115    2        5      0       14         38            172        14       2035            345
+ 120    2        5      0       11         33            188        11       2053            342
+ 125    1        5      1       23         32            166        21       2732            334
+ 130    2        5      0       32         35            178        32       2101            334
+ 135    2        5      0        9         38            194         9       2104            334
+ 140    1        5      1       21         35            160        19       2733            334
+ 145    1        5      0       20         28            161        20       2715            336
+ 150    2        5      0        4         36            169         4       2078            338
+Div1 seasons 52, Div1 titles 0, relegated from Div1 8, avg Div1 pos 5.46; youth titles 254; youth best div (C/Y/T/A) 1/5/9/1
+longest gap without a novelty event: 2.5 h overall, 2.5 h after Div 1
+end: cash $7.02e+5, net $2.08e+3/min, str 120.4, seniors 25, players 200, offices left 10, next stand $6.00e+5 (= 288.8 min of net), milestones 11/11 + ls 4
+
+## Aggregate: per active hour, before vs. after Division 1 (all seeds)
+seed 1: Div1 at 32.14 h | novelty/h pre 6.87 post 3.69 | decisions/h pre 30.13 post 6.73 | senior titles/h pre 0.60 post 0.07 | youth trophies/h pre 4.60 post 3.56
+seed 2: Div1 at 44.14 h | novelty/h pre 6.92 post 3.09 | decisions/h pre 25.15 post 7.00 | senior titles/h pre 0.45 post 0.09 | youth trophies/h pre 5.20 post 2.91
+seed 3: Div1 at 29.14 h | novelty/h pre 7.88 post 2.92 | decisions/h pre 35.08 post 6.48 | senior titles/h pre 0.68 post 0.06 | youth trophies/h pre 5.24 post 2.81
+seed 4: Div1 at 35.37 h | novelty/h pre 6.23 post 3.67 | decisions/h pre 27.26 post 7.19 | senior titles/h pre 0.51 post 0.08 | youth trophies/h pre 4.29 post 3.51
+
+# Part B: calendar journeys (offline via reconcile, 2 h cap, no matches offline), seed 1, 90 days
+
+== casual 3x10min (30 active min/day) ==
+ day  activeH  div best  seasons  seniors  players  youthTro  youthBest(C/Y/T/A)  claimed   net/min      cash
+  [10 active min] players 15, depts open 2, net $25.30/min, cash $5, claimed ten-players,first-level,ls.kickoff,ls.youth-win,youth
+   1      0.5   20   20        0       11       95         0          5/10/10/10        7    8.74e+1    4.41e+1
+   7      3.5   18   18        3       25      130        17           3/8/10/10       12    5.05e+1    2.55e+1
+  30     15.0    9    9       14       25      155       100            2/8/10/1       14    5.58e+1    1.03e+2
+  90     45.0    2    1       44       25      200       177            2/8/10/1       15    1.05e+3    2.04e+3
+
+== regular 2x30min (60 active min/day) ==
+ day  activeH  div best  seasons  seniors  players  youthTro  youthBest(C/Y/T/A)  claimed   net/min      cash
+  [10 active min] players 15, depts open 2, net $25.30/min, cash $5, claimed ten-players,first-level,ls.kickoff,ls.youth-win,youth
+   1      1.0   20   20        0       14       80         0          5/10/10/10        8    7.69e+1    4.52e+1
+   7      7.0   17   17        6       25      130        45            2/7/10/7       12    1.50e+1    9.22e+2
+  30     30.0    3    3       29       25      195       144            2/7/10/1       14    6.39e+2    5.07e+5
+  90     90.0    1    1       89       25      205       263            2/7/10/1       15    2.22e+3    9.22e+5
+
+== engaged 1x90min (90 active min/day) ==
+ day  activeH  div best  seasons  seniors  players  youthTro  youthBest(C/Y/T/A)  claimed   net/min      cash
+  [10 active min] players 15, depts open 2, net $25.30/min, cash $5, claimed ten-players,first-level,ls.kickoff,ls.youth-win,youth
+   1      1.5   20   20        0        2       50         0          5/10/10/10        8    4.10e+1    7.63e+0
+   7     10.5   17   17        7       25      100        56            5/10/9/2       12    9.25e+0    8.99e+2
+  30     45.0    2    1       42       25      205       162            5/10/9/1       15    1.06e+3    7.08e+5
+  90    135.0    2    1      120       24      204       329            5/10/9/1       15    2.12e+3    7.16e+5
+
+wall 126.322s
