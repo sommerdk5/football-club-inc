@@ -49,3 +49,25 @@ Ingen lootboxes · ingen abonnementer · ingen prestige-reset · ingen serverran
 18. **Ja, efter lanceringen** – træningskampe/opvarmning.
 19. **Ja, med præcisering** – eksisterende reklamefrekvens er MAKSIMUM: én interstitial efter hver anden seniorkamp (ca. 10 aktive spilleminutter). Minimumsgrænsen på 4 min er kun en ekstra sikkerhedsregel og må aldrig øge frekvensen. Ja til dagligt loft, beskyttelse af nye spillere, ingen reklamer omkring store sportslige/historiske øjeblikke. Ja til frivillig reklamebelønning = 10 minutters relevant klubindtjening, højst én gang pr. rullende 24 timer; belønningen skal være positiv og afbalanceret, også ved midlertidigt underskud. Remove Ads-købere skal kunne modtage den tilsvarende belønning direkte uden reklame. Ingen fordobling af offline-indtjening.
 20. **Delvist ja, med præcisering** – ja til at undersøge og balancere pakkeværdier ud fra passiv indtjening; forspring, aldrig garanti. Starterpakke 19 kr. er IKKE godkendt – skal sammenlignes med eksisterende produkter og dens selvstændige værdi forklares; ingen unødvendigt mange købsmuligheder. Empire 340 → 400 min godkendes først efter samlet økonomisk simulering. Remove Ads-pris afgøres separat. Eksisterende køb og rettigheder bevares. Ingen ændring af eksisterende App Store-produkter, priser, RevenueCat- eller AdMob-konfiguration uden særskilt godkendelse.
+
+### Opfølgning gruppe 4 (4. dec 2026)
+- **Pokal (16/17): godkendt retning.** Alle divisioner repræsenteret i lodtrækningen (forslag: spillerens klub altid med + 3 hold fra hvert af 5 bånd à 4 divisioner, fast/gemt lodtrækning). Mindre klubber skal kunne skabe sensationer; pokalen skal være et spændende afbræk og noget ekstra at drømme om; en sensation skal føles som en stor præstation. Præmier attraktive uden at ødelægge balancen. **Endeligt format godkendes efter den samlede simulering.**
+- **Klubstart droppes.** Ingen produkter blot fordi vi kan; alle køb skal have tydelig selvstændig værdi.
+
+## Gruppe 5 – Platform, fastholdelse, fravalg (besvaret 4. dec 2026)
+21. **Godkendt** – lokale notifikationer efter lanceringen, kun som tilvalg; skal give lyst til at vende tilbage uden at være påtrængende eller manipulerende.
+22. **Godkendt** – "Football Club Inc: Idle Tycoon", dansk butiksside, Simulation primær, intet årstal. **Den internationale butiksside skal også prioriteres** (ikke kun danske spillere). Undersøg søgeord, konkurrence, spilbeskrivelse, screenshots og organisk vækst. Ingen ændringer i App Store Connect uden godkendelse.
+23. **Godkendt** – ingen offentlig chat eller funktioner, der kræver omfattende moderation; sociale funktioner ikke prioritet ved lancering.
+24. **Godkendt** – widget udskydes til efter stabil lancering.
+25. **Godkendt** – intet købbart styrke-træningscenter, ingen Live Activities, ingen Apple Watch.
+
+## Grundprincipper for den videre udvikling (ejeren, 4. dec 2026)
+- Spilleren skal kunne spille i længere tid uden at blive tvunget til at vente.
+- Det skal føles tilfredsstillende at bygge klubben op fra bunden.
+- Oprykninger, stadionudvidelser, økonomisk fremgang og pokalsensationer skal føles som reelle milepæle.
+- Nemt at forstå, svært at mestre.
+- Økonomiske beslutninger skal have betydning.
+- Spilleren skal kunne begå fejl og opleve modgang, men også kunne rette op på dem.
+- Køb for rigtige penge må give et forspring, men aldrig garantere succes.
+- Reklamer og køb må ikke ødelægge spiloplevelsen.
+- Prioritér dybde i eksisterende funktioner frem for konstant at tilføje nye.
