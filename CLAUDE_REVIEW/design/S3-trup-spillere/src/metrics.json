@@ -1,0 +1,135 @@
+{
+ "a01-senior-1000h": {
+  "phoneH": 844,
+  "bodyScroll": 1910,
+  "rowsVisible": 3,
+  "rows": 25,
+  "minFont": 9
+ },
+ "a01-senior-1000h-full": {
+  "phoneH": 2228.71875,
+  "bodyScroll": 2020,
+  "rowsVisible": 3,
+  "rows": 25,
+  "minFont": 9
+ },
+ "a02-children-10h": {
+  "phoneH": 844,
+  "bodyScroll": 786,
+  "rowsVisible": 4,
+  "rows": 7,
+  "minFont": 9
+ },
+ "a02-children-10h-full": {
+  "phoneH": 1877.625,
+  "bodyScroll": 1669,
+  "rowsVisible": 4,
+  "rows": 22,
+  "minFont": 9
+ },
+ "a03-academy-60teams": {
+  "phoneH": 844,
+  "bodyScroll": 745,
+  "rowsVisible": 3,
+  "rows": 7,
+  "minFont": 9
+ },
+ "a03-academy-60teams-full": {
+  "phoneH": 1751.96875,
+  "bodyScroll": 1544,
+  "rowsVisible": 5,
+  "rows": 21,
+  "minFont": 9
+ },
+ "b01-card-youth-prospect": {
+  "phoneH": 844,
+  "bodyScroll": 1910,
+  "rowsVisible": 3,
+  "rows": 25,
+  "minFont": 9
+ },
+ "b02-card-prime-senior": {
+  "phoneH": 844,
+  "bodyScroll": 1910,
+  "rowsVisible": 3,
+  "rows": 25,
+  "minFont": 9
+ },
+ "b03-card-veteran-farewell": {
+  "phoneH": 844,
+  "bodyScroll": 1910,
+  "rowsVisible": 3,
+  "rows": 25,
+  "minFont": 9
+ },
+ "c01-talent-event": {
+  "phoneH": 844,
+  "bodyScroll": null,
+  "rowsVisible": 0,
+  "rows": 0,
+  "minFont": 11
+ },
+ "d01-transition-group": {
+  "phoneH": 844,
+  "bodyScroll": 800,
+  "rowsVisible": 0,
+  "rows": 0,
+  "minFont": 9
+ },
+ "d02-transition-full": {
+  "phoneH": 844,
+  "bodyScroll": null,
+  "rowsVisible": 0,
+  "rows": 0,
+  "minFont": 9
+ },
+ "d03-auto-sold-log": {
+  "phoneH": 844,
+  "bodyScroll": 668,
+  "rowsVisible": 0,
+  "rows": 0,
+  "minFont": 9
+ },
+ "e01-sell-confirm": {
+  "phoneH": 844,
+  "bodyScroll": 552,
+  "rowsVisible": 7,
+  "rows": 7,
+  "minFont": 9
+ },
+ "e02-after-sale-undo": {
+  "phoneH": 844,
+  "bodyScroll": 552,
+  "rowsVisible": 5,
+  "rows": 5,
+  "minFont": 9
+ },
+ "e03-bulk-sell": {
+  "phoneH": 844,
+  "bodyScroll": 614,
+  "rowsVisible": 6,
+  "rows": 8,
+  "minFont": 9
+ },
+ "e04-promote-suggest": {
+  "phoneH": 844,
+  "bodyScroll": 552,
+  "rowsVisible": 5,
+  "rows": 5,
+  "minFont": 9
+ },
+ "f01-season-end-generations": {
+  "phoneH": 844,
+  "bodyScroll": 925,
+  "rowsVisible": 0,
+  "rows": 0,
+  "minFont": 11
+ },
+ "f01-season-end-generations-full": {
+  "phoneH": 1285.09375,
+  "bodyScroll": 1035,
+  "rowsVisible": 0,
+  "rows": 0,
+  "minFont": 11
+ }
+}
