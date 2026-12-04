@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Season card</title>
+<meta name="viewport" content="width=540"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#d9dccb;-webkit-font-smoothing:antialiased}
+.phone{width:390px;height:844px;background:#EEF1E2;position:relative;overflow:hidden;color:#14213D}
+.status{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font-weight:600;font-size:15px;color:#FFF8EC}
+.header{background:#14213D;padding:0 14px 12px;border-bottom-left-radius:26px;border-bottom-right-radius:26px}
+.row{display:flex;align-items:center;gap:8px}
+.kicker{font-weight:700;font-size:11px;letter-spacing:1.6px}
+.clubname{font-weight:700;font-size:19px;color:#FFF8EC}
+.cash{font-weight:700;font-size:24px;color:#F4C430;font-variant-numeric:tabular-nums}
+.hud{display:flex;gap:8px;margin-top:10px}
+.pill{display:flex;align-items:center;gap:8px;border-radius:999px;padding:7px 12px;background:#24345E}
+.pill .l{font-weight:700;font-size:10px;letter-spacing:1.2px;color:#F4C430}
+.pill .v{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.content{padding:12px 14px 110px;display:flex;flex-direction:column;gap:12px}
+.card{background:#FFFBF0;border-radius:18px;border:1px solid #D6D6BE;border-bottom-width:3px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.dark{background:#14213D;border-color:#24345E;color:#FFF8EC}
+.ck{font-weight:700;font-size:11px;letter-spacing:1.6px;color:#1B7A43;text-transform:uppercase}
+.h{font-weight:700;font-size:16px}
+.muted{font-size:13px;line-height:19px;color:#5E6253}
+.small{font-size:12px;color:#5E6253}
+.btn{border-radius:999px;padding:11px 16px;text-align:center;border-bottom:3px solid #12592F;background:#1B7A43;color:#FFF8EC;font-weight:700;font-size:15px}
+.btn .sub{display:block;font-weight:500;font-size:11px;opacity:.85}
+.btn.ghost{background:#E3E3CF;border-bottom-color:#D6D6BE;color:#14213D}
+.btn.gold{background:#F4C430;border-bottom-color:#C99A12;color:#14213D}
+.btn.dark{background:#14213D;border-bottom-color:#0A1428;color:#FFF8EC}
+.btn.small{padding:7px 12px;font-size:13px}
+.seg{display:flex;background:#E3E3CF;border-radius:999px;padding:3px}
+.seg div{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-weight:600;font-size:12px;color:#5E6253}
+.seg .on{background:#14213D;color:#FFF8EC}
+.li{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #D6D6BE;padding-top:6px}
+.li .t{font-weight:600;font-size:14px}
+.li .s{font-size:12px;color:#5E6253}
+.val{font-weight:700;font-size:15px;text-align:right}
+.bar{height:8px;border-radius:4px;background:#E3E3CF;overflow:hidden}
+.bar>div{height:8px;border-radius:4px}
+.chip{display:inline-block;border-radius:999px;padding:3px 9px;font-weight:700;font-size:10px;letter-spacing:1px}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:rgba(255,251,240,.94);border-top:1px solid #D6D6BE;display:flex;justify-content:space-around;padding-top:8px;backdrop-filter:blur(12px)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:11px;color:#5E6253;width:70px}
+.tab.on{color:#1B7A43}
+.tab svg{width:24px;height:24px}
+.stackhead{display:flex;align-items:center;gap:10px;margin-top:2px}
+.back{color:#F4C430;font-weight:700;font-size:15px}
+.note{position:absolute;left:50%;transform:translateX(-50%);top:3px;white-space:nowrap;background:#14213DCC;color:#FFF8EC;font-size:10px;font-weight:600;padding:3px 8px;border-radius:8px;letter-spacing:.5px}
+</style></head><body>
+<div style="width:540px;height:960px;position:relative;overflow:hidden;background:radial-gradient(120% 70% at 50% 0%,#24345E 0%,#14213D 55%,#0A1428 100%);color:#FFF8EC;font-family:Inter">
+  <div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 58px,#ffffff06 58px 60px)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:330px;background:linear-gradient(#2E7F4500,#2E7F45 40%,#1F5E33)"></div>
+  <svg style="position:absolute;left:0;bottom:120px" width="540" height="220" viewBox="0 0 540 220">
+    <ellipse cx="270" cy="150" rx="250" ry="62" fill="#1F5E33"/>
+    <path d="M40 140 Q270 40 500 140 L500 120 Q270 20 40 120Z" fill="#D6D6BE"/>
+    <path d="M60 128 Q270 46 480 128" stroke="#2E86DE" stroke-width="10" fill="none"/>
+    <ellipse cx="270" cy="160" rx="170" ry="38" fill="#3FA35B" stroke="#FFFBF0" stroke-width="2"/>
+    <line x1="270" y1="122" x2="270" y2="198" stroke="#FFFBF0" stroke-width="2"/>
+    <rect x="90" y="40" width="4" height="70" fill="#C9CCBE"/><rect x="80" y="32" width="24" height="10" rx="3" fill="#FFF0BF"/><rect x="160" y="40" width="4" height="70" fill="#C9CCBE"/><rect x="150" y="32" width="24" height="10" rx="3" fill="#FFF0BF"/><rect x="380" y="40" width="4" height="70" fill="#C9CCBE"/><rect x="370" y="32" width="24" height="10" rx="3" fill="#FFF0BF"/><rect x="450" y="40" width="4" height="70" fill="#C9CCBE"/><rect x="440" y="32" width="24" height="10" rx="3" fill="#FFF0BF"/>
+  </svg>
+  <div style="position:relative;padding:54px 44px 0;display:flex;flex-direction:column;align-items:center;text-align:center">
+    <div style="font-weight:700;font-size:15px;letter-spacing:4px;color:#F4C430">SEASON 44</div>
+    <div style="margin-top:18px">
+<svg width="128" height="128" viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M10 8 L90 8 L90 48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#14213D" opacity=".25" transform="translate(4,5)"/>
+  <path d="M10 8 L90 8 L90 48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#2E86DE" stroke="#F4C430" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="22" y="44" width="56" height="7" fill="#F4C430" opacity=".55"/>
+  <text x="50" y="40" font-family="Inter" font-weight="800" font-size="22" fill="#FFFBF0" text-anchor="middle">HAR</text>
+</svg></div>
+    <div style="font-weight:800;font-size:34px;margin-top:10px">Harbourside FC</div>
+    <div style="margin-top:14px;background:#F4C430;color:#14213D;border-radius:999px;padding:9px 22px;font-weight:800;font-size:20px;letter-spacing:1px">CHAMPIONS · DIVISION 4</div>
+    <div style="margin-top:10px;font-weight:600;font-size:17px;opacity:.9">Promoted to Division 3</div>
+    <div style="display:flex;gap:12px;margin-top:28px;width:100%">
+      <div style="flex:1;background:#FFFFFF14;border:1px solid #FFFFFF22;border-radius:18px;padding:14px 4px"><div style="font-weight:800;font-size:28px;color:#F4C430">9-2-1</div><div style="font-weight:700;font-size:11px;letter-spacing:2px;margin-top:2px">W-D-L</div></div><div style="flex:1;background:#FFFFFF14;border:1px solid #FFFFFF22;border-radius:18px;padding:14px 4px"><div style="font-weight:800;font-size:28px;color:#F4C430">29</div><div style="font-weight:700;font-size:11px;letter-spacing:2px;margin-top:2px">POINTS</div></div><div style="flex:1;background:#FFFFFF14;border:1px solid #FFFFFF22;border-radius:18px;padding:14px 4px"><div style="font-weight:800;font-size:28px;color:#F4C430">7,842</div><div style="font-weight:700;font-size:11px;letter-spacing:2px;margin-top:2px">TOP CROWD</div></div>
+    </div>
+    <div style="width:100%;margin-top:16px;background:#FFFFFF10;border-radius:18px;padding:14px 18px;text-align:left;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:12px;align-items:center"><span style="width:30px;height:30px;border-radius:15px;background:#F4C430;color:#14213D;display:inline-flex;align-items:center;justify-content:center;font-weight:800">★</span><span style="font-weight:700;font-size:12px;letter-spacing:1.5px;width:96px;opacity:.8">TOP SCORER</span><span style="font-weight:600;font-size:16px">Oscar Lindholm · 11 goals</span></div><div style="display:flex;gap:12px;align-items:center"><span style="width:30px;height:30px;border-radius:15px;background:#F4C430;color:#14213D;display:inline-flex;align-items:center;justify-content:center;font-weight:800">▲</span><span style="font-weight:700;font-size:12px;letter-spacing:1.5px;width:96px;opacity:.8">ACADEMY</span><span style="font-weight:600;font-size:16px">Academy A won Division 1</span></div><div style="display:flex;gap:12px;align-items:center"><span style="width:30px;height:30px;border-radius:15px;background:#F4C430;color:#14213D;display:inline-flex;align-items:center;justify-content:center;font-weight:800">♥</span><span style="font-weight:700;font-size:12px;letter-spacing:1.5px;width:96px;opacity:.8">FAREWELL</span><span style="font-weight:600;font-size:16px">Theo Whitlock · 212 Senior matches</span></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:34px;text-align:center">
+    <div style="font-weight:800;font-size:17px;letter-spacing:1px">Football Club Inc.</div>
+    <div style="font-weight:500;font-size:12px;opacity:.75;margin-top:3px">Idle Football Tycoon · on the App Store</div>
+  </div>
+  <div style="position:absolute;right:12px;top:12px;background:#00000055;font-size:10px;font-weight:600;padding:3px 8px;border-radius:8px;letter-spacing:.5px">PROTOTYPE · 1080×1920</div>
+</div></body></html>

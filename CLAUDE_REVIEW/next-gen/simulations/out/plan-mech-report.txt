@@ -1,0 +1,114 @@
+# Plan-mekanik: simuleringstabeller (genereret af plan-mech-report.ts)
+Enheder: $ spilpenge. Brutto/t = gennemsnit af timerne (0,8h, h] (kampdag + præmier + passiv netto + nye kilder).
+Disp/t = brutto − nye løbende omkostninger (markedsløn E1, ringvedligehold). 1 sæson ≈ 1 aktiv time.
+
+## T1 Manager, aktiv profil, 500 t, seeds 0–2 (median; spænd for Div 1)
+| Design | n | Div 1 (t) | Brutto/t t5 | t25 | t100 | t500 | Disp/t t100 / t500 | Kasse t100 / t500 | ME t100 → t500 | Inflation brutto t500/t100 | Div 1-andel t50–200 / t200–500 | Sejr % t100+ | Styrke t100 / t500 | Kapacitet t500 | Feature-andel af brutto | Min. kasse | Trin i gæld | Fraskrevet |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Baseline RC 1.2.0 | 3 | 42.1 (31.8–42.9) | 6k | 3.8 mio | 9.7 mio | 9.4 mio | 9.7 mio / 9.4 mio | 911k / 912k | 899k → 899k | 0.96× | 31 % / 45 % | 38 % | 116 / 121 | 8k | 0 % | 49 | 0 | 0 |
+| Kun E1 lønbudget | 3 | 58.5 (30.9–67.1) | 6k | 3.1 mio | 12.4 mio | 13.1 mio | 7.4 mio / 7.6 mio | 10.0 mio / 74.6 mio | 872k → 1.2 mio | 1.05× | 29 % / 23 % | 37 % | 107 / 110 | 12k | 0 % | 49 | 0 | 0 |
+| Pokal alene | 3 | 40.9 (31.8–70.1) | 6k | 4.8 mio | 11.4 mio | 11.1 mio | 11.4 mio / 11.1 mio | 953k / 992k | 941k → 967k | 0.97× | 39 % / 44 % | 39 % | 109 / 114 | 9k | 6 % | 49 | 0 | 0 |
+| Pokal + E1 | 3 | 41.9 (33.1–48.5) | 6k | 4.5 mio | 12.1 mio | 13.8 mio | 7.5 mio / 8.5 mio | 17.2 mio / 94.8 mio | 890k → 1.2 mio | 1.14× | 30 % / 24 % | 37 % | 107 / 108 | 12k | 6 % | 49 | 0 | 0 |
+| International alene | 3 | 42.1 (31.8–42.9) | 6k | 3.8 mio | 8.8 mio | 10.4 mio | 8.8 mio / 10.4 mio | 715k / 991k | 723k → 977k | 1.18× | 39 % / 56 % | 38 % | 113 / 114 | 9k | 2 % | 49 | 0 | 0 |
+| International + E1 | 3 | 58.5 (30.9–67.1) | 6k | 3.1 mio | 12.7 mio | 12.3 mio | 7.5 mio / 7.1 mio | 3.7 mio / 57.1 mio | 872k → 1.2 mio | 0.97× | 38 % / 20 % | 38 % | 105 / 109 | 12k | 1 % | 49 | 0 | 0 |
+| Ringe alene | 3 | 42.1 (38.9–48.8) | 6k | 5.2 mio | 23.3 mio | 39.8 mio | 23.1 mio / 37.8 mio | 182.7 mio / 1.63 mia | 1.9 mio → 3.5 mio | 1.71× | 59 % / 61 % | 39 % | 112 / 122 | 25k | 0 % | 49 | 0 | 0 |
+| Ringe + E1 | 3 | 52.9 (36.1–54.5) | 6k | 2.9 mio | 17.8 mio | 32.7 mio | 11.3 mio / 19.4 mio | 166.1 mio / 874.6 mio | 1.5 mio → 2.6 mio | 1.84× | 20 % / 30 % | 38 % | 102 / 107 | 23k | 0 % | 49 | 0 | 0 |
+| Transfer alene (FFP, stjerner, ringfence) | 3 | 42.1 (33.8–48.9) | 6k | 4.8 mio | 10.3 mio | 10.3 mio | 10.3 mio / 10.3 mio | 11.8 mio / 7.5 mio | 708k → 921k | 1.00× | 59 % / 63 % | 39 % | 121 / 117 | 8k | 0 % | 49 | 0 | 0 |
+| Transfer + E1 | 3 | 44.5 (34.1–55.9) | 6k | 3.3 mio | 10.7 mio | 13.1 mio | 6.4 mio / 7.7 mio | 8.6 mio / 90.6 mio | 874k → 1.2 mio | 1.22× | 19 % / 24 % | 37 % | 107 / 111 | 12k | 0 % | 49 | 0 | 0 |
+| Alle fire + E1 | 3 | 43.5 (42.1–84.9) | 6k | 6.0 mio | 21.7 mio | 42.4 mio | 13.3 mio / 24.7 mio | 161.1 mio / 1.77 mia | 1.6 mio → 3.1 mio | 1.95× | 38 % / 61 % | 39 % | 111 / 121 | 25k | 8 % | 49 | 0 | 0 |
+
+## T1b Pr. seed: Div 1 (t) og Div 1-andel t200–500
+- base: s0 42.1 t / 45 % · s1 42.9 t / 49 % · s2 31.8 t / 44 %
+- E1: s0 67.1 t / 22 % · s1 30.9 t / 23 % · s2 58.5 t / 24 %
+- cup: s0 70.1 t / 36 % · s1 40.9 t / 44 % · s2 31.8 t / 57 %
+- cupE1: s0 33.1 t / 24 % · s1 41.9 t / 20 % · s2 48.5 t / 33 %
+- intl: s0 42.1 t / 57 % · s1 42.9 t / 56 % · s2 31.8 t / 45 %
+- intlE1: s0 67.1 t / 23 % · s1 30.9 t / 19 % · s2 58.5 t / 20 %
+- rings: s0 42.1 t / 56 % · s1 38.9 t / 81 % · s2 48.8 t / 61 %
+- ringsE1: s0 36.1 t / 30 % · s1 52.9 t / 17 % · s2 54.5 t / 41 %
+- tr: s0 42.1 t / 69 % · s1 48.9 t / 63 % · s2 33.8 t / 61 %
+- trE1: s0 34.1 t / 37 % · s1 55.9 t / 24 % · s2 44.5 t / 17 %
+- allE1: s0 42.1 t / 51 % · s1 84.9 t / 63 % · s2 43.5 t / 61 %
+
+## T2 Feature-detaljer (manager, 500 t, sum over seeds 0–2)
+- **Baseline RC 1.2.0**: lønsum/ME slut 3.80/4.58/1.43
+- **Kun E1 lønbudget**: dræn marketWages 41 %; lønsum/ME slut 0.40/0.41/0.45
+- **Pokal alene**: cupPrize 4 %; cupGate 2 %; pokaltitler 56/65/43, runder vundet 804/843/688, giant kills 62/56/31; lønsum/ME slut 2.45/1.74/3.29
+- **Pokal + E1**: cupPrize 4 %; cupGate 2 %; dræn marketWages 39 %; pokaltitler 49/56/43, runder vundet 775/766/707, giant kills 60/51/40; lønsum/ME slut 0.40/0.40/0.41
+- **International alene**: intlGate 1 %; intlPrize 1 %; intlLadder 0 %; intl-sæsoner 53/47/42, videre fra gruppen 17/20/14, KO-sejre 19/9/8, titler 1/0/1, bedste rang 10/14/16, slutrang 32/32/26; lønsum/ME slut 2.90/4.75/2.11
+- **International + E1**: intlGate 0 %; intlPrize 0 %; dræn marketWages 41 %; intl-sæsoner 21/10/16, videre fra gruppen 3/5/5, KO-sejre 4/4/3, titler 1/1/1, bedste rang 22/23/22, slutrang 32/32/32; lønsum/ME slut 0.40/0.45/0.45
+- **Ringe alene**: dræn upkeep 3 %; dræn rings 18 %; ringe 11/11/11; lønsum/ME slut 1.32/1.54/0.80
+- **Ringe + E1**: dræn marketWages 36 %; dræn upkeep 3 %; dræn rings 23 %; ringe 11/11/11; lønsum/ME slut 0.40/0.40/0.38
+- **Transfer alene (FFP, stjerner, ringfence)**: transferSales 0 %; dræn transfers 5 %; køb 97/93/89, salg 296/308/296, køb betalt m. Club Cash 0/0/0, ⭐ tilbage 86/101/134; lønsum/ME slut 3.81/1.34/2.11
+- **Transfer + E1**: transferSales 0 %; dræn marketWages 41 %; dræn transfers 5 %; køb 121/131/125, salg 303/317/309, køb betalt m. Club Cash 0/0/0, ⭐ tilbage 8/1/3; lønsum/ME slut 0.40/0.45/0.45
+- **Alle fire + E1**: cupPrize 4 %; cupGate 2 %; transferSales 0 %; intlPrize 1 %; intlGate 2 %; intlLadder 0 %; dræn marketWages 37 %; dræn upkeep 3 %; dræn rings 17 %; dræn transfers 7 %; pokaltitler 60/48/64, runder vundet 797/715/791, giant kills 57/40/40; intl-sæsoner 60/72/65, videre fra gruppen 27/31/21, KO-sejre 11/15/11, titler 0/0/1, bedste rang 15/13/15, slutrang 32/32/27; ringe 11/11/11; køb 215/217/209, salg 305/311/312, køb betalt m. Club Cash 0/0/0, ⭐ tilbage 89/66/106; lønsum/ME slut 0.48/0.40/0.44
+
+## T3 Casual (4×15 min/dag, 1 aktiv time = 1 dag), 500 t, seeds 0–1
+| Design | Div 1 (dag) | Offline pr. dag d25 / d100 / d500 | Brutto pr. aktiv time d100 / d500 | Offline i % af aktiv time d100 | Div 1-andel d200–500 | Min. kasse | Trin i gæld |
+|---|---|---|---|---|---|---|---|
+| Baseline RC 1.2.0 | 40.6 (28.1–53.1) | 329k / 894k / 1.1 mio | 9.2 mio / 9.7 mio | 10 % | 44 % | 49 | 0 |
+| Kun E1 lønbudget | 57.1 (47.1–67.1) | 186k / 865k / 1.1 mio | 11.0 mio / 13.1 mio | 8 % | 26 % | 49 | 0 |
+| Pokal + E1 | 53.6 (42.1–65.1) | 157k / 831k / 1.1 mio | 11.4 mio / 13.6 mio | 7 % | 26 % | 49 | 0 |
+| International + E1 | 57.1 (47.1–67.1) | 186k / 866k / 1.1 mio | 11.0 mio / 13.5 mio | 8 % | 23 % | 49 | 0 |
+| Ringe + E1 | 40.6 (38.1–43.1) | 257k / 875k / 1.2 mio | 20.3 mio / 36.7 mio | 4 % | 46 % | 49 | 0 |
+| Transfer + E1 | 70.1 (43.1–97.1) | 253k / 865k / 1.1 mio | 11.0 mio / 13.7 mio | 8 % | 31 % | 49 | 0 |
+
+Idle (trykker aldrig), 100 t: base: division 20, brutto/t 267, feature-indtægt 0 · allE1: division 20, brutto/t 267, feature-indtægt 0
+
+## T4 Betalt mod gratis, 200 t, seeds 0–5 (Empire-pakke 179 kr.; paid1 = 1 pakke, paid10 = 10 pakker, whale = 1 pakke pr. aktiv time)
+| Design | Strategi | Liga (t) | Div 10 (t) | Div 1 (t) median (spænd) | Δ Div 1 mod gratis (median pr. seed) | Div 1-andel t50–200 | Styrke t100 | Købt cash / tjent | Køb betalt m. Club Cash |
+|---|---|---|---|---|---|---|---|---|---|
+| Baseline RC 1.2.0 | manager | 2.3 | 15.0 | 38.7 (30.3–59.2) | – | 39 % | 115 | 0 % | – |
+| Baseline RC 1.2.0 | paid1 | 1.4 | 13.8 | 38.5 (30.3–59.3) | -0.0 t | 47 % | 114 | 0.00 % | – |
+| Baseline RC 1.2.0 | paid10 | 1.2 | 13.1 | 33.7 (28.1–40.1) | -5.5 t | 48 % | 115 | 0.02 % | – |
+| Baseline RC 1.2.0 | whale | 1.2 | 13.2 | 39.6 (28.1–45.3) | -4.5 t | 39 % | 114 | 7.04 % | – |
+| Baseline RC 1.2.0 | whaleGross | 1.8 | 12.8 | 30.9 (25.8–35.8) | -7.6 t | 98 % | 163 | 558.06 % | – |
+| Pokal + E1 | manager | 2.3 | 14.0 | 45.4 (33.1–85.3) | – | 26 % | 106 | 0 % | – |
+| Pokal + E1 | paid1 | 1.4 | 12.5 | 51.3 (39.3–100.7) | +4.3 t | 26 % | 105 | 0.00 % | – |
+| Pokal + E1 | whale | 1.2 | 15.7 | 41.6 (31.1–51.1) | -3.6 t | 18 % | 105 | 5.33 % | – |
+| International + E1 | manager | 2.3 | 15.7 | 54.4 (30.9–67.1) | – | 28 % | 107 | 0 % | – |
+| International + E1 | paid1 | 1.4 | 12.5 | 58.5 (36.3–73.3) | +0.0 t | 27 % | 105 | 0.00 % | – |
+| International + E1 | whale | 1.2 | 13.2 | 48.2 (40.1–84.1) | +5.8 t | 20 % | 107 | 5.71 % | – |
+| Ringe + E1 | manager | 2.3 | 14.2 | 64.3 (36.1–80.3) | – | 22 % | 102 | 0 % | – |
+| Ringe + E1 | paid1 | 1.4 | 14.5 | 67.5 (34.3–123.3) | +10.3 t | 20 % | 103 | 0.00 % | – |
+| Ringe + E1 | whale | 1.2 | 14.1 | 61.2 (31.1–75.1) | -0.5 t | 37 % | 109 | 3.03 % | – |
+| Transfer alene (FFP, stjerner, ringfence) | manager | 2.3 | 14.1 | 39.2 (33.2–48.9) | – | 60 % | 118 | 0 % | 0 |
+| Transfer alene (FFP, stjerner, ringfence) | paid1 | 1.4 | 13.5 | 31.0 (29.3–44.3) | -4.7 t | 61 % | 121 | 0.00 % | 0 |
+| Transfer alene (FFP, stjerner, ringfence) | whale | 1.2 | 12.1 | 40.1 (28.1–51.1) | -3.6 t | 57 % | 119 | 6.83 % | 0 |
+| Transfer alene (FFP, stjerner, ringfence) | whaleGross | 1.8 | 13.8 | 32.3 (26.8–35.8) | -8.5 t | 100 % | 158 | 553.10 % | 0 |
+| Transfer + E1 | manager | 2.3 | 14.2 | 48.3 (34.1–71.3) | – | 17 % | 106 | 0 % | 0 |
+| Transfer + E1 | paid1 | 1.4 | 13.3 | 47.5 (33.3–102.3) | +9.3 t | 15 % | 106 | 0.00 % | 0 |
+| Transfer + E1 | paid10 | 1.2 | 14.6 | 45.7 (35.1–75.1) | +1.4 t | 22 % | 106 | 0.02 % | 0 |
+| Transfer + E1 | whale | 1.2 | 13.1 | 54.2 (29.1–58.1) | +1.5 t | 29 % | 105 | 5.82 % | 0 |
+| Transfer + E1 | whaleGross | 1.8 | 12.8 | 36.8 (25.8–65.8) | -0.6 t | 35 % | 109 | 557.14 % | 0 |
+| Transfer ÅBENT (misbrugsvariant: ingen FFP/stjerner, Club Cash tilladt) | manager | 2.3 | 14.4 | 30.8 (26.2–35.8) | – | 80 % | 132 | 0 % | 0 |
+| Transfer ÅBENT (misbrugsvariant: ingen FFP/stjerner, Club Cash tilladt) | whale | 1.2 | 11.6 | 30.7 (23.1–37.1) | +0.0 t | 87 % | 132 | 6.80 % | 402 |
+| Transfer ÅBENT (misbrugsvariant: ingen FFP/stjerner, Club Cash tilladt) | whaleGross | 1.8 | 14.3 | 31.3 (28.0–34.8) | +0.5 t | 99 % | 162 | 552.04 % | 117 |
+
+## T5 Pay-gap-porte G1–G5 (+ E6 whale-styrke ≤ +5 %), 200 t, 6 seeds
+| Design | G1 tidligt forspring ≤ 50 %/20 % | G2 Div 1 ikke > 10 % før gratis | G3 købt cash ≤ 1 % (paid1) / ≤ 10 % (whale) | G4 spænd overlapper | G5 ingen gæld for gratis | E6 whale-styrke |
+|---|---|---|---|---|---|---|
+| Baseline RC 1.2.0 | ✅ (liga −38 %, Div 10 −8 %) | ❌ (paid1 38.5, paid10 33.7, whale 39.6 mod gratis 38.7) | ✅ (paid1 0.00 %, whale 7.0 %) | ✅ | ✅ | ✅ (whale 114 mod 115) |
+| Pokal + E1 | ✅ (liga −38 %, Div 10 −11 %) | ✅ (paid1 51.3, whale 41.6 mod gratis 45.4) | ✅ (paid1 0.00 %, whale 5.3 %) | ✅ | ✅ | ✅ (whale 105 mod 106) |
+| International + E1 | ❌ (liga −38 %, Div 10 −20 %) | ❌ (paid1 58.5, whale 48.2 mod gratis 54.4) | ✅ (paid1 0.00 %, whale 5.7 %) | ✅ | ✅ | ✅ (whale 107 mod 107) |
+| Ringe + E1 | ✅ (liga −38 %, Div 10 −-2 %) | ✅ (paid1 67.5, whale 61.2 mod gratis 64.3) | ✅ (paid1 0.00 %, whale 3.0 %) | ✅ | ✅ | ❌ (whale 109 mod 102) |
+| Transfer alene (FFP, stjerner, ringfence) | ✅ (liga −38 %, Div 10 −5 %) | ❌ (paid1 31.0, whale 40.1 mod gratis 39.2) | ✅ (paid1 0.00 %, whale 6.8 %) | ✅ | ✅ | ✅ (whale 119 mod 118) |
+| Transfer + E1 | ✅ (liga −38 %, Div 10 −6 %) | ✅ (paid1 47.5, paid10 45.7, whale 54.2 mod gratis 48.3) | ✅ (paid1 0.00 %, whale 5.8 %) | ✅ | ✅ | ✅ (whale 105 mod 106) |
+
+## T6 Misbrug: hypotetisk pakkepris efter brutto (whaleGross) og åbent marked, 200 t, seeds 0–5
+| Design | Strategi | Div 1 (t) | Div 1-andel t50–200 | Styrke t100 | Sejr % t100+ | Købt cash / tjent | Køb i alt | Køb betalt m. Club Cash |
+|---|---|---|---|---|---|---|---|---|
+| Baseline RC 1.2.0 | manager | 38.7 | 39 % | 115 | 38 % | 0 % | 0 | 0 |
+| Baseline RC 1.2.0 | whale | 39.6 | 39 % | 114 | 39 % | 7 % | 0 | 0 |
+| Baseline RC 1.2.0 | whaleGross | 30.9 | 98 % | 163 | 51 % | 558 % | 0 | 0 |
+| Transfer alene (FFP, stjerner, ringfence) | manager | 39.2 | 60 % | 118 | 39 % | 0 % | 229 | 0 |
+| Transfer alene (FFP, stjerner, ringfence) | whale | 40.1 | 57 % | 119 | 39 % | 7 % | 233 | 0 |
+| Transfer alene (FFP, stjerner, ringfence) | whaleGross | 32.3 | 100 % | 158 | 52 % | 553 % | 40 | 0 |
+| Transfer + E1 | manager | 48.3 | 17 % | 106 | 37 % | 0 % | 363 | 0 |
+| Transfer + E1 | whale | 54.2 | 29 % | 105 | 38 % | 6 % | 376 | 0 |
+| Transfer + E1 | whaleGross | 36.8 | 35 % | 109 | 37 % | 557 % | 359 | 0 |
+| Transfer ÅBENT (misbrugsvariant: ingen FFP/stjerner, Club Cash tilladt) | manager | 30.8 | 80 % | 132 | 40 % | 0 % | 405 | 0 |
+| Transfer ÅBENT (misbrugsvariant: ingen FFP/stjerner, Club Cash tilladt) | whale | 30.7 | 87 % | 132 | 41 % | 7 % | 402 | 402 |
+| Transfer ÅBENT (misbrugsvariant: ingen FFP/stjerner, Club Cash tilladt) | whaleGross | 31.3 | 99 % | 162 | 51 % | 552 % | 117 | 117 |
+
+Kørsler i alt: 203. Samlet regnetid: 255 min.

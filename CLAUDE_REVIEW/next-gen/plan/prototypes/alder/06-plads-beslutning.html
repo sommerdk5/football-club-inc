@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Make room</title>
+<meta name="viewport" content="width=390"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#d9dccb;-webkit-font-smoothing:antialiased}
+.phone{width:390px;height:844px;background:#EEF1E2;position:relative;overflow:hidden;color:#14213D}
+.status{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font-weight:600;font-size:15px;color:#FFF8EC}
+.header{background:#14213D;padding:0 14px 12px;border-bottom-left-radius:26px;border-bottom-right-radius:26px}
+.row{display:flex;align-items:center;gap:8px}
+.kicker{font-weight:700;font-size:11px;letter-spacing:1.6px}
+.clubname{font-weight:700;font-size:19px;color:#FFF8EC}
+.cash{font-weight:700;font-size:24px;color:#F4C430;font-variant-numeric:tabular-nums}
+.content{padding:12px 14px 110px;display:flex;flex-direction:column;gap:10px}
+.card{background:#FFFBF0;border-radius:18px;border:1px solid #D6D6BE;border-bottom-width:3px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card.dark{background:#14213D;border-color:#24345E;color:#FFF8EC}
+.ck{font-weight:700;font-size:11px;letter-spacing:1.6px;color:#1B7A43;text-transform:uppercase}
+.h{font-weight:700;font-size:16px}
+.muted{font-size:13px;line-height:18px;color:#5E6253}
+.small{font-size:12px;color:#5E6253}
+.tiny{font-size:11px;color:#5E6253}
+.btn{border-radius:999px;padding:11px 16px;text-align:center;border-bottom:3px solid #12592F;background:#1B7A43;color:#FFF8EC;font-weight:700;font-size:15px}
+.btn .sub{display:block;font-weight:500;font-size:11px;opacity:.85}
+.btn.ghost{background:#E3E3CF;border-bottom-color:#D6D6BE;color:#14213D}
+.btn.gold{background:#F4C430;border-bottom-color:#C99A12;color:#14213D}
+.btn.dark{background:#14213D;border-bottom-color:#0A1428;color:#FFF8EC}
+.btn.danger{background:#B3261E;border-bottom-color:#7E1A14;color:#FFF8EC}
+.btn.soft{background:#FCE0D7;border-bottom-color:#E9B8A8;color:#B3261E}
+.btn.off{background:#CDD0C4;border-bottom-color:#B3B7A8;color:#4F5346}
+.btn.small{padding:7px 12px;font-size:13px}
+.seg{display:flex;background:#E3E3CF;border-radius:999px;padding:3px}
+.seg div{flex:1;text-align:center;padding:6px 0;border-radius:999px;font-weight:600;font-size:12px;color:#5E6253;line-height:14px}
+.seg .on{background:#14213D;color:#FFF8EC}
+.chip{display:inline-block;border-radius:999px;padding:2px 7px;font-weight:700;font-size:9.5px;letter-spacing:.8px;white-space:nowrap}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:rgba(255,251,240,.94);border-top:1px solid #D6D6BE;display:flex;justify-content:space-around;padding-top:8px;backdrop-filter:blur(12px)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:11px;color:#5E6253;width:70px}
+.tab.on{color:#1B7A43}
+.tab svg{width:24px;height:24px}
+.back{color:#F4C430;font-weight:700;font-size:15px}
+.note{position:absolute;left:50%;transform:translateX(-50%);top:3px;white-space:nowrap;background:#14213DCC;color:#FFF8EC;font-size:9px;font-weight:600;padding:3px 8px;border-radius:8px;letter-spacing:.5px;z-index:50}
+.lv{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.pr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #E6E6D2;min-height:56px}
+.pr:first-child{border-top:none}
+.pr .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr .mt{font-size:12px;color:#5E6253;font-variant-numeric:tabular-nums}
+.sellb{min-width:74px;height:44px;border-radius:14px;background:#FCE0D7;color:#B3261E;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:13px;border-bottom:3px solid #E9B8A8;flex-shrink:0}
+.sellb .v{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.promb{min-width:74px;height:44px;border-radius:14px;background:#1B7A43;color:#FFF8EC;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:13px;border-bottom:3px solid #12592F;flex-shrink:0}
+.promb .v{font-size:10.5px;font-weight:600}
+.grouph{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:10.5px;letter-spacing:1.4px;color:#5E6253;padding:6px 0 2px}
+.pips{display:flex;gap:3px;flex-wrap:nowrap}
+.pip{width:10px;height:14px;border-radius:3px}
+.overlay{position:absolute;inset:0;background:rgba(20,33,61,.48);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFBF0;border-top-left-radius:26px;border-top-right-radius:26px;z-index:30;padding:8px 16px 34px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.grab{width:40px;height:5px;border-radius:3px;background:#CDD0C4;margin:0 auto 4px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#EEF1E2;border-radius:14px;padding:8px 10px}
+.tile .l{font-weight:700;font-size:9.5px;letter-spacing:1.2px;color:#5E6253}
+.tile .b{font-size:12px;color:#5E6253;font-variant-numeric:tabular-nums}
+.tile .a{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.pos{color:#2E7F45}.neg{color:#B3261E}
+.footer{position:absolute;left:0;right:0;bottom:84px;background:#FFFBF0;border-top:1px solid #D6D6BE;padding:10px 14px 12px;z-index:10;box-shadow:0 -6px 18px rgba(20,33,61,.12);display:flex;flex-direction:column;gap:8px}
+.cb{width:24px;height:24px;border-radius:7px;border:2px solid #B3B7A8;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;font-size:14px;color:#FFF8EC}
+.cb.on{background:#B3261E;border-color:#B3261E}
+.cb.ong{background:#1B7A43;border-color:#1B7A43}
+.toast{position:absolute;left:12px;right:12px;bottom:96px;background:#14213D;color:#FFF8EC;border-radius:16px;padding:10px 12px;z-index:40;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.hl{background:#FFF0BF;border-radius:12px;margin:0 -6px;padding-left:6px;padding-right:6px}
+.flag{font-size:11px;color:#5E6253;font-weight:500}
+.sect{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px}
+.av{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#FFF8EC;border:3px solid #F4C430}
+</style></head><body>
+<div class="phone">
+<div class="header"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+  
+  <div class="row" style="margin-top:6px"><svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M10 8 L90 8 L90 48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#14213D" opacity=".25" transform="translate(4,5)"/>
+  <path d="M10 8 L90 8 L90 48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#2E86DE" stroke="#F4C430" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="22" y="44" width="56" height="7" fill="#F4C430" opacity=".55"/>
+  <text x="50" y="40" font-family="Inter" font-weight="800" font-size="22" fill="#FFFBF0" text-anchor="middle">HAR</text></svg>
+    <div style="flex:1;margin-left:6px"><div class="kicker" style="color:#F4C430">SQUAD · ACADEMY 16–18</div><div class="clubname">Harbourside FC</div></div>
+    <div class="cash">$48.2K</div></div></div>
+<div class="content" style="padding-top:10px"><div class="seg" style="padding:3px"><div class="" style="position:relative;padding:5px 0">
+    <span style="font-size:11.5px">Children</span><br><span style="font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums">38</span>
+    </div><div class="" style="position:relative;padding:5px 0">
+    <span style="font-size:11.5px">Youth</span><br><span style="font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums">22</span>
+    </div><div class="" style="position:relative;padding:5px 0">
+    <span style="font-size:11.5px">Talent</span><br><span style="font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums">14</span>
+    </div><div class="on" style="position:relative;padding:5px 0">
+    <span style="font-size:11.5px">Academy</span><br><span style="font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums">17</span>
+    <span style="position:absolute;top:-4px;right:2px;min-width:17px;height:17px;border-radius:9px;background:#1B7A43;color:#FFF8EC;font-size:10px;font-weight:800;line-height:17px;padding:0 4px">3</span></div><div class="" style="position:relative;padding:5px 0">
+    <span style="font-size:11.5px">Senior</span><br><span style="font-size:10.5px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums">23/25</span>
+    <span style="position:absolute;top:-4px;right:2px;min-width:17px;height:17px;border-radius:9px;background:#B3261E;color:#FFF8EC;font-size:10px;font-weight:800;line-height:17px;padding:0 4px">1</span></div></div></div><div class="tabbar"><div class="tab "><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Club</div><div class="tab on"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 14c3 0 6 2 6 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Squad</div><div class="tab "><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z M7 6H4a3 3 0 0 0 3 4 M17 6h3a3 3 0 0 1-3 4 M12 14v4 M8 20h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>League</div><div class="tab "><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>Business</div><div class="tab "><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>More</div></div>
+<div class="overlay"></div><div class="sheet" style="gap:8px">
+  <div class="grab"></div>
+  <div class="kicker" style="color:#1B7A43">3 GRADUATES · 2 SENIOR SLOTS</div>
+  <div style="font-weight:800;font-size:20px;line-height:24px">How do you make room for the third?</div>
+  <div class="row" style="gap:6px">
+    <div style="flex:1;background:#EEF1E2;border-radius:12px;padding:6px;text-align:center"><div class="lv" style="margin:0 auto;background:#4F7CFF;color:#FFF8EC;width:30px;height:30px">15</div><div style="font-weight:600;font-size:12px;margin-top:3px">Theo W.</div><div class="tiny">18 y · $3.1K</div></div><div style="flex:1;background:#EEF1E2;border-radius:12px;padding:6px;text-align:center"><div class="lv" style="margin:0 auto;background:#4F7CFF;color:#FFF8EC;width:30px;height:30px">15</div><div style="font-weight:600;font-size:12px;margin-top:3px">Malthe K.</div><div class="tiny">17 y · $3.4K</div></div><div style="flex:1;background:#EEF1E2;border-radius:12px;padding:6px;text-align:center"><div class="lv" style="margin:0 auto;background:#4F7CFF;color:#FFF8EC;width:30px;height:30px">15</div><div style="font-weight:600;font-size:12px;margin-top:3px">Emil S.</div><div class="tiny">18 y · $2.6K</div></div></div>
+  <div style="border:2px solid #1B7A43;background:#F1FAF3;border-radius:16px;padding:9px 11px;display:flex;gap:10px;align-items:flex-start">
+  <div style="width:22px;height:22px;border-radius:11px;border:2px solid #1B7A43;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0"><div style="width:11px;height:11px;border-radius:6px;background:#1B7A43"></div></div>
+  <div style="flex:1"><div class="row" style="justify-content:space-between"><span style="font-weight:700;font-size:14px">Sell a senior</span><span class="chip" style="background:#FCE0D7;color:#B3261E">LAST SEASON</span></div><div class="small">Suggested: <b style="color:#14213D">Gareth Vale</b>, 36 · last season · Lv 45</div><div class="tiny" style="margin-top:3px;font-variant-numeric:tabular-nums">Cash +$1,200 · wages −$34/min · GK 2 → 1 · strength 74.2 → 73.6 · all 3 promoted</div></div></div>
+  <div style="border:2px solid #D6D6BE;background:#FFFBF0;border-radius:16px;padding:9px 11px;display:flex;gap:10px;align-items:flex-start">
+  <div style="width:22px;height:22px;border-radius:11px;border:2px solid #B3B7A8;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0"></div>
+  <div style="flex:1"><div class="row" style="justify-content:space-between"><span style="font-weight:700;font-size:14px">Sell a graduate</span></div><div class="small"><b style="color:#14213D">Emil Sand</b>, 18 · lowest value of the three</div><div class="tiny" style="margin-top:3px;font-variant-numeric:tabular-nums">Cash +$2,600 · 2 promoted · strength unchanged</div></div></div>
+  <div style="border:2px solid #D6D6BE;background:#FFFBF0;border-radius:16px;padding:9px 11px;display:flex;gap:10px;align-items:flex-start">
+  <div style="width:22px;height:22px;border-radius:11px;border:2px solid #B3B7A8;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0"></div>
+  <div style="flex:1"><div class="row" style="justify-content:space-between"><span style="font-weight:700;font-size:14px">Transition group</span><span class="chip" style="background:#E8E4F7;color:#4A3A8C">1 SEASON</span></div><div class="small">Emil Sand waits 1 season · trains, no matches</div><div class="tiny" style="margin-top:3px;font-variant-numeric:tabular-nums">Slots 1/3 · wage $6/min · must leave by end of Season 15</div></div></div>
+  <div style="border:2px solid #D6D6BE;background:#FFFBF0;border-radius:16px;padding:9px 11px;display:flex;gap:10px;align-items:flex-start">
+  <div style="width:22px;height:22px;border-radius:11px;border:2px solid #B3B7A8;display:flex;align-items:center;justify-content:center;margin-top:2px;flex-shrink:0"></div>
+  <div style="flex:1"><div class="row" style="justify-content:space-between"><span style="font-weight:700;font-size:14px">Promote best 2 only</span></div><div class="small">Emil Sand stays until season end (4 matchdays)</div><div class="tiny" style="margin-top:3px;font-variant-numeric:tabular-nums">Decide later · he must leave the Academy at 19</div></div></div>
+  <div class="row" style="gap:10px;margin-top:2px">
+    <div class="btn ghost" style="flex:1">Cancel</div>
+    <div class="btn danger" style="flex:2">Sell Vale & promote 3<span class="sub">+$1,200 · 1 sale, 3 promotions</span></div></div>
+</div><div class="note">PROTOTYPE · ALDER · MAKE ROOM · PLACEHOLDER NUMBERS</div></div></body></html>

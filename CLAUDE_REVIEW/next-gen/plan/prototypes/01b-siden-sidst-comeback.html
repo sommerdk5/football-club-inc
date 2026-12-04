@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Welcome home</title>
+<meta name="viewport" content="width=390"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#d9dccb;-webkit-font-smoothing:antialiased}
+.phone{width:390px;height:844px;background:#EEF1E2;position:relative;overflow:hidden;color:#14213D}
+.status{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font-weight:600;font-size:15px;color:#FFF8EC}
+.header{background:#14213D;padding:0 14px 12px;border-bottom-left-radius:26px;border-bottom-right-radius:26px}
+.row{display:flex;align-items:center;gap:8px}
+.kicker{font-weight:700;font-size:11px;letter-spacing:1.6px}
+.clubname{font-weight:700;font-size:19px;color:#FFF8EC}
+.cash{font-weight:700;font-size:24px;color:#F4C430;font-variant-numeric:tabular-nums}
+.hud{display:flex;gap:8px;margin-top:10px}
+.pill{display:flex;align-items:center;gap:8px;border-radius:999px;padding:7px 12px;background:#24345E}
+.pill .l{font-weight:700;font-size:10px;letter-spacing:1.2px;color:#F4C430}
+.pill .v{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.content{padding:12px 14px 110px;display:flex;flex-direction:column;gap:12px}
+.card{background:#FFFBF0;border-radius:18px;border:1px solid #D6D6BE;border-bottom-width:3px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.dark{background:#14213D;border-color:#24345E;color:#FFF8EC}
+.ck{font-weight:700;font-size:11px;letter-spacing:1.6px;color:#1B7A43;text-transform:uppercase}
+.h{font-weight:700;font-size:16px}
+.muted{font-size:13px;line-height:19px;color:#5E6253}
+.small{font-size:12px;color:#5E6253}
+.btn{border-radius:999px;padding:11px 16px;text-align:center;border-bottom:3px solid #12592F;background:#1B7A43;color:#FFF8EC;font-weight:700;font-size:15px}
+.btn .sub{display:block;font-weight:500;font-size:11px;opacity:.85}
+.btn.ghost{background:#E3E3CF;border-bottom-color:#D6D6BE;color:#14213D}
+.btn.gold{background:#F4C430;border-bottom-color:#C99A12;color:#14213D}
+.btn.dark{background:#14213D;border-bottom-color:#0A1428;color:#FFF8EC}
+.btn.small{padding:7px 12px;font-size:13px}
+.seg{display:flex;background:#E3E3CF;border-radius:999px;padding:3px}
+.seg div{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-weight:600;font-size:12px;color:#5E6253}
+.seg .on{background:#14213D;color:#FFF8EC}
+.li{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #D6D6BE;padding-top:6px}
+.li .t{font-weight:600;font-size:14px}
+.li .s{font-size:12px;color:#5E6253}
+.val{font-weight:700;font-size:15px;text-align:right}
+.bar{height:8px;border-radius:4px;background:#E3E3CF;overflow:hidden}
+.bar>div{height:8px;border-radius:4px}
+.chip{display:inline-block;border-radius:999px;padding:3px 9px;font-weight:700;font-size:10px;letter-spacing:1px}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:rgba(255,251,240,.94);border-top:1px solid #D6D6BE;display:flex;justify-content:space-around;padding-top:8px;backdrop-filter:blur(12px)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:11px;color:#5E6253;width:70px}
+.tab.on{color:#1B7A43}
+.tab svg{width:24px;height:24px}
+.stackhead{display:flex;align-items:center;gap:10px;margin-top:2px}
+.back{color:#F4C430;font-weight:700;font-size:15px}
+.note{position:absolute;left:50%;transform:translateX(-50%);top:3px;white-space:nowrap;background:#14213DCC;color:#FFF8EC;font-size:10px;font-weight:600;padding:3px 8px;border-radius:8px;letter-spacing:.5px}
+</style></head><body>
+<div class="phone">
+<div class="header"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+  
+  <div class="row" style="margin-top:2px">
+<svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M10 8 L90 8 L90 48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#14213D" opacity=".25" transform="translate(4,5)"/>
+  <path d="M10 8 L90 8 L90 48 C90 74 70 88 50 96 C30 88 10 74 10 48 Z" fill="#2E86DE" stroke="#F4C430" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="22" y="44" width="56" height="7" fill="#F4C430" opacity=".55"/>
+  <text x="50" y="40" font-family="Inter" font-weight="800" font-size="22" fill="#FFFBF0" text-anchor="middle">HAR</text>
+</svg>
+    <div style="flex:1;margin-left:6px"><div class="kicker" style="color:#F4C430">CLUB GROUNDS  ·  DIV 14</div><div class="clubname">Harbourside FC</div></div>
+    <div class="cash">$9.6K</div></div>
+  <div class="hud"><div class="pill"><span class="l">NET</span><span class="v" style="color:#9BE5AE">+$41/min</span></div>
+    <div class="pill"><span class="l">MATCHDAY 260</span><span class="v" style="color:#FFF8EC">4:12</span></div></div>
+</div>
+<div class="content">
+  <div class="card dark">
+    <div class="kicker" style="color:#F4C430">WELCOME HOME, MANAGER · 21 DAYS AWAY</div>
+    <div class="h" style="font-size:20px">Harbourside is where you left it</div>
+    <div style="font-size:13px;line-height:19px;opacity:.85">Season 31 · Division 14 · 3rd. Matches only run while the app is open, so nothing was lost on the pitch.</div>
+    <div style="display:flex;gap:8px">
+      <div style="flex:1;background:#24345E;border-radius:12px;padding:8px;text-align:center"><div style="font-weight:700;font-size:20px;color:#F4C430">3RD</div><div class="kicker" style="font-size:9px;color:#FFF8EC">DIV 14</div></div><div style="flex:1;background:#24345E;border-radius:12px;padding:8px;text-align:center"><div style="font-weight:700;font-size:20px;color:#F4C430">2 PTS</div><div class="kicker" style="font-size:9px;color:#FFF8EC">FROM 1ST</div></div><div style="flex:1;background:#24345E;border-radius:12px;padding:8px;text-align:center"><div style="font-weight:700;font-size:20px;color:#F4C430">4</div><div class="kicker" style="font-size:9px;color:#FFF8EC">MATCHES LEFT</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ck">Your squad right now</div>
+    <div class="row" style="align-items:stretch;gap:10px;border-top:1px solid #D6D6BE;padding-top:8px"><div style="width:4px;border-radius:2px;background:#14213D"></div><div><div style="font-weight:600;font-size:14px">Longest-serving: Aksel Thorsen</div><div class="small">18 seasons at the club · 140 Senior goals</div></div></div><div class="row" style="align-items:stretch;gap:10px;border-top:1px solid #D6D6BE;padding-top:8px"><div style="width:4px;border-radius:2px;background:#E4482F"></div><div><div style="font-weight:600;font-size:14px">Talent A is 1st in Division 6</div><div class="small">2 matches from the title</div></div></div><div class="row" style="align-items:stretch;gap:10px;border-top:1px solid #D6D6BE;padding-top:8px"><div style="width:4px;border-radius:2px;background:#F4C430"></div><div><div style="font-weight:600;font-size:14px">7 Children players ready to move up</div><div class="small">Promote them in Squad</div></div></div>
+    <div class="btn">Continue the season ›<span class="sub">Offline: +$1.9K for the first 2 hours (same as any night)</span></div>
+  </div>
+  <div class="muted" style="padding:0 4px">No comeback bonus beyond a normal night: returning is never worth more than staying.</div>
+</div><div class="tabbar"><div class="tab on"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Club</div><div class="tab "><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 14c3 0 6 2 6 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Squad</div><div class="tab "><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z M7 6H4a3 3 0 0 0 3 4 M17 6h3a3 3 0 0 1-3 4 M12 14v4 M8 20h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>League</div><div class="tab "><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>Business</div><div class="tab "><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>More</div></div><div class="note">PROTOTYPE · SIDEN SIDST · COMEBACK</div></div></body></html>

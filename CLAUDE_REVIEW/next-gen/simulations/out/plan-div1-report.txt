@@ -1,0 +1,65 @@
+# plan-div1-report  (112 runs, horizon 250 active hours; casual = 4x15 min/day with offline settlement, 1 active hour = 1 day)
+# B0 baseline · V1 opponentGrowthCap 1.35 (config) · V2 named rivals + title windows + promotion playoff · V3 = V2 hard dial
+# overlay applications skipped (match already played when a Div1 season began): 0
+
+## T1 Division 1: title frequency, first title, stay share, relegation (pooled over seeds; first-title medians over seeds, >H = not within horizon)
+var profile seeds | div1 h (med) | Div1 seasons | titles | title/season | top-2/season | down/season | avg pos | Div1 stay share | seeds w/ title | first title: seasons in Div1 (med) | h after Div1 (med) | max title streak | S in Div1 (med)
+B0  free    8 |   37.5 |   785 |   19 |   2.4% |   9.6% |  12.0% | 4.74 |  46.7% | 7/8 |  40.0 |   79.5 | 1 | 111.9
+B0  dolphin 8 |   44.5 |   798 |   23 |   2.9% |   9.4% |  13.0% | 4.65 |  48.3% | 8/8 |  18.5 |   40.0 | 2 | 112.3
+B0  whale   8 |   39.1 |   909 |   38 |   4.2% |  13.4% |  13.0% | 4.61 |  54.6% | 7/8 |  15.0 |   30.0 | 2 | 113.3
+B0  casual  4 |   39.5 |   435 |   17 |   3.9% |  11.3% |  14.7% | 4.72 |  52.6% | 4/4 |  14.0 |   27.5 | 1 | 112.6
+V1  free    8 |   31.6 |  1572 |  167 |  10.6% |  26.0% |   4.1% | 3.66 |  90.3% | 8/8 |   9.5 |   11.5 | 3 | 112.7
+V1  dolphin 8 |   31.6 |  1594 |  178 |  11.2% |  27.7% |   2.9% | 3.58 |  91.6% | 8/8 |   5.5 |    6.5 | 3 | 113.4
+V1  whale   8 |   31.1 |  1598 |  197 |  12.3% |  27.5% |   3.2% | 3.56 |  91.2% | 8/8 |   2.5 |    2.5 | 3 | 114.2
+V1  casual  4 |   32.0 |   776 |   72 |   9.3% |  25.8% |   3.1% | 3.64 |  88.7% | 4/4 |  15.0 |   19.5 | 3 | 113.1
+V2  free    8 |   36.6 |  1058 |  117 |  11.1% |  28.2% |  12.9% | 3.74 |  62.8% | 8/8 |   6.5 |   14.5 | 3 | 112.6
+V2  dolphin 8 |   36.0 |  1098 |  130 |  11.8% |  29.6% |  12.0% | 3.65 |  64.4% | 8/8 |   9.5 |   16.0 | 3 | 113.0
+V2  whale   8 |   34.1 |  1168 |  158 |  13.5% |  30.4% |  10.4% | 3.59 |  68.3% | 8/8 |   6.5 |   12.0 | 3 | 113.5
+V2  casual  4 |   34.0 |   522 |   68 |  13.0% |  30.1% |  13.2% | 3.75 |  61.2% | 4/4 |   2.5 |    2.5 | 3 | 112.2
+V3  free    8 |   37.5 |   674 |   41 |   6.1% |  15.7% |  28.6% | 4.66 |  40.1% | 8/8 |  12.0 |   40.0 | 3 | 111.3
+V3  dolphin 8 |   37.0 |   739 |   47 |   6.4% |  18.5% |  26.8% | 4.52 |  43.8% | 8/8 |  13.5 |   27.0 | 2 | 112.3
+V3  whale   8 |   34.6 |   741 |   45 |   6.1% |  16.3% |  27.0% | 4.57 |  43.6% | 8/8 |  11.0 |   37.5 | 2 | 113.0
+V3  casual  4 |   39.5 |   382 |   24 |   6.3% |  17.8% |  23.6% | 4.47 |  46.1% | 4/4 |  10.5 |   23.0 | 1 | 112.2
+
+## T2 Title windows (V2/V3): title rate in seasons with NO rival golden age (window) vs with one (peak); promotion playoff
+V2 free    window seasons 515 (48.7%) title 14.6% | peak seasons 543 title 7.7% | playoff wins 54/101
+V2 casual  window seasons 242 (46.4%) title 16.9% | peak seasons 280 title 9.6% | playoff wins 38/68
+V3 free    window seasons 284 (42.1%) title 6.0% | peak seasons 390 title 6.2% | playoff wins 71/169
+V3 casual  window seasons 167 (43.7%) title 9.6% | peak seasons 215 title 3.7% | playoff wins 36/77
+
+## T3 Pay gap: paid vs free (same seeds). Gap = paid title/season − free title/season (pp). Head start allowed, guarantee not.
+var profile | DKK over horizon | paid cash/earned | div1 h med (free→paid) | title/season free→paid | gap pp | per-seed title rate paid (min–max) | seeds w/ title free→paid | first title h after Div1 free→paid
+B0 dolphin |   1975 |   0.3% | 37.5 → 44.5 | 2.4% → 2.9% |   0.5 | 0.8%–5.1% (free 0.0%–4.5%) | 7/8 → 8/8 | 79.5 → 40.0
+B0 whale   |  44750 |   7.4% | 37.5 → 39.1 | 2.4% → 4.2% |   1.8 | 0.0%–5.6% (free 0.0%–4.5%) | 7/8 → 7/8 | 79.5 → 30.0
+V1 dolphin |   1975 |   0.3% | 31.6 → 31.6 | 10.6% → 11.2% |   0.5 | 7.8%–13.6% (free 5.9%–15.2%) | 8/8 → 8/8 | 11.5 → 6.5
+V1 whale   |  44750 |   7.4% | 31.6 → 31.1 | 10.6% → 12.3% |   1.7 | 10.1%–14.8% (free 5.9%–15.2%) | 8/8 → 8/8 | 11.5 → 2.5
+V2 dolphin |   1975 |   0.3% | 36.6 → 36.0 | 11.1% → 11.8% |   0.8 | 7.1%–17.0% (free 7.1%–15.3%) | 8/8 → 8/8 | 14.5 → 16.0
+V2 whale   |  44750 |   7.4% | 36.6 → 34.1 | 11.1% → 13.5% |   2.5 | 8.5%–20.9% (free 7.1%–15.3%) | 8/8 → 8/8 | 14.5 → 12.0
+V3 dolphin |   1975 |   0.3% | 37.5 → 37.0 | 6.1% → 6.4% |   0.3 | 3.2%–9.6% (free 1.3%–12.8%) | 8/8 → 8/8 | 40.0 → 27.0
+V3 whale   |  44750 |   7.4% | 37.5 → 34.6 | 6.1% → 6.1% |  -0.0 | 3.4%–9.3% (free 1.3%–12.8%) | 8/8 → 8/8 | 40.0 → 37.5
+
+## T4 Era entry (median active hours; casual: days at 4x15 min). Criteria: E2 all 5 depts + 1 senior season · E3 best div ≤10, capacity ≥1,000, fans ≥1,000, ≥25 youth trophies · E4 Div 1 reached, fans ≥25,000, ≥3 Div 1 seasons · E5 ≥1 Div 1 title, ≥3 top-2 in Div 1, fans ≥50,000
+var profile | E2 Talentklub | E3 Professionel klub | E4 National storklub | E5 Internationalt imperium | seeds reaching E5
+B0 free    | 4.0 (4.0–8.0) | 15.5 (14.0–19.0) | 44.5 (33.0–65.0) | 180.5 (118.0–>H) | 7/8
+B0 whale   | 3.0 (3.0–3.0) | 14.0 (12.0–18.0) | 43.0 (38.0–60.0) | 99.0 (55.0–>H) | 7/8
+B0 casual  | 2.0 (2.0–3.0) | 15.0 (13.0–16.0) | 43.0 (37.0–62.0) | 91.5 (56.0–207.0) | 4/4
+V1 free    | 4.0 (4.0–8.0) | 15.5 (14.0–19.0) | 37.0 (29.0–42.0) | 47.5 (35.0–52.0) | 8/8
+V1 whale   | 3.0 (3.0–3.0) | 14.0 (12.0–18.0) | 35.0 (29.0–43.0) | 45.0 (33.0–63.0) | 8/8
+V1 casual  | 2.0 (2.0–3.0) | 15.0 (13.0–16.0) | 35.5 (29.0–37.0) | 53.0 (38.0–71.0) | 4/4
+V2 free    | 4.0 (4.0–8.0) | 15.5 (14.0–19.0) | 48.5 (33.0–52.0) | 60.5 (41.0–82.0) | 8/8
+V2 whale   | 3.0 (3.0–3.0) | 14.0 (12.0–18.0) | 41.0 (35.0–69.0) | 59.0 (39.0–100.0) | 8/8
+V2 casual  | 2.0 (2.0–3.0) | 15.0 (13.0–16.0) | 42.5 (36.0–69.0) | 90.5 (40.0–98.0) | 4/4
+V3 free    | 4.0 (4.0–8.0) | 15.5 (14.0–19.0) | 49.0 (35.0–69.0) | 101.5 (72.0–230.0) | 8/8
+V3 whale   | 3.0 (3.0–3.0) | 14.0 (12.0–18.0) | 47.0 (38.0–54.0) | 99.5 (69.0–140.0) | 8/8
+V3 casual  | 2.0 (2.0–3.0) | 15.0 (13.0–16.0) | 49.0 (37.0–60.0) | 75.0 (52.0–89.0) | 4/4
+
+## T5 Active hours 40–150 (free, per active hour, mean over seeds). story = Div1 titles+top2+promotions+relegations+derby wins+records+rival events (youth trophies and senior retirements excluded; retirements = possible legend farewells, shown separately)
+var | decisions/h | train/h | Div1 titles/h | top-2/h | promotions/h | relegations/h | derby wins/h | records/h | rival events/h | senior retirements/h | youth trophies/h | story/h | longest gap w/o story (h, med) | seasons/h
+B0 | 8.1 | 34.8 | 0.007 | 0.031 | 0.069 | 0.067 | 0.000 | 0.000 | 0.000 | 1.361 | 3.61 | 0.17 | 17 | 1.00
+V1 | 8.2 | 35.8 | 0.098 | 0.230 | 0.041 | 0.041 | 0.000 | 0.000 | 0.000 | 1.359 | 3.68 | 0.41 | 10.5 | 1.00
+V2 | 8.2 | 35.4 | 0.069 | 0.181 | 0.086 | 0.076 | 0.388 | 0.000 | 1.391 | 1.355 | 3.60 | 2.19 | 3 | 1.00
+V3 | 8.1 | 34.7 | 0.018 | 0.060 | 0.127 | 0.119 | 0.219 | 0.001 | 1.361 | 1.359 | 3.61 | 1.91 | 3 | 1.00
+
+## T6 Rival pool events over the horizon (V2/V3 free, mean per run)
+V2: rival-down 125.9 · rival-up 125.9 · peak-start 24.8 · peak-end 31.0 · window-open 30.0 · challenger 6.8
+V3: rival-down 127.9 · rival-up 127.9 · peak-start 30.3 · peak-end 31.9 · window-open 31.4 · challenger 2.1

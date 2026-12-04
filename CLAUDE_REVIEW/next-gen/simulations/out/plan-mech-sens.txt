@@ -1,0 +1,6 @@
+# Følsomhed: lønbudget 50 % af ME (i stedet for 40 %), manager 500 t, seeds 0–2
+| Variant | Div 1 (t) median (pr. seed) | Div 1-andel t200–500 (pr. seed) | Styrke t500 | Brutto/t t500 | Kasse t500 | Trin i gæld |
+|---|---|---|---|---|---|---|
+| E1 @50 % | 45.8 (43.1/74.9/45.8) | 39 % (39/30/42) | 109 | 12.8 mio | 54.8 mio | 0 |
+| ringsE1 @50 % | 68.1 (68.1/49.9/145.8) | 21 % (23/12/21) | 103 | 32.1 mio | 1459.6 mio | 0 |
+| allE1 @50 % | 52.1 (52.1/59.9/33.8) | 29 % (29/39/28) | 112 | 37.3 mio | 1194.2 mio | 0 |
