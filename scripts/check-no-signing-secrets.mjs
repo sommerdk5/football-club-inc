@@ -100,7 +100,9 @@ function selfTest() {
     git('init', '-q');
     const pem = ['-----BEGIN ', 'PRIVATE KEY-----\nMIIBdummy\n-----END ', 'PRIVATE KEY-----\n'].join('');
     const p12 = Buffer.from([0x30, 0x82, 0x01, 0x00, 0x02, 0x01, 0x03, 0x30, 0x82, 0x00, 0xf0, 0x06, 0x09]);
-    const profile = Buffer.concat([Buffer.from([0x30, 0x80, 0x06, 0x09]), Buffer.from('<?xml version="1.0"?><plist><dict><key>DeveloperCertificates</key><array><data>AAAA</data></array></dict></plist>')]);
+    // Fixture strings are split so this tracked file never matches its own content rules.
+    const certsKey = '<key>Developer' + 'Certificates</key>';
+    const profile = Buffer.concat([Buffer.from([0x30, 0x80, 0x06, 0x09]), Buffer.from(`<?xml version="1.0"?><plist><dict>${certsKey}<array><data>AAAA</data></array></dict></plist>`)]);
     const must = {
       'a/AS-Studio-macos.p12': 'x', 'b/X.P12': 'x', 'c.pfx': 'x', 'AuthKey_X.p8': 'x', 'k.pem': 'x', 'k.key': 'x',
       'd.cer': 'x', 'd.crt': 'x', 'd.der': 'x', 'r.csr': 'x', 'r.certSigningRequest': 'x', 'p.mobileprovision': 'x',
@@ -109,7 +111,7 @@ function selfTest() {
       '.env': 'A=1', 'app/.env.production': 'A=1', '.env.local': 'A=1',
       'p12-password.txt': 'x', 'Kodeord.txt': 'x', 'passwords': 'x', 'adgangskode-p12.docx': 'x', 'AS-Studio-Signing/readme.md': 'x', 'x.secret': 'x',
       'notes/key.txt': pem, 'renamed-cert.bin': p12, 'profile-renamed.dat': profile,
-      'docs/profile.plist': '<plist><dict><key>DeveloperCertificates</key>\n<array>\n<data>MIIF</data></array></dict></plist>',
+      'docs/profile.plist': `<plist><dict>${certsKey}\n<array>\n<data>MIIF</data></array></dict></plist>`,
       'config/signing.json': '{"ios":{"provisioningProfilePath":"a","distributionCertificate":{"path":"b","password":"real"}}}',
       'tpl/credentials.example.json': '{"ios":{"provisioningProfilePath":"<P>","distributionCertificate":{"path":"<C>","password":"hunter2"}}}',
     };
