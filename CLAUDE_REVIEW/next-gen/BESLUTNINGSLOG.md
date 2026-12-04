@@ -28,3 +28,10 @@ Ingen lootboxes · ingen abonnementer · ingen prestige-reset · ingen serverran
 - **Sæsonpas er ikke godkendt** – fortsat uafklaret idé.
 - Spillet udvikles i takt med dets faktiske succes; ingen investering i et omfattende eventunivers før spillerbasens størrelse kendes.
 - Ingen implementering, merge, build eller produktionsændring på baggrund af dette alene. Build A og RC 1.2.0 beskyttes.
+
+## Gruppe 2 – Kvalitet og porte (besvaret 4. dec 2026)
+6. **Ja** – "Season 44" (senior) / "Youth season 31"/"Y31" (ungdom), også i trofæskab.
+7. **Ja, med tilføjelse** – Sell i hver række (2 tryk), promote "bedste" med forklaring, rettelse af seniorkamp-tæller. Niveau er standardsortering; den kommende holdoversigt skal også kunne sortere efter alder, position, salgsværdi og løn. Når positioner implementeres, skal automatiske oprykningsforslag tage hensyn til både niveau og den modtagende afdelings positionsbehov; brugeren skal fortsat selv kunne vælge spillere. Golden re-baseline godkendes i den samlede re-baseline.
+8. **Ja** – undo 5 s. Fortrydelse skal gendanne spilleren og økonomien korrekt uden mulighed for dobbeltbetaling, overskridelse af trupkapacitet eller andre økonomiske smuthuller (kræver dedikerede tests).
+9. **Ja, med præcisering** – automatiserede simuleringer med 20 seeds og faste kvalitetskrav. Skeln mellem hurtige udviklingstests (pr. ændring, lav omkostning) og fulde frigivelsestests. Alle relevante frigivelseskrav skal være grønne før en ny TestFlight-kandidat eller offentlig udgivelse.
+10. **Ja** – sikkerhedsrettelser (rate limiter, CORS), stagingtest og derefter særskilt godkendelse af produktionsændringer. Øvrige punkter (compat-tests i CI, bundle-export i CI, Test Store-nøgle) i fundamentsetapen.
