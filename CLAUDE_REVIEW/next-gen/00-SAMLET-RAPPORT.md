@@ -1,5 +1,7 @@
 # 00 – Samlet next-gen-rapport: Football Club Inc. efter RC 1.2.0
 
+> **Note (2026-12-04):** Denne v1-rapport er bevaret uændret. Den reviderede plan med alderssystem, positioner, rekrutteringscenter, mekaniksimuleringer, ny versionsplan og én samlet beslutningsliste står i [`00-UDVIKLINGSPLAN-V2.md`](00-UDVIKLINGSPLAN-V2.md). Hvor de to er uenige, gælder V2.
+
 **Rolle:** Synteseansvarlig · **Gren:** `claude/next-gen-design` (forgrenet fra RC-head `d33e6e6`) · **Dato:** 2026-12-04
 **Grundlag:** `00-BRIEF.md` og de ti specialistrapporter `01`–`10` i denne mappe, plus simuleringsoutputs i `simulations/out/` (`summary.md`, `stress.md`, `gd-arc-flattening.txt`, `monetization-paygap.txt`, `monetization-revenue-model.txt`, `qa-threat-sims.txt`, `03-retention-sessions.json`).
 **Status:** Kun analyse. Ingen spilkode, økonomi, køb, reklamer eller gemte spil er ændret. Ingen builds, ingen merge.

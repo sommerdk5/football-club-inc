@@ -15,11 +15,11 @@
 
 1. **Kalenderproblemet løses med ét "klubår" [R, G].** Ungdomsligaen har 10 kampdage pr. sæson, seniorligaen 12, og ungdomskampdagen spilles lige efter seniorkampdagen (`league/config.ts:22,162`, `config.ts:53`, `league/hook.ts:39–47`). Efter 100 aktive timer er klubben i seniorsæson 98 og ungdomssæson 121 [G, probe]. Forslag: **alle bliver ét år ældre ved seniorsæsonens slutning**; før seniorligaen er aktiv (eller hvis den falder ud), tæller klubåret 12 fælles kampdage (`ls.cal.md`). Ingen ældes offline. Ungdomssæsonen forbliver en ren turneringskalender.
 2. **Ejerens aldersbånd holder, men kun med aldersfordelt rekruttering [G].** Hvis alle rekrutter starter i Children som i dag (`engine.ts:455`), tager vejen fra 5 til 19 år 14 klubår ≈ 14 aktive timer, og ligastart (i dag 2,2 t) bliver umulig. Med rekruttering fordelt over de åbne afdelinger (45/25/17/13 %) og indgang på afdelingens startniveau når klubben Division 1 på **38 t (median, 4 seeds)** mod 42 t i dag (T5).
-3. **Generationsskiftet bliver en reel flaskehals – næsten hvert år [G].** Med 25-loftet har klubben flere klar-til-senior end ledige pladser i **96 % af klubårene** (⟨T2: gns. størrelse⟩). Det er ejerens ønskede "strategiske styrke", men den kræver tre værn: behovsstyret auto-rekruttering, en lille tidsbegrænset **overgangsgruppe** og et afgangsgebyr. Uden dem mister en klub **3.132 spillere uden værdi på 250 t** (A_min) mod **92** med værnene (heraf 26 med 4–5 stjerner).
+3. **Generationsskiftet bliver en reel flaskehals – næsten hvert år [G].** Med 25-loftet har klubben flere klar-til-senior end ledige pladser i **96–99 % af klubårene** (gennemsnitligt 8–12 spillere for mange, maks. 18–25; T2). Det er ejerens ønskede "strategiske styrke", men den kræver tre værn: behovsstyret auto-rekruttering, en lille tidsbegrænset **overgangsgruppe** og et afgangsgebyr. Uden dem mister en klub **3.132 spillere uden værdi på 250 t** (A_min) mod **92** med værnene (heraf 26 med 4–5 stjerner).
 4. **Ingen kaskade [G].** Juniorafdelinger har ubegrænset antal hold (`engine.ts:301–309`), så kun Senior har et hårdt loft. To afdelinger blokeret samtidig: **0 klubår** i alle kørsler.
 5. **Transferværdi = investeret udvikling × restkarriere [R, G].** `V = min(0,6·R(L); 0,45·R(L)·A(alder)·T(stjerner)·mætning)`, hvor R(L) er motorens egen træningspris fra niveau 15 til L. Billigste produktion af samme spiller koster mindst 0,86·R(L). **Højeste salg/produktion i hele gitteret: 0,654; køb-billigt-sælg-dyrt: 0,647** – enhver cyklus taber ≥ 35 % [G, `plan-age-exploits.txt`]. I motoren gav et træn-og-sælg-loop 58 % tilbage af træningsudgiften.
 6. **Juniorsalg er bevidst småpenge med loft [R, G].** Et potentialegebyr (kvote 6/klubår, ≥ 2 år i klubben) og et afgangsgebyr (12/klubår) er tilsammen loftet til **0,67 ME pr. klubår = 5,6 % af kampdagsindtægten**, uanset hvor mange rekrutter klubben pumper ud. Øjeblikkeligt videresalg af nye rekrutter er værd **0**.
-7. **Fire strategier, ingen dominerer [G, efter kalibrering].** Første udkast (k = 0,6) lod Handelsklubben dominere (styrke 140 mod 130, flest titler, mest kasse). Med k = 0,45 og en stejlere alderskurve ligger alle fire inden for seed-støjen på titler (⟨T2/T3⟩); forskellen er **beslutninger pr. time, transferandel (HK ≈ 25 % mod 2–3 %), legender og kasse** (T3).
+7. **Fire strategier, ingen dominerer [G, efter kalibrering].** Første udkast (k = 0,6) lod Handelsklubben dominere (styrke 140 mod 130, flest titler, mest kasse). Med k = 0,45 og en stejlere alderskurve ligger titlerne pr. Div 1-sæson på 18–23 % ved 1000 t, og ingen strategi er Pareto-domineret. Storklubben ligger 3–4 pp foran, men simuleringen tjekker ikke køb mod E1-lønbudgettet, se §6.4. Forskellene ligger i **beslutninger pr. time, transferandel (HK ≈ 27 % mod 2–3 %), legender og hjemmeavlede spillere** (T2/T3).
 8. **Positioner virker – mærkbart, ikke dominerende [G].** Positionsvægtet XI (1 GK, 4 DEF, 4 MID, 2 FWD, reserve uden for position ×0,85, udespiller i mål ×0,55, GK-vægt 1,5): ingen målmand koster **−2,7 pp sejr og titelchance 15,6 → 12,0 %**; 25 angribere −7,9 pp. Ingen permanent blokering: reserve-løsningen spiller altid, og et målrettet køb lukker hullet på ét klubår.
 9. **Rekrutteringscentret skal give kvalitet som stjerner, ikke som niveau [G].** Juniortræning fra niveau 1 til 15 koster i alt **$114** (`upgradeCost`), så et højere startniveau er økonomisk ubetydeligt efter de første timer. Centret skal derfor hæve **stjernefordelingen** (5 % → 12 % 5-stjernede ved niveau 10) og startniveauet med et loft på 60 % af afdelingens spænd. Prisen skal skaleres i ME, ellers er niveau 10 "gratis" (5,2 mio samlet ≈ 25 min indtægt i Div 1).
 10. **Styrkebalance – udfordring til os selv [G].** Den fulde pakke gør en gratis autopilot-klub stærkere (S 129 mod 121 ved 250 t; titler 19,5 % mod 12,1 %). Kilden er stjernernes træningsrabat + centret (uden stjernerabat: 12,1 %, præcis som i dag). Plan 02's D1-gate (titler 8–15 %) kræver derfor **max 5 % stjernerabat** [R].
@@ -102,7 +102,7 @@
 | 40 | −2 % | 100 % (spiller sæsonen, stopper) | – |
 
 - **Tilbagegangen er den vigtigste balanceknap [G]:** uden den stiger styrken fra 129 til 137 og titlerne fra 19,5 % til 26,1 % (A_nodecl, T5), fordi trænede niveauer så aldrig forsvinder før karrierestop. Første udkast (1/2/3 %) gjorde salg ved toppen så meget bedre end at beholde spillere, at Handelsklubben dominerede.
-- **40 år som loft [G/R]:** Med ejerens 40-års-loft og den bløde tabel er gennemsnitsalderen i seniortruppen ⟨T2 senioralder⟩. Med motorens tabel (max 37, A_rc37) er styrken stort set den samme (128,7 mod 129,1). **[R]** Behold 40 som *loft* (det er en historie: "klubikonet på 39"), men lad tabellen gøre 34–36 til normal afslutning.
+- **40 år som loft [G/R]:** Med ejerens 40-års-loft og den bløde tabel er gennemsnitsalderen i seniortruppen 22,6–27,9 år (Handelsklubben yngst, Storklubben ældst; T2). Med motorens tabel (max 37, A_rc37) er styrken stort set den samme (128,7 mod 129,1). **[R]** Behold 40 som *loft* (det er en historie: "klubikonet på 39"), men lad tabellen gøre 34–36 til normal afslutning.
 - **Lønnen** bør regnes fra seniorindgang (`se`), ikke fra 18 år, fordi indgangsalderen nu er 17–19. Med E1 er lønnen alligevel niveaubaseret.
 
 ### 2.6 Hvad sker der, når en junior bliver for gammel uden plads? [R]
@@ -118,7 +118,16 @@ Ingen tabes automatisk uden værdi, så længe værnene i §3 er på:
 
 ### 3.1 Flaskehalsen i tal [G]
 
-⟨T2-uddrag: flaskehals-år, gns. størrelse, maks. pr. strategi⟩
+Gratis aktiv, 1000 t, 3 seeds (median; T2). Flaskehals = flere klar-til-senior end ledige seniorpladser ved klubårets slut. Størrelse = overskud.
+
+| Strategi | Flaskehals-år | Gns. overskud (maks.) | Tabt u. værdi pr. klubår (4–5 stj.) | Karrierestop i alt | Hjemmeavlede seniorer i alt |
+|---|---|---|---|---|---|
+| Auto | 99,1 % | 12,3 (23) | 0,37 (0,10) | 1.262 | 1.287 |
+| Talentfabrikken | 98,3 % | 9,0 (19) | 0,43 (0,11) | 692 | 2.254 |
+| Storklubben | 99,0 % | 12,5 (25) | 0,40 (0,11) | 1.148 | 945 |
+| Handelsklubben | 97,3 % | 8,3 (18) | 0,45 (0,10) | 5 | 2.119 |
+| Balanceret | 99,0 % | 10,0 (21) | 0,42 (0,11) | 787 | 1.646 |
+| Baseline RC | – (skjult lager på 60–180 i Academy) | – | 0 | 1.328 | – |
 
 **Fortolkning:** Med behovsstyret rekruttering (5 juniorer pr. aldersår) produceres ca. 5 spillere pr. årgang, mens Senior kun har plads til 1,5–3 om året (karrierestop + salg). Det giver den flaskehals, ejeren ønsker: **hvert klubår skal man vælge**. Valget er forudfyldt, så casual-spilleren ikke tvinges til at handle (§6.4).
 
@@ -158,7 +167,11 @@ I dag fylder auto-rekrutteringen kapaciteten (`recruitReason`, `engine.ts:451–
 
 ### 4.1 Pengestrømme [G]
 
-⟨T2/T3-uddrag: transferandel, kasse⟩
+Gratis aktiv, 1000 t (T2/T3):
+- **Transferandel af optjent indtægt:** Auto 1,9 %, TF 2,7 %, SK 2,1 %, **HK 26,7 %**, BAL 2,1 %.
+- **Transferindtægt i alt:** 0,21–0,31 mia (HK: 4,76 mia).
+- **Gæld:** 0 gældstrin i alle 72 kørsler.
+- **Kasse ved checkpoints:** 0,99–1,2 mio i alle strategier. Autopiloten bruger alt over en buffer på træning, så kassen viser ikke formuen; den ligger i truppen. Casual-HK når 3,5 mio ved 1000 t.
 
 | Strøm | Størrelsesorden i Division 1 (fra kørslerne) | Kommentar |
 |---|---|---|
@@ -270,31 +283,87 @@ Alle bygger på samme managerPlus-autopilot som plan 02 (kopi af `sim.ts` `choos
 
 ### 6.2 Horisonter 10–1000 timer, gratis aktiv [G, T1]
 
-⟨T1 free⟩
+Median over 3 seeds: division / styrke S (T1; kasse udeladt, se §4.1).
+
+| Strategi | 10 t | 25 t | 50 t | 100 t | 250 t | 500 t | 1000 t |
+|---|---|---|---|---|---|---|---|
+| Baseline RC | D20 / 32 | D7 / 77 | D2 / 110 | D2 / 122 | D1 / 126 | D1 / 118 | D2 / 117 |
+| Auto | D17 / 40 | D7 / 81 | D2 / 119 | D1 / 131 | D1 / 129 | D1 / 127 | D1 / 131 |
+| Talentfabrikken | D19 / 38 | D11 / 71 | D1 / 119 | D1 / 129 | D1 / 131 | D1 / 129 | D1 / 128 |
+| Storklubben | D17 / 40 | D6 / 96 | D1 / 132 | D1 / 131 | D1 / 129 | D1 / 130 | D1 / 130 |
+| Handelsklubben | D20 / 32 | D10 / 73 | D1 / 123 | D2 / 125 | D1 / 123 | D1 / 132 | D1 / 126 |
+| Balanceret | D19 / 40 | D7 / 82 | D1 / 121 | D1 / 131 | D1 / 129 | D1 / 128 | D1 / 128 |
+
+- Storklubben er hurtigst i start-midtspillet (køb).
+- Handelsklubben er langsomst i starten (sælger det, den bygger), men har mest kasse.
+- Talentfabrikken er langsom til 25 t og indhenter derefter.
 
 ### 6.3 Sport, økonomi, flaskehalse og beslutninger ved 1000 t [G, T2]
 
-⟨T2 free⟩
+| Strategi | Div 1 nået (t) | Titler/Div1-sæson (spænd) | Ned fra Div 1 | S 250 / 1000 t | Transferandel | Krævede/t | Valgfri/t | Senioralder |
+|---|---|---|---|---|---|---|---|---|
+| Baseline RC | 42,2 (39–64) | 12,1 % (11,9–12,7) | 12,4 % | 126 / 117 | 0 % | 0 | 0 | 18,0* |
+| Auto | 39,1 (37–49) | 19,2 % (16,8–20,3) | 6,9 % | 129 / 131 | 1,9 % | 1,7 | 0 | 27,6 |
+| Talentfabrikken | 42,1 (40–49) | 20,8 % (20,4–21,4) | 6,2 % | 131 / 128 | 2,7 % | 1,4 | 1,8 | 24,0 |
+| Storklubben | 37,1 (34–38) | 22,7 % (22,0–24,8) | 5,4 % | 129 / 130 | 2,1 % | 1,8 | 1,6 | 27,9 |
+| Handelsklubben | 44,1 (41–47) | 18,5 % (16,8–18,9) | 6,6 % | 123 / 126 | 26,7 % | 1,3 | 2,8 | 22,6 |
+| Balanceret | 39,1 (36–44) | 18,4 % (17,3–20,9) | 6,7 % | 129 / 128 | 2,1 % | 1,5 | 1,6 | 25,4 |
+
+\* Baseline måler ikke senioralder i overlayet.
+
+Alle alder-strategier ligger over baseline på titler (18–23 % mod 12 %). Det er R1 (styrkeinflation, §0 pkt. 10). Med stjernerabat ≤ 5 % (A_nostars: 12,1 %) og E1 (2–8 %) lander niveauet igen i D1-gatens område.
 
 Casual (4 × 15 min/dag):
 
-⟨T2b casual⟩
+| Strategi | Div 1 nået (t) | Titler/Div1-sæson | S 250 / 1000 t | Transferandel | Tabt u. værdi i alt (4–5 stj.) |
+|---|---|---|---|---|---|
+| Baseline RC | 35,8 | 12,4 % | 113 / 109 | 0 % | 0 |
+| Auto | 34,0 | 20,0 % | 128 / 119 | 1,7 % | 389 (103) |
+| Talentfabrikken | 39,0 | 22,5 % | 129 / 127 | 2,5 % | 435 (107) |
+| Storklubben | 35,5 | 24,1 % | 134 / 133 | 2,0 % | 364 (92) |
+| Handelsklubben | 42,0 | 19,4 % | 130 / 125 | 26,5 % | 430 (91) |
+| Balanceret | 35,0 | 20,3 % | 126 / 127 | 1,9 % | 435 (115) |
+
+Casual-spilleren taber intet ved alderssystemet. Auto (kun ét forudfyldt overblik pr. klubår) ligger på niveau med de aktive strategier, fordi de tvungne salg sker automatisk til fair værdi.
 
 ### 6.4 Pareto: ingen strategi dominerer [G, T3]
 
-⟨T3⟩
+| Strategi | Titler/Div1-sæson | Transferindtægt 1000 t | Valgfri beslutninger/t | Karrierestop (legendekandidater) | Hjemmeavlede |
+|---|---|---|---|---|---|
+| Auto | 19,2 % | 0,21 mia | **0** | **1.262** | 1.287 |
+| Talentfabrikken | 20,8 % | 0,31 mia | 1,8 | 692 | **2.254** |
+| Storklubben | **22,7 %** | 0,24 mia | 1,6 | 1.148 | 945 |
+| Handelsklubben | 18,5 % | **4,76 mia** | 2,8 | 5 | 2.119 |
+| Balanceret | 18,4 % | 0,24 mia | 1,6 | 787 | 1.646 |
+
+- Ingen strategi er domineret på akserne titler / kasse / færre beslutninger / legender (`plan-age-report.ts` T3).
+- Storklubben har den højeste titelrate (+3–4 pp, uden overlap i seed-spændet med Balanceret). Prisen er færrest hjemmeavlede og flest beslutninger efter HK. Fordelen kommer fra køb uden E1-lønbudgetcheck; under E1 er SK og HK lige (8,2 %).
+- **[R]** Gentag T3 med køb mod lønbudgettet før release. Balanceret er bevidst "ingen ekstremer". Den er tæt på Auto, hvilket er ønsket: casual-spilleren mister intet.
 
 ### 6.5 Administrative handlinger [G]
 
-- **Krævede beslutninger** = ét forudfyldt sæsonafslutnings-overblik pr. klubår + et ekstra tryk, når et tvunget salg sker: **⟨krævede/t⟩ pr. aktiv time**. Det er ejerens "ingen popup-regn".
-- **Valgfrie** (salg, køb, centerniveau, massesalg tælles som én): ⟨valgfri/t⟩ pr. time afhængigt af strategi. Handelsklubben er den travleste – det er dens pris.
+- **Krævede beslutninger** = ét forudfyldt sæsonafslutnings-overblik pr. klubår + et ekstra tryk, når et tvunget salg sker: **1,3–1,8 pr. aktiv time**. Det er ejerens "ingen popup-regn".
+- **Valgfrie** (salg, køb, centerniveau, massesalg tælles som én): 0 (Auto) til 2,8 (Handelsklubben) pr. time afhængigt af strategi. Handelsklubben er den travleste – det er dens pris.
 - Til sammenligning har autopiloten ~8 strukturelle beslutninger og ~35 træningstryk pr. time i dag (plan 02 T5).
 
 ### 6.6 Gratis mod betalende [G, T4]
 
-⟨T4⟩
+250 t, 3 seeds (T4). Pakker som plan 02: dolphin = Elite hver 10. time (1.975 kr), whale = Empire hver time (44.750 kr; købt cash ≈ 7 % af optjent).
 
-**Fortolkning:** ⟨gap-tolkning⟩
+| Strategi | Titel/Div1-sæson gratis → dolphin (gap) | → whale (gap) | Div 1 nået gratis → whale (t) |
+|---|---|---|---|
+| Baseline RC | 12,4 → 11,0 % (−1,4) | 18,1 % (+5,7) | 42,2 → 36,2 |
+| Auto | 15,8 → 17,1 % (+1,3) | 20,6 % (+4,7) | 39,1 → 36,0 |
+| Talentfabrikken | 18,3 → 17,6 % (−0,7) | 22,2 % (+3,9) | 42,1 → 40,0 |
+| Storklubben | 23,4 → 20,0 % (−3,4) | 18,5 % (−5,0) | 37,1 → 31,0 |
+| Handelsklubben | 13,3 → 22,2 % (+8,9) | 17,1 % (+3,8) | 44,1 → 41,0 |
+| Balanceret | 21,9 → 19,1 % (−2,8) | 20,7 % (−1,2) | 39,1 → 29,8 |
+
+**Fortolkning:** - Alderssystemet **øger ikke** betalingsforspringet. Whale-gappet er −5,0 til +4,7 pp mod +5,7 pp i baseline; whale når Div 1 1–9 t før.
+- Penge kan ikke købe tid i alderskalenderen (klubåret følger kampe, ikke kasse), og Club Cash kan ikke købe spillere (T7).
+- Dolphin-Handelsklubbens +8,9 pp er én seed-kombination (whale-HK: +3,8), dvs. seed-støj med 3 seeds.
+- Både G6 (forspring) og G7 (ingen garanti: betalte seed-spænd overlapper gratis) holder i alle strategier.
+- **[A]** Kør 20 seeds før release.
 
 ---
 
@@ -367,7 +436,17 @@ Sejrsprocenten over 20 t er domineret af støj og af, at truppen samtidig mister
 
 ### 7.4 Positioner i generationsskiftet [G, T8]
 
-⟨T8⟩
+Gratis aktiv, 1000 t (T8):
+
+| Strategi | Klubår med positionshul i XI | Kampdage uden naturlig GK | S / positionsvægtet S |
+|---|---|---|---|
+| Auto | 1,3 % | 1,2 % | 130,8 / 129,0 |
+| Talentfabrikken | 0,4 % | 0,2 % | 128,1 / 126,8 |
+| Storklubben | 0,4 % | 0,3 % | 130,4 / 131,1 |
+| Handelsklubben | 2,2 % | 1,1 % | 126,4 / 126,4 |
+| Balanceret | 0,3 % | 0,2 % | 127,5 / 126,0 |
+
+Med auto-balance-rekruttering og positionsbevidst senior-rangering opstår huller sjældent (≤ 2 % af klubårene) og varer ét klubår. Handelsklubben har flest, fordi den sælger på toppen uden at tænke position. Det er en ægte omkostning ved strategien. Positionsvægtningen koster 0–2 point styrke i gennemsnit.
 
 ### 7.5 Økonomi: skal salgsværdi afhænge af knaphed på positionen? [R]
 
@@ -596,7 +675,7 @@ Ejeren spurgte, om alder og transfermarked kan fremrykkes samlet. **Ja, men saml
 ### 15.1 Gennemført [G]
 - Kodelæsning: `config.ts:1–106`, `engine.ts:20, 145–154, 301–323, 369–394, 438–460, 485, 574–585, 599–620, 664–676, 776–791, 898–918, 1036, 1083–1084`, `offices.ts:21–23`, `league/config.ts:18–49, 162`, `league/hook.ts:39–52`, `league/core.ts:487, 637`, `league/types.ts:228–250`, `league/strength.ts`.
 - Simuleringer (alle med uændret RC-motor; overlay i `plan-age-lib.ts`):
-  - main ⟨N⟩ kørsler: 6 strategier × gratis/casual (1000 t) + dolphin/whale (250 t) × 3 seeds;
+  - main 72 kørsler: 6 strategier × gratis/casual (1000 t) + dolphin/whale (250 t) × 3 seeds;
   - ablation 56 (14 modeller × 4 seeds × 250 t);
   - E1 18;
   - center 24 + 12 (ME-pris);

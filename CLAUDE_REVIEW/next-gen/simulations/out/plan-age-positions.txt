@@ -1,0 +1,35 @@
+# Plan alder – positioner: ablation og genopretning (plan-age-positions.ts)
+
+## A1 Positionsvægtet styrke (anbefalet: udespiller uden for position x0,85, udespiller i mål / GK i marken x0,55, GK-vægt 1,5)
+Samme 25 niveauer (150 -> 102) i alle scenarier. Modstander = holdets RC-styrke (top 11 niveauer), dvs. en 50/50-kamp i dag. Titel = V2-felt i Div 1.
+scenarie | RC-styrke | positionsstyrke | forhold | huller i XI | sejr % | uafgjort % | titelchance V2 (styrke 125 x forhold)
+Balanceret 3/8/8/6 | 126.0 | 122.5 | 0.972 | 0 | 35.4 | 25.8 | 15.6 %
+Tilfældig (typisk) 2/9/7/7 | 126.0 | 119.4 | 0.948 | 0 | 34.0 | 25.6 | 14.5 %
+1 GK 1/8/9/7 | 126.0 | 119.1 | 0.945 | 0 | 33.8 | 25.6 | 13.7 %
+Ingen GK 0/9/9/7 | 126.0 | 116.8 | 0.927 | 1 | 32.7 | 25.6 | 12.0 %
+Kun 2 DEF ("for mange FWD") 3/2/9/11 | 126.0 | 118.5 | 0.941 | 2 | 33.4 | 25.7 | 12.6 %
+Ingen MID 3/11/0/11 | 126.0 | 118.2 | 0.938 | 4 | 33.3 | 25.7 | 13.2 %
+Ekstrem: 25 FWD | 126.0 | 105.7 | 0.839 | 9 | 27.5 | 25.2 | 5.2 %
+
+## A2 Følsomhed (forhold positionsstyrke/RC-styrke og sejr % vs lige modstander)
+straf ude | straf mål | GK-vægt | balanceret | ingen GK | kun 2 DEF | 25 FWD
+0.75 | 0.4 | 1.5 | 0.972 / 35.4 % | 0.907 / 31.7 % | 0.923 / 32.6 % | 0.750 / 22.2 %
+0.75 | 0.55 | 1.5 | 0.972 / 35.4 % | 0.927 / 32.8 % | 0.923 / 32.6 % | 0.771 / 23.5 %
+0.75 | 0.7 | 1.5 | 0.972 / 35.4 % | 0.947 / 34.0 % | 0.923 / 32.6 % | 0.791 / 24.6 %
+0.85 | 0.4 | 1.5 | 0.972 / 35.4 % | 0.907 / 31.7 % | 0.941 / 33.4 % | 0.818 / 26.3 %
+0.85 | 0.55 | 1 | 0.977 / 35.5 % | 0.944 / 33.8 % | 0.944 / 33.7 % | 0.851 / 28.4 %
+0.85 | 0.55 | 1.5 | 0.972 / 35.4 % | 0.927 / 32.8 % | 0.941 / 33.4 % | 0.839 / 27.6 %
+0.85 | 0.55 | 2 | 0.968 / 35.2 % | 0.912 / 31.9 % | 0.938 / 33.4 % | 0.828 / 26.9 %
+0.85 | 0.7 | 1.5 | 0.972 / 35.4 % | 0.947 / 34.0 % | 0.941 / 33.4 % | 0.859 / 28.9 %
+0.95 | 0.4 | 1.5 | 0.972 / 35.4 % | 0.907 / 31.7 % | 0.958 / 34.6 % | 0.886 / 30.3 %
+0.95 | 0.55 | 1.5 | 0.972 / 35.4 % | 0.927 / 32.8 % | 0.958 / 34.6 % | 0.907 / 31.6 %
+0.95 | 0.7 | 1.5 | 0.972 / 35.4 % | 0.947 / 34.0 % | 0.958 / 34.6 % | 0.927 / 32.8 %
+
+## B Genopretning i motoren (fra 100-timers save, A Balanceret gratis seed 1; 20 aktive timer)
+Format i forløb: <time>t:<huller i XI>h/<positionsstyrke/RC-styrke>.
+- Ingen målmand (senior+akademi), auto-balance, kun reserve-løsning: forhold ved skade 0.94; første klubår uden huller: efter 0 t; sejr % i perioden 47.1 (normalt 45.8); forløb 0t:0h/0.88 1t:0h/0.95 2t:0h/0.96 3t:0h/0.96 4t:0h/0.96 5t:0h/0.98 6t:0h/0.98 7t:0h/0.98 8t:0h/0.99 9t:0h/0.99
+- Ingen målmand, tilfældig rekruttering: forhold ved skade 0.94; første klubår uden huller: efter 6 t; sejr % i perioden 47.9 (normalt 45.8); forløb 0t:1h/0.94 1t:1h/0.94 2t:1h/0.94 3t:1h/0.94 4t:1h/0.94 5t:1h/0.94 6t:0h/0.88 7t:0h/0.94 8t:0h/0.94 9t:0h/0.96
+- Ingen målmand, auto-balance + målrettet akademi-scouting (0,05 ME): forhold ved skade 0.94; første klubår uden huller: efter 1 t; sejr % i perioden 45.8 (normalt 45.8); forløb 0t:1h/0.94 1t:0h/0.88 2t:0h/0.95 3t:0h/0.96 4t:0h/0.96 5t:0h/0.96 6t:0h/0.94 7t:0h/0.97 8t:0h/0.98 9t:0h/0.98
+- Ingen målmand, auto-balance + målrettet køb: forhold ved skade 0.94; første klubår uden huller: efter 1 t; sejr % i perioden 47.5 (normalt 45.8); forløb 0t:1h/0.94 1t:0h/0.99 2t:0h/1.00 3t:0h/1.00 4t:0h/0.99 5t:0h/0.99 6t:0h/0.99 7t:0h/0.99 8t:0h/0.99 9t:0h/1.00
+- Kun 2 forsvarere (resten FWD), auto-balance: forhold ved skade 0.98; første klubår uden huller: efter 2 t; sejr % i perioden 40.4 (normalt 45.8); forløb 0t:2h/0.94 1t:1h/0.90 2t:0h/0.79 3t:0h/0.90 4t:0h/0.93 5t:0h/0.97 6t:0h/0.98 7t:0h/0.99 8t:0h/0.99 9t:0h/0.99
+- Kun 2 forsvarere, auto-balance + målrettet køb: forhold ved skade 0.98; første klubår uden huller: efter 1 t; sejr % i perioden 39.6 (normalt 45.8); forløb 0t:2h/0.94 1t:0h/0.91 2t:0h/0.88 3t:0h/0.94 4t:0h/0.96 5t:0h/0.97 6t:0h/0.98 7t:0h/0.98 8t:0h/0.99 9t:0h/1.00

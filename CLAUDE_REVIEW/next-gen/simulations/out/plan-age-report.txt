@@ -1,0 +1,132 @@
+# Plan alder – rapport (plan-age-report.ts)
+Kørsler: main 72, ablation 56, e1 18, centre 36. Alle med V2-rivaler + playoff (plan 02). Median over seeds; spænd i parentes.
+
+## T1 free: kasse, division, styrke, titler pr. horisont
+strategi | 10t kasse / div / S | 25t kasse / div / S | 50t kasse / div / S | 100t kasse / div / S | 250t kasse / div / S | 500t kasse / div / S | 1000t kasse / div / S
+Baseline RC (ingen alder) | 419 / D20.0 / 32.4 | 145k / D7.0 / 76.5 | 727k / D2.0 / 110.4 | 731k / D2.0 / 121.5 | 952k / D1.0 / 125.9 | 952k / D1.0 / 117.8 | 733k / D2.0 / 117.4
+Alder, kun auto (casual-standard) | 1k / D17.0 / 39.9 | 154k / D7.0 / 81.2 | 744k / D2.0 / 119.2 | 976k / D1.0 / 130.9 | 981k / D1.0 / 129.3 | 991k / D1.0 / 126.5 | 991k / D1.0 / 130.8
+Talentfabrikken | 574 / D19.0 / 38.4 | 27k / D11.0 / 70.7 | 967k / D1.0 / 119.2 | 988k / D1.0 / 129.3 | 1.01m / D1.0 / 131.0 | 1.02m / D1.0 / 129.4 | 1.02m / D1.0 / 128.1
+Storklubben | 1k / D17.0 / 40.0 | 146k / D6.0 / 96.1 | 977k / D1.0 / 131.5 | 978k / D1.0 / 130.7 | 981k / D1.0 / 128.9 | 982k / D1.0 / 130.2 | 992k / D1.0 / 130.4
+Handelsklubben | 3k / D20.0 / 32.2 | 43k / D10.0 / 72.8 | 1.01m / D1.0 / 122.5 | 1.13m / D2.0 / 124.5 | 1.18m / D1.0 / 123.3 | 1.20m / D1.0 / 132.1 | 1.20m / D1.0 / 126.4
+Balanceret | 772 / D19.0 / 39.6 | 159k / D7.0 / 81.5 | 968k / D1.0 / 121.1 | 977k / D1.0 / 131.2 | 994k / D1.0 / 128.5 | 994k / D1.0 / 128.3 | 1.00m / D1.0 / 127.5
+
+## T1 casual: kasse, division, styrke, titler pr. horisont
+strategi | 10t kasse / div / S | 25t kasse / div / S | 50t kasse / div / S | 100t kasse / div / S | 250t kasse / div / S | 500t kasse / div / S | 1000t kasse / div / S
+Baseline RC (ingen alder) | 37k / D15.0 / 72.6 | 277k / D6.0 / 81.3 | 1.18m / D1.0 / 111.7 | 1.30m / D1.0 / 113.4 | 1.35m / D1.0 / 112.5 | 1.35m / D1.0 / 107.4 | 1.35m / D1.0 / 108.6
+Alder, kun auto (casual-standard) | 5k / D16.0 / 70.7 | 412k / D5.0 / 82.6 | 1.17m / D2.0 / 116.1 | 1.48m / D1.0 / 124.6 | 1.43m / D1.0 / 127.9 | 1.46m / D1.0 / 127.7 | 1.38m / D1.0 / 119.0
+Talentfabrikken | 8k / D18.0 / 65.5 | 155k / D7.0 / 78.6 | 1.08m / D1.0 / 122.8 | 1.40m / D1.0 / 125.5 | 1.71m / D1.0 / 128.8 | 1.83m / D1.0 / 130.5 | 1.67m / D1.0 / 127.4
+Storklubben | 6k / D15.0 / 69.5 | 183k / D6.0 / 96.7 | 1.05m / D1.0 / 127.5 | 1.10m / D1.0 / 130.1 | 1.35m / D1.0 / 133.5 | 1.36m / D1.0 / 134.2 | 1.35m / D1.0 / 132.8
+Handelsklubben | 9k / D18.0 / 50.1 | 18k / D11.0 / 73.3 | 914k / D2.0 / 119.9 | 871k / D1.0 / 130.4 | 1.20m / D1.0 / 130.0 | 1.57m / D1.0 / 131.9 | 3.51m / D1.0 / 124.6
+Balanceret | 7k / D15.0 / 70.5 | 288k / D5.0 / 90.4 | 1.15m / D1.0 / 120.1 | 1.47m / D1.0 / 126.9 | 1.52m / D1.0 / 126.1 | 1.61m / D1.0 / 126.9 | 1.53m / D1.0 / 126.7
+
+## T1 dolphin: kasse, division, styrke, titler pr. horisont
+strategi | 10t kasse / div / S | 25t kasse / div / S | 50t kasse / div / S | 100t kasse / div / S | 250t kasse / div / S | 500t kasse / div / S | 1000t kasse / div / S
+Baseline RC (ingen alder) | 752 / D19.0 / 35.5 | 91k / D8.0 / 68.8 | 946k / D1.0 / 120.3 | 948k / D1.0 / 110.0 | 991k / D1.0 / 113.8 | - / D- / - | - / D- / -
+Alder, kun auto (casual-standard) | 1k / D18.0 / 40.1 | 160k / D7.0 / 83.9 | 746k / D2.0 / 118.7 | 989k / D1.0 / 127.9 | 993k / D1.0 / 128.6 | - / D- / - | - / D- / -
+Talentfabrikken | 591 / D19.0 / 41.5 | 105k / D8.0 / 79.6 | 967k / D1.0 / 116.8 | 991k / D1.0 / 126.5 | 1.00m / D1.0 / 131.0 | - / D- / - | - / D- / -
+Storklubben | 1k / D17.0 / 41.0 | 386k / D4.0 / 100.8 | 971k / D1.0 / 129.0 | 989k / D1.0 / 131.7 | 995k / D1.0 / 131.9 | - / D- / - | - / D- / -
+Handelsklubben | 5k / D20.0 / 26.0 | 56k / D8.0 / 76.6 | 1.42m / D1.0 / 121.4 | 1.89m / D1.0 / 125.4 | 1.18m / D1.0 / 131.2 | - / D- / - | - / D- / -
+Balanceret | 667 / D19.0 / 40.9 | 78k / D9.0 / 82.5 | 968k / D1.0 / 124.2 | 761k / D2.0 / 126.8 | 992k / D1.0 / 127.3 | - / D- / - | - / D- / -
+
+## T1 whale: kasse, division, styrke, titler pr. horisont
+strategi | 10t kasse / div / S | 25t kasse / div / S | 50t kasse / div / S | 100t kasse / div / S | 250t kasse / div / S | 500t kasse / div / S | 1000t kasse / div / S
+Baseline RC (ingen alder) | 2k / D17.0 / 57.5 | 292k / D5.0 / 83.9 | 969k / D1.0 / 117.4 | 1.01m / D1.0 / 114.5 | 1.03m / D1.0 / 119.5 | - / D- / - | - / D- / -
+Alder, kun auto (casual-standard) | 1k / D16.0 / 63.1 | 335k / D5.0 / 78.2 | 1.16m / D1.0 / 119.5 | 1.03m / D2.0 / 125.0 | 1.30m / D1.0 / 129.4 | - / D- / - | - / D- / -
+Talentfabrikken | 2k / D16.0 / 62.1 | 191k / D7.0 / 83.3 | 1.14m / D1.0 / 121.2 | 1.26m / D1.0 / 123.2 | 1.35m / D1.0 / 128.7 | - / D- / - | - / D- / -
+Storklubben | 6k / D13.0 / 67.9 | 94k / D4.0 / 100.1 | 327k / D1.0 / 129.4 | 539k / D1.0 / 130.5 | 545k / D1.0 / 128.5 | - / D- / - | - / D- / -
+Handelsklubben | 18k / D18.0 / 54.5 | 48k / D11.0 / 69.5 | 1.69m / D1.0 / 120.0 | 5.26m / D2.0 / 122.0 | 7.52m / D1.0 / 119.5 | - / D- / - | - / D- / -
+Balanceret | 3k / D15.0 / 66.1 | 397k / D4.0 / 100.1 | 993k / D1.0 / 123.5 | 1.01m / D1.0 / 124.3 | 1.03m / D1.0 / 130.5 | - / D- / - | - / D- / -
+
+## T2 Gratis aktiv, 1000 t: sport, økonomi, flaskehalse, beslutninger (median over seeds; pr. aktiv time hvor angivet)
+strategi | Div 1 nået (t) | titler/Div1-sæson | Div1-sæsoner | ned fra Div1 | S 250t / 1000t | transferandel af indtægt | gældstrin | flaskehals-år / str. (maks) | tabt u. værdi (4-5 stj.) | pensioneret | hjemmeavlede seniorer | auto-beslutn./t | krævede/t | valgfri/t | senioralder
+Baseline RC (ingen alder) | 42.2 (39.2–63.7) | 12.1 % (11.9–12.7) | 597.0 | 12.4 % | 125.9 / 117.4 | 0.0 % | 0.0 | 0.0 % / 0.0 (0.0) | 0.0 (0.0) | 1328.0 | 0.0 | 2.7 | 0.0 | 0.0 | 18.0
+Alder, kun auto (casual-standard) | 39.1 (37.1–49.1) | 19.2 % (16.8–20.3) | 788.0 | 6.9 % | 129.3 / 130.8 | 1.9 % | 0.0 | 99.1 % / 12.3 (23.0) | 371.0 (95.0) | 1262.0 | 1287.0 | 6.7 | 1.7 | 0.0 | 27.6
+Talentfabrikken | 42.1 (40.1–49.1) | 20.8 % (20.4–21.4) | 808.0 | 6.2 % | 131.0 / 128.1 | 2.7 % | 0.0 | 98.3 % / 9.0 (19.0) | 429.0 (108.0) | 692.0 | 2254.0 | 5.5 | 1.4 | 1.8 | 24.0
+Storklubben | 37.1 (34.0–38.1) | 22.7 % (22.0–24.8) | 849.0 | 5.4 % | 128.9 / 130.4 | 2.1 % | 0.0 | 99.0 % / 12.5 (25.0) | 404.0 (110.0) | 1148.0 | 945.0 | 6.9 | 1.8 | 1.6 | 27.9
+Handelsklubben | 44.1 (41.1–47.0) | 18.5 % (16.8–18.9) | 791.0 | 6.6 % | 123.3 / 126.4 | 26.7 % | 0.0 | 97.3 % / 8.3 (18.0) | 447.0 (101.0) | 5.0 | 2119.0 | 4.9 | 1.3 | 2.8 | 22.6
+Balanceret | 39.1 (36.1–44.1) | 18.4 % (17.3–20.9) | 816.0 | 6.7 % | 128.5 / 127.5 | 2.1 % | 0.0 | 99.0 % / 10.0 (21.0) | 416.0 (109.0) | 787.0 | 1646.0 | 7.0 | 1.5 | 1.6 | 25.4
+
+## T2b Casual (4 x 15 min/dag; 1 aktiv time = 1 dag), 1000 t
+Baseline RC (ingen alder) | 35.8 (33.8–44.8) | 12.4 % (11.7–12.8) | 619.0 | 11.6 % | 112.5 / 108.6 | 0.0 % | 0.0 | 0.0 % / 0.0 (0.0) | 0.0 (0.0) | 1352.0 | 0.0 | 2.8 | 0.0 | 0.0 | 18.0
+Alder, kun auto (casual-standard) | 34.0 (33.0–39.0) | 20.0 % (19.3–20.5) | 793.0 | 7.2 % | 127.9 / 119.0 | 1.7 % | 0.0 | 99.2 % / 12.3 (26.0) | 389.0 (103.0) | 1260.0 | 1285.0 | 6.9 | 1.7 | 0.0 | 27.0
+Talentfabrikken | 39.0 (35.0–44.0) | 22.5 % (21.4–23.4) | 860.0 | 4.7 % | 128.8 / 127.4 | 2.5 % | 0.0 | 98.7 % / 9.0 (21.0) | 435.0 (107.0) | 687.0 | 2265.0 | 5.7 | 1.4 | 1.8 | 23.9
+Storklubben | 35.5 (33.0–37.1) | 24.1 % (20.9–24.5) | 884.0 | 3.6 % | 133.5 / 132.8 | 2.0 % | 0.0 | 99.2 % / 12.6 (26.0) | 364.0 (92.0) | 1131.0 | 904.0 | 6.6 | 1.8 | 1.8 | 28.5
+Handelsklubben | 42.0 (39.3–53.0) | 19.4 % (18.8–19.9) | 787.0 | 7.6 % | 130.0 / 124.6 | 26.5 % | 0.0 | 98.8 % / 8.3 (19.0) | 430.0 (91.0) | 0.0 | 2120.0 | 4.8 | 1.3 | 2.8 | 22.1
+Balanceret | 35.0 (34.0–36.1) | 20.3 % (18.2–21.6) | 817.0 | 6.9 % | 126.1 / 126.7 | 1.9 % | 0.0 | 99.1 % / 10.0 (21.0) | 435.0 (115.0) | 786.0 | 1650.0 | 6.6 | 1.5 | 1.6 | 25.4
+
+## T3 Pareto (gratis aktiv): ingen strategi skal dominere på alle akser
+strategi | titler/Div1-sæson | kasse 1000t | transferindtægt i alt | valgfri beslutninger/t | pensionerede (legendekandidater) | hjemmeavlede
+Alder, kun auto (casual-standard) | 19.2 % | 991k | 211.49m | 0.0 | 1262.0 | 1287.0
+Talentfabrikken | 20.8 % | 1.02m | 309.03m | 1.8 | 692.0 | 2254.0
+Storklubben | 22.7 % | 992k | 240.32m | 1.6 | 1148.0 | 945.0
+Handelsklubben | 18.5 % | 1.20m | 4763.92m | 2.8 | 5.0 | 2119.0
+Balanceret | 18.4 % | 1.00m | 242.90m | 1.6 | 787.0 | 1646.0
+- Alder, kun auto (casual-standard): ikke domineret (titler, kasse, færre beslutninger, legender)
+- Talentfabrikken: ikke domineret (titler, kasse, færre beslutninger, legender)
+- Storklubben: ikke domineret (titler, kasse, færre beslutninger, legender)
+- Handelsklubben: ikke domineret (titler, kasse, færre beslutninger, legender)
+- Balanceret: ikke domineret (titler, kasse, færre beslutninger, legender)
+
+## T4 Betaling: forspring, ikke garanti (gate G2/G3/G6/G7 pr. strategi, 250 t som plan 02)
+strategi | profil | DKK | købt cash / optjent | Div 1 nået gratis -> betalt | titel/Div1-sæson gratis -> betalt (gap pp) | ned fra Div1 gratis -> betalt | betalt seed-spænd titel (gratis)
+Baseline RC (ingen alder) | dolphin | 1975 | 0.3 % | 42.2 -> 42.9 | 12.4 % -> 11.0 % (-1.4) | 14.2 % -> 13.6 % | 9.2–12.9 (11.8–13.4)
+Baseline RC (ingen alder) | whale | 44750 | 7.4 % | 42.2 -> 36.2 | 12.4 % -> 18.1 % (5.7) | 14.2 % -> 12.6 % | 10.7–19.2 (11.8–13.4)
+Alder, kun auto (casual-standard) | dolphin | 1975 | 0.3 % | 39.1 -> 34.1 | 15.8 % -> 17.1 % (1.3) | 8.0 % -> 6.3 % | 12.3–20.0 (15.4–24.7)
+Alder, kun auto (casual-standard) | whale | 44750 | 7.1 % | 39.1 -> 36.0 | 15.8 % -> 20.6 % (4.7) | 8.0 % -> 7.0 % | 19.7–28.1 (15.4–24.7)
+Talentfabrikken | dolphin | 1975 | 0.3 % | 42.1 -> 42.1 | 18.3 % -> 17.6 % (-0.7) | 6.1 % -> 5.3 % | 14.8–18.4 (15.3–21.1)
+Talentfabrikken | whale | 44750 | 7.2 % | 42.1 -> 40.0 | 18.3 % -> 22.2 % (3.9) | 6.1 % -> 7.3 % | 19.7–22.8 (15.3–21.1)
+Storklubben | dolphin | 1975 | 0.3 % | 37.1 -> 31.1 | 23.4 % -> 20.0 % (-3.4) | 5.3 % -> 5.6 % | 16.9–21.8 (18.7–24.8)
+Storklubben | whale | 44750 | 7.2 % | 37.1 -> 31.0 | 23.4 % -> 18.5 % (-5.0) | 5.3 % -> 4.7 % | 18.5–25.0 (18.7–24.8)
+Handelsklubben | dolphin | 1975 | 0.3 % | 44.1 -> 47.0 | 13.3 % -> 22.2 % (8.9) | 7.3 % -> 7.2 % | 20.0–24.1 (12.3–21.9)
+Handelsklubben | whale | 44750 | 6.6 % | 44.1 -> 41.0 | 13.3 % -> 17.1 % (3.8) | 7.3 % -> 7.6 % | 9.9–20.0 (12.3–21.9)
+Balanceret | dolphin | 1975 | 0.3 % | 39.1 -> 41.1 | 21.9 % -> 19.1 % (-2.8) | 5.6 % -> 8.4 % | 16.3–19.7 (18.6–24.2)
+Balanceret | whale | 44750 | 7.2 % | 39.1 -> 29.8 | 21.9 % -> 20.7 % (-1.2) | 5.6 % -> 6.0 % | 19.1–22.8 (18.6–24.2)
+
+## T8 Positioner i generationsskiftet (gratis aktiv, 1000 t; auto-balance-rekruttering)
+strategi | klubår med positionshul i XI | gns. huller når hul | kampdage uden naturlig GK | S/S_pos 1000t
+Alder, kun auto (casual-standard) | 1.3 % | 1.0 | 1.2 % | 130.8/129.0
+Talentfabrikken | 0.4 % | 1.3 | 0.2 % | 128.1/126.8
+Storklubben | 0.4 % | 1.0 | 0.3 % | 130.4/131.1
+Handelsklubben | 2.2 % | 1.0 | 1.1 % | 126.4/126.4
+Balanceret | 0.3 % | 1.0 | 0.2 % | 127.5/126.0
+
+## T5 Ablation (Auto-strategi, gratis, 250 t, 4 seeds): hvad hver regel gør
+model | Div 1 nået | S 100t / 250t | titler/Div1-sæson | flaskehals-år | tabt u. værdi (4-5 stj.) | overgangsgruppe ind / auto-salg | transferandel | juniorer 250t (C/Y/T/A)
+BASE | 42.4 | 121.3 / 121.1 | 12.1 % | 0.0 % | 0.0 (0.0) | 0.0 / 0.0 | 0.0 % | 0.0/0.5/0.0/179.5
+A_min | 37.1 | 114.0 / 115.0 | 20.5 % | 96.4 % | 3132.0 (371.0) | 1220.5 / 4565.5 | 1.7 % | 24.0/50.5/46.5/62.5
+A_nostars | 34.6 | 122.6 / 115.7 | 12.1 % | 97.0 % | 88.5 (29.0) | 1140.5 / 1753.5 | 1.8 % | 1.5/24.5/19.0/35.5
+A_gen | 37.6 | 135.9 / 131.4 | 25.9 % | 97.0 % | 96.0 (25.5) | 1146.0 / 1828.0 | 1.9 % | 1.0/20.5/21.0/43.5
+A | 38.1 | 130.2 / 129.1 | 19.5 % | 96.6 % | 92.0 (26.5) | 1152.0 / 1832.0 | 1.9 % | 1.0/22.5/19.0/29.5
+A_nopos | 37.6 | 129.6 / 130.9 | 22.3 % | 96.4 % | 92.5 (26.5) | 1162.0 / 1773.0 | 1.8 % | 2.0/12.0/13.5/43.0
+A_nodecl | 33.6 | 140.4 / 136.9 | 26.1 % | 96.8 % | 88.0 (20.5) | 1149.0 / 1811.5 | 1.8 % | 0.5/22.0/18.5/41.5
+A_rc37 | 34.6 | 125.8 / 128.7 | 20.0 % | 96.2 % | 83.5 (26.0) | 1152.5 / 1803.0 | 1.8 % | 1.5/17.5/21.0/34.5
+A_notg | 44.6 | 123.0 / 127.8 | 16.3 % | 77.3 % | 112.5 (33.0) | 0.0 / 2209.0 | 2.0 % | 5.0/19.0/25.0/41.5
+A_strict | 35.0 | 115.4 / 123.7 | 16.1 % | 96.2 % | 87.0 (23.0) | 1103.0 / 1687.0 | 1.8 % | 3.0/15.0/23.0/24.0
+A_random | 40.6 | 132.3 / 130.1 | 20.0 % | 96.2 % | 93.0 (21.0) | 1158.5 / 1769.5 | 1.9 % | 1.5/13.5/15.5/36.0
+A_noneed | 38.0 | 131.4 / 130.2 | 17.5 % | 96.8 % | 685.0 (161.0) | 1223.5 / 4593.5 | 2.7 % | 6.0/40.0/40.0/94.5
+A_nocentre | 36.1 | 128.5 / 122.3 | 16.1 % | 96.0 % | 80.5 (13.0) | 1144.5 / 1643.5 | 1.6 % | 2.0/14.5/21.0/33.0
+A_nograd | 35.6 | 129.6 / 129.9 | 18.8 % | 96.6 % | 494.0 (110.5) | 1158.0 / 1779.0 | 1.7 % | 1.5/13.5/11.5/42.5
+
+## T6 Med E1 (markedsløn + lønbudget 40 % ME, 02) – 250 t, gratis
+model/strategi | S 250t | titler/Div1-sæson | løn betalt / optjent | træning refunderet af lønloft | transferandel | gældstrin | min. kasse
+BASE_e1 Baseline RC (ingen alder) | 7.7 | 0.0 % | 0.0 % | 40.26m | 0.0 % | 0.0 | 50
+A_e1 Talentfabrikken | 104.0 | 2.1 % | 39.8 % | 47281.43m | 1.8 % | 0.0 | 50
+A_e1 Storklubben | 113.0 | 8.2 % | 55.1 % | 42951.53m | 2.3 % | 0.0 | 0
+A_e1 Alder, kun auto (casual-standard) | 108.1 | 4.0 % | 40.0 % | 46582.91m | 1.9 % | 0.0 | 50
+A_e1 Handelsklubben | 110.3 | 8.2 % | 56.4 % | 57343.83m | 3.4 % | 0.0 | 1
+A_e1 Balanceret | 105.3 | 3.6 % | 40.2 % | 46913.55m | 1.8 % | 0.0 | 50
+
+## T7 Rekrutteringscenter (Tillæg 2) – investeringsstrategier, 250 t
+strategi | profil | centerplan | centerniveau | centerudgift | S 100t / 250t | titler/Div1-sæson | stjernerabat (netto) | transferindtægt | Δ titel-pp mod "ingen" pr. 1 mio centerudgift
+Balanceret | free | balanced | 6.0 | 20k | 131.2 / 128.5 | 21.9 % | 122.51m | 53.93m | 266.21
+Balanceret | free | none | 1.0 | 0 | 122.7 / 126.1 | 16.5 % | 80.88m | 44.76m | -
+Balanceret | free | dev | 2.0 | 60 | 124.3 / 126.4 | 16.3 % | 86.43m | 45.60m | -2281.40
+Balanceret | free | heavy | 8.0 | 328k | 130.0 / 132.0 | 18.8 % | 136.82m | 54.17m | 7.18
+Handelsklubben | free | heavy | 10.0 | 5.24m | 109.5 / 125.6 | 20.5 % | -13.13m | 976.79m | 0.77
+Balanceret | whale | heavy | 9.0 | 1.31m | 127.5 / 127.8 | 19.5 % | 159.36m | 58.66m | 2.35
+Balanceret | whale | none | 1.0 | 0 | 127.0 / 124.3 | 18.0 % | 84.05m | 48.82m | -
+Balanceret + legendetrænere | free | balanced | 6.0 | 20k | 130.7 / 134.4 | 22.8 % | 234.88m | 60.27m | 307.33
+Balanceret | free | meHeavy | 9.0 | 494 | 129.3 / 129.0 | 18.4 % | 143.08m | 56.49m | 3996.53
+Balanceret | free | meBal | 6.0 | 73 | 131.9 / 129.8 | 20.0 % | 125.06m | 52.48m | 48389.87
+Balanceret | whale | meHeavy | 10.0 | 6k | 123.9 / 130.3 | 22.2 % | 147.79m | 59.46m | 1028.13
+Handelsklubben | free | meHeavy | 9.0 | 615 | 125.2 / 130.7 | 16.1 % | -9.46m | 955.20m | -604.46
