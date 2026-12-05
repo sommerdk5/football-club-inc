@@ -8,6 +8,8 @@ import { ordinal } from '@/game/engine';
 import { PauseWhenBlurred, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { WinChanceTier } from '@/components/WinChanceTier';
 import { Btn, Card, F, Muted, Seg } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { FormChips, LeagueTable, PlayoffLines, ResChip, RoleChip } from '@/components/league';
@@ -24,6 +26,7 @@ function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const [tab, setTab] = useState<'table' | 'results' | 'history'>('table');
+  const tiers = useFeatureFlag('ui.winChanceTiers'); // A-DS-30/31; OFF = RC percentage
   const t = teamDetail(game, Number(id));
   const header = { title: t?.display ?? 'Team', headerStyle: { backgroundColor: c.secondary }, headerTintColor: c.secondaryForeground, headerTitleStyle: { fontFamily: F.b } };
   if (!t) {
@@ -99,7 +102,7 @@ function TeamScreen() {
         {t.next && (
           <Card kicker={`Next up · round ${t.next.round}`} title={`${t.next.home ? 'vs' : 'at'} ${t.next.opponent}`}
             right={t.next.walkover ? <Text style={{ fontFamily: F.b, color: c.destructive }}>W/O risk</Text>
-              : t.next.winPct !== null ? <Text accessibilityLabel={`Win chance ${Math.round(t.next.winPct * 100)} percent`} style={{ fontFamily: F.b, fontSize: 18, color: c.turfDark }}>{Math.round(t.next.winPct * 100)}%</Text> : undefined}>
+              : t.next.winPct !== null ? tiers ? <WinChanceTier p={t.next.winPct} /> : <Text accessibilityLabel={`Win chance ${Math.round(t.next.winPct * 100)} percent`} style={{ fontFamily: F.b, fontSize: 18, color: c.turfDark }}>{Math.round(t.next.winPct * 100)}%</Text> : undefined}>
             <Muted>{t.next.walkover ? 'Not enough players: this match is lost 0–3 by walkover unless the squad is filled first.' : 'Win chance from both sides’ strength. The best players play automatically.'}</Muted>
           </Card>
         )}
