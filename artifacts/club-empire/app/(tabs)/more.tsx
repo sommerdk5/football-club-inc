@@ -14,6 +14,7 @@ import { TestSaveEntry } from '@/components/testSaveEntry';
 import { moreSlotFor, sectionsFor } from '@/components/navShell';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { PRIVACY_POLICY_URL } from '@/game/contracts/privacy';
+import { fs } from '@/components/typography';
 
 function confirm(title: string, body: string, onYes: () => void) {
   if (Platform.OS === 'web') {
@@ -133,7 +134,7 @@ function SeasonSim() {
       {(running || done > 0) && <Bar value={done / 100} color={c.primary} />}
       {shown.length > 0 && (
         <View style={{ flexDirection: 'row' }}>
-          {['#', 'Div', 'Pos', 'Cash', 'Fans', 'Str', 'Hours'].map((h, i) => <Text key={h} style={{ flex: i === 3 ? 1.4 : 1, fontFamily: F.b, fontSize: 11, color: c.mutedForeground }}>{h}</Text>)}
+          {['#', 'Div', 'Pos', 'Cash', 'Fans', 'Str', 'Hours'].map((h, i) => <Text key={h} style={{ flex: i === 3 ? 1.4 : 1, fontFamily: F.b, fontSize: fs(11), color: c.mutedForeground }}>{h}</Text>)}
         </View>
       )}
       {shown.map((r) => (
