@@ -39,3 +39,7 @@ Gren `claude/wp06b-hud-typo` fra `daa2a74`. Den bruger de eksisterende WP06-flag
 - `node scripts/check-test-save-build.mjs --export` (separat trin): 200 assertions inkl. 9 expo-exports, alle PASS.
 - Én lokal iOS `expo export` med `ui.typographyV2 ui.hudV2 ui.designTokensV2`: exit 0, og font-filen ligger i bundtet (samme hash).
 - Ingen enheds- eller renderer-test.
+
+## Tests efter review-rettelserne (`53e8c73`)
+
+- `run-checks --skip-shop`: 46 PASS, 0 FAIL, 1 SKIP (`wp06b-design` 54 assertions). `check-test-save-build --export` som separat trin: 200 assertions inkl. 9 expo-exports, PASS.
