@@ -1,0 +1,200 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../S1-identitet/tokens.css"><style>
+/* Aligned with S1 tokens v1 (../../S1-identitet/tokens.css): palette, FCI Display numerals, radii, edges, floating tab bar. */
+:root{
+  --navy:var(--c-navy); --navySoft:var(--c-navy-700); --ink:var(--c-navy-900); --gold:var(--c-gold); --goldSoft:var(--c-gold-soft); --goldText:var(--c-gold-ink);
+  --turf:var(--c-turf); --turfEdge:var(--c-turf-edge); --turfSoft:var(--c-turf-soft); --turfDark:#2E7F45; --mint:var(--c-mint);
+  --bg:var(--c-bg); --chalk:var(--c-chalk); --muted:var(--c-muted); --mutedFg:var(--c-ink-2); --border:var(--c-border);
+  --alert:var(--c-alert); --destructive:var(--c-destructive); --rose:var(--c-rose);
+  --silver:#C9CFD8; --bronze:#C98B52;
+  --club:#7A2E8E; --club2:#FFD466;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1b1f27;font-family:var(--font-ui);color:var(--navy);-webkit-font-smoothing:antialiased}
+.tn{font-variant-numeric:tabular-nums}
+.num,.big,.sc{font-family:var(--font-display);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.phone{width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.phone.dark{background:var(--ink);color:var(--c-chalk-2)}
+.status{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 46px;font-weight:600;font-size:17px;color:#fff;position:relative;z-index:40}
+.status .di{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000}
+.status .bat{display:flex;gap:6px;align-items:center}
+.proto{position:absolute;left:10px;bottom:4px;z-index:50;font:700 9px/1 var(--font-ui);letter-spacing:.1em;color:#FFF8EC;background:rgba(228,72,47,.9);padding:3px 6px;border-radius:4px}
+.hdr{background:var(--mat-floodlight),var(--mat-mow),var(--mat-navy);color:var(--c-chalk-2);border-radius:0 0 28px 28px;padding:59px 16px 14px;margin-top:-54px;flex:none;box-shadow:0 6px 18px rgba(14,24,48,.18);position:relative;z-index:5}
+.hdr .row{display:flex;align-items:center;gap:10px;height:52px}
+.hdr .kick{font:700 11px/14px var(--font-ui);letter-spacing:.08em;color:var(--gold)}
+.hdr .name{font:700 19px/24px var(--font-ui);letter-spacing:-.01em}
+.hdr .cash{margin-left:auto;font-family:var(--font-display);font-size:31px;line-height:1;display:flex;align-items:center;gap:5px}
+.hdr .pills{display:grid;grid-template-columns:1fr 1.1fr;gap:8px;margin-top:10px}
+.pill{position:relative;overflow:hidden;height:44px;border-radius:14px;background:rgba(36,52,94,.9);border:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px;padding:0 12px;font:700 11px/1 var(--font-ui);letter-spacing:.08em;color:var(--c-navy-300);text-transform:uppercase}
+.pill b{font-family:var(--font-display);font-size:22px;line-height:1;color:var(--c-chalk-2);margin-left:auto;letter-spacing:.01em}
+.pill .net{font-family:var(--font-display);font-size:22px;color:var(--mint);margin-left:auto;letter-spacing:.01em;text-transform:none}
+.pill .net small{font:600 12px var(--font-ui);color:var(--c-navy-300);letter-spacing:0}
+.pill .hb{position:absolute;left:0;right:0;bottom:0;height:3px;background:#3A4C7A}.pill .hb i{display:block;height:3px;background:var(--gold)}
+.sub{background:var(--mat-floodlight),var(--mat-mow),var(--mat-navy);color:var(--c-chalk-2);margin-top:-54px;padding:59px 10px 12px;display:flex;align-items:center;gap:4px;flex:none;border-radius:0 0 24px 24px;position:relative;z-index:5}
+.sub .back{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--gold)}
+.sub .t{font:700 20px/25px var(--font-ui)}
+.sub .k{font:700 11px/14px var(--font-ui);letter-spacing:.08em;color:var(--gold)}
+.body{flex:1;overflow:hidden;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px;position:relative}
+.tabs{position:absolute;left:14px;right:14px;bottom:24px;height:64px;border-radius:32px;background:rgba(255,251,240,.82);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 28px rgba(20,33,61,.18),inset 0 0 0 1px rgba(255,255,255,.7);display:flex;padding:5px;z-index:30}
+.tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:27px;font:600 11px/1 var(--font-ui);color:#4A4F42}
+.tabs div.on{background:rgba(27,122,67,.12);color:var(--turf)}
+.tabs svg{width:25px;height:25px}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#14213D;z-index:31}
+.dark .homebar{background:#fff}
+.seg{display:flex;background:var(--muted);border-radius:14px;padding:3px;height:44px;gap:2px;flex:none}
+.seg div{flex:1;border-radius:11px;display:flex;align-items:center;justify-content:center;font:600 15px var(--font-ui);color:var(--mutedFg);white-space:nowrap}
+.seg div.on{background:var(--chalk);color:var(--navy);box-shadow:0 1px 2px rgba(20,33,61,.12),0 2px 0 var(--border)}
+.card{background:var(--chalk);border:1px solid var(--border);border-radius:20px;padding:14px 16px;box-shadow:var(--edge-card)}
+.card.navy{background:var(--mat-floodlight),var(--mat-navy);border-color:#0E1830;box-shadow:0 3px 0 #0E1830;color:var(--c-chalk-2)}
+.kicker{font:700 11px/14px var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--turf)}
+.navy .kicker,.dark .kicker{color:var(--gold)}
+.h2{font:700 20px/25px var(--font-ui);letter-spacing:-.01em;margin-top:2px}
+.muted{color:var(--mutedFg);font-size:13px;line-height:18px;font-weight:500}
+.navy .muted,.dark .muted{color:var(--c-navy-300)}
+.btn{min-height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font:700 17px/1.15 var(--font-ui);gap:8px;background:var(--turf);color:var(--c-chalk-2);flex:none;box-shadow:var(--edge-turf);padding:0 16px}
+.btn.gold{background:var(--gold);color:var(--navy);box-shadow:var(--edge-gold)}
+.btn.ghost{background:var(--muted);color:var(--navy);box-shadow:var(--edge-muted)}
+.btn.off{background:var(--c-unavailable);color:var(--c-unavailable-ink);box-shadow:0 4px 0 var(--c-unavailable-edge)}
+.btn.line{background:rgba(255,255,255,.08);color:var(--c-chalk-2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.btn.sm{min-height:44px;font-size:15px;padding:0 14px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:8px;font:700 11px var(--font-ui);letter-spacing:.04em;text-transform:uppercase;background:var(--muted);color:var(--navy);white-space:nowrap}
+.chip.gold{background:var(--goldSoft);color:var(--goldText)}
+.chip.turf{background:var(--turfSoft);color:var(--turfEdge)}
+.chip.navy{background:var(--navySoft);color:var(--c-chalk-2)}
+.chip.red{background:#FCE0D7;color:var(--destructive)}
+.rowx{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.hr{height:1px;background:#E8E6D2;margin:10px 0}
+.navy .hr,.dark .hr{background:rgba(255,255,255,.12)}
+.note{display:none}
+.t1{font:800 32px/38px var(--font-ui);letter-spacing:-.02em}
+.t2{font:700 24px/30px var(--font-ui);letter-spacing:-.01em}
+.scrim{position:absolute;inset:0;background:rgba(10,16,32,.55);z-index:32}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--chalk);border-radius:28px 28px 0 0;z-index:33;padding:10px 18px 34px;box-shadow:var(--shadow-3)}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--border);margin:0 auto 12px}
+
+.band{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--border)}
+.band:first-of-type{border-top:0}
+.bl{width:62px;flex:none}
+.bl b{display:block;font-size:13px}.bl span{font-size:11px;color:var(--mutedFg);font-weight:600}
+.tm{display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;background:var(--muted);border-radius:10px;padding:4px 7px 4px 5px;white-space:nowrap}
+.tm.me{background:var(--goldSoft);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.tm i{font-style:normal;font-size:11px;color:var(--mutedFg);font-weight:700}
+.tie{display:flex;align-items:center;gap:10px}
+.tie .side{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.vs{font-family:var(--font-display);font-weight:800;font-size:20px;color:rgba(255,255,255,.5)}
+.path{display:flex;align-items:flex-start;gap:0;margin-top:10px}
+.st{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative;text-align:center}
+.st:after{content:"";position:absolute;top:17px;left:calc(50% + 18px);right:calc(-50% + 18px);height:2px;background:rgba(255,255,255,.18)}
+.st:last-child:after{display:none}
+.st.done:after{background:var(--gold)}
+.node{width:36px;height:36px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.18)}
+.done .node{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.now .node{background:#fff;color:var(--navy);border-color:var(--gold);box-shadow:0 0 0 4px rgba(244,196,48,.25)}
+.st small{font-size:11px;font-weight:700;letter-spacing:.8px;color:rgba(255,255,255,.65)}
+.st em{font-style:normal;font-size:12px;font-weight:600}
+.br{display:flex;align-items:center;gap:6px;height:36px;font-size:13px;border-top:1px solid var(--border)}
+.br .d{font-size:11px;font-weight:700;color:var(--mutedFg);width:44px}
+.br .s{font-weight:700;width:36px;text-align:center}
+.br .w{font-weight:700}
+.br.me{background:var(--goldSoft);margin:0 -10px;padding:0 10px;border-radius:10px;border-top-color:transparent}
+.stamp{display:inline-flex;flex-direction:column;align-items:center;border:3px solid var(--gold);border-radius:14px;padding:6px 16px;transform:rotate(-4deg);color:var(--gold)}
+.stamp b{font-family:var(--font-display);font-weight:900;font-size:28px;letter-spacing:1px;line-height:1}
+.stamp span{font-size:11px;font-weight:800;letter-spacing:2px}
+.gk{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border);align-items:center}
+.gk .n{width:28px;height:28px;border-radius:9px;background:var(--navy);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}
+</style></head><body><div class="phone" id="cp-01-cup-draw"><div class="status"><span>9:41</span><div class="di"></div><span class="bat"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="5" rx=".8" fill="currentColor" opacity=".5"/></svg></span></div><div class="hdr"><div class="row"><svg width="46" height="46" viewBox="0 0 100 100" style="flex:none"><defs><clipPath id="cr0"><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z"/></clipPath><linearGradient id="cr0g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#14213D" opacity=".22" transform="translate(0 4)"/><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#7A2E8E"/><g clip-path="url(#cr0)"><rect x="16" y="60" width="68" height="11" fill="#FFD466"/><rect width="100" height="100" fill="url(#cr0g)"/></g>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="none" stroke="#FFD466" stroke-width="7" stroke-linejoin="round"/><text x="50" y="51" text-anchor="middle" font-family="Inter" font-weight="800" font-size="25" letter-spacing="0.5" fill="#FFD466">TBR</text></svg><div style="flex:1;min-width:0"><div class="kick">LEAGUE · DIV 14</div><div class="name">Testbridge Rovers</div></div><div class="cash"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F4C430" stroke="#C99A0E" stroke-width="2"/><text x="12" y="16.5" text-anchor="middle" font-family="Inter" font-weight="800" font-size="12" fill="#7A5A00">$</text></svg><span>14,820</span></div></div>
+  <div class="pills"><div class="pill">NET <span class="net">+$402<small>/min</small></span></div><div class="pill"><span style="color:var(--gold)">MATCHDAY 373</span><b>3:12</b><div class="hb"><i style="width:6%"></i></div></div></div></div>
+  <div class="body">
+    <div class="seg"><div>Matchday</div><div class="on">Cup</div><div>History</div></div>
+    <div class="card navy" style="padding:14px">
+      <div class="rowx"><div><div class="kicker">Challenge Cup · S31 · Round of 16</div><div class="h2">The draw is made</div></div><div class="sp"></div><div style="margin-top:-4px"><svg width="34" height="44.2" viewBox="0 0 60 78"><defs><linearGradient id="g0" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FFE38A"/><stop offset=".55" stop-color="#E9B93A"/><stop offset="1" stop-color="#A97A10"/></linearGradient></defs>
+  <ellipse cx="30" cy="5" rx="4" ry="3" fill="url(#g0)"/><path d="M19 9h22l-2 5H21z" fill="url(#g0)"/>
+  <path d="M15 14c-11-1-14 13-2 18M45 14c11-1 14 13 2 18" fill="none" stroke="#A97A10" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M14 14h32c0 16-5 26-16 28-11-2-16-12-16-28z" fill="url(#g0)"/><path d="M20 17h4c0 9 2 15 6 20-7-2-10-9-10-20z" fill="#fff" opacity=".35"/>
+  <rect x="27" y="42" width="6" height="11" fill="#A97A10"/><path d="M18 53h24l3 9H15z" fill="url(#g0)"/><rect x="12" y="62" width="36" height="12" rx="2" fill="#2A3550"/></svg></div></div>
+      <div class="tie" style="margin-top:10px">
+        <div class="side"><svg width="42" height="42" viewBox="0 0 100 100" style="flex:none"><defs><clipPath id="cr1"><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z"/></clipPath><linearGradient id="cr1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#14213D" opacity=".22" transform="translate(0 4)"/><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#7A2E8E"/><g clip-path="url(#cr1)"><rect x="16" y="60" width="68" height="11" fill="#FFD466"/><rect width="100" height="100" fill="url(#cr1g)"/></g>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="none" stroke="#FFD466" stroke-width="7" stroke-linejoin="round"/><text x="50" y="51" text-anchor="middle" font-family="Inter" font-weight="800" font-size="25" letter-spacing="0.5" fill="#FFD466">TBR</text></svg><b style="font-size:14px">Testbridge Rovers</b><span class="chip" style="background:rgba(255,255,255,.12);color:#fff">DIV 14 · HOME</span></div>
+        <div class="vs">vs</div>
+        <div class="side"><svg width="42" height="42" viewBox="0 0 100 100" style="flex:none"><defs><clipPath id="cr2"><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z"/></clipPath><linearGradient id="cr2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#14213D" opacity=".22" transform="translate(0 4)"/><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#2F5BD3"/><g clip-path="url(#cr2)"><rect x="16" y="60" width="68" height="11" fill="#FFFBF0"/><rect width="100" height="100" fill="url(#cr2g)"/></g>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="none" stroke="#FFFBF0" stroke-width="7" stroke-linejoin="round"/><text x="50" y="51" text-anchor="middle" font-family="Inter" font-weight="800" font-size="30" letter-spacing="0.5" fill="#FFFBF0">AH</text></svg><b style="font-size:14px">Ashmere Harriers</b><span class="chip" style="background:rgba(255,255,255,.12);color:#fff">DIV 6</span></div></div>
+      <div class="rowx" style="margin-top:12px;font-size:13px"><span class="chip gold">UNDERDOG · 31%</span><span class="muted" style="font-size:12px">Plays in 2 matchdays</span></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Lower-ranked club hosts · $900 per round won + home gate</div>
+    </div>
+    <div class="card" style="padding:10px 14px">
+      <div class="rowx" style="margin-bottom:4px"><div class="kicker">16 clubs · you + 3 per band</div><div class="sp"></div><span class="chip gold">YOU · BAND D</span></div>
+      <div class="band" ><div class="bl"><b>Band A</b><span>Div 1–4</span></div><div style="display:flex;gap:4px"><span class="tm "><i>D1</i>Harbor</span><span class="tm "><i>D2</i>Elmwood</span><span class="tm "><i>D3</i>Granite</span></div></div><div class="band" ><div class="bl"><b>Band B</b><span>Div 5–8</span></div><div style="display:flex;gap:4px"><span class="tm "><i>D5</i>Bayview</span><span class="tm "><i>D6</i>Ashmere</span><span class="tm "><i>D8</i>Pinecrest</span></div></div><div class="band" ><div class="bl"><b>Band C</b><span>Div 9–12</span></div><div style="display:flex;gap:4px"><span class="tm "><i>D9</i>Stonehill</span><span class="tm "><i>D11</i>Copperbr.</span><span class="tm "><i>D12</i>Quayside</span></div></div><div class="band" style="background:var(--goldSoft);margin:0 -14px;padding:5px 14px;border-top-color:transparent"><div class="bl"><b>Band D</b><span>Div 13–16</span></div><div style="display:flex;gap:4px"><span class="tm "><i>D13</i>Millbrook</span><span class="tm "><i>D15</i>Larkspur</span><span class="tm "><i>D16</i>Tidewell</span></div></div><div class="band" ><div class="bl"><b>Band E</b><span>Div 17–20</span></div><div style="display:flex;gap:4px"><span class="tm "><i>D17</i>Coldharb.</span><span class="tm "><i>D18</i>Hollowm.</span><span class="tm "><i>D20</i>Ironvale</span></div></div>
+    </div>
+  </div><div class="tabs"><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Club</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg><span>Squad</span></div><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></svg><span>League</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg><span>Business</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg><span>More</span></div></div><div class="homebar"></div><div class="proto">PROTOTYPE · S4</div></div>
+<div class="phone" id="cp-02-cup-bracket"><div class="status"><span>9:41</span><div class="di"></div><span class="bat"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="5" rx=".8" fill="currentColor" opacity=".5"/></svg></span></div><div class="sub"><div class="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M15 18 9 12l6-6"/></svg></div><div><div class="k">SEASON 31 · QUARTER-FINALS NEXT</div><div class="t">Challenge Cup</div></div><div class="sp"></div></div>
+  <div class="body">
+    <div class="card navy" style="padding:14px 10px 12px">
+      <div class="kicker" style="padding-left:4px">Your path to the final</div>
+      <div class="path">
+        <div class="st done"><div class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="m5 12.5 4.5 4.5L19 7"/></svg></div><small>R16</small><em>2–1 vs D6</em></div>
+        <div class="st now"><div class="node">QF</div><small>NEXT · R6</small><em>Granite C. · D3</em></div>
+        <div class="st"><div class="node">SF</div><small>ROUND 9</small><em>—</em></div>
+        <div class="st"><div class="node" style="padding:6px"><svg width="16" height="20.8" viewBox="0 0 60 78"><defs><linearGradient id="g1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#E9E9DA"/><stop offset=".55" stop-color="#DCDCCB"/><stop offset="1" stop-color="#C8C8B4"/></linearGradient></defs>
+  <ellipse cx="30" cy="5" rx="4" ry="3" fill="url(#g1)"/><path d="M19 9h22l-2 5H21z" fill="url(#g1)"/>
+  <path d="M15 14c-11-1-14 13-2 18M45 14c11-1 14 13 2 18" fill="none" stroke="#C8C8B4" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M14 14h32c0 16-5 26-16 28-11-2-16-12-16-28z" fill="url(#g1)"/><path d="M20 17h4c0 9 2 15 6 20-7-2-10-9-10-20z" fill="#fff" opacity=".35"/>
+  <rect x="27" y="42" width="6" height="11" fill="#C8C8B4"/><path d="M18 53h24l3 9H15z" fill="url(#g1)"/><rect x="12" y="62" width="36" height="12" rx="2" fill="#D4D4C0"/></svg></div><small>FINAL · R12</small><em>—</em></div>
+      </div>
+    </div>
+    <div class="card" style="padding:10px">
+      <div class="rowx" style="padding:0 0 6px"><div class="kicker">Round of 16 · results</div><div class="sp"></div><span class="chip">8 TIES</span></div>
+      <div class="br me"><span class="d">D14</span><span class="w" style="flex:1">Testbridge</span><span class="s tn">2–1</span><span class="" style="flex:1;text-align:right">Ashmere H.</span><span class="d" style="text-align:right">D6</span></div><div class="br "><span class="d">D1</span><span class="w" style="flex:1">Harbor Utd</span><span class="s tn">3–0</span><span class="" style="flex:1;text-align:right">Ironvale</span><span class="d" style="text-align:right">D20</span></div><div class="br "><span class="d">D17</span><span class="" style="flex:1">Coldharbour</span><span class="s tn">1–2</span><span class="w" style="flex:1;text-align:right">Granite C.</span><span class="d" style="text-align:right">D3</span></div><div class="br "><span class="d">D15</span><span class="" style="flex:1">Larkspur</span><span class="s tn">0–1</span><span class="w" style="flex:1;text-align:right">Bayview</span><span class="d" style="text-align:right">D5</span></div><div class="br "><span class="d">D16</span><span class="w" style="flex:1">Tidewell</span><span class="s tn">2–2</span><span class="" style="flex:1;text-align:right">Elmwood</span><span class="d" style="text-align:right">D2</span></div><div class="br "><span class="d">D12</span><span class="w" style="flex:1">Quayside</span><span class="s tn">1–0</span><span class="" style="flex:1;text-align:right">Millbrook</span><span class="d" style="text-align:right">D13</span></div><div class="br "><span class="d">D18</span><span class="" style="flex:1">Hollowmere</span><span class="s tn">0–2</span><span class="w" style="flex:1;text-align:right">Pinecrest</span><span class="d" style="text-align:right">D8</span></div><div class="br "><span class="d">D9</span><span class="w" style="flex:1">Stonehill</span><span class="s tn">1–0</span><span class="" style="flex:1;text-align:right">Copperbrook</span><span class="d" style="text-align:right">D11</span></div>
+      <div class="muted" style="font-size:12px;padding-top:8px">Tidewell (D16) beat Elmwood (D2) on penalties. Upsets marked in Club History.</div>
+    </div>
+  </div><div class="tabs"><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Club</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg><span>Squad</span></div><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></svg><span>League</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg><span>Business</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg><span>More</span></div></div><div class="homebar"></div><div class="proto">PROTOTYPE · S4</div></div>
+<div class="phone dark" id="cp-03-giant-killing" style="background:radial-gradient(110% 60% at 50% 30%,#22386a 0%,#0D172E 62%)"><div class="status"><span>9:41</span><div class="di"></div><span class="bat"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="5" rx=".8" fill="currentColor" opacity=".5"/></svg></span></div>
+  <div style="position:absolute;inset:0 0 auto 0;height:300px;opacity:.22"><img src="file:///home/user/fci-design/CLAUDE_REVIEW/design/S4-stadion-historie-butik/src/assets/close-100h-md.jpg" style="width:100%;height:100%;object-fit:cover;object-position:50% 70%"></div>
+  <div style="position:absolute;left:0;right:0;top:150px;height:160px;background:linear-gradient(transparent,#0D172E)"></div>
+  <div style="position:relative;z-index:2;padding:0 22px;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1">
+    <div class="chip" style="background:rgba(255,255,255,.12);color:#fff;margin-top:10px">CHALLENGE CUP · ROUND OF 16</div>
+    <div style="margin-top:22px" class="stamp"><span>CUP SHOCK</span><b>GIANT KILLING</b></div>
+    <div class="rowx" style="gap:16px;margin-top:22px">
+      <div style="width:100px"><svg width="52" height="52" viewBox="0 0 100 100" style="flex:none"><defs><clipPath id="cr3"><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z"/></clipPath><linearGradient id="cr3g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#14213D" opacity=".22" transform="translate(0 4)"/><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#7A2E8E"/><g clip-path="url(#cr3)"><rect x="16" y="60" width="68" height="11" fill="#FFD466"/><rect width="100" height="100" fill="url(#cr3g)"/></g>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="none" stroke="#FFD466" stroke-width="7" stroke-linejoin="round"/><text x="50" y="51" text-anchor="middle" font-family="Inter" font-weight="800" font-size="25" letter-spacing="0.5" fill="#FFD466">TBR</text></svg><div style="font-size:13px;font-weight:700;margin-top:6px">Testbridge</div><div style="font-size:12px;color:rgba(255,255,255,.65)">Div 14</div></div>
+      <div class="big tn" style="font-size:52px">2–1</div>
+      <div style="width:100px;opacity:.75"><svg width="52" height="52" viewBox="0 0 100 100" style="flex:none"><defs><clipPath id="cr4"><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z"/></clipPath><linearGradient id="cr4g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#14213D" opacity=".22" transform="translate(0 4)"/><path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="#2F5BD3"/><g clip-path="url(#cr4)"><rect x="16" y="60" width="68" height="11" fill="#FFFBF0"/><rect width="100" height="100" fill="url(#cr4g)"/></g>
+  <path d="M12 9 H88 V47 C88 72 70 86 50 95 C30 86 12 72 12 47 Z" fill="none" stroke="#FFFBF0" stroke-width="7" stroke-linejoin="round"/><text x="50" y="51" text-anchor="middle" font-family="Inter" font-weight="800" font-size="30" letter-spacing="0.5" fill="#FFFBF0">AH</text></svg><div style="font-size:13px;font-weight:700;margin-top:6px">Ashmere H.</div><div style="font-size:12px;color:rgba(255,255,255,.65)">Div 6</div></div></div>
+    <div style="font-size:16px;font-weight:600;margin-top:16px;line-height:1.4">Eight divisions apart. The biggest cup upset in club history.</div>
+    <div style="font-size:13px;color:rgba(255,255,255,.7);margin-top:6px;display:flex;gap:5px;align-items:center"><svg viewBox="0 0 24 24" width="13" height="13"><circle cx="12" cy="12" r="10" fill="#fff" stroke="currentColor" stroke-width="1.6"/><path fill="#14213D" d="m12 7.2 3.6 2.6-1.4 4.2H9.8L8.4 9.8z"/></svg> Valdemar Lund 54', 88' · 1,240 at Testbridge Park</div>
+    <div style="width:100%;margin-top:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 14px;text-align:left;font-size:14px">
+      <div class="rowx" style="padding:3px 0"><span style="flex:1">Round won</span><b class="tn">+$900</b></div>
+      <div class="rowx" style="padding:3px 0"><span style="flex:1">Home gate</span><b class="tn">+$1,180</b></div>
+      <div class="rowx" style="padding:3px 0"><span style="flex:1">Giant-killing bonus · 2 bands up</span><b class="tn" style="color:var(--gold)">+$2,990</b></div>
+      <div class="hr"></div>
+      <div class="rowx" style="font-size:13px;color:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="m5 12.5 4.5 4.5L19 7"/></svg><span>Saved to Club History › Cup · record set</span></div>
+    </div>
+    <div style="width:100%;margin-top:10px;display:flex;align-items:center;gap:10px;font-size:13px;text-align:left;color:rgba(255,255,255,.8)"><span class="chip" style="background:rgba(255,255,255,.12);color:#fff">NEXT</span>Quarter-final vs Granite Celtic (Div 3) · round 6</div>
+    <div class="sp"></div>
+    <div class="btn gold" style="width:100%">Continue</div>
+    <div class="btn line" style="width:100%;margin:12px 0 40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>&nbsp;Share the result</div>
+  </div><div class="homebar"></div><div class="proto">PROTOTYPE · S4</div></div>
+<div class="phone" id="cp-04-cup-history-entry"><div class="status"><span>9:41</span><div class="di"></div><span class="bat"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="18" height="9" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="5" rx=".8" fill="currentColor" opacity=".5"/></svg></span></div><div class="sub"><div class="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M15 18 9 12l6-6"/></svg></div><div><div class="k">CLUB HISTORY</div><div class="t">Cup history</div></div><div class="sp"></div></div>
+  <div class="body">
+    <div class="card navy" style="padding:14px"><div class="rowx" style="gap:14px"><div><svg width="48" height="62.400000000000006" viewBox="0 0 60 78"><defs><linearGradient id="g2" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#F4F6F9"/><stop offset=".55" stop-color="#C3CAD4"/><stop offset="1" stop-color="#7D8796"/></linearGradient></defs>
+  <ellipse cx="30" cy="5" rx="4" ry="3" fill="url(#g2)"/><path d="M19 9h22l-2 5H21z" fill="url(#g2)"/>
+  <path d="M15 14c-11-1-14 13-2 18M45 14c11-1 14 13 2 18" fill="none" stroke="#7D8796" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M14 14h32c0 16-5 26-16 28-11-2-16-12-16-28z" fill="url(#g2)"/><path d="M20 17h4c0 9 2 15 6 20-7-2-10-9-10-20z" fill="#fff" opacity=".35"/>
+  <rect x="27" y="42" width="6" height="11" fill="#7D8796"/><path d="M18 53h24l3 9H15z" fill="url(#g2)"/><rect x="12" y="62" width="36" height="12" rx="2" fill="#2A3550"/></svg></div><div style="flex:1"><div class="kicker">Best run</div><div class="h2">Semi-final · Season 31</div><div class="muted" style="font-size:12px">Lost 0–1 to Harbor United (Div 1)</div></div></div>
+      <div class="rowx" style="margin-top:12px;gap:8px"><div style="flex:1;text-align:center"><div class="big tn" style="font-size:22px">0</div><div class="muted" style="font-size:11px;letter-spacing:1px;font-weight:700">TITLES</div></div><div style="flex:1;text-align:center"><div class="big tn" style="font-size:22px">9</div><div class="muted" style="font-size:11px;letter-spacing:1px;font-weight:700">TIES WON</div></div><div style="flex:1;text-align:center"><div class="big tn" style="font-size:22px;color:var(--gold)">3</div><div class="muted" style="font-size:11px;letter-spacing:1px;font-weight:700">GIANT KILLINGS</div></div></div></div>
+    <div class="card" style="padding:12px 14px">
+      <div class="kicker">Greatest giant killings</div>
+      <div class="gk" style="border-top:0"><div class="n">1</div><div style="flex:1"><b style="font-size:14px">2–1 vs Ashmere Harriers</b><div class="muted" style="font-size:12px">S31 · Round of 16 · Div 14 beat Div 6 · Lund 2</div></div><span class="chip gold">8 DIVS</span></div>
+      <div class="gk"><div class="n">2</div><div style="flex:1"><b style="font-size:14px">1–0 vs Stonehill Wanderers</b><div class="muted" style="font-size:12px">S24 · Quarter-final · Div 17 beat Div 11</div></div><span class="chip gold">6 DIVS</span></div>
+      <div class="gk"><div class="n">3</div><div style="flex:1"><b style="font-size:14px">3–3 (4–2 pens) vs Quayside</b><div class="muted" style="font-size:12px">S19 · Round of 16 · Div 19 beat Div 15</div></div><span class="chip gold">4 DIVS</span></div>
+    </div>
+    <div class="card" style="padding:12px 14px">
+      <div class="kicker">Season by season</div>
+      <div class="rowx" style="height:38px;border-top:1px solid var(--border);font-size:14px"><b style="width:40px">S31</b><span style="flex:1">Semi-final</span><span class="muted" style="font-size:12px">Harbor Utd 0–1</span></div><div class="rowx" style="height:38px;border-top:1px solid var(--border);font-size:14px"><b style="width:40px">S30</b><span style="flex:1">Round of 16</span><span class="muted" style="font-size:12px">Granite C. 0–2</span></div><div class="rowx" style="height:38px;border-top:1px solid var(--border);font-size:14px"><b style="width:40px">S29</b><span style="flex:1">Quarter-final</span><span class="muted" style="font-size:12px">Elmwood 1–3</span></div>
+    </div>
+  </div><div class="tabs"><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Club</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg><span>Squad</span></div><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></svg><span>League</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/></svg><span>Business</span></div><div class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg><span>More</span></div></div><div class="homebar"></div><div class="proto">PROTOTYPE · S4</div></div></body></html>
