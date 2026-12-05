@@ -3,8 +3,8 @@
 // Part A budgets, not economy values: 400 KB is the hard T3 limit and 250 KB the plan target
 // at 1,000 h (owner decision §15 nr. 5; coordinator 5.12.2026: 1 KB = 1000 bytes, so 400 KB =
 // 400 000 bytes). Writing must stay < 16 ms in the Node perf proxy (T2); club year change
-// < 50 ms. The values equal WP04's TUNING keys (A-CFG-20, see SAVE_BUDGET_TUNING_KEYS); once that
-// table is merged, callers read it and pass the budget object, so the signature stays.
+// < 50 ms. The values equal WP04's TUNING keys (A-CFG-20, SAVE_BUDGET_TUNING); once that table
+// is merged they are read from it (TODO below), so the signature stays.
 
 export type SaveBudget = {
   /** Hard limit in T3 (bytes, UTF-8). */
@@ -17,14 +17,30 @@ export type SaveBudget = {
   yearChangeMs: number;
 };
 
+/**
+ * WP04 TUNING keys (A-CFG-20) with their exact names and values. The hard limit is 400 000 bytes
+ * (1 KB = 1000 bytes), not 409 600.
+ * TODO(WP04 merge): read these three with requireTuning('save.maxBytes'),
+ * requireTuning('perf.saveWriteMs') and requireTuning('perf.clubYearRolloverMs') from
+ * game/contracts instead of the constants below; the values must stay equal until then.
+ */
+export const SAVE_BUDGET_TUNING = Object.freeze({
+  'save.maxBytes': 400_000,
+  'perf.saveWriteMs': 16,
+  'perf.clubYearRolloverMs': 50,
+} as const);
+
+/** Plan target at 1,000 h. Local to WP02 (no TUNING key): reported only, never enforced. */
+export const SAVE_TARGET_BYTES = 250_000;
+
 export const SAVE_BUDGET: Readonly<SaveBudget> = Object.freeze({
-  hardLimitBytes: 400_000,
-  targetBytes: 250_000,
-  saveMs: 16,
-  yearChangeMs: 50,
+  hardLimitBytes: SAVE_BUDGET_TUNING['save.maxBytes'],
+  targetBytes: SAVE_TARGET_BYTES,
+  saveMs: SAVE_BUDGET_TUNING['perf.saveWriteMs'],
+  yearChangeMs: SAVE_BUDGET_TUNING['perf.clubYearRolloverMs'],
 });
 
-/** Which TUNING key (WP04) each budget field mirrors. targetBytes has no key yet (Part B). */
+/** Which TUNING key (WP04) each budget field mirrors. targetBytes has no key (local target). */
 export const SAVE_BUDGET_TUNING_KEYS = Object.freeze({
   hardLimitBytes: 'save.maxBytes',
   saveMs: 'perf.saveWriteMs',

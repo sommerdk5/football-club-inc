@@ -4,7 +4,7 @@ import historic from './fixtures/historic-saves.json';
 import { advance, createGame, matchSeconds, parseSave, type Game } from './engine';
 import { simulateSeasonsCarry } from './sim';
 import {
-  CURRENT_SCHEMA, MIGRATION_STEPS, MigrationError, RC_SCHEMA, SAVE_BUDGET, SCHEMA_KEY, SCHEMAS, SECTION_MAX_BYTES, SECTIONS,
+  CURRENT_SCHEMA, MIGRATION_STEPS, MigrationError, RC_SCHEMA, SAVE_BUDGET, SAVE_BUDGET_TUNING, SCHEMA_KEY, SCHEMAS, SECTION_MAX_BYTES, SECTIONS,
   compareWatermark, currentWatermark, isTooNewForBuild, loadSection, measureSave, migrateSave, readSchema, saveHash,
   sectionSizes, sha256Hex, utf8ByteLength,
 } from './save';
@@ -165,6 +165,7 @@ const rcSaves: [string, string][] = [
   assert.equal(text, JSON.stringify(g));
   assert.equal(m.serializeMs, 5); assert.equal(m.bytes, Buffer.byteLength(text, 'utf8'));
   assert.deepEqual([SAVE_BUDGET.hardLimitBytes, SAVE_BUDGET.targetBytes, SAVE_BUDGET.saveMs, SAVE_BUDGET.yearChangeMs], [400_000, 250_000, 16, 50], '= WP04 TUNING save.maxBytes / perf.*');
+  assert.deepEqual({ ...SAVE_BUDGET_TUNING }, { 'save.maxBytes': 400_000, 'perf.saveWriteMs': 16, 'perf.clubYearRolloverMs': 50 }, 'exact WP04 TUNING names and values');
   assert.equal(m.overHardLimit, m.bytes > 400_000); assert.equal(m.overSaveMs, false);
   assert.equal(measureSave(g, () => (t += 20)).m.overSaveMs, true);
   assert.equal(measureSave({ s: 'x'.repeat(SAVE_BUDGET.hardLimitBytes) }).m.overHardLimit, true);
