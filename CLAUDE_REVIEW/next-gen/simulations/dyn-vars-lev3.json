@@ -1,0 +1,108 @@
+[
+{
+"tag": "GV4",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.471,
+0.55,
+0.628,
+0.786,
+1.414
+],
+"vintage": {
+"enter": 0.08,
+"stay": 0.65,
+"p5": 0.45,
+"p4": 0.35
+}
+}
+},
+{
+"tag": "GV3",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.616,
+0.704,
+0.792,
+0.88,
+1.232
+],
+"vintage": {
+"enter": 0.08,
+"stay": 0.65,
+"p5": 0.45,
+"p4": 0.35
+}
+}
+},
+{
+"tag": "GV4 DYN",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.471,
+0.55,
+0.628,
+0.786,
+1.414
+],
+"vintage": {
+"enter": 0.08,
+"stay": 0.65,
+"p5": 0.45,
+"p4": 0.35
+}
+},
+"b": {
+"strategy": "DYN"
+}
+},
+{
+"tag": "GV4 NAIVE",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.471,
+0.55,
+0.628,
+0.786,
+1.414
+],
+"vintage": {
+"enter": 0.08,
+"stay": 0.65,
+"p5": 0.45,
+"p4": 0.35
+}
+},
+"b": {
+"strategy": "NAIVE"
+}
+}
+]

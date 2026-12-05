@@ -1,0 +1,30 @@
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G1 | 179 kr. fremrykker ligastart ≤ 50 % / Div 10 ≤ 20 % | ligastart 5.1 → 5.6 t (-8.9 %); Div 10 19.0 → 19.0 t (0.0 %) | ✅ |
+| G2 | Div 1 betalende ≤ 10 % før gratis | gratis 42.0; 179 kr. 40.0; dolphin 41.0 (2.4 %); whale 40.0 t (4.8 %) | ✅ |
+| G3 | Købt/tjent t60 ≤ 1 % / ≤ 10 % | dolphin 0.1 %; whale 2.4 % | ✅ |
+| G4 | Seed-spænd overlapper | gratis 33.0–58.0; betalende 31.0–57.1 t | ✅ |
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 2.51 mia | ✅ |
+| G6 | Titelgap ≤ +1 pp / ≤ +3 pp (t0–300) | gratis 11.2 %; 179 kr. 12.1 %; dolphin 11.3 % (0.1 pp); whale 11.7 % (0.6 pp) | ✅ |
+| G7 | Whale-nedrykning ≥ gratis − 3 pp | gratis 12.3 %; whale 13.3 % | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 42.0 t; andel 69.7 %; whale 115.7 mod 115.9 (-0.2 %) | ✅ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 11.9 %; post 69.1 %; nedrykning 12.3 % mod 12.8 % | ✅ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 33.0–58.0 t · titler pr. seed (t0–1000) 9.8 %–14.7 % · styrke t1000 116.3–118.5.
+
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 735.2 mio | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 41.5 t; andel 70.9 %; whale – mod 115.9 (–) | ❌ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 12.4 %; post 69.4 %; nedrykning 12.5 % mod 12.8 % | ✅ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 33.0–56.0 t · titler pr. seed (t0–1000) 9.6 %–15.2 % · styrke t1000 116.6–118.8.
+

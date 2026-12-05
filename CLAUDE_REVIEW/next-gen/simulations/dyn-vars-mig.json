@@ -1,0 +1,498 @@
+[
+{
+"tag": "mig@5 lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 lin5",
+"o": {
+"fairAuto": true,
+"e1Phase": 5
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 lin15",
+"o": {
+"fairAuto": true,
+"e1Phase": 15
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 lin10tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@5 lin20tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@40 lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 lin5",
+"o": {
+"fairAuto": true,
+"e1Phase": 5
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 lin15",
+"o": {
+"fairAuto": true,
+"e1Phase": 15
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 lin10tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@40 lin20tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@100 lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 lin5",
+"o": {
+"fairAuto": true,
+"e1Phase": 5
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 lin15",
+"o": {
+"fairAuto": true,
+"e1Phase": 15
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 lin10tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@100 lin20tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@400 lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 lin5",
+"o": {
+"fairAuto": true,
+"e1Phase": 5
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 lin15",
+"o": {
+"fairAuto": true,
+"e1Phase": 15
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 0,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 lin10tf10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10,
+"migTaxFree": 10
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@400 lin20tf20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20,
+"migTaxFree": 20
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+},
+{
+"tag": "mig@5 ctl",
+"o": {
+"fairAuto": true,
+"e1": null
+},
+"b": {
+"migrateAt": 5
+},
+"n": 3,
+"h": 65
+},
+{
+"tag": "mig@40 ctl",
+"o": {
+"fairAuto": true,
+"e1": null
+},
+"b": {
+"migrateAt": 40
+},
+"n": 3,
+"h": 100
+},
+{
+"tag": "mig@100 ctl",
+"o": {
+"fairAuto": true,
+"e1": null
+},
+"b": {
+"migrateAt": 100
+},
+"n": 3,
+"h": 160
+},
+{
+"tag": "mig@400 ctl",
+"o": {
+"fairAuto": true,
+"e1": null
+},
+"b": {
+"migrateAt": 400
+},
+"n": 3,
+"h": 460
+}
+]

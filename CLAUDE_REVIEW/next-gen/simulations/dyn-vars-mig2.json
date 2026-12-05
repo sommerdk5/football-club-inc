@@ -1,0 +1,578 @@
+[
+{
+"tag": "mig@100 rich lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"cash": "rich"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 rich lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"cash": "rich"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 rich lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"cash": "rich"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 poor lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"cash": "poor"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 poor lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"cash": "poor"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 poor lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"cash": "poor"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 hiwage lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"wage": "high"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 hiwage lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"wage": "high"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 hiwage lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"wage": "high"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 few lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"seniors": "few"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 few lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"seniors": "few"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 few lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 100,
+"migMod": {
+"seniors": "few"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 v110 lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 100,
+"pre": "RC110"
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 v110 lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 100,
+"pre": "RC110"
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 v110 lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 100,
+"pre": "RC110"
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 v110poor lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 100,
+"pre": "RC110",
+"migMod": {
+"cash": "poor",
+"wage": "high"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 v110poor lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 100,
+"pre": "RC110",
+"migMod": {
+"cash": "poor",
+"wage": "high"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@100 v110poor lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 100,
+"pre": "RC110",
+"migMod": {
+"cash": "poor",
+"wage": "high"
+}
+},
+"n": 2,
+"h": 160
+},
+{
+"tag": "mig@400 rich lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"cash": "rich"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 rich lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"cash": "rich"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 rich lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"cash": "rich"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 poor lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"cash": "poor"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 poor lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"cash": "poor"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 poor lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"cash": "poor"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 hiwage lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"wage": "high"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 hiwage lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"wage": "high"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 hiwage lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"wage": "high"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 few lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"seniors": "few"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 few lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"seniors": "few"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 few lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 400,
+"migMod": {
+"seniors": "few"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 v110 lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 400,
+"pre": "RC110"
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 v110 lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 400,
+"pre": "RC110"
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 v110 lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 400,
+"pre": "RC110"
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 v110poor lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 400,
+"pre": "RC110",
+"migMod": {
+"cash": "poor",
+"wage": "high"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 v110poor lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 400,
+"pre": "RC110",
+"migMod": {
+"cash": "poor",
+"wage": "high"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@400 v110poor lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 400,
+"pre": "RC110",
+"migMod": {
+"cash": "poor",
+"wage": "high"
+}
+},
+"n": 2,
+"h": 460
+},
+{
+"tag": "mig@1000 lin0",
+"o": {
+"fairAuto": true,
+"e1Phase": 0
+},
+"b": {
+"migrateAt": 1000
+},
+"n": 2,
+"h": 1060
+},
+{
+"tag": "mig@1000 lin10",
+"o": {
+"fairAuto": true,
+"e1Phase": 10
+},
+"b": {
+"migrateAt": 1000
+},
+"n": 2,
+"h": 1060
+},
+{
+"tag": "mig@1000 lin20",
+"o": {
+"fairAuto": true,
+"e1Phase": 20
+},
+"b": {
+"migrateAt": 1000
+},
+"n": 2,
+"h": 1060
+}
+]

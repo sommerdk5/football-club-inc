@@ -1,0 +1,8 @@
+[
+ {"tag":"N0","o":{"fairAuto":true,"career":{"spread":2,"pEarly":0.25,"pLate":0.25}}},
+ {"tag":"R1","o":{"fairAuto":true,"career":{"spread":2,"pEarly":0.25,"pLate":0.25},"rivalP":{"revert":0.08,"sd":0.03,"challenger":0.15,"peakMin":4,"peakMax":7,"coolMin":3,"coolMax":8}}},
+ {"tag":"R2","o":{"fairAuto":true,"career":{"spread":2,"pEarly":0.25,"pLate":0.25},"rivalP":{"revert":0.05,"sd":0.045,"challenger":0,"peakChance":0.35}}},
+ {"tag":"P1","o":{"fairAuto":true,"career":{"spread":2,"pEarly":0.25,"pLate":0.25},"planSpend":true}},
+ {"tag":"S1","o":{"fairAuto":true,"career":{"spread":2,"pEarly":0.25,"pLate":0.25},"starPow":[0.85,0.92,1,1.12,1.35]}},
+ {"tag":"S2","o":{"fairAuto":true,"career":{"spread":2,"pEarly":0.25,"pLate":0.25},"starPow":[0.8,0.9,1,1.2,1.5]}}
+]

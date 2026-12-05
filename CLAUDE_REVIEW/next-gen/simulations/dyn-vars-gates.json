@@ -1,0 +1,88 @@
+[
+{
+"tag": "G30 free",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"soft": {
+"prog": 30
+}
+},
+"n": 20,
+"h": 1000
+},
+{
+"tag": "G20 free",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+}
+},
+"n": 20,
+"h": 1000
+},
+{
+"tag": "G30 paid1",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"soft": {
+"prog": 30
+}
+},
+"b": {
+"pay": "paid1"
+},
+"n": 20,
+"h": 300
+},
+{
+"tag": "G30 dolphin",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"soft": {
+"prog": 30
+}
+},
+"b": {
+"pay": "dolphin"
+},
+"n": 20,
+"h": 300
+},
+{
+"tag": "G30 whale",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"soft": {
+"prog": 30
+}
+},
+"b": {
+"pay": "whale"
+},
+"n": 20,
+"h": 300
+}
+]

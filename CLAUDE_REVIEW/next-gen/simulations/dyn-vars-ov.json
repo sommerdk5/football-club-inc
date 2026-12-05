@@ -1,0 +1,9 @@
+[
+ {"tag":"ov BAL cur","o":{},"n":5,"h":300},
+ {"tag":"ov BAL fair t0","o":{"fairAuto":true},"n":5,"h":300},
+ {"tag":"ov BAL fair t1","o":{"fairAuto":true,"fairTenure":1},"n":5,"h":300},
+ {"tag":"ov TF fair t1","o":{"fairAuto":true,"fairTenure":1},"b":{"strategy":"TF"},"n":5,"h":300},
+ {"tag":"ov FARM cur","o":{"farm":true},"n":5,"h":300},
+ {"tag":"ov FARM fair t0","o":{"fairAuto":true,"farm":true},"n":5,"h":300},
+ {"tag":"ov FARM fair t1","o":{"fairAuto":true,"farm":true,"fairTenure":1},"n":5,"h":300}
+]

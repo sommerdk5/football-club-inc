@@ -1,0 +1,98 @@
+[
+{
+"tag": "GV4n",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"soft": {
+"prog": 30
+},
+"starPow": [
+0.444,
+0.519,
+0.592,
+0.741,
+1.333
+],
+"vintage": {
+"enter": 0.08,
+"stay": 0.65,
+"p5": 0.45,
+"p4": 0.35
+}
+},
+"n": 10,
+"h": 1000
+},
+{
+"tag": "GV4n DYN",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"soft": {
+"prog": 30
+},
+"starPow": [
+0.444,
+0.519,
+0.592,
+0.741,
+1.333
+],
+"vintage": {
+"enter": 0.08,
+"stay": 0.65,
+"p5": 0.45,
+"p4": 0.35
+}
+},
+"b": {
+"strategy": "DYN"
+},
+"n": 6,
+"h": 800
+},
+{
+"tag": "GV4n NAIVE",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"soft": {
+"prog": 30
+},
+"starPow": [
+0.444,
+0.519,
+0.592,
+0.741,
+1.333
+],
+"vintage": {
+"enter": 0.08,
+"stay": 0.65,
+"p5": 0.45,
+"p4": 0.35
+}
+},
+"b": {
+"strategy": "NAIVE"
+},
+"n": 6,
+"h": 800
+}
+]

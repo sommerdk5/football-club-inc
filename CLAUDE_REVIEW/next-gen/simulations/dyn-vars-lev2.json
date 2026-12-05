@@ -1,0 +1,138 @@
+[
+{
+"tag": "S3n",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.616,
+0.704,
+0.792,
+0.88,
+1.232
+]
+}
+},
+{
+"tag": "S4n",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.471,
+0.55,
+0.628,
+0.786,
+1.414
+]
+}
+},
+{
+"tag": "S4n DYN",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.471,
+0.55,
+0.628,
+0.786,
+1.414
+]
+},
+"b": {
+"strategy": "DYN"
+}
+},
+{
+"tag": "S4n NAIVE",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"starPow": [
+0.471,
+0.55,
+0.628,
+0.786,
+1.414
+]
+},
+"b": {
+"strategy": "NAIVE"
+}
+},
+{
+"tag": "N0 DYN",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true
+},
+"b": {
+"strategy": "DYN"
+}
+},
+{
+"tag": "N0 NAIVE",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true
+},
+"b": {
+"strategy": "NAIVE"
+}
+},
+{
+"tag": "R1P1 DYN",
+"o": {
+"fairAuto": true,
+"career": {
+"spread": 2,
+"pEarly": 0.25,
+"pLate": 0.25
+},
+"starPowDiv1": true,
+"rivalP": {
+"revert": 0.08,
+"sd": 0.03,
+"challenger": 0.15,
+"peakMin": 4,
+"peakMax": 7,
+"coolMin": 3,
+"coolMax": 8
+}
+},
+"b": {
+"strategy": "DYN"
+}
+}
+]
