@@ -2,6 +2,8 @@
 // Live ad units are only used when the owner has explicitly approved live ads
 // for a release build. Development and TestFlight builds use Google test units.
 
+import { LEGACY_SHOP_SESSION_ORIGINS, normalizeShopOrigin } from '../game/shopSessionCore';
+
 export const ADMOB_PUBLISHER_ID = 'pub-9821583598062006';
 export const ADMOB_IOS_APP_ID = 'ca-app-pub-9821583598062006~3746399116';
 
@@ -27,6 +29,28 @@ export function liveAdsApproved(
   storeEnvironment: StoreKitEnvironment,
 ): boolean {
   return !isDev && approvalFlag === 'true' && storeEnvironment === 'production';
+}
+
+/**
+ * A production build is an App Store release build: it is either approved for live ads
+ * (EXPO_PUBLIC_ADMOB_LIVE_ADS === 'true') or points at the production API host (the same host
+ * list that adopts the legacy shop session). Inputs are build-time values, so the answer is fixed
+ * per binary; it does not depend on the StoreKit environment (App Review runs in sandbox).
+ */
+export function isProductionBuild(approvalFlag: string | undefined, apiDomain: string | undefined): boolean {
+  if (approvalFlag === 'true') return true;
+  const origin = normalizeShopOrigin(apiDomain);
+  return !!origin && LEGACY_SHOP_SESSION_ORIGINS.some((o) => normalizeShopOrigin(o) === origin);
+}
+
+/** The "Test ads only" notice is for test builds only; a production build never shows it. */
+export function showTestAdsNotice(s: {
+  productionBuild: boolean;
+  adsSupported: boolean;
+  liveAds: boolean;
+  adFree: boolean;
+}): boolean {
+  return !s.productionBuild && s.adsSupported && !s.liveAds && !s.adFree;
 }
 
 export function adUnitsFor(live: boolean): AdUnits {
