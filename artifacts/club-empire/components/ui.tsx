@@ -15,7 +15,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { exactMoneyText, SETTINGS_ROUTE, SHOP_ROUTE, shopFromBalanceLabel } from '@/components/navShell';
 import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
-import { fs, moneySig4, numFont, sig4Text, typographyOn } from '@/components/typography';
+import { fs, numFont, sig4Text, typographyOn } from '@/components/typography';
 import { hudVariantFor, ringOffset } from '@/components/hudShell';
 import { digitCell, splitDigits } from '@/components/tabularDigits';
 
@@ -42,8 +42,16 @@ function useAnnounce(channel: 'toast' | 'banner', text: string | null | undefine
 /** Expands small touch targets towards 44pt without changing their visual size. */
 const SLOP = { top: 6, bottom: 6, left: 0, right: 0 };
 
-/** A-DS-11 (ui.typographyV2): HUD money with at most 4 significant digits; OFF = RC money(). */
-const hudMoney = (n: number): string => (typographyOn() ? moneySig4(n) : money(n));
+/**
+ * A-DS-11 (ui.typographyV2): HUD money with at most 4 significant digits; OFF = RC money(). Same path as
+ * button captions (sig4Text over the RC text), so one amount reads the same in the HUD and on a button.
+ */
+const hudMoney = (n: number): string => (typographyOn() ? sig4Text(money(n), true) : money(n));
+/** VoiceOver text for a HUD amount: with ui.typographyV2 the rounded amount plus ", exactly $1,234,567". */
+const moneyA11y = (n: number): string => {
+  const exact = typographyOn() ? exactMoneyText(n) : null;
+  return exact ? `${hudMoney(n)}, exactly ${exact}` : hudMoney(n);
+};
 
 export function tap() {
   if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
@@ -107,7 +115,7 @@ function CashTicker({ cash }: { cash: number }) {
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
       {typographyOn()
         ? <TabNum testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]}
-            label={`Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}`} />
+            label={`Cash ${moneyA11y(cash)}`} />
         : <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={`Cash ${money(cash)}`}>{money(cash)}</Text>}
     </Animated.View>
   );
@@ -179,7 +187,7 @@ function Hud() {
   return (
     <View style={{ gap: 8, marginTop: 10 }}>
       <View style={s.row}>
-        <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${hudMoney(eco.net)} per minute`}>
+        <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${moneyA11y(eco.net)} per minute`}>
           <Text style={[s.hudLabel, { color: c.accent }]}>NET</Text>
           {typographyOn()
             ? <TabNum text={`${eco.net >= 0 ? '+' : ''}${hudMoney(eco.net)}/min`} font={F.b} size={13} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]} />
@@ -192,7 +200,7 @@ function Hud() {
           {sug.map((q) => {
             const can = game.cash >= q.cost;
             return (
-              <Pressable key={q.id} testID={`quick-${q.id}`} accessibilityRole="button" accessibilityLabel={`${q.label}, ${q.cost ? hudMoney(q.cost) : q.sub}`}
+              <Pressable key={q.id} testID={`quick-${q.id}`} accessibilityRole="button" accessibilityLabel={`${q.label}, ${q.cost ? moneyA11y(q.cost) : q.sub}`}
                 onPress={() => { tap(); dispatch(q.action); }}
                 style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
                 <Text style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
@@ -211,11 +219,11 @@ function NetLine() {
   const c = useColors();
   const net = useGameSelector((g) => economy(g).net);
   if (typographyOn()) {
-    return <TabNum testID="hud-net" label={`Net income ${hudMoney(net)} per minute`} text={`${net >= 0 ? '+' : ''}${hudMoney(net)}/min`} font={F.b} size={fs(11)}
+    return <TabNum testID="hud-net" label={`Net income ${moneyA11y(net)} per minute`} text={`${net >= 0 ? '+' : ''}${hudMoney(net)}/min`} font={F.b} size={fs(11)}
       style={{ fontFamily: F.b, fontSize: fs(11), color: net >= 0 ? c.mint : c.rose }} />;
   }
   return (
-    <Text testID="hud-net" accessibilityLabel={`Net income ${hudMoney(net)} per minute`}
+    <Text testID="hud-net" accessibilityLabel={`Net income ${moneyA11y(net)} per minute`}
       style={{ fontFamily: F.b, fontSize: fs(11), color: net >= 0 ? c.mint : c.rose, fontVariant: ['tabular-nums'] }}>
       {net >= 0 ? '+' : ''}{hudMoney(net)}/min
     </Text>
@@ -424,9 +432,11 @@ export function Card({ children, style, title, right, kicker }: { children?: Rea
 type BtnProps = {
   /** A function is evaluated when needed (press / accessibility), so it can read live values such as cash. */
   label: string; sub?: string; onPress: () => void; disabled?: boolean; reason?: string | (() => string); kind?: 'primary' | 'dark' | 'ghost' | 'danger' | 'gold'; small?: boolean; testID?: string;
+  /** The exact price; with ui.typographyV2 VoiceOver adds ", exactly $1,234,567" (the caption is rounded). */
+  exact?: number;
 };
 
-export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 'primary', small, testID }: BtnProps) {
+export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 'primary', small, testID, exact }: BtnProps) {
   const c = useColors();
   const { notify } = useGameActions();
   const reason = typeof reasonProp === 'function' ? reasonProp : () => reasonProp;
@@ -434,12 +444,14 @@ export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 
   const bg = disabled ? c.unavailable : { primary: c.primary, dark: c.secondary, ghost: c.muted, danger: c.destructive, gold: c.accent }[kind];
   const edge = disabled ? c.unavailableEdge : { primary: c.primaryEdge, dark: '#0A1428', ghost: c.border, danger: '#7E1A14', gold: '#C99A12' }[kind];
   const fg = disabled ? c.unavailableForeground : kind === 'ghost' || kind === 'gold' ? c.foreground : c.primaryForeground;
+  // VoiceOver reads the RC caption (not the 4-digit display) plus the exact price when known.
+  const exactText = exact !== undefined && typographyOn() ? exactMoneyText(exact) : null;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      accessibilityLabel={sub ? `${sig4Text(label)}, ${sig4Text(sub)}` : sig4Text(label)}
+      accessibilityLabel={`${sub ? `${label}, ${sub}` : label}${exactText ? `, exactly ${exactText}` : ''}`}
       accessibilityHint={disabled ? reason() : undefined}
       hitSlop={small || !sub ? SLOP : undefined}
       onPress={() => { if (disabled) { const r = reason(); if (r) notify(r); return; } tap(); onPress(); }}
@@ -466,7 +478,7 @@ export function CostBtn({ cost, disabled, reason, short = (n) => `Need ${money(n
 }) {
   const canAfford = useGameSelector((g) => affordable(g, cost));
   const live = useGameSnapshot();
-  return <Btn {...rest} disabled={disabled || !canAfford}
+  return <Btn exact={cost} {...rest} disabled={disabled || !canAfford}
     reason={disabled ? reason : () => short(cost - live().cash)} />;
 }
 
