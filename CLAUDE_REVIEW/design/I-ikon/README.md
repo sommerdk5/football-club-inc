@@ -39,6 +39,14 @@ Se `ark/02-retning-A.png` (PDF udeladt: den blev 9,8 MB).
 Ændret fra A2: hele skjoldet er nu bane (ingen tribune/himmel inde i skjoldet), så det grønne læses småt; stribet græs med lys i midten og mørkere kanter; guldkant med ét lys fra øverst venstre; skarp facetteret stjerne med mørk kontur; ren nattehimmel med svage stjerner, ingen grå tåge; brede, bløde lyskegler i stedet for små lamper.
 Begrænsninger som før: håndtegnet SVG, ikke set på en rigtig iPhone; græs og lys er stadig lidt "glat vektor" i 1024 px. Kilde: `src/variants.js`, ark: `src/sheetA.js`.
 
+## Runde 4 – endeligt bud: A3c (ejeren valgte kronen)
+
+Se `ark/03-A3c-endelig.png`.
+
+- **Anbefales: `A3c2-krone-3takker`** (+ `-dark`, `-tinted` til iOS 18). Samme udtryk som A3c (krone på guldskjold, grøn bane, lyskegler), men kronen er gjort kraftig: tre store takker med dybe hak, bredt bånd, mørk kontur og skygge mod guldkanten, ingen små ædelsten. Kan ses som krone helt ned til 40 px.
+- Alternativ: `A3c2-krone-5takker` – mere "kongelig" i stort format, men ligner en kam ved 40 px.
+- Begrænsninger som før: håndtegnet SVG, ikke set på en rigtig iPhone; en illustrator bør male den endelige 1024-fil. Kilde: `src/variants.js` (`crown3`), ark: `src/sheet03.js`.
+
 ## Ærlige begrænsninger
 
 - Tegnet som SVG af en kodeassistent – ikke en bestilt illustration. Kvaliteten er tydeligt over prototyperne i `H-opfoelgning`, men ikke på niveau med en professionel spilillustrator.

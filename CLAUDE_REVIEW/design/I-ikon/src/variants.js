@@ -85,7 +85,50 @@ function lampHead(x, y, rot, mastTo) {
   </g>`;
 }
 
+
+// ---------- ROUND 4: bold crown for small sizes (n = 3 or 5 points, deep gaps, strong band, dark outline, no tiny jewels) ----------
+function crown3(cx, base, w, h, n) {
+  const x0 = cx - w / 2, x1 = cx + w / 2, bandH = h * 0.24, c = w * 0.035;
+  const bt = (x) => base - bandH + c * (1 - ((x - cx) / (w / 2)) ** 2); // band top, arcs down in the middle
+  const hs = n === 3 ? [0.84, 1.0, 0.84] : [0.8, 0.9, 1.0, 0.9, 0.8];
+  const flare = w * 0.05;
+  const tips = hs.map((k, i) => [n === 1 ? cx : x0 - flare + (w + 2 * flare) * i / (n - 1), base - h * k]);
+  const vDepth = (base - bandH) - (n === 3 ? h * 0.13 : h * 0.15); // valley height: deep, clear V-gaps
+  const vals = tips.slice(0, -1).map((t, i) => { const x = (t[0] + tips[i + 1][0]) / 2; return [x, vDepth + c * (1 - ((x - cx) / (w / 2)) ** 2)]; });
+  let body = `M${f(x0 + w * 0.02)} ${f(bt(x0) + 4)} L${f(tips[0][0])} ${f(tips[0][1])}`;
+  vals.forEach((v, i) => { body += ` L${f(v[0])} ${f(v[1])} L${f(tips[i + 1][0])} ${f(tips[i + 1][1])}`; });
+  body += ` L${f(x1 - w * 0.02)} ${f(bt(x1) + 4)} Z`;
+  const band = `M${f(x0)} ${f(bt(x0))} Q${f(cx)} ${f(bt(cx) + c)} ${f(x1)} ${f(bt(x1))} L${f(x1)} ${f(bt(x1) + bandH)} Q${f(cx)} ${f(bt(cx) + c + bandH)} ${f(x0)} ${f(bt(x0) + bandH)} Z`;
+  // right-hand facet of each point darker (key light top-left)
+  const facets = tips.map((t, i) => {
+    const r = i < vals.length ? vals[i] : [x1 - w * 0.02, bt(x1) + 4]; const tb = Math.min(Math.max(t[0], x0 + 2), x1 - 2);
+    return `<path d="M${f(t[0])} ${f(t[1])} L${f(r[0])} ${f(r[1])} L${f(r[0])} ${f(bt(r[0]) + 4)} L${f(tb)} ${f(bt(tb) + 4)}Z" fill="#5C3F00" opacity=".30"/>` +
+      `<path d="M${f(t[0])} ${f(t[1] + 14)} L${f(Math.min(Math.max(t[0], x0 + 16), x1 - 16))} ${f(bt(t[0]))}" stroke="#FFF6D2" stroke-width="4" opacity=".65"/>`;
+  }).join('');
+  const fr = n === 3 ? w * 0.085 : w * 0.068;
+  const fin = tips.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(fr)}" fill="url(#c3fin)"/>`).join('');
+  const finO = tips.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(fr)}"/>`).join('');
+  const groove = `M${f(x0 + 14)} ${f(bt(x0) + bandH * 0.5)} Q${f(cx)} ${f(bt(cx) + c + bandH * 0.5)} ${f(x1 - 14)} ${f(bt(x1) + bandH * 0.5)}`;
+  const hi = `M${f(x0 + 12)} ${f(bt(x0) + bandH * 0.18)} Q${f(cx)} ${f(bt(cx) + c + bandH * 0.18)} ${f(x1 - 12)} ${f(bt(x1) + bandH * 0.18)}`;
+  const defs = `
+  <linearGradient id="c3body" gradientUnits="userSpaceOnUse" x1="${x0}" y1="${base - h}" x2="${x1}" y2="${base}"><stop offset="0" stop-color="#FFF3C2"/><stop offset=".3" stop-color="#FFD54A"/><stop offset=".65" stop-color="#E0A812"/><stop offset="1" stop-color="#A27206"/></linearGradient>
+  <linearGradient id="c3band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEFA8"/><stop offset=".4" stop-color="#F4C430"/><stop offset="1" stop-color="#9E6E04"/></linearGradient>
+  <radialGradient id="c3fin" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".3" stop-color="#FFE07A"/><stop offset=".75" stop-color="#D19C10"/><stop offset="1" stop-color="#7A5602"/></radialGradient>`;
+  const OUT = '#241800';
+  const svg = `
+  <g opacity=".6" filter="url(#b14)" transform="translate(0 18)"><path d="${body}"/><path d="${band}"/>${finO}</g>
+  <g fill="${OUT}" stroke="${OUT}" stroke-width="16" stroke-linejoin="round"><path d="${body}"/><path d="${band}"/>${finO}</g>
+  <path d="${body}" fill="url(#c3body)"/>${facets}
+  <path d="${band}" fill="url(#c3band)"/>
+  <path d="${groove}" fill="none" stroke="#7A5602" stroke-width="5" opacity=".55"/>
+  <path d="${hi}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+  ${fin}`;
+  return { defs, svg };
+}
+
 function topMark(kind) {
+  if (kind === 'crown3') return crown3(CX, 352, 320, 250, 3);
+  if (kind === 'crown5') return crown3(CX, 352, 340, 250, 5);
   if (kind === 'crown') {
     const C = crown2('cr', CX, 338, 300, 196);
     return { defs: C.defs, svg: `<g filter="url(#dropS)">${C.svg}</g>` };
@@ -137,5 +180,9 @@ module.exports = {
   'A3c-krone': () => A3({ kind: 'beams', mark: 'crown' }),
   'A3b-kun-straaler-dark': () => A3({ kind: 'beams', mode: 'dark' }),
   'A3b-kun-straaler-tinted': () => A3({ kind: 'beams', mode: 'tinted' }),
+  'A3c2-krone-3takker': () => A3({ kind: 'beams', mark: 'crown3' }),
+  'A3c2-krone-5takker': () => A3({ kind: 'beams', mark: 'crown5' }),
+  'A3c2-krone-3takker-dark': () => A3({ kind: 'beams', mark: 'crown3', mode: 'dark' }),
+  'A3c2-krone-3takker-tinted': () => A3({ kind: 'beams', mark: 'crown3', mode: 'tinted' }),
 };
 Object.defineProperty(module.exports, 'A3', { value: A3, enumerable: false });
