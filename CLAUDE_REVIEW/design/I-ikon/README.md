@@ -26,6 +26,19 @@ Runde 1 havde seks idéer (`runde1/`). Jeg så dem selv i 120 px og 58 px:
 - **Rettet i runde 2:** bolden havde en tegnefejl i kanten (rettet: ægte 3D-bold med korrekt kant), lysere hvide felter, ny krone (buet bånd, guldkugler, facetter i stedet for flad), mindre grå "tåge" i baggrunden, større bold i E, rigere bane og renere horisont i A.
 - **Tilbage som svagheder:** bolden er stadig lidt "glat vektor" sammenlignet med en malet illustration; kronens facetter er svage; A's projektører er for små til de mindste størrelser.
 
+## Runde 3 – kun retning A (ejeren valgte A, ingen bold)
+
+Se `ark/02-retning-A.png` (PDF udeladt: den blev 9,8 MB).
+
+| Variant | Fil | Status |
+|---|---|---|
+| **A3b · Kun stråler** | `A3b-kun-straaler` (+ `-dark`, `-tinted`) | **Anbefales.** Lyset kommer fra hjørnerne, ingen små lamper. Roligst og tydeligst ved 58 px. |
+| A3a · To master | `A3a-to-master` | Godt alternativ: to store projektører med 4 lamper og tynde master – man ser projektørerne, men lidt mere uro. |
+| A3c · Krone | `A3c-krone` | Fravalgt: kronens takker bliver uro ved 58 px og trækker mod det gamle ikon. |
+
+Ændret fra A2: hele skjoldet er nu bane (ingen tribune/himmel inde i skjoldet), så det grønne læses småt; stribet græs med lys i midten og mørkere kanter; guldkant med ét lys fra øverst venstre; skarp facetteret stjerne med mørk kontur; ren nattehimmel med svage stjerner, ingen grå tåge; brede, bløde lyskegler i stedet for små lamper.
+Begrænsninger som før: håndtegnet SVG, ikke set på en rigtig iPhone; græs og lys er stadig lidt "glat vektor" i 1024 px. Kilde: `src/variants.js`, ark: `src/sheetA.js`.
+
 ## Ærlige begrænsninger
 
 - Tegnet som SVG af en kodeassistent – ikke en bestilt illustration. Kvaliteten er tydeligt over prototyperne i `H-opfoelgning`, men ikke på niveau med en professionel spilillustrator.
