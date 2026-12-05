@@ -17,7 +17,7 @@ import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { fs, moneySig4, numFont, sig4Text, typographyOn } from '@/components/typography';
 import { hudVariantFor, ringOffset } from '@/components/hudShell';
-import { REDUCED_FADE_MS } from '@/components/a11yShell';
+import { REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
 
 export const F = {
@@ -91,7 +91,8 @@ function CashTicker({ cash }: { cash: number }) {
   return (
     <Animated.View style={[st, { alignItems: 'flex-end' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
-      <Text maxFontSizeMultiplier={scale} style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={typographyOn() ? `Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}` : `Cash ${money(cash)}`}>{hudMoney(cash)}</Text>
+      <Text maxFontSizeMultiplier={scale} numberOfLines={scale !== undefined ? 1 : undefined} adjustsFontSizeToFit={scale !== undefined} minimumFontScale={scale !== undefined ? 0.6 : undefined}
+        style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={typographyOn() ? `Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}` : `Cash ${money(cash)}`}>{hudMoney(cash)}</Text>
     </Animated.View>
   );
 }
@@ -159,6 +160,8 @@ function Hud() {
   const eco = economy(game);
   const sug = suggestions(game);
   const scale = useHudFontScale();
+  // A-DS-23 (ui.designTokensV2): chip prices at full opacity; the RC 0.85 cream on turf is 4.15:1.
+  const chipPriceOpacity = useFeatureFlag('ui.designTokensV2') ? 1 : undefined;
   return (
     <View style={{ gap: 8, marginTop: 10 }}>
       <View style={s.row}>
@@ -177,7 +180,7 @@ function Hud() {
                 onPress={() => { tap(); dispatch(q.action); }}
                 style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
                 <Text maxFontSizeMultiplier={scale} style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
-                <Text maxFontSizeMultiplier={scale} style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
+                <Text maxFontSizeMultiplier={scale} style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }, chipPriceOpacity !== undefined && { opacity: chipPriceOpacity }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
               </Pressable>
             );
           })}
@@ -214,7 +217,8 @@ function MatchdayRingHud() {
         <Circle cx={22} cy={22} r={R} stroke={warn ? c.rose : waiting ? c.accent : c.primary} strokeWidth={4} fill="none"
           strokeDasharray={`${2 * Math.PI * R}`} strokeDashoffset={ringOffset(frac, R)} strokeLinecap="round" transform="rotate(-90 22 22)" />
       </Svg>
-      <Text maxFontSizeMultiplier={scale} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>
+      <Text maxFontSizeMultiplier={ringTextScale(scale)} adjustsFontSizeToFit={scale !== undefined} minimumFontScale={scale !== undefined ? 0.7 : undefined}
+        style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>
     </Pressable>
   );
 }

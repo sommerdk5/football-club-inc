@@ -12,6 +12,13 @@ Gren `claude/wp18-a11y` fra WP06b-commit'en `c7fa1ad`. Flagene `a11y.dynamicType
 | A-DS-23 trykflader | – | Tandhjul og kampdagsring er 44 × 44. Saldoen er 24 pt tekst plus 16 pt slop. |
 | VoiceOver | – | Alle nye knapper har rolle og etiket. Tandhjulet har fået et hint, og netto/min læses som en sætning. Sejrschancens trin er ét element med ordet, ikke et tal. |
 
+## Reviewrunde (REVIEW-wp18-a9cf4ae)
+
+- **R1:** Prisen på hurtigknapperne har fuld opacitet med `ui.designTokensV2` (A-DS-23 hører under det flag). Creme på grøn giver 5,09:1; RC med 0,85 i opacitet gav 4,15:1. Checken alfa-blander nu tekst og baggrund og regner på de rigtige baggrunde: grøn, guld og "har ikke råd"-chip samt `navySoft`. Det giver 9 par, alle ≥ 4,5:1.
+- **R2:** Checken låser nu kilden i `useHudFontScale` og `useReduceMotion` (flag og system skal begge være sat), at chips er mindst 44 pt høje, og kampdagspillens slop (7+7, i alt ≥ 44 pt).
+- **N1:** Ringens ur er begrænset til 1,1× ("59:59" ≈ 38 pt < 44) og krymper desuden for at passe. Kassen holdes på én linje og krymper ned til 0,6× ved Dynamic Type. Med flaget OFF har begge RC-props.
+- **N2:** Bevaret uændret. Reanimated respekterer allerede systemindstillingen; flaget gør fade på 120 ms eksplicit.
+
 ## Ikke udført / bemærk
 
 - A-DS-42 (re-baseline af snapshots) hører til QA. A-DS-43 (fuld VoiceOver-runde, AX > xxxLarge) er del C.

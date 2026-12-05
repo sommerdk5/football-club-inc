@@ -19,7 +19,7 @@ for (const f of ['a11y.dynamicType', 'a11y.reduceMotion'] as const) ok(FLAG_REGI
 // A-DS-41 Dynamic Type: HUD capped at 1.3×, no cap (RC) with the flag OFF.
 ok(A.hudFontScale(false) === undefined && A.hudFontScale(true) === 1.3, 'HUD font scale cap 1.3× only with the flag');
 const ui = src('components/ui.tsx');
-ok((ui.match(/maxFontSizeMultiplier=\{scale\}/g) ?? []).length === 14 && (ui.match(/const scale = useHudFontScale\(\);/g) ?? []).length === 6, 'every HUD text (RC and compact) carries the cap');
+ok((ui.match(/maxFontSizeMultiplier=\{scale\}/g) ?? []).length === 13 && ui.includes("maxFontSizeMultiplier={ringTextScale(scale)}") && (ui.match(/const scale = useHudFontScale\(\);/g) ?? []).length === 6, 'every HUD text (RC and compact) carries the cap');
 ok(/numberOfLines=\{wrap \? undefined : 1\}/.test(src('components/WinChanceTier.tsx')), 'tier word wraps with Dynamic Type');
 
 // A-DS-40 Reduce Motion: fades ≤ 120 ms, no scale/spring/slide; needs flag AND the system setting.
@@ -46,5 +46,61 @@ ok(/testID="hud-league" onPress=\{\(\) => \{ tap\(\); router\.push\('\/league'\)
 ok(/testID="hud-net" accessibilityLabel=\{`Net income \$\{hudMoney\(net\)\} per minute`\}/.test(ui), 'net/min line read as a sentence');
 const tier = src('components/WinChanceTier.tsx');
 ok(/accessible=\{!grouped\} accessibilityLabel=\{grouped \? undefined : t\.a11y\}/.test(tier), 'win tier: one VoiceOver element with the tier word');
+
+// --- Review round (REVIEW-wp18-a9cf4ae) ----------------------------------------------------------------
+// R1: contrast with opacity, on the real backgrounds (alpha-blended), for every HUD text pair.
+{
+  const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const alphaOf = (h: string) => (h.length === 9 ? parseInt(h.slice(7, 9), 16) / 255 : 1);
+  const toHex = (rgb: number[]) => `#${rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  /** Colour `fg` (optionally #RRGGBBAA) with extra opacity, composited over `bg`. */
+  const over = (fg: string, bg: string, opacity = 1) => {
+    const a = alphaOf(fg) * opacity; const f = hex(fg.slice(0, 7)); const b = hex(bg.slice(0, 7));
+    return toHex(f.map((v, i) => v * a + b[i] * (1 - a)));
+  };
+  const chipUnaffordable = over('#FFF8EC24', c.secondary);
+  const RC_OPACITY = 0.85;
+  const cases: [string, string, string, number][] = [
+    // [what, text colour, background, text opacity with ui.designTokensV2 ON]
+    ['chip price on turf (affordable)', c.secondaryForeground, c.primary, 1],
+    ['chip price on gold (free)', c.secondary, c.accent, 1],
+    ['chip price on unaffordable chip', c.secondaryForeground, chipUnaffordable, 1],
+    ['chip title on turf', c.secondaryForeground, c.primary, 1],
+    ['NET label gold on navySoft', c.accent, c.navySoft, 1],
+    ['NET value mint on navySoft', c.mint, c.navySoft, 1],
+    ['NET value rose on navySoft', c.rose, c.navySoft, 1],
+    ['waiting matchday label on navySoft', '#FFF8ECB8', c.navySoft, 1],
+    ['matchday value on navySoft', c.secondaryForeground, c.navySoft, 1],
+  ];
+  for (const [what, fg, bg, op] of cases) {
+    const ratio = T.contrastRatio(over(fg, bg, op), bg);
+    ok(ratio >= 4.5, `${what}: ${ratio.toFixed(2)}:1 with opacity`);
+  }
+  // The RC value is why the flag changes it (documents the RC defect without changing RC).
+  ok(T.contrastRatio(over(c.secondaryForeground, c.primary, RC_OPACITY), c.primary) < 4.5, 'RC chip price (0.85 on turf) is below 4.5:1');
+  ok(/chipS: \{ fontFamily: F\.m, fontSize: fs\(11\), opacity: 0\.85 \}/.test(ui) && /const chipPriceOpacity = useFeatureFlag\('ui\.designTokensV2'\) \? 1 : undefined;/.test(ui)
+    && /\[s\.chipS, \{ color: q\.cost === 0 \? c\.secondary : c\.secondaryForeground \}, chipPriceOpacity !== undefined && \{ opacity: chipPriceOpacity \}\]/.test(ui), 'chip price: full opacity only with ui.designTokensV2, RC otherwise');
+}
+// R2: the hooks cannot bypass the pure rules; chip height and pill slop are locked.
+{
+  const hooks = src('hooks/useA11y.ts');
+  ok(/export const useHudFontScale = \(\): number \| undefined => hudFontScale\(useFeatureFlag\('a11y\.dynamicType'\)\);/.test(hooks), 'useHudFontScale reads a11y.dynamicType through hudFontScale');
+  ok(/const flag = useFeatureFlag\('a11y\.reduceMotion'\);\n\s+const os = useReducedMotion\(\);\n\s+return reduceMotion\(flag, os\);/.test(hooks), 'useReduceMotion = reduceMotion(flag, system)');
+  ok(!/return os;|return flag;|\|\|/.test(hooks.slice(hooks.indexOf('export function useReduceMotion'))), 'no shortcut around the flag');
+  const chip = ui.match(/chip: \{[^}]*\}/)?.[0] ?? '';
+  ok(/minHeight: 44/.test(chip), 'quick chips ≥ 44 pt high');
+  const pill = ui.match(/hudPill: \{[^}]*\}/)?.[0] ?? '';
+  const padV = Number(pill.match(/paddingVertical: (\d+)/)?.[1]);
+  ok(/testID="hud-league" onPress=\{\(\) => \{ tap\(\); router\.push\('\/league'\); \}\} accessibilityRole="button" hitSlop=\{\{ top: 7, bottom: 7 \}\}/.test(ui)
+    && padV * 2 + 16 + 7 + 7 >= 44, 'matchday pill: 2×7 padding + 16 pt line + 2×7 slop ≥ 44 pt');
+}
+// N1: ring clock fits the 44 pt ring at the cap; cash stays on one line in the compact HUD (SE).
+{
+  ok(A.ringTextScale(undefined) === undefined && A.ringTextScale(1.3) === 1.1 && A.RING_MAX_FONT_SCALE === 1.1, 'ring text cap 1.1× (RC: none)');
+  const interDigitEm = 1385 / 2048; const interColonEm = 0.3; // widest digit + generous colon
+  ok((4 * interDigitEm + interColonEm) * 12 * A.RING_MAX_FONT_SCALE < 44, '"59:59" at 12 pt × 1.1 fits 44 pt');
+  ok(/<Text maxFontSizeMultiplier=\{ringTextScale\(scale\)\} adjustsFontSizeToFit=\{scale !== undefined\}/.test(ui), 'ring clock also shrinks to fit');
+  ok(/<Text maxFontSizeMultiplier=\{scale\} numberOfLines=\{scale !== undefined \? 1 : undefined\} adjustsFontSizeToFit=\{scale !== undefined\} minimumFontScale=\{scale !== undefined \? 0\.6 : undefined\}\n\s+style=\{\[s\.cash/.test(ui), 'cash: one line, shrink to fit with Dynamic Type; RC props when OFF');
+}
 
 console.log(`wp18-a11y checks passed (${n} assertions)`);
