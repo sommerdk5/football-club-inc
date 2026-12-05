@@ -271,3 +271,11 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - **L1 plus** valgt. Koordinatorens fortolkning (kan rettes af ejeren): L1 (del A fuldt; motor og økonomi = RC 1.2.0) **plus** lavrisiko-UI på eksisterende mekanik: direkte handlinger, multivalg og Fortryd på eksisterende sælg/træn/forfrem (WP16-delen), basis-History-hub med eksisterende data (Trophy Room, rekorder, sæsonarkiv) og visningen "≈ N min indtægt". Intet, der ændrer motor, økonomi eller balance. Del B → 2.1.
 - **Appen er ikke udgivet offentligt**; kun ejeren spiller. Der findes ingen offentlige saves. Ejerens eget save beskyttes fortsat (iCloud-backup før hver testbuild) og tur-retur-testen med 1.2.0 bevares.
 - **Fuld lancering:** køb og annoncer aktive fra lancering. Hvert produktionsskridt kræver fortsat ejerens udtrykkelige godkendelse: produktionsdeploy, RevenueCat-webhookverificering, aktiveringspost i produktionsdatabasen, AdMob live, App Store Connect-indhold, indsendelse og udgivelse.
+
+## Bred godkendelse til merge, builds og mere kapacitet (ejeren, 5. dec 2026)
+- Ejeren: "Jeg er klar på at sætte mere ind og er tryg ved du merger og builder og det der skal til. Er der noget jeg er imod, så ændrer vi det. Ellers er der grønt lys og godkendelser i det omfang det styrker og forbedrer spillet."
+- **Koordinatorens fortolkning (gældende indtil ejeren retter den):**
+  - Godkendt uden yderligere spørgsmål: merge af arbejdspakker til `claude/next-integration`, når uafhængigt review er grønt og T1/T2 faktisk er kørt grønne; interne builds (TF-A, RC) til TestFlight-intern test; flere agenter (2. reviewer, lanceringsforberedelse); kapacitetsloft hævet til ca. 80 % af ugeforbruget frem til 16/12.
+  - Merge til `main` sker først ved release candidate og varsles ejeren forinden. Build A / RC 1.2.0 røres fortsat ikke.
+  - **Kræver fortsat udtrykkeligt ja pr. handling** (irreversibelt eller udadvendt): deploy til produktion, aktiveringspost i produktionsdatabasen, aktivering af rigtige køb, AdMob live, ændringer i RevenueCat/AdMob/App Store Connect, indsendelse til App Review, offentlig udgivelse, nye omkostninger, del B. Disse samles i én pakke ca. 14.–15/12.
+  - Kvalitetskrav uændret: review, tests, iPhone-test og save-beskyttelse springes aldrig over.
