@@ -10,3 +10,9 @@ export const ringOffset = (frac: number, r: number): number => {
   const f = Number.isFinite(frac) ? Math.min(1, Math.max(0, frac)) : 0;
   return 2 * Math.PI * r * (1 - f);
 };
+/**
+ * HUD cash on one line (A-DS-10 digit cells, iPhone SE): the title block gives up width down to
+ * HEADER_TITLE_MIN; the cash may use what it has now plus that. Both widths come from onLayout.
+ */
+export const HEADER_TITLE_MIN = 72;
+export const cashRoom = (titleWidth: number, cashWidth: number): number => Math.max(0, titleWidth + cashWidth - HEADER_TITLE_MIN);

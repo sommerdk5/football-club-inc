@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
@@ -17,7 +17,7 @@ import { exactMoneyText, SETTINGS_ROUTE, SHOP_ROUTE, shopFromBalanceLabel } from
 import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { fs, numFont, sig4Text, typographyOn } from '@/components/typography';
-import { hudVariantFor, ringOffset } from '@/components/hudShell';
+import { cashRoom, hudVariantFor, ringOffset } from '@/components/hudShell';
 import { digitCell, fitScale, splitDigits } from '@/components/tabularDigits';
 import { REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
@@ -81,18 +81,22 @@ export function Crest({ crest, primary, secondary, label, size = 44 }: { crest: 
  * wide as the font's widest digit, so the amount does not jump. Separators and suffixes are plain text.
  * With `label` the whole number is one VoiceOver element; without, the parent element speaks for it.
  */
-function TabNum({ text, font, size, style, label, testID, maxScale, fit }: {
+function TabNum({ text, font, size, style, label, testID, maxScale, fit, fitText }: {
   text: string; font: string; size: number; style: TextStyle | TextStyle[]; label?: string; testID?: string;
   /** WP18 HUD cap (a11y.dynamicType): cells and text grow at most this much; undefined = RC (no cap). */
   maxScale?: number;
   /** Width in pt the digits must fit in (the 44 pt ring); cells and text shrink if needed. */
   fit?: number;
+  /** Width in pt the whole text must fit in (HUD cash on one line); every character counted as a cell. */
+  fitText?: number;
 }) {
   const { fontScale } = useWindowDimensions();
   const scaled = maxScale !== undefined ? Math.min(fontScale, maxScale) : fontScale;
   const raw = digitCell(font, size, scaled);
   const segs = splitDigits(text);
-  const k = raw === null || fit === undefined ? 1 : fitScale(raw, segs.filter(x => x.digit).length, fit);
+  const k = raw === null ? 1 : Math.min(
+    fit === undefined ? 1 : fitScale(raw, segs.filter(x => x.digit).length, fit),
+    fitText === undefined ? 1 : fitScale(raw, [...text].length, fitText));
   const cell = raw === null ? null : raw * k;
   const shrink = k < 1 ? { fontSize: size * k } : null;
   const a11y = label !== undefined
@@ -108,9 +112,16 @@ function TabNum({ text, font, size, style, label, testID, maxScale, fit }: {
   );
 }
 
+/**
+ * HUD cash width (ui.typographyV2 digit cells): Screen measures the title block, CashTicker its own
+ * width; `room` is what the cash may use so it stays on one line. Empty (RC) with the flag OFF.
+ */
+const CashFit = React.createContext<{ room?: number; onCash?: (width: number) => void }>({});
+
 /** Cash readout that does a little bounce when a big payout lands. */
 function CashTicker({ cash }: { cash: number }) {
   const c = useColors();
+  const fit = React.useContext(CashFit);
   const scale = useHudFontScale();
   const reduce = useReduceMotion();
   const prev = useRef(cash);
@@ -131,10 +142,10 @@ function CashTicker({ cash }: { cash: number }) {
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   const glow = useAnimatedStyle(() => ({ opacity: flash.value }));
   return (
-    <Animated.View style={[st, { alignItems: 'flex-end' }]}>
+    <Animated.View style={[st, { alignItems: 'flex-end' }]} onLayout={fit.onCash && ((e) => fit.onCash?.(e.nativeEvent.layout.width))}>
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
       {typographyOn()
-        ? <TabNum testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]} maxScale={scale}
+        ? <TabNum testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]} maxScale={scale} fitText={fit.room}
             label={`Cash ${moneyA11y(cash)}`} />
         : <Text maxFontSizeMultiplier={scale} numberOfLines={scale !== undefined ? 1 : undefined} adjustsFontSizeToFit={scale !== undefined} minimumFontScale={scale !== undefined ? 0.6 : undefined}
             style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={`Cash ${money(cash)}`}>{money(cash)}</Text>}
@@ -401,6 +412,15 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
   useAnnounce('toast', message);
   const [dockHeight, setDockHeight] = React.useState<number | null>(null);
   const bannerAt = bannerBottom(bottom, dockHeight, dock !== undefined);
+  // HUD cash on one line with digit cells (ui.typographyV2): title block and cash widths from onLayout.
+  const cashFitOn = typographyOn();
+  const [titleW, setTitleW] = React.useState<number | null>(null);
+  const [cashW, setCashW] = React.useState<number | null>(null);
+  const settle = (set: React.Dispatch<React.SetStateAction<number | null>>) => (w: number) => set((old) => (old !== null && Math.abs(old - w) < 1 ? old : w));
+  const cashFit = React.useMemo(() => (cashFitOn
+    ? { room: titleW !== null && cashW !== null ? cashRoom(titleW, cashW) : undefined, onCash: settle(setCashW) }
+    : {}), [cashFitOn, titleW, cashW]);
+  const onTitle = cashFitOn ? (e: LayoutChangeEvent) => settle(setTitleW)(e.nativeEvent.layout.width) : undefined;
   const tabsV2 = useFeatureFlag('nav.tabsV2');
   const scale = useHudFontScale();
   // A-DS-01 (ui.hudV2): Club keeps the full HUD; every other screen gets the compact one. OFF = RC.
@@ -409,7 +429,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
     <View testID="hud-compact" style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
       <View style={s.row}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={32} />
-        <View style={{ flex: 1, marginLeft: 4, minWidth: 0 }}>
+        <View style={{ flex: 1, marginLeft: 4, minWidth: 0 }} onLayout={onTitle}>
           <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
           <Text maxFontSizeMultiplier={scale} style={[s.clubCompact, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
         </View>
@@ -425,7 +445,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
     <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
       <View style={s.row}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={40} />
-        <View style={{ flex: 1, marginLeft: 6 }}>
+        <View style={{ flex: 1, marginLeft: 6 }} onLayout={onTitle}>
           <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
           <Text maxFontSizeMultiplier={scale} style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
         </View>
@@ -437,7 +457,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
   );
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      {header}
+      <CashFit.Provider value={cashFit}>{header}</CashFit.Provider>
       {scroll ? (
         <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={{ padding: 14, paddingBottom: dock !== undefined ? 24 : bottom + 40, gap: 12 }} keyboardShouldPersistTaps="handled">
           {children}
