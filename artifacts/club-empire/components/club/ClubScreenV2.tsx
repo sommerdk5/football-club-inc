@@ -23,6 +23,7 @@ import { StageBadge } from './StageBadge';
 import { StageSheet } from './StageSheet';
 import { useClubFlags } from './useClubFlags';
 import { useStadiumStage } from './useStadiumStage';
+import { fs } from '@/components/typography';
 
 /** Minimum height of the stadium window (A-UX-36). */
 export const STADIUM_WINDOW_MIN = 300;
@@ -73,8 +74,24 @@ export function ClubScreenV2() {
   const next = onboarded ? nextStepCard(game, stage.view) : null;
   const away = offlineSummary ? sinceYouLeft(offlineSummary, offlineTimeSource, fmtDuration) : null;
 
+  // A-DS-03: the dock (the existing Sign / Upgrade buttons) is fixed above the tab bar on Club only;
+  // Screen keeps the match banner above its top edge so it never covers these buttons.
+  const dock = (
+    <View testID="club-dock" style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1.3, gap: 6 }}>
+        <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`} cost={cost}
+          disabled={full} reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
+          onPress={() => dispatch({ type: 'recruit' })} />
+        {auto ? <RecruitProgress /> : null}
+      </View>
+      <View style={{ flex: 1 }}>
+        <Btn testID="upgrade-grounds" kind="primary" label="Upgrade" sub={full ? 'Add capacity' : 'Training ground'} onPress={() => router.push({ pathname: '/business', params: { tab: 'club' } })} />
+      </View>
+    </View>
+  );
+
   return (
-    <Screen title="Club grounds" scrollEnabled={!groundGesture}>
+    <Screen title="Club grounds" scrollEnabled={!groundGesture} dock={dock}>
       {away && (
         <Card title={away.title} kicker="Offline progress · 2-hour limit">
           <Text style={{ fontFamily: F.b, fontSize: 20, color: c.foreground }}>Net change: {away.amount}</Text>
@@ -109,36 +126,25 @@ export function ClubScreenV2() {
           {DEPARTMENTS.map((d, i) => (
             <View key={d} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: DEPT_COLORS[i] }} />
-              <Text style={{ fontFamily: F.s, fontSize: 11, color: c.foreground }}>{d} {count(game, i)}</Text>
+              <Text style={{ fontFamily: F.s, fontSize: fs(11), color: c.foreground }}>{d} {count(game, i)}</Text>
             </View>
           ))}
         </View>
       </View>
 
-      {/* Dock (A-UX-36): the existing buttons, in normal flow; status text sits above, never under them. */}
+      {/* Status above the dock (A-UX-36/37): in the scroll content, never under the dock's buttons. */}
       {!el.eligible && (
         <Pressable testID="senior-progress" accessibilityRole="button" accessibilityLabel={`Senior squad ${el.seniorCount} of ${el.minimum}. ${el.reason}`}
           onPress={() => { tap(); router.push('/squad'); }}
           style={({ pressed }) => ({ backgroundColor: c.goldSoft, borderRadius: 16, borderWidth: 1.5, borderColor: c.accent, padding: 12, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.navySoft }}>SENIOR LEAGUE LOCKED · DIV {game.league.division}</Text>
+            <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.4, color: c.navySoft }}>SENIOR LEAGUE LOCKED · DIV {game.league.division}</Text>
             <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{el.seniorCount}/{el.minimum} Senior</Text>
           </View>
           <Bar value={el.seniorCount / Math.max(1, el.minimum)} color={c.primary} track="#14213D18" />
           <Text style={{ fontFamily: F.m, fontSize: 12, color: c.foreground }} numberOfLines={2}>{el.reason}</Text>
         </Pressable>
       )}
-      <View testID="club-dock" style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1.3, gap: 6 }}>
-          <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`} cost={cost}
-            disabled={full} reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
-            onPress={() => dispatch({ type: 'recruit' })} />
-          {auto ? <RecruitProgress /> : null}
-        </View>
-        <View style={{ flex: 1 }}>
-          <Btn testID="upgrade-grounds" kind="primary" label="Upgrade" sub={full ? 'Add capacity' : 'Training ground'} onPress={() => router.push({ pathname: '/business', params: { tab: 'club' } })} />
-        </View>
-      </View>
 
       {next && (
         <Card kicker={next.kicker} title={next.title}>
