@@ -87,3 +87,5 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 | 5.12.2026 | Review r2 | WP04 `d59662e` GODKEND (8061285), WP02 `3e143fd` GODKEND (53fe2b3), WP05 `1c7062a` GODKEND MED RETTELSER (0a099ff) |
 | 5.12.2026 | WP05 R1 | Rettes i WP05: uden `clk` falder visningerne tilbage til en monoton beregning/RC-formler; WP04-registeret ændres ikke |
 | 5.12.2026 | WP05 R3 | Opnåede milepæle bevares: "Matchday regular" falder aldrig et trin; ingen udbetaling |
+| 5.12.2026 | **Batch 1 merget** til `claude/next-integration` (`3c64be2`) under ejerens brede godkendelse (BESLUTNINGSLOG 7f2b840): WP04 `d59662e` → WP02 `a425c92` → WP03 `91c9c26`. Kode identisk med testet kandidat `22c65e2` (T1 `--require-db` 54/0/1, T2 54/0/1, migrations PASS). |
+| 5.12.2026 | Batch 2 | Kandidat bygges af Test på `claude/batch2-candidate` (ikke integration) med konfliktløsninger, når reviewrettelserne er inde |
