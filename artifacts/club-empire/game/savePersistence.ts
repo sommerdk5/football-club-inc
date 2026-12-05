@@ -1,7 +1,10 @@
 import { createGame, parseSave, type Game } from './engine';
 import { quarantineOk } from './league/migrate';
-import { migrateSave } from './save/migrations';
+import { clubIdOf, PRE_SCHEMA_PREFIX, preSchemaKey, quarantineKey, recordCopy, SECTION_QUARANTINE_PREFIX } from './save/copies';
+import { migrateSave, MIGRATION_STEPS, type MigrationStep } from './save/migrations';
 import { CURRENT_SCHEMA, isTooNewForBuild, readSchema } from './save/schema';
+
+export { PRE_SCHEMA_PREFIX, SECTION_QUARANTINE_PREFIX };
 
 // Save slot handling, kept free of React Native so it can be checked with a fake
 // storage. Rules:
@@ -24,9 +27,8 @@ export const LEAGUE_QUARANTINE_PREFIX = 'club-empire/save/v1:league-quarantine:'
 /** League (L1): the raw save as it was before its first load by a league build. Written once,
  *  never overwritten (05 §3.4), so both an older and this build can always fall back to it. */
 export const PRE_LEAGUE_KEY = 'club-empire/save/v1:pre-league';
-/** Save framework (A-SAV-13): the raw save as it was before its first migration away from a
- *  schema, as `${PRE_SCHEMA_PREFIX}${fromSchemaId}`. Written once, never overwritten. */
-export const PRE_SCHEMA_PREFIX = 'club-empire/save/v1:pre-schema:';
+// Save framework (A-SAV-13): PRE_SCHEMA_PREFIX (re-exported from game/save/copies.ts) holds the
+// raw save before a migration, one key per save: `${PRE_SCHEMA_PREFIX}${fromId}:${clubId}:${hash12}`.
 /** Save framework (A-SAV-12): the migrated save is written and read back here before the
  *  primary is replaced (write-then-swap). '' when no migration is in progress. */
 export const MIGRATION_STAGING_KEY = 'club-empire/save/v1:migrating';
@@ -36,9 +38,13 @@ export interface SaveStorage {
   setItem(key: string, value: string): Promise<void>;
 }
 
-/** `framework` (default false) turns the versioned save framework on (game/save/**). Off, the
- *  loader is exactly the RC 1.2.0 loader: no new keys are written and the save is not changed. */
-export type LoadOptions = { framework?: boolean };
+/**
+ * `framework` (default false) = the flag `save.partASections` (WP04 register, serverMayDisable
+ * false). Off, an RC 1.2.0 save loads exactly as in RC 1.2.0: no new keys are written and the save
+ * is not changed. The newer-save refusal (A-SAV-05) runs whatever the flag (a no-op for RC saves).
+ * `migrationSteps` is for checks only (mutation tests).
+ */
+export type LoadOptions = { framework?: boolean; migrationSteps?: readonly MigrationStep[] };
 
 /** What the framework did on this load. `swapped` = the primary now holds the migrated save. */
 export type MigrationInfo = { from: string; to: string; applied: string[]; swapped: boolean };
@@ -136,7 +142,8 @@ export async function preserveUnreadable(storage: SaveStorage, raw: string, now:
 }
 
 /** Throws NewerSaveError when the raw save needs a newer build. Unparseable text passes (parseSave reports it). */
-function refuseNewer(raw: string) {
+function refuseNewer(raw: string | null) {
+  if (isEmpty(raw)) return;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return; }
   const marker = readSchema(parsed);
@@ -147,21 +154,32 @@ const sameShop = (a: Game, b: Game) =>
   a.cash === b.cash && a.testAdClaimedAt === b.testAdClaimedAt
   && JSON.stringify(a.shopReceiptIds) === JSON.stringify(b.shopReceiptIds);
 
+/** Writes `value` under `key` unless it is already there, and reads it back. Throws on mismatch. */
+async function writeVerified(storage: SaveStorage, key: string, value: string) {
+  if ((await storage.getItem(key)) === value) return;
+  await storage.setItem(key, value);
+  if ((await storage.getItem(key)) !== value) throw new Error(`${key} could not be verified.`);
+}
+
 /**
  * Save framework (A-SAV-10–14): migrates a loaded game to CURRENT_SCHEMA. Returns the game to use
- * and what was done. Any failure returns the unmigrated game (RC behaviour); the next start
- * simply tries again, since every step is idempotent.
- *  - before the first step the raw save is kept under PRE_SCHEMA_PREFIX + source schema id
- *    (written once, read back; if that fails nothing is migrated);
- *  - the result must pass parseSave and keep cash / shop history unchanged;
- *  - `swap` (primary only): the result is written to MIGRATION_STAGING_KEY and read back, and
- *    only then to SAVE_KEY. A kill at any point leaves SAVE_KEY holding either the old save or
- *    the complete migrated save; both load.
+ * and what was done. Any failure returns the unmigrated game (RC behaviour); the next start tries
+ * again, since every step is idempotent. Order:
+ *  1. migrate in memory; the result must pass parseSave, carry the target marker and keep cash
+ *     and shop history (shopReceiptIds, testAdClaimedAt) unchanged (A-SAV-14);
+ *  2. invalid sections that were replaced are kept under SECTION_QUARANTINE_PREFIX (R4);
+ *  3. on a schema change the raw save is kept under its own pre-schema key (never overwritten,
+ *     read back), then older copies are pruned (at most 2 + the active club's, R11);
+ *  4. `swap` (primary only): the result is written to MIGRATION_STAGING_KEY and read back, then to
+ *     SAVE_KEY, then staging is cleared. Staging is a write probe, not a recovery source: the
+ *     protection against a torn SAVE_KEY write is RC's BACKUP_KEY, which loadSave wrote with the
+ *     unmigrated raw save before any of this.
+ * Every write in 2–4 is read back; a copy that does not read back stops the migration.
  */
-async function applyFramework(storage: SaveStorage, raw: string, game: Game, swap: boolean, warn: (message: string, error: unknown) => void): Promise<{ game: Game; migration?: MigrationInfo }> {
+async function applyFramework(storage: SaveStorage, raw: string, game: Game, swap: boolean, warn: (message: string, error: unknown) => void, steps: readonly MigrationStep[]): Promise<{ game: Game; migration?: MigrationInfo }> {
   let result: ReturnType<typeof migrateSave<Game & Record<string, unknown>>>;
   try {
-    result = migrateSave(game as Game & Record<string, unknown>, CURRENT_SCHEMA);
+    result = migrateSave(game as Game & Record<string, unknown>, CURRENT_SCHEMA, steps);
   } catch (error) {
     warn('Save migration failed; the save was loaded unchanged', error);
     return { game };
@@ -178,18 +196,6 @@ async function applyFramework(storage: SaveStorage, raw: string, game: Game, swa
     return { game };
   }
   const info = (swapped: boolean): MigrationInfo => ({ from: result.from.id, to: result.to.id, applied: result.applied, swapped });
-  if (result.from.n < result.to.n) {
-    try {
-      const key = `${PRE_SCHEMA_PREFIX}${result.from.id}`;
-      if (isEmpty(await storage.getItem(key))) {
-        await storage.setItem(key, raw);
-        if ((await storage.getItem(key)) !== raw) throw new Error('The pre-migration copy could not be verified.');
-      }
-    } catch (error) {
-      warn('Pre-migration copy could not be written; the save was not migrated', error);
-      return { game };
-    }
-  }
   let text: string;
   let migrated: Game;
   try {
@@ -200,10 +206,32 @@ async function applyFramework(storage: SaveStorage, raw: string, game: Game, swa
     warn('Migrated save failed validation; the save was loaded unchanged', error);
     return { game };
   }
+  try {
+    for (const q of result.quarantine) await writeVerified(storage, quarantineKey(q.name, q.value), JSON.stringify(q.value));
+  } catch (error) {
+    warn('Invalid save section could not be kept in quarantine; the save was not migrated', error);
+    return { game };
+  }
+  if (result.from.n < result.to.n) {
+    const key = preSchemaKey(result.from.id, game, raw);
+    try {
+      const there = await storage.getItem(key);
+      if (!isEmpty(there) && there !== raw) throw new Error('A different pre-migration copy already uses this key.');
+      await writeVerified(storage, key, raw);
+    } catch (error) {
+      warn('Pre-migration copy could not be written; the save was not migrated', error);
+      return { game };
+    }
+    try {
+      const club = `:${clubIdOf(game)}:`;
+      await recordCopy(storage, 'preSchema', key, k => k.includes(club));
+    } catch (error) {
+      warn('Old pre-migration copies could not be cleaned up', error);
+    }
+  }
   if (!swap) return { game: migrated, migration: info(false) };
   try {
-    await storage.setItem(MIGRATION_STAGING_KEY, text);
-    if ((await storage.getItem(MIGRATION_STAGING_KEY)) !== text) throw new Error('The migrated save could not be verified.');
+    await writeVerified(storage, MIGRATION_STAGING_KEY, text);
     await storage.setItem(SAVE_KEY, text);
   } catch (error) {
     warn('Migrated save could not be stored; the save was loaded unchanged', error);
@@ -224,12 +252,14 @@ export async function loadSave(
   options: LoadOptions = {},
 ): Promise<LoadResult> {
   const framework = options.framework === true;
+  const steps = options.migrationSteps ?? MIGRATION_STEPS;
   const raw = await storage.getItem(SAVE_KEY);
   let primaryError: string | null = null;
   let preservedKey: string | null = null;
+  let backup: string | null | undefined;
   if (!isEmpty(raw)) {
-    // A save from a newer schema is never read, backed up or replaced (A-SAV-05).
-    if (framework) refuseNewer(raw);
+    // A save from a newer schema is never read, backed up or replaced (A-SAV-05), flag or not.
+    refuseNewer(raw);
     try {
       const game = parseSave(raw);
       try {
@@ -239,13 +269,16 @@ export async function loadSave(
       }
       await preserveLeagueCopies(storage, raw, game, warn);
       if (!framework) return { kind: 'loaded', game, source: 'primary' };
-      const done = await applyFramework(storage, raw, game, true, warn);
+      const done = await applyFramework(storage, raw, game, true, warn, steps);
       return done.migration
         ? { kind: 'loaded', game: done.game, source: 'primary', migration: done.migration }
         : { kind: 'loaded', game: done.game, source: 'primary' };
     } catch (error) {
       primaryError = message(error);
     }
+    // A newer backup is refused before anything (even the unreadable copy) is written (R10).
+    backup = await storage.getItem(BACKUP_KEY);
+    if (backup !== raw) refuseNewer(backup);
     // Keep the unreadable save before anything can replace it. If this fails,
     // stop here: the primary stays untouched and the player sees the error.
     try {
@@ -255,14 +288,14 @@ export async function loadSave(
       throw new UnreadableSaveError(primaryError, null);
     }
   }
-  const backup = await storage.getItem(BACKUP_KEY);
+  if (backup === undefined) backup = await storage.getItem(BACKUP_KEY);
   if (!isEmpty(backup) && backup !== raw) {
-    if (framework) refuseNewer(backup);
+    refuseNewer(backup);
     try {
       const game = parseSave(backup);
       await preserveLeagueCopies(storage, backup, game, warn);
       if (!framework) return { kind: 'loaded', game, source: 'backup', preservedKey, primaryError };
-      const done = await applyFramework(storage, backup, game, false, warn);
+      const done = await applyFramework(storage, backup, game, false, warn, steps);
       return done.migration
         ? { kind: 'loaded', game: done.game, source: 'backup', preservedKey, primaryError, migration: done.migration }
         : { kind: 'loaded', game: done.game, source: 'backup', preservedKey, primaryError };
@@ -275,12 +308,22 @@ export async function loadSave(
 }
 
 /**
+ * A new club. With the framework on (R3) it starts on CURRENT_SCHEMA (`sch` + sections) at once,
+ * so it is never mistaken for an RC 1.2.0 save and needs no migration (nothing to copy). Pure.
+ */
+export function newClub(now: number, options: LoadOptions = {}): Game {
+  const game = createGame(now);
+  if (options.framework !== true) return game;
+  return migrateSave(game as Game & Record<string, unknown>, CURRENT_SCHEMA, options.migrationSteps ?? MIGRATION_STEPS).save;
+}
+
+/**
  * Explicit "start a new club" from the error screen: the current primary is
  * preserved first (when it holds anything), then a fresh club is returned for
  * the caller to write. Throws, writing nothing, if the old save cannot be kept.
  */
-export async function startNewClub(storage: SaveStorage, now: number): Promise<{ game: Game; preservedKey: string | null }> {
+export async function startNewClub(storage: SaveStorage, now: number, options: LoadOptions = {}): Promise<{ game: Game; preservedKey: string | null }> {
   const raw = await storage.getItem(SAVE_KEY);
   const preservedKey = isEmpty(raw) ? null : await preserveUnreadable(storage, raw, now);
-  return { game: createGame(now), preservedKey };
+  return { game: newClub(now, options), preservedKey };
 }

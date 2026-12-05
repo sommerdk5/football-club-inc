@@ -1,9 +1,10 @@
 // Save size and performance budgets (Master spec A §4.5, A-SAV-30/31/32).
 //
 // Part A budgets, not economy values: 400 KB is the hard T3 limit and 250 KB the plan target
-// at 1,000 h (owner decision §15 nr. 5). Writing must stay < 16 ms in the Node perf proxy (T2);
-// club year change < 50 ms. These move to the TUNING table (`save.maxBytes`, `perf.*`, A-CFG-20)
-// once WP04 provides it; callers pass a budget object, so the signature stays.
+// at 1,000 h (owner decision §15 nr. 5; coordinator 5.12.2026: 1 KB = 1000 bytes, so 400 KB =
+// 400 000 bytes). Writing must stay < 16 ms in the Node perf proxy (T2); club year change
+// < 50 ms. The values equal WP04's TUNING keys (A-CFG-20, see SAVE_BUDGET_TUNING_KEYS); once that
+// table is merged, callers read it and pass the budget object, so the signature stays.
 
 export type SaveBudget = {
   /** Hard limit in T3 (bytes, UTF-8). */
@@ -17,11 +18,18 @@ export type SaveBudget = {
 };
 
 export const SAVE_BUDGET: Readonly<SaveBudget> = Object.freeze({
-  hardLimitBytes: 400 * 1024,
-  targetBytes: 250 * 1024,
+  hardLimitBytes: 400_000,
+  targetBytes: 250_000,
   saveMs: 16,
   yearChangeMs: 50,
 });
+
+/** Which TUNING key (WP04) each budget field mirrors. targetBytes has no key yet (Part B). */
+export const SAVE_BUDGET_TUNING_KEYS = Object.freeze({
+  hardLimitBytes: 'save.maxBytes',
+  saveMs: 'perf.saveWriteMs',
+  yearChangeMs: 'perf.clubYearRolloverMs',
+} as const);
 
 /** Part A sections are bounded by caps, not by play time (A-SAV-32). */
 export const SECTION_MAX_BYTES = 1024;

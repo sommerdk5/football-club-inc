@@ -1,6 +1,12 @@
 # WP02 – save-rammeværk: rapport (Dev-1)
 
-Gren: `claude/wp02-save-framework`. Grundlag: `MASTER-del-A-1.0.md` §4. API: `kontrakter/wp02-save-api.md` (v1.1). Ønsker til andres filer: `kontrakter/wp02-integration.md`.
+| | |
+|---|---|
+| Gren | `claude/wp02-save-framework` |
+| Grundlag | `MASTER-del-A-1.0.md` §4 |
+| API | `kontrakter/wp02-save-api.md` (**v2**) |
+| Ønsker til andres filer | `kontrakter/wp02-integration.md` |
+| Review | `reviews/REVIEW-wp02-517f856.md` (GODKEND MED RETTELSER). R1–R11 er rettet efter koordinatorens beslutninger, se afsnittet nedenfor |
 
 ## Hvad er ændret
 
@@ -8,94 +14,102 @@ Nye filer i `artifacts/club-empire/game/save/`:
 
 | Fil | Indhold |
 |---|---|
-| `schema.ts` | Skematabel: `RC1.2.0` (n 0) og `TF1` (n 1, sektion `clk` rev 1). Skemaversionen ligger i top-level-nøglen `sch` = `{ id, n, min }`. `Game.version` forbliver 2. |
-| `sections.ts` | Sektionsregister og `loadSection(save, name, rev)`: manglende/ugyldig sektion genskabes, højere `rev` bevares urørt og læses ikke. Ren funktion. |
-| `clk.ts` | `clk` rev 1 som tom ramme `{ rev: 1 }`. Ingen tællerlogik; WP05 fylder den. |
-| `watermark.ts` | Hjælpere til vandmærker (`ls.cal.md`, seniorsæson, runde) og sammenligning ("same"/"ahead"/"unknown"). Bruges endnu ikke. |
-| `migrations.ts` | Migrationskæde med trin `rc120-to-tf1` (0 → 1) og `migrateSave` (ren, idempotent, migrerer aldrig ned, reparerer manglende sektioner). |
-| `hash.ts` | SHA-256 i ren JS (Hermes har ingen WebCrypto) + `saveHash`. |
-| `budget.ts` | Budgetter (400 KB hård grænse, 250 KB mål, 16 ms lagring, 50 ms klubår) og målekrog `measureSave` + `sectionSizes`. |
-| `transfer.ts` | Eksport/import-kerne kun til testbuilds: kuvert med sha256, fjernelse af købs-/identitetsdata, fail-closed gate, import med backup. |
-| `index.ts` | Samlet eksport. |
-| – | (Mine interne checks ligger i `game/`, se nedenfor.) |
+| `schema.ts` | Skematabel med `RC1.2.0` (n 0) og `TF1` (n 1, sektion `clk` rev 1). Skemaversionen ligger i top-level-nøglen `sch` = `{ id, n, min }`. `Game.version` forbliver 2 |
+| `sections.ts` | `loadSection`: en manglende eller ugyldig sektion genskabes, og den ugyldige værdi gives tilbage til karantæne. En højere `rev` bevares urørt. Filen indeholder også reglen om rev-bump |
+| `clk.ts` | `clk` rev 1 som tom ramme. WP05 fylder den |
+| `watermark.ts` | Hjælpere til vandmærker |
+| `migrations.ts` | Kæden `rc120-to-tf1` og `migrateSave`: ren og idempotent, migrerer aldrig ned og rapporterer, hvad der skal i karantæne |
+| `hash.ts` | SHA-256 i ren JS |
+| `budget.ts` | Budgetter i bytes (400 000 / 250 000) og ms (16 / 50), samme værdier som WP04's TUNING. Målekrog `measureSave` |
+| `copies.ts` | Nøgleformater for før-migrations-, pre-import- og karantænekopier samt kopiindeks og oprydning |
+| `transfer.ts` | Eksport/import kun til testbuilds. Er ikke i index |
+| `index.ts` | Samlet eksport (uden `transfer`) |
 
-Nye checks (tildelt WP02): `game/save-framework.check.ts`, `game/save-persistence-framework.check.ts`, `game/save-transfer.check.ts`. De opdages automatisk af `run-checks.mjs` og har ingen `@ts-nocheck`.
+Nye checks, tildelt WP02: `game/save-framework.check.ts`, `game/save-persistence-framework.check.ts` og `game/save-transfer.check.ts`.
 
-Ændret: `game/savePersistence.ts` – `loadSave` har fået en valgfri fjerde parameter `{ framework: true }` samt `NewerSaveError`, `PRE_SCHEMA_PREFIX`, `MIGRATION_STAGING_KEY`, `MigrationInfo`. Uden parameteren kører præcis RC 1.2.0's sti. `game/saveCheckpoint.ts` er uændret.
+Ændret: `game/savePersistence.ts`.
+- `loadSave(..., { framework })` svarer til flaget `save.partASections`.
+- Nyt: `NewerSaveError`, `newClub`, `startNewClub(..., options)` og `MIGRATION_STAGING_KEY`.
+- `PRE_SCHEMA_PREFIX` og `SECTION_QUARANTINE_PREFIX` re-eksporteres herfra.
 
-**Rammeværket er slukket.** Ingen app-kode kalder det endnu, så appen opfører sig som RC 1.2.0. Det tændes via flaget og GameContext-ændringen i `wp02-integration.md`. Integrationen tildeles separat i bølge 2.
+`game/saveCheckpoint.ts` er uændret.
 
-## Sådan virker migrationen (framework tændt)
+**Rammeværket er ikke koblet på.** Appen opfører sig som RC 1.2.0. GameContext-integrationen tildeles i bølge 2 (`wp02-integration.md` pkt. 3).
 
-1. `sch` læses før `parseSave`. Kræver savet et nyere build (`min` > buildets skema), kastes `NewerSaveError`; intet skrives, og backup bruges ikke.
-2. RC-stien kører uændret (`parseSave`, backup, liga-kopier).
-3. Før første trin skrives råsavet én gang under `club-empire/save/v1:pre-schema:RC1.2.0` og læses tilbage (overskrives aldrig).
-4. Migration i hukommelsen. Resultatet valideres med `parseSave`, og kasse og købshistorik kontrolleres for uændrethed.
-5. Resultatet skrives til `…:migrating` og læses tilbage. **Først derefter** erstattes det primære save. Til sidst ryddes `…:migrating`.
-6. Fejler et skridt, indlæses savet umigreret (RC-adfærd), og næste start prøver igen.
+## Rettelser efter review
+
+| Fund | Rettelse | Test |
+|---|---|---|
+| R1 dobbelt kreditering/clawback | Importen overtager enhedens købshistorik. `shopReceiptIds` er union af slot- og base-storages `SAVE_KEY`/`BACKUP_KEY` og filen; feltet tømmes aldrig. `testAdClaimedAt` sættes til den højeste værdi. Kan det nuværende saves historik ikke læses, afvises importen | Fejlen genskabes (1099 → 1599 og 9700 → 9400 med den gamle adfærd). Med rettelsen bliver kassen 1099 og 9700. Det er tjekket for nuværende save i base, i slot og kun i backup |
+| R2 nyere save uden flag | `refuseNewer` kører altid. For RC-saves er det en no-op. Ét flag: `save.partASections`; ønsket om `saveFramework` er trukket tilbage | `NewerSaveError` med 0 skrivninger for flag udeladt, `false` og `true`. Flag OFF med RC-save giver præcis samme skrivninger som RC (kun `BACKUP_KEY`) |
+| R3 nye klubber og nøgle pr. save | `newClub`/`startNewClub` giver `sch` og `clk` straks, når flaget er ON. Pre-schema-nøglen er `pre-schema:<fra>:<identitySeed>:<sha256[12]>` (låst i kontrakten) | Ny klub på TF1 migreres ikke og kopieres ikke. Tre klubber giver tre nøgler. En fremmed værdi på nøglen stopper migrationen |
+| R4 karantæne | Den ugyldige værdi skrives under `section-quarantine:<navn>:<hash>` og læses tilbage, før sektionen genskabes. Fejler det, migreres der ikke. Reglen om rev-bump står i kontrakten og i `sections.ts`, og `SECTION_SHAPE_SAMPLES` i checken håndhæver den | Karantæne skrives før swap. Fejlende karantæneskrivning efterlader savet urørt |
+| R5 kun test-slot | `importSave` kræver `slot.testSlot === true` (type og runtime), før noget læses eller skrives | Base-storage og en falsk brand afvises med 0 skrivninger. En gyldig import skriver kun slot-nøgler |
+| R6 index og budget | `transfer` er fjernet fra `game/save/index.ts`. 400 000 / 250 000 bytes | Checken bekræfter, at barrel-filen ikke eksporterer transfer-funktioner, og at budgettet = TUNING-værdierne |
+| R8 mutationer og garanti | Test med "løgnagtig disk" for staging og pre-schema. Injiceret trin, der ændrer kasse, kvitteringer eller ad-claim, afvises af loaderen. Kontrakten siger nu præcist, at den reelle beskyttelse mod en revet `SAVE_KEY`-skrivning er RC's `BACKUP_KEY` | Se mutationsprøver nedenfor |
+| R9 rekursiv fjernelse | `stripIdentifiers` fjerner nøgler på alle niveauer (også WP04's liste: ledger, clawback, appUserId osv.) | Indlejrede `sessionToken` og `walletId` fjernes, øvrige felter bevares. Et normalt save har 0 fund |
+| R10 backup-stien | En nyere backup afvises, før ulæselig-kopien skrives | 0 skrivninger (primært save ulæseligt eller manglende) |
+| R11 oprydning | Kopiindeks `club-empire/save/v1:copies`. Højst de 2 nyeste pr. type plus den aktive klubs pre-schema-kopier. Den nye kopi slettes aldrig, og et manipuleret indeks kan ikke slette andet end kopier af typen | 3 klubber: den ældste slettes. Den aktive klub er beskyttet. 4 importer: 2 pre-import-kopier tilbage |
+| R12 | Kommentar i `migrations.ts` henviser nu til den rigtige check | – |
 
 ## Krav-ID'er
 
 | ID | Status | Bemærkning |
 |---|---|---|
-| A-SAV-01 | Dækket | Kun nye top-level-nøgler `sch`, `clk`; check: alle RC-nøgler byte-identiske efter migration |
-| A-SAV-02 | Dækket | `loadSection` |
-| A-SAV-03 | Dækket | `SCHEMAS` med id, sektioner og rev |
-| A-SAV-04 | Ikke kode | `sch` og `clk` skal godkendes enkeltvis af ejeren før merge |
-| A-SAV-05 | Delvist | `NewerSaveError` (intet overskrives). Den forklarende skærm er UI (GameContext/app) → `wp02-integration.md` pkt. 3 |
-| A-SAV-06 | Ramme | `clk` rev 1 tom; indhold i WP05 |
-| A-SAV-07 | Ramme | Vandmærke-hjælpere; lagring i `clk` er WP05 |
+| A-SAV-01, 02, 03 | Dækket | |
+| A-SAV-04 | Ejer | `sch` og `clk` lægges i godkendelsespakken (koordinatoren) |
+| A-SAV-05 | Delvist | `NewerSaveError` kører altid og skriver intet. Den forklarende skærm kommer i bølge 2 |
+| A-SAV-06, 07 | Ramme | Indhold i WP05 |
 | A-SAV-08 | Overholdt | Ingen del B-felter |
-| A-SAV-10 | Dækket | Kæde med rene trin, kan springe versioner over |
-| A-SAV-11 | Dækket | Samme hash ved to kørsler (kæde og trin), testet på 31 korpus-saves |
-| A-SAV-12 | Dækket | Write-then-swap; kill ved hver eneste skrivning testet |
-| A-SAV-13 | Dækket | `pre-schema:<fra-id>`, skrives én gang |
-| A-SAV-14 | Dækket | Trin rører ikke kasse/kvitteringer/`rng`/`config`/`ls`; loaderen kontrollerer kasse og købshistorik. Remove Ads ligger ikke i savet |
-| A-SAV-15 | Delvist | Historiske saves + simulerede saves i mine checks; fuldt korpus (5–1000 t, ejerens kopier) er WP03 |
-| A-SAV-16 | Dækket (design) | Del B tilføjer kun rækker i `SCHEMAS` og trin i `MIGRATION_STEPS` |
-| A-SAV-20 | WP03 | Testen mod frosset `parseSave` er testagentens. Mine checks bruger `engine.ts`, som er uændret siden `390eac2` |
-| A-SAV-21 | Dækket | 1.2.0 bevarer `sch`/`clk` ved indlæsning, spil og lagring; ny build migrerer ikke igen (testet) |
-| A-SAV-22 | WP03 | Compat-matrix |
-| A-SAV-30 | Krog | `measureSave` (serialiseringstid); klubårsskifte måles af perf-proxy i T2 |
-| A-SAV-31 | Krog | 400 KB/250 KB i `SAVE_BUDGET`; flyttes til TUNING (WP04) |
-| A-SAV-32 | Dækket | `clk` rammen er 9 bytes; check < 1 KB |
-| A-SAV-40 | Dækket | Kuvert med alle felter og sha256, maks. 400 KB |
-| A-SAV-41 | Forslag | Se åbne spørgsmål |
-| A-SAV-42, 43 | Ikke kode | Transport og UI → `wp02-integration.md` pkt. 5 |
-| A-SAV-44 | Kerne | `importAllowed` (fail closed: build-vagt + flag + testmiljø); bundle-vagt → pkt. 6 |
-| A-SAV-45 | Dækket | Checksum, `parseSave`, normal kæde, backup før import, køb krediteres aldrig fra filen |
-| A-SAV-50 | Delvist | M0 i mine checks; CI er WP03 |
-| A-SAV-51–54 | Ikke WP02-kode | Builds/enheder kræver særskilt godkendelse |
-| A-TEK-22, 24 | Dækket for loaderen | Slukket = RC-sti; et TF1-save indlæst slukket bevarer sektionerne |
+| A-SAV-10, 11, 12 | Dækket | Kill ved hver skrivning testet |
+| A-SAV-13 | Dækket | Kopi pr. save, læst tilbage, overskrives aldrig. Oprydning efter koordinatorbeslutning |
+| A-SAV-14 | Dækket | På trin-niveau og i loaderens invariant (mutationstestet) |
+| A-SAV-15 | Delvist | Fuldt korpus hos WP03 |
+| A-SAV-16 | Dækket (design) | |
+| A-SAV-20, 22 | WP03 | |
+| A-SAV-21 | Dækket | |
+| A-SAV-30, 31 | Krog | Værdier = TUNING |
+| A-SAV-32 | Dækket | |
+| A-SAV-40 | Dækket | Maks. 400 000 bytes |
+| A-SAV-41 | Dækket | Rekursiv fjernelse. Ved import overtages enhedens købshistorik (R1) |
+| A-SAV-42, 43 | Ikke kode | UI og transport, bølge 2+ |
+| A-SAV-44 | Kerne | Gate + kun test-slot. Bundle-guard hos WP03 |
+| A-SAV-45 | Dækket | |
+| A-SAV-50 | Delvist | M0 i mine checks |
+| A-SAV-51–54 | Ikke WP02-kode | |
+| A-TEK-22, 24 | Dækket for loaderen | |
 
 ## Tests, der faktisk er kørt
 
-- `node scripts/run-checks.mjs --skip-shop`: **45 bestået, 0 fejlet, 1 sprunget over** (`capture-office-baseline`, som altid), heraf mine tre checks `check:save-framework`, `check:save-persistence-framework` og `check:save-transfer`. Typecheck bestået. Shop-integration ikke kørt (`--skip-shop`; ingen shop-kode berørt).
-  - Første kørsel fejlede `check:testSave`, fordi en kommentar i `transfer.ts` nævnte mappenavnet for testværktøjerne (checket leder efter importører af det navn). Kommentaren er rettet, og kørslen er gentaget grøn.
-- Mine egne checks (opdaget og kørt af `run-checks.mjs`). De er desuden typetjekket strengt med `tsc` og Node-typer (`@types/node`) via en midlertidig tsconfig: 0 fejl. App-`tsconfig.json` udelukker `game/*.check.ts`, så det almindelige typecheck tjekker dem ikke.
-  - `save-framework.check.ts` – bestået: SHA-256 mod `node:crypto`, skemamarkør, `loadSection`, migration af 31 saves (29 historiske + ny + 3 sæsoner) med uændrede RC-nøgler og samme hash ved gentagelse, tur-retur gennem 1.2.0-parse og spil, budgetkrog.
-  - `save-persistence-framework.check.ts` – bestået: slukket = RC, rækkefølge pre-schema → staging → primær → ryd staging, kill ved hver skrivning (primært save altid læsbart; genstart giver samme hash; ingen efterladt staging), fejlende skrivninger, nyere save afvist uden skrivninger, backup-sti, tur-retur ny → 1.2.0 → ny via storage.
-  - `save-transfer.check.ts` – bestået: kuvert, ingen lækkede id'er, manipulation/størrelse afvist, gate, import med backup.
-- Måling (Node, denne maskine): 10/50/120 sæsoner = 54/94/121 KB, serialisering ≤ 0,7 ms, migration ≤ 0,3 ms.
+- `node scripts/run-checks.mjs --skip-shop`: **45 bestået, 0 fejlet, 1 sprunget over** (`capture-office-baseline`, som altid). Typecheck bestået. Shop-integration er ikke kørt, fordi ingen shop-kode er ændret. Mine tre checks er med i tallet.
+  - En mellemkørsel fejlede `check:testSave`, fordi en kommentar i `transfer.ts` igen nævnte mappenavnet for testværktøjerne. Kommentaren er rettet, og den endelige kørsel er grøn.
+- Mine tre checks er typetjekket strengt med `tsc` og Node-typer via en midlertidig tsconfig: 0 fejl.
+- **Mutationsprøver** (kode ændret midlertidigt, check kørt, kode gendannet): 9 af 9 fanget.
+  - Loaderen: ingen read-back af staging, ingen read-back af pre-schema, ingen `sameShop`, ingen karantæne, `refuseNewer` kun med flag (primært save), `refuseNewer` kun med flag (backup).
+  - Transfer: kvitteringer tømt ved import, intet slot-tjek, ikke-rekursiv fjernelse.
+- Måling fra første runde (Node): 10/50/120 sæsoner = 54/94/121 KB, serialisering ≤ 0,7 ms.
 
 ## Kendte fejl og risici
 
-- **Ikke koblet på.** Uden GameContext-ændringen og flaget gør rammeværket intet i appen.
-- En ugyldig sektion genskabes, og det ugyldige indhold gemmes ikke (spec siger "genskabes"). Det kan koste data, hvis en fremtidig fejl skriver en ugyldig sektion.
-- Før-migrationskopien er en fuld kopi af savet (i dag ca. 50–120 KB) og bliver liggende. Den midlertidige staging-kopi ryddes.
-- Skrivesikkerheden antager, at hvert `AsyncStorage.setItem` er atomart pr. nøgle (som RC's egen backup-regel).
-- En ny klub får først `sch`/`clk` ved næste start (forslag i `wp02-integration.md` pkt. 3d).
-- `NewerSaveError` vises i dag af den eksisterende generiske fejlskærm (uden "Start new club"). Det er sikkert, men det er ikke den forklarende skærm, som A-SAV-05 kræver.
+- **Ikke koblet på**, før bølge 2 laver GameContext-integrationen. Indtil da får en ny klub ikke `sch` ved første start; `newClub` skal bruges (pkt. 3c).
+- `NewerSaveError` vises i dag af den generiske fejlskærm. Det er sikkert, men ikke den forklarende skærm.
+- Kopier: højst 2 pre-schema-kopier pr. type plus den aktive klubs (én pr. skemaskifte) og 2 pre-import-kopier. Hver kan være op til 400 KB.
+- Karantænenøgler har ingen loft. Der skrives én pr. forskellig ugyldig værdi, hvilket i praksis kun sker ved fejl.
+- Skrivesikkerheden antager, at `setItem` er atomart pr. nøgle. Den reelle beskyttelse mod en revet skrivning er RC's `BACKUP_KEY`.
+- **Ny adfærd med flaget OFF:** et save med `sch.min` højere end buildets skema afvises nu, også med flaget slukket. Ingen RC- eller TF1-save har det, så adfærden er uændret for alle saves, der findes i dag.
+- R1-rettelsen forudsætter, at UI'et sender `deviceStorage` = base-storage med til `importSave`. Det er påkrævet i API'et.
 
 ## Konsekvenser for eksisterende saves
 
-- Med flaget slukket: ingen. Saves skrives byte-identisk med RC 1.2.0.
-- Med flaget tændt: et RC 1.2.0-save får `"clk":{"rev":1}` og `"sch":{"id":"TF1","n":1,"min":0}` sidst i objektet. Intet andet ændres. Desuden skrives nøglen `club-empire/save/v1:pre-schema:RC1.2.0` én gang. Savet kan stadig indlæses, spilles og gemmes af RC 1.2.0 uden tab.
+- **Flag OFF:** ingen. RC-saves skrives byte-identisk.
+- **Flag ON:**
+  - Et RC-save får `clk` og `sch` sidst i objektet.
+  - Én kopi skrives under `pre-schema:RC1.2.0:<identitySeed>:<hash>`, og kopiindekset skrives.
+  - RC 1.2.0 kan fortsat indlæse, spille og gemme savet.
 
 ## Åbne spørgsmål
 
-1. **A-SAV-41 `shopReceiptIds`:** forslaget er, at eksport og import sætter feltet til `[]` (det indeholder både købs-id'er og clawback-ledger) og `testAdClaimedAt` til 0. Savet validerer så i `parseSave`, og køb krediteres kun fra serveren. Ejer/review bør bekræfte, at et tomt felt i testslottet ikke kan få staging-serveren til at kreditere igen.
-2. **A-SAV-04:** `sch` (markør) og `clk` (sektion) skal godkendes enkeltvis af ejeren før merge.
-3. **Nyere-save-politik:** `min` i markøren afgør, om et ældre build må spille et nyere save. TF1 sætter `min = 0` (1.2.0 må spille det). Hvert senere trin skal tage stilling til `min`.
-4. Skal en ugyldig sektion gemmes i karantæne (som `lsq`) i stedet for blot at blive genskabt? Det ville kræve endnu en ny sektion (A-SAV-04).
-5. Eksport-UI og -transport kræver nye Expo-afhængigheder (delingsark/filvælger) → ejergodkendelse.
+1. **A-SAV-04:** godkendelse af `sch` og `clk` går via godkendelsespakken.
+2. **Nyere-save-politik:** hvert senere skema skal fastsætte `min`.
+3. Eksport-UI kræver nye Expo-afhængigheder og derfor ejergodkendelse.
+4. Skal karantænenøgler også have et loft (fx de 5 nyeste)?

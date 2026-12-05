@@ -6,7 +6,12 @@
 //  - loadSection is the single entry point: a missing or invalid section is recreated
 //    (idempotently); a section with a higher `rev` than this build knows is kept untouched and
 //    is not read;
-//  - everything here is pure: inputs are never mutated.
+//  - everything here is pure: inputs are never mutated;
+//  - RULE (coordinator 5.12.2026): any change to the shape of a section - a new, removed or
+//    retyped field, or a stricter `valid` - requires a rev bump and an upgrade step. A value a
+//    build has ever written for (name, rev) must stay valid forever (checked against
+//    SECTION_SHAPE_SAMPLES in game/save-framework.check.ts). Invalid values that are replaced
+//    are handed back as `replaced` so the loader can quarantine them first.
 import { CLK_SECTION } from './clk';
 
 export type SectionValue = { rev: number } & Record<string, unknown>;
@@ -27,7 +32,9 @@ export const SECTIONS: Readonly<Record<string, SectionDef>> = Object.freeze({
 
 export type SectionLoad =
   | { state: 'ok'; value: SectionValue }
-  | { state: 'created'; value: SectionValue }
+  /** `replaced` holds the discarded invalid value (absent when the section was missing). It
+   *  must be kept in quarantine by the caller before the new value is stored (R4). */
+  | { state: 'created'; value: SectionValue; replaced?: unknown }
   | { state: 'newer'; value: null };
 
 const plainObject = (v: unknown): v is Record<string, unknown> =>
@@ -52,5 +59,6 @@ export function loadSection<T extends Record<string, unknown>>(save: T, name: st
   // explicit upgrade step in the migration chain once a section has a rev 2.)
   const value = def.create(save);
   if (!def.valid(value)) throw new Error(`Save section "${name}" create() produced an invalid value.`);
-  return { save: { ...save, [name]: value }, load: { state: 'created', value } };
+  const load: SectionLoad = current === undefined ? { state: 'created', value } : { state: 'created', value, replaced: current };
+  return { save: { ...save, [name]: value }, load };
 }

@@ -60,7 +60,21 @@ const rcSaves: [string, string][] = [
   for (const invalid of [null, 5, 'x', [], { rev: 0 }, { rev: '1' }, { nope: true }]) {
     const r = loadSection({ clk: invalid } as Raw, 'clk', 1);
     assert.equal(r.load.state, 'created', JSON.stringify(invalid)); assert.deepEqual(r.save.clk, { rev: 1 });
+    assert.ok(r.load.state === 'created' && 'replaced' in r.load && r.load.replaced === invalid, 'invalid value handed back for quarantine');
   }
+  assert.ok(r1.load.state === 'created' && !('replaced' in r1.load), 'missing section: nothing to quarantine');
+  // Rev-bump rule: every shape ever written for (section, rev) must stay valid forever. Add a
+  // sample here whenever a build writes a new shape; a stricter `valid` without a rev bump fails.
+  const SECTION_SHAPE_SAMPLES: Record<string, Record<number, unknown[]>> = { clk: { 1: [{ rev: 1 }] } };
+  for (const [name, byRev] of Object.entries(SECTION_SHAPE_SAMPLES)) {
+    for (const [rev, samples] of Object.entries(byRev)) {
+      if (Number(rev) !== SECTIONS[name].rev) continue;
+      for (const v of samples) assert.ok(SECTIONS[name].valid(v), `${name} rev ${rev}: written shape ${JSON.stringify(v)} must stay valid`);
+    }
+    assert.ok(byRev[SECTIONS[name].rev]?.length, `${name}: samples for the current rev`);
+    assert.ok(byRev[SECTIONS[name].rev].some(v => JSON.stringify(v) === JSON.stringify(SECTIONS[name].create({}))), `${name}: create() shape is sampled`);
+  }
+  assert.ok(Object.keys(SECTIONS).every(n => n in SECTION_SHAPE_SAMPLES), 'every section has shape samples');
   const future = deepFreeze({ clk: { rev: 2, data: [1, 2, 3] } } as Raw);
   const r3 = loadSection(future, 'clk', 1);
   assert.equal(r3.load.state, 'newer'); assert.equal(r3.load.value, null); assert.equal(r3.save, future, 'newer rev kept untouched');
@@ -110,7 +124,18 @@ const rcSaves: [string, string][] = [
   const dropped = { ...tf1 }; delete dropped.clk;
   const fixed = migrateSave(dropped);
   assert.deepEqual(fixed.applied, ['repair:clk']); assert.deepEqual((fixed.save as Raw).clk, { rev: 1 });
+  assert.deepEqual(fixed.quarantine, [], 'a missing section is not quarantined');
   assert.deepEqual(migrateSave(fixed.save).applied, []);
+  // Invalid section values are reported for quarantine (by the repair pass and by a step).
+  const broken = migrateSave({ ...tf1, clk: { rev: 'x', counters: [9] } });
+  assert.deepEqual(broken.applied, ['repair:clk']);
+  assert.deepEqual(broken.quarantine, [{ name: 'clk', value: { rev: 'x', counters: [9] } }]);
+  const rcBroken = migrateSave({ ...(JSON.parse(rcSaves[1][1]) as Raw), clk: 7 });
+  assert.deepEqual(rcBroken.applied, ['rc120-to-tf1']);
+  assert.deepEqual(rcBroken.quarantine, [{ name: 'clk', value: 7 }]);
+  assert.deepEqual(migrateSave({ ...tf1, clk: { rev: 9 } }).quarantine, [], 'newer rev is not quarantined');
+  // Injected step list (checks only) is honoured.
+  assert.throws(() => migrateSave(JSON.parse(rcSaves[1][1]), CURRENT_SCHEMA, []), MigrationError);
   assert.throws(() => migrateSave(null as unknown as Raw), MigrationError);
   assert.throws(() => migrateSave([] as unknown as Raw), MigrationError);
   // RC target: nothing to do for an RC save.
@@ -139,7 +164,8 @@ const rcSaves: [string, string][] = [
   const { text, m } = measureSave(g, () => (t += 5));
   assert.equal(text, JSON.stringify(g));
   assert.equal(m.serializeMs, 5); assert.equal(m.bytes, Buffer.byteLength(text, 'utf8'));
-  assert.equal(m.overHardLimit, m.bytes > 400 * 1024); assert.equal(m.overSaveMs, false);
+  assert.deepEqual([SAVE_BUDGET.hardLimitBytes, SAVE_BUDGET.targetBytes, SAVE_BUDGET.saveMs, SAVE_BUDGET.yearChangeMs], [400_000, 250_000, 16, 50], '= WP04 TUNING save.maxBytes / perf.*');
+  assert.equal(m.overHardLimit, m.bytes > 400_000); assert.equal(m.overSaveMs, false);
   assert.equal(measureSave(g, () => (t += 20)).m.overSaveMs, true);
   assert.equal(measureSave({ s: 'x'.repeat(SAVE_BUDGET.hardLimitBytes) }).m.overHardLimit, true);
   const sizes = sectionSizes(migrateSave(g as unknown as Raw).save as Raw);
