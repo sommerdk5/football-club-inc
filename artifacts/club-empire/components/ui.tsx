@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useAnimatedStyle, u
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
+import { bannerBottom, toastBottom } from '@/components/dockLayout';
 import { economy, suggestions } from '@/game/engine';
 import { headerKickerCached, hudMatchday } from '@/game/league/views';
 import { clock, money, useGameActions, useGameSelector, useGameSnapshot, useGameUi, type Banner } from '@/context/GameContext';
@@ -384,7 +385,11 @@ function SingleBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   );
 }
 
-export function Screen({ title, children, scroll = true, scrollEnabled = true }: { title: string; children: React.ReactNode; scroll?: boolean; scrollEnabled?: boolean }) {
+/**
+ * `dock` (A-DS-03, WP15b): fixed action row under the content, above the tab bar; the match banner and
+ * toasts move above its top edge. Only the Club screen V2 passes one; without it the layout is RC.
+ */
+export function Screen({ title, children, scroll = true, scrollEnabled = true, dock }: { title: string; children: React.ReactNode; scroll?: boolean; scrollEnabled?: boolean; dock?: React.ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { message, banner } = useGameUi();
@@ -394,6 +399,8 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
   const top = Platform.OS === 'web' ? 67 : insets.top;
   const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
   useAnnounce('toast', message);
+  const [dockHeight, setDockHeight] = React.useState<number | null>(null);
+  const bannerAt = bannerBottom(bottom, dockHeight, dock !== undefined);
   const tabsV2 = useFeatureFlag('nav.tabsV2');
   const scale = useHudFontScale();
   // A-DS-01 (ui.hudV2): Club keeps the full HUD; every other screen gets the compact one. OFF = RC.
@@ -432,13 +439,19 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
     <View style={{ flex: 1, backgroundColor: c.background }}>
       {header}
       {scroll ? (
-        <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={{ padding: 14, paddingBottom: bottom + 40, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={{ padding: 14, paddingBottom: dock !== undefined ? 24 : bottom + 40, gap: 12 }} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : <View style={{ flex: 1 }}>{children}</View>}
-      {banner && <MatchBanner banner={banner} bottom={bottom} />}
+      {dock !== undefined && (
+        <View testID="screen-dock" onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
+          style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: bottom, gap: 8, backgroundColor: c.background, borderTopWidth: 1, borderColor: c.border }}>
+          {dock}
+        </View>
+      )}
+      {banner && <MatchBanner banner={banner} bottom={bannerAt} />}
       {message && (
-        <View pointerEvents="none" style={[s.toast, { bottom: banner ? bottom + 96 : bottom, backgroundColor: c.foreground }]}>
+        <View pointerEvents="none" style={[s.toast, { bottom: toastBottom(bannerAt, !!banner), backgroundColor: c.foreground }]}>
           <Text style={{ color: c.background, fontFamily: F.m, fontSize: 14 }}>{message}</Text>
         </View>
       )}
