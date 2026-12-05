@@ -49,7 +49,7 @@ Content of `e8ef33d`: rate limiter keyed by trusted-proxy client IP (`TRUST_PROX
    - `GET …/api/shop/status` → `schemaReady:true`, `webhookConfigured:true`, `appleProductionPurchasesEnabled:false`, `productionPurchasesBlockedReason:"flag_off"`, `sandboxTestEconomy:true` (R-08 §7 step 2).
    - Deployment log line `"Client IP derivation"`: `derivedIp: "public"`, `derivedIsSocket: false` (R-SEC §6).
    - Watch 429 rate and shop errors for the first hour.
-5. Also before launch (plan/04 §3.3, 07 R10): RevenueCat **Test Store** key in `.replit` rotated or removed.
+5. **[EJER – separate approval] RevenueCat Test Store key in `.replit`** (plan/04 §3.3, 07 R10; owner: "probably still there"). Steps: (a) in RevenueCat, rotate/revoke the Test Store API key; (b) remove the value from `.replit` (and from Git history only if you decide so – rewriting history needs its own approval); (c) keep any new Test Store key only in local/dev secrets, never in the repo. **Risk if left:** anyone with repo access can drive Test Store purchases into wallets of whatever API the key's RevenueCat app sends webhooks to; the server never credits Test Store events to PRODUCTION wallets (`shop.ts:379-388`, sandbox isolation), so real money and production wallets are not at risk, but test-economy abuse, webhook noise and log pollution are. The 2.0.0 release build must not contain `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY` (step 5). **Rollback:** re-issue a key in RevenueCat for dev use.
 
 **Rollback:** limiter off with `SHOP_RATE_LIMIT_SESSION_MAX=0` + `SHOP_RATE_LIMIT_QUOTE_MAX=0`; adjust `TRUST_PROXY_*`; or redeploy the previous build from Replit's deployment history (R-SEC §7). DB stays migrated (0001/0002 are additive; the old server ignores the new columns per R-11).
 
@@ -79,12 +79,29 @@ Live ads are compiled in: they need `EXPO_PUBLIC_ADMOB_LIVE_ADS=true` **at build
 
 ## 5. [EJER] Release build 2.0.0
 
-Today `eas.json` has only the `staging-a` profile (`EXPO_PUBLIC_DOMAIN=fci-staging.replit.app`, test-save import ON) – **it must not be used for the App Store build** (`app.config.js` guard rejects test-save with a production domain; R-REL). Either add a production profile (code change → owner approval) or build via Replit → Expo Launch as in R-14 §5.
+Owner decision: **build with EAS from the owner's PC** using a new `production` profile. Today `eas.json` has only `staging-a` (`EXPO_PUBLIC_DOMAIN=fci-staging.replit.app`, test-save import ON) – **it must not be used for the App Store build** (the `app.config.js` guard rejects test-save outside the test profiles).
+
+**Plan for the `production` profile (to be added in a reviewed PR, not created here):**
+```json
+"production": {
+  "distribution": "store",
+  "credentialsSource": "local",
+  "autoIncrement": false,
+  "pnpm": "10.26.1",
+  "env": {
+    "EXPO_PUBLIC_DOMAIN": "club-empire.replit.app",
+    "EXPO_PUBLIC_ADMOB_LIVE_ADS": "true",
+    "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "<same appl_ key as staging-a>",
+    "EXPO_PUBLIC_FCI_FLAGS": "<flag list from the RC godkendelsespakke>"
+  }
+}
+```
+plus `"submit": { "production": { "ios": { "ascAppId": "6840331126" } } }`. Deliberately absent: `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT`, `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY`, `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX=false`. Command on the owner's PC: `eas build -p ios --profile production`, then `eas submit -p ios --profile production` (signing as in `19-egen-signering.md`/`21-testflight-upload.md`). A guard/check should assert the profile's domain is exactly `club-empire.replit.app` and that no test keys are present.
 
 | Item | Value |
 |---|---|
 | `app.json` `expo.version` | `2.0.0` (today `1.2.0`) |
-| `ios.buildNumber` | highest build number ever uploaded in ASC (all versions) + 1 (today `7` in app.json; TF-A/RC may already have used 8, 9 …) |
+| `ios.buildNumber` | highest uploaded = 7 (owner), TF-A = **8** → RC/release **9** or the next unused number |
 | `EXPO_PUBLIC_DOMAIN` | `club-empire.replit.app` **exactly** (R-08 Gate 3 pt. 2 – only this host adopts the legacy v1 shop session) |
 | `EXPO_PUBLIC_ADMOB_LIVE_ADS` | `true` (step 4 approved) |
 | `EXPO_PUBLIC_ENABLE_APPLE_SANDBOX` | unset or `true` – **never `false`**, else App Review cannot buy |
@@ -92,7 +109,7 @@ Today `eas.json` has only the `staging-a` profile (`EXPO_PUBLIC_DOMAIN=fci-stagi
 | `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY`, `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` | **unset** |
 | Feature flags compiled ON (WP04 register, `EXPO_PUBLIC_FCI_FLAGS`) | at least `settings.privacyPolicy` (only after the policy is published), `brand.shortName` ("FC Inc."), `nav.shopFromBalance`, `shop.minutesOfIncome`, plus the Part A flags approved for launch – list to be fixed in the RC godkendelsespakke |
 | Icon | A3c2 crown with 3 points (`claude/design-team:CLAUDE_REVIEW/design/I-ikon/png/A3c2-krone-3takker*.png`), 1024 master, no alpha, dark/tinted variants |
-| Optional | `ios.config.usesNonExemptEncryption: false` (`review-notes.md` §4) |
+| Included via `claude/launch-fixes` | `ios.config.usesNonExemptEncryption: false`; "Beer" → "Lemonade" (needed for 4+); "Test ads only…" hidden in production |
 
 Smoke test on TestFlight (R-08 §7 step 5): one sandbox Small purchase is credited; shop says "Apple Sandbox"; Restore on a 2nd device returns Remove Ads; ads are Google test ads (sandbox).
 
@@ -115,7 +132,7 @@ Publish `privacy.md` §4 (after edits) at `https://as-studio.dk/footballclubinc/
 8. **In-App Purchases and Subscriptions section on the version page:** **add all 6 IAPs** – first-time IAPs are only reviewed together with a version.
 9. **App Review Information:** no sign-in required; contact; notes from `review-notes.md` §1.
 10. **Version Release:** **"Manually release this version"** (required: live purchases are activated after approval, R-08 §8).
-11. **Phased release:** **not recommended**. It only throttles *automatic updates* for existing users; with no public user base (only the owner on 1.1.0/TestFlight) it has no effect on new downloads and only delays the owner's own update. Rollout control comes from manual release + the activation switch.
+11. **Phased release:** **not recommended**. It only throttles *automatic updates* for existing App Store users; 2.0.0 is the first public version (owner confirmed), so there is nobody to phase and it has no effect on new downloads. Rollout control comes from manual release + the activation switch.
 
 **Rollback:** everything in ASC is editable until submission; after submission use "Remove from review".
 
@@ -138,7 +155,7 @@ If rejected: fix → new build number → resubmit (one round of buffer before 2
 
 Order (R-08 §8, adapted): **F1** RevenueCat Production webhook → **F2** Secrets (locks 1+2) + restart → `/shop/status` = `not_activated` or `webhook_unverified` → **F3** Send test event (lock 4) → **F4** `shop:activation status`, then `activate --min-version 2.0.0` (lock 3) → **F5** `curl -H 'x-club-empire-app-version: 2.0.0' https://club-empire.replit.app/api/shop/status` → `appleProductionPurchasesEnabled:true`; without header → `false` + `update_required`.
 
-Why `--min-version 2.0.0` (not 1.2.0 as in R-08): 1.2.0 was never released publicly; TestFlight builds run in sandbox and are unaffected. Confirm with the owner (open question).
+`--min-version 2.0.0` is **approved by the owner** (1.1.0 and 1.2.0 were never released publicly; TestFlight builds run in sandbox and are unaffected).
 
 **Rollback / emergency stop:** `shop:activation deactivate --database <db> --by <initials>` (immediate, no restart). Leave webhook and secrets in place so already-paid purchases are still delivered. **Always deactivate before changing/disabling the Production webhook** – RevenueCat never re-sends events from a period when the webhook was disabled (R-PAY §3.2).
 
@@ -151,10 +168,10 @@ Why `--min-version 2.0.0` (not 1.2.0 as in R-08): 1.2.0 was never released publi
 
 **Rollback after release:** App Store cannot roll back a binary. Options, mildest first: (1) `shop:activation deactivate` for purchase problems; (2) pause ad units in AdMob for ad problems; (3) server rollback per step 2; (4) expedited-review hotfix; (5) "Remove from Sale" in ASC as a last resort (existing installs keep working offline).
 
-## 11. Open owner decisions referenced above
+## 11. Owner decisions (5 Dec 2026, BESLUTNINGSLOG `5c7bde2`)
 
-1. Is 1.1.0 (build 6) in "Ready for Distribution" on the App Store, or was it never released? (affects What's New field, version numbering, phased-release relevance)
-2. Highest build number already uploaded in ASC (for 2.0.0's `buildNumber`).
-3. `--min-version 2.0.0` for the activation record (instead of 1.2.0)?
-4. Production build route: add an EAS `production` profile (code change) or Replit Expo Launch as in R-14 §5?
-5. Has production already got migrations 0001+0002 (step 1 skip or run)?
+1. 1.1.0 was never publicly released; 2.0.0 is the first App Store version (phased release irrelevant; no What's New field).
+2. Highest uploaded build = 7; TF-A = 8.
+3. Production activation `--min-version 2.0.0`.
+4. Release build via EAS from the owner's PC with a new `production` profile (plan in step 5).
+5. Still to confirm on the day: whether production already has migrations 0001+0002 (step 1).

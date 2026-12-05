@@ -1,6 +1,6 @@
 # Privacy – App Privacy label and privacy policy for Football Club Inc. 2.0.0 (DRAFT)
 
-**Status:** draft. Not entered in App Store Connect, **not published anywhere**. Legal review is the owner's responsibility; this is not legal advice.
+**Status:** final draft after owner answers (5 Dec 2026). Not entered in App Store Connect and **not published by this task** – the owner publishes it. Legal review is the owner's responsibility; this is not legal advice.
 **Code base checked:** `origin/claude/next-integration` @ `e3df801` (client `artifacts/club-empire`, server `artifacts/api-server`, schema `lib/db/src/schema/club-shop.ts`), plus WP06/WP04 branches where noted.
 **Reused:** `claude/wp04-flags-config:CLAUDE_REVIEW/impl/wp04-privatliv.md` (A-TEK-30–32), `claude/wp04-flags-config:artifacts/club-empire/game/contracts/privacy.ts`, `artifacts/club-empire/docs/admob-ios.md` (owner's AdMob notes incl. Google's disclosure list), `claude/testflight-plan:CLAUDE_REVIEW/09-app-store.md` (F-03, F-06, F-14).
 
@@ -8,18 +8,19 @@
 
 ---
 
-## 0. Open questions for the owner (answer before publishing)
+## 0. Owner decisions (5 Dec 2026, BESLUTNINGSLOG `5c7bde2`) and remaining checks
 
-1. **Controller identity:** legal name, address, CVR number and a contact e-mail for privacy requests (placeholders in §4).
-2. **Replit hosting logs:** does the Replit deployment (or its provider) keep HTTP access logs with IP addresses, and for how long? Our own app logs do not record IPs (see §1.3), but the platform's may. Affects §4 "Server logs".
-3. **Retention period** for shop records (wallet ID, transaction IDs, amounts, refund events). Today nothing is deleted automatically. Proposal: keep while needed to deliver and handle refunds, at most 5 years, then delete or anonymise. Confirm or give your period.
-4. **Deletion requests:** players have no account and cannot see their shop ID in the app. Accept "delete everything linked to my purchases" by asking for the Apple order ID / transaction date, and look the wallet up by `transaction_id`? (Apple's account-deletion rule 5.1.1(v) does not apply – there are no accounts.)
-5. **Google's disclosure list:** confirm the AdMob rows in §2 against Google's current page (link above) on the day you fill in ASC; `docs/admob-ios.md` step 5 is the only source used here.
-6. **"Linked to you"**: accept the recommendation "not linked" for the random shop ID and purchase history (RevenueCat's guidance for anonymous app user IDs), or choose the conservative "linked" answer (see §2.3)?
-7. **Minimum age statement** in the policy: the game is not directed at children; state "not directed to children under 13" (or 16 for consent in Denmark/EU)? Ties in with the age rating (13+ while the "Beer" stall item exists, `appstore-metadata.md` §8).
-8. **Ad privacy choices placement:** the policy may only say "available in the app" if the button is reachable. Today it is in Shop → Sponsor message, and only when Google says it is required (`SponsorMessage.tsx:279-287`); it is not in Settings. Keep the policy wording as in §4 (which names that place), or ask for a Settings entry (code change)?
-9. **Publication:** policy URL must be live and without "Draft" before submission (16 Dec) **and** the in-app flag `settings.privacyPolicy` must be ON in the 2.0.0 build (A-TEK-30). Confirm both.
-10. **RevenueCat Test Store key in `.replit`** (plan/04 §3.3 / 07 R10): rotated or removed? Not a privacy-label item, but part of "no secrets exposed" before launch.
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Controller | Kim Ambrosius Sommer, Nørreballe 30, 8832 Skals, Denmark; sommerdk5@gmail.com; no CVR number yet. Used **only** in the policy text below. |
+| 2 | Hosting logs | Unknown whether Replit keeps IP logs → policy uses generic wording about the hosting provider's security logs. |
+| 3 | Retention | Shop/purchase records at most **5 years**, then deleted or anonymised. |
+| 4 | "Linked to you" | Shop ID and purchase history: **Not linked**. |
+| 5 | Ad privacy choices | Existing place: Shop → "Sponsor message" → "Ad privacy choices" (no Settings entry). |
+| 6 | Age rating | **4+** (requires the "Beer" → "Lemonade" rename on `claude/launch-fixes`). |
+| 7 | Publication | Owner publishes the final policy on `https://as-studio.dk/footballclubinc/privacy.html` before 16 Dec; the 2.0.0 build must have flag `settings.privacyPolicy` ON. |
+
+Still to check on the day ASC is filled in: Google's current AdMob data-disclosure list (§2.2, `developers.google.com/admob/ios/privacy/data-disclosure` could not be fetched in this session) and the Xcode Privacy Report of the release archive.
 
 ---
 
@@ -58,7 +59,7 @@ No name, e-mail, phone, address, IP address, IDFA/IDFV or location is stored in 
 - The rate limiter keys an in-memory map by client IP (`middlewares/rate-limit.ts:62, 180`) – never persisted; lost on restart.
 - A one-time "Client IP derivation" log records the *shape* of the forwarding chain, not addresses (`app.ts:42-52`).
 - Business logs (e.g. refund-abuse flag, webhook warnings) can contain wallet IDs and transaction IDs (`routes/shop.ts:1115, 1544`).
-- Platform logs at Replit: unknown (Q2).
+- Platform logs at Replit: unknown (owner) – covered generically in policy §4.
 
 ## 2. App Privacy "nutrition label" – recommended answers
 
@@ -73,9 +74,9 @@ No name, e-mail, phone, address, IP address, IDFA/IDFV or location is stored in 
 
 | Apple category → type | Collected by | Purposes to tick | Linked to user? (recommended) |
 |---|---|---|---|
-| **Purchases → Purchase History** | Developer server + RevenueCat | App Functionality, Analytics (RevenueCat's guidance requires both) | **No** (anonymous random ID, no contact data) – see 2.3 |
-| **Identifiers → User ID** | Developer server + RevenueCat (`ce_<UUID>` as RevenueCat App User ID) | App Functionality | **No** – see 2.3 |
-| **Identifiers → Device ID** | Google Mobile Ads SDK | Third-Party Advertising, Analytics *(per Google's list – confirm, Q5)* | per Google's guidance (Q5) |
+| **Purchases → Purchase History** | Developer server + RevenueCat | App Functionality, Analytics (RevenueCat's guidance requires both) | **No** (owner decision) |
+| **Identifiers → User ID** | Developer server + RevenueCat (`ce_<UUID>` as RevenueCat App User ID) | App Functionality | **No** (owner decision) |
+| **Identifiers → Device ID** | Google Mobile Ads SDK | Third-Party Advertising, Analytics *(per Google's list – confirm on the day)* | No (not tracking; confirm against Google's list) |
 | **Location → Coarse Location** (IP-derived) | Google Mobile Ads SDK | Third-Party Advertising, Analytics *(confirm)* | per Google's guidance |
 | **Usage Data → Product Interaction** | Google Mobile Ads SDK | Third-Party Advertising, Analytics *(confirm)* | per Google's guidance |
 | **Usage Data → Advertising Data** | Google Mobile Ads SDK | Third-Party Advertising, Analytics *(confirm)* | per Google's guidance |
@@ -85,30 +86,32 @@ Source for the Google rows: `docs/admob-ios.md` step 5 ("device ID, product inte
 
 **Not collected (answer "No"):** contact info, health, financial info (Apple processes payment; we never see card data), precise location, sensitive info, contacts, user content (club name/crest stay on device), browsing/search history, other data.
 
-The time-check request and the transient IP used for rate limiting are processed in real time and not retained by our code, so they are not "collected" under Apple's definition (subject to Q2).
+The time-check request and the transient IP used for rate limiting are processed in real time and not retained by our code, so they are not "collected" under Apple's definition (our code does not store IPs; any hosting-provider security logs are covered generically in the policy).
 
 ### 2.3 Linked vs. not linked
 
-Apple treats data as "linked" when it is tied to the user's identity (account, contact details, device-level identifiers usable to identify). Our `ce_<UUID>` is random, created per install/store environment, never combined with name/e-mail/IDFA, and the user cannot be contacted through it. RevenueCat's guidance for this setup is "No". Conservative alternative (Q6): mark Purchase History and User ID as "Linked to you" – no feature impact, only the label.
+Apple treats data as "linked" when it is tied to the user's identity (account, contact details, device-level identifiers usable to identify). Our `ce_<UUID>` is random, created per install/store environment, never combined with name/e-mail/IDFA, and the user cannot be contacted through it. RevenueCat's guidance for this setup is "No". Owner decision: "Not linked".
 
 ## 3. Consistency checks before publishing
 
 | Check | Today | Needed |
 |---|---|---|
-| In-app link to policy (5.1.1(i)) | Implemented on WP06 (`more.tsx` → Settings, flag `settings.privacyPolicy`, default OFF until published) | Flag ON in 2.0.0 build; URL live |
+| In-app link to policy (5.1.1(i)) | Implemented on WP06 (`more.tsx` → Settings, flag `settings.privacyPolicy`, default OFF until published) | Flag ON in 2.0.0 build; URL live before 16 Dec (owner publishes) |
 | Policy URL in ASC | – | `https://as-studio.dk/footballclubinc/privacy.html` (same as `game/contracts/privacy.ts`) |
-| Policy wording vs. UMP placement | Hosted draft reportedly says "through the app's privacy settings" (`docs/admob-ios.md`) | Use §4 wording (Shop → Sponsor message) or add a Settings entry (Q8) |
+| Policy wording vs. UMP placement | Hosted draft reportedly says "through the app's privacy settings" (`docs/admob-ios.md`) | §4 names Shop → Sponsor message (owner decision) |
 | Privacy manifest | `app.json` app-level manifest pinned by `game/contracts-flags.check.ts` (A-TEK-31) | Xcode Privacy Report on RC archive |
 | AdMob GDPR message | Not verified (09-app-store, 06-monetization (b)7) | Published in AdMob Privacy & messaging before live ads (runbook) |
 
-## 4. Privacy policy – updated text, ready for owner review (NOT published)
+## 4. Privacy policy – final text (ready to paste; owner publishes, not published by this task)
 
 ```markdown
 # Privacy Policy – Football Club Inc.
 
-Last updated: <DATE OF PUBLICATION>
+Last updated: <publication date>
 
-This policy explains what information is processed when you play Football Club Inc. ("FC Inc.", "the game") on iPhone. The game is published by <LEGAL NAME>, <ADDRESS>, <CVR NO.> ("we", "us"). Contact: <PRIVACY E-MAIL>.
+This policy explains what information is processed when you play Football Club Inc. ("FC Inc.", "the game") on iPhone.
+
+The game is published by Kim Ambrosius Sommer (AS Studio), Nørreballe 30, 8832 Skals, Denmark, who is the data controller ("we", "us"). Contact: sommerdk5@gmail.com.
 
 ## Summary
 - You do not need an account. We never ask for your name, e-mail address or phone number.
@@ -117,46 +120,46 @@ This policy explains what information is processed when you play Football Club I
 - Ads are provided by Google AdMob. We only request non-personalised ads, and we do not track you across other companies' apps or websites.
 
 ## 1. Information stored on your device
-Your save game (club name, colours, crest, players, finances and history) is stored locally on your iPhone. It is not sent to us. If you delete the app, this data is deleted. Purchased club cash is part of your save game and cannot be restored after the app is deleted; Remove Ads can be restored with "Restore purchases".
+Your save game (club name, colours, crest, players, finances and history) is stored locally on your iPhone. It is not sent to us. If you delete the app, this data is deleted. Purchased club cash is part of your save game and cannot be restored after the app is deleted; "Remove optional ads" can be restored with "Restore purchases".
 
 ## 2. In-app purchases
 Payments are handled by Apple. We never receive your payment card or Apple Account details.
-When you first open the shop, our server creates a random shop ID (for example "ce_" followed by random characters) and a secret token that is stored on your device. This ID is also used as the customer ID at RevenueCat, the service we use to receive purchase confirmations from Apple.
-For each purchase or refund we store: the shop ID, the product, the amount of club cash, Apple's transaction identifiers, whether it was a test (sandbox) or real purchase, and the relevant dates. For the optional sponsor reward we store the ad reward's transaction identifier and the day it was claimed.
-Purpose and legal basis: delivering what you bought exactly once, restoring Remove Ads, handling refunds and preventing abuse (performance of a contract, GDPR art. 6(1)(b), and our legitimate interest in preventing fraud, art. 6(1)(f)).
+When you first open the shop, our server creates a random shop ID and a secret token that is stored on your device. The shop ID is also used as the customer ID at RevenueCat, the service we use to receive purchase confirmations from Apple.
+For each purchase or refund we store: the shop ID, the product, the amount of club cash, Apple's transaction identifiers, whether it was a test (sandbox) or a real purchase, and the relevant dates. For the optional sponsor reward we store the ad reward's transaction identifier and the day it was claimed.
+Purpose and legal basis: delivering what you bought exactly once, restoring ad removal, handling refunds and preventing abuse (performance of a contract, GDPR art. 6(1)(b), and our legitimate interest in preventing fraud, art. 6(1)(f)).
 RevenueCat, Inc. (USA) processes purchase data on our behalf: https://www.revenuecat.com/privacy
 
 ## 3. Advertising (Google AdMob)
-The game shows an ad after some league matches and offers an optional rewarded "sponsor message". Ads are provided by Google AdMob (Google Ireland Limited / Google LLC).
+The game may show an ad after some league matches and offers an optional rewarded "sponsor message". Ads are provided by Google AdMob (Google Ireland Limited / Google LLC).
 - We request non-personalised ads only. We do not ask for permission to track you, and we do not use your device's advertising identifier (IDFA).
-- If you are in the EEA, the UK or Switzerland, Google's consent form is shown before any ad is requested. If you do not consent, no ads are requested. You can change your choice in the game's Shop, section "Sponsor message", button "Ad privacy choices" (shown when your region requires it).
+- If you are in the EEA, the UK or Switzerland, Google's consent form is shown before any ad is requested. If you do not consent, no ads are requested. You can review your choice in the game's Shop, section "Sponsor message", button "Ad privacy choices" (shown when your region requires it).
 - Google may process information such as an app-specific device identifier, your approximate location derived from your IP address, ad interactions and diagnostic data to serve, limit and measure ads and to prevent fraud. Google acts under its own terms: https://policies.google.com/technologies/partner-sites and https://policies.google.com/privacy
-- When you finish a rewarded ad, Google sends our server a confirmation containing your shop ID so we can add the reward once.
-- "Remove optional ads" (one-time purchase) stops the ads shown between matches.
+- When you finish a rewarded ad, Google sends our server a confirmation containing your shop ID so that we can add the reward once.
+- The one-time purchase "Remove optional ads" stops the ads shown between matches.
 
 ## 4. Server and logs
-The game contacts our server (hosted by Replit, Inc., USA) to check the time and for shop functions. Your IP address is used briefly to deliver the response and to limit abusive request rates; our application does not store it. Our application logs record the type of request and its result, and for shop events the shop ID and transaction identifiers. <HOSTING PROVIDER LOG RETENTION – owner to confirm>
+The game contacts our server (hosted by Replit, Inc., USA) to check the time and for shop functions. Your IP address is used only to deliver the response and to limit abusive request rates; our application does not store it. Our application logs record the type of request and its result and, for shop events, the shop ID and transaction identifiers. Like most hosting providers, our hosting provider may keep short-lived technical and security logs (which can include IP addresses) under its own policy to operate and protect its service.
 
 ## 5. What we do not do
-We do not use analytics or crash-reporting services of our own, do not collect contacts, photos, precise location or health data, do not sell personal data, and do not offer chat or sharing of user content.
+We do not use analytics or crash-reporting services of our own, do not collect contacts, photos, precise location or health data, do not sell personal data, and do not offer chat or sharing of content with other players.
 
 ## 6. Retention
-Shop and purchase records are kept as long as needed to deliver purchases and handle refunds and disputes, and at most <N> years, after which they are deleted or anonymised. Data on your device stays until you delete the app or reset your club.
+Shop and purchase records are kept as long as needed to deliver purchases and handle refunds and disputes, and at most 5 years, after which they are deleted or anonymised. Data on your device stays until you delete the app or reset your club.
 
 ## 7. International transfers
 RevenueCat, Google and Replit may process data in the USA. Transfers rely on the EU–US Data Privacy Framework where the recipient is certified, or on the European Commission's Standard Contractual Clauses.
 
 ## 8. Children
-The game is not directed at children under <13/16>. We do not knowingly collect personal data from children. Ads are not marked as child-directed and are limited to Google's "PG" content rating.
+The game is not directed at children under 13, and we do not knowingly collect personal data from children. Ads are limited to Google's "PG" content rating.
 
 ## 9. Your rights
-You have the right to access, rectify and erase your data, to restrict or object to processing and to data portability. Because we do not know who you are, please include your Apple order ID or the date and product of your purchase so we can find the related shop records. Contact <PRIVACY E-MAIL>. You may complain to the Danish Data Protection Agency (Datatilsynet, www.datatilsynet.dk).
+You have the right to access, rectify and erase your data, to restrict or object to processing, and to data portability. Because we do not know who you are, please include your Apple order ID or the date and product of your purchase so that we can find the related shop records. Contact sommerdk5@gmail.com. You may complain to the Danish Data Protection Agency (Datatilsynet, www.datatilsynet.dk).
 
 ## 10. Changes
-We will update this page and the "Last updated" date if the game's data practices change, for example before adding new services.
+We will update this page and the "Last updated" date if the game's data practices change.
 ```
 
 Notes for the owner:
-- Section 3's "Ad privacy choices" location must match the shipped build (Q8).
-- Section 8: the PG limit is set in code (`ads.ts:49-53`); if the app is rated 4+ consider "G" (code change).
-- Remove the explicit Replit/RevenueCat/Google entity details if the hosted draft already lists them differently – keep one source of truth.
+- Only change before publishing: the "Last updated" date.
+- Section 3's "Ad privacy choices" location matches the current code (`SponsorMessage.tsx:279-287`).
+- Section 8: the PG ad limit is set in code (`ads.ts:49-53`); with the 4+ rating, consider switching to "G" in a later update (code change, not part of 2.0.0 unless approved).

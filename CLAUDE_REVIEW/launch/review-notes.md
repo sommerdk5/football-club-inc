@@ -39,7 +39,7 @@ No matches are played while the app is closed. When you return, the club receive
 PRIVACY
 Settings (gear icon) > Privacy policy. Ad privacy choices are available in the shop's Sponsor message section when Google requires them.
 
-Contact during review: <name / phone / e-mail – owner fills in>
+Contact during review: <owner fills in name / phone / e-mail in the ASC contact fields>
 ```
 
 Length: 2,509 characters (ASC field limit 4,000). Re-count after the owner edits.
@@ -63,7 +63,7 @@ Length: 2,509 characters (ASC field limit 4,000). Re-count after the owner edits
 | 13 | Interstitial ≤ once per 2 senior matches, natural pause, never during purchase | `adPolicy.ts` `INTERSTITIAL_EVERY_SENIOR_MATCHES = 2`, `interstitialDecision` waits for app active, banner closed, no purchase/rewarded, 4 s idle. Ad-free skips. | Verified |
 | 14 | Senior matches only after full senior team | `engine.ts:289-298` `leagueEligibility`; matches only when eligible and online (`engine.ts:647-649`). | Verified |
 | 15 | Rewarded sponsor message, once per 24 h | `adPolicy.ts` `SPONSOR_MESSAGE_COOLDOWN_MS = 24h`; reward `TEST_AD_REWARD_CASH = 20` (`lib/api-zod/src/shop.ts:55`). | Verified |
-| 16 | Test ad units in sandbox | `liveAdsApproved()` requires non-DEV, `EXPO_PUBLIC_ADMOB_LIVE_ADS === 'true'` **and** StoreKit `production` (`adPolicy.ts`, `ads.ts` `getLiveAdsEnabled`). Review installs are sandbox → Google demo units. | Verified. **Risk:** the shop also shows "Test ads only. No live ads are enabled in this build." (`SponsorMessage.tsx:278`), which is inaccurate wording for the release binary (09-app-store F-04). Text fix = code change → owner question. |
+| 16 | Test ad units in sandbox | `liveAdsApproved()` requires non-DEV, `EXPO_PUBLIC_ADMOB_LIVE_ADS === 'true'` **and** StoreKit `production` (`adPolicy.ts`, `ads.ts` `getLiveAdsEnabled`). Review installs are sandbox → Google demo units. | Verified. **Risk:** the shop also shows "Test ads only. No live ads are enabled in this build." (`SponsorMessage.tsx:278`), which was inaccurate for the release binary (09-app-store F-04). **Fixed on `claude/launch-fixes`**: the line is now hidden in production builds; the 2.0.0 build must include that commit. |
 | 17 | Remove Ads: no interstitials, bonus without ad | `InterstitialPacer.tsx` skips when ad-free; `sponsorMessageMode` → `collect_ad_free`. | Verified |
 | 18 | No matches offline; ≤ 2 h offline income minus costs | `engine.ts:627-686` (`MAX_OFFLINE_SECONDS = 7200`, matches only `!offline`); card "Welcome back" (`index.tsx:76-90`). | Verified (RC); "Since you left" card restyle in WP15 must keep A-UX-38 |
 | 19 | Settings gear → Privacy policy | `app/(tabs)/more.tsx` on `claude/wp06-hooks` (`testID="privacy-policy"`), behind flag `settings.privacyPolicy`, URL `game/contracts/privacy.ts`. | **[verify in RC build]** – flag must be ON and the page published, else 5.1.1(i) risk |
@@ -76,7 +76,7 @@ Length: 2,509 characters (ASC field limit 4,000). Re-count after the owner edits
 3. **Remove Ads not granted** if RevenueCat "Sandbox Testing Access" is not "Anybody" (§1.4.1).
 4. **IAPs not attached to the version** in ASC (first IAP submission must go with a binary). → Runbook step 7.
 5. **Privacy policy still "Draft"** at the URL. → `privacy.md`.
-6. Visible "Test ads only. No live ads are enabled in this build." (claim 16) – acceptable for some reviewers, flagged by 09-app-store as 2.1/2.2 risk.
+6. "Test ads only. No live ads are enabled in this build." (claim 16) – hidden in production builds by `claude/launch-fixes`; reviewers still see Google's "Test Ad" label in sandbox, which the review note explains.
 
 ## 4. Export compliance (encryption)
 
@@ -86,7 +86,7 @@ Reasoning (code-checked):
 - The client's own network traffic is `fetch` over HTTPS to the game API (`components/shopApi.ts:75-90`, `components/gameClock.ts:24`), which uses the OS networking stack (URLSession/ATS).
 - No crypto library in the client: grep for `crypto|sha256|encrypt|aes|tweetnacl` in `app/ components/ context/ hooks/ game/ lib/apple-store-environment` returns nothing; the only native module (`lib/apple-store-environment/ios/*.swift`) imports `ExpoModulesCore` and `StoreKit` only. Signature verification (`verifySignature`) runs on the server, not in the app.
 - Third-party SDKs: Google Mobile Ads and RevenueCat communicate over HTTPS using Apple's networking; StoreKit is Apple's own. These are within "encryption within Apple's operating system"/authentication exemptions. (Not inspected at binary level.)
-- `ITSAppUsesNonExemptEncryption` is **not** set today (`app.json` has no `ios.config.usesNonExemptEncryption`), so ASC asks the question at every upload (09-app-store F-10). Setting `ios.config.usesNonExemptEncryption: false` is a one-line `app.json` change → owner decision; this task does not change code.
+- `ITSAppUsesNonExemptEncryption` was not set on `next-integration` (09-app-store F-10). **`claude/launch-fixes` adds `ios.config.usesNonExemptEncryption: false`** (→ `ITSAppUsesNonExemptEncryption = false` in Info.plist, checked with `expo config --type introspect`), so ASC should not ask at upload when the build includes it.
 - Distribution in France: no separate French declaration is needed when only exempt encryption is used (owner to confirm in the ASC dialog if it asks).
 
 ## 5. Other review-sensitive points (no action in this task)
@@ -96,4 +96,4 @@ Reasoning (code-checked):
 | "Paused" shop for real users before activation | Between Apple approval and the owner's activation (runbook step 9), production installs show "Live purchases are paused" (`apple_read_only`). With **Manual release** no customer sees this. Do not choose automatic release. |
 | iPad | `supportsTablet: false` → iPhone-only; Apple may still test on iPad in compatibility mode. Check layout once in the iPad simulator if possible. |
 | Server dependency | Shop/sponsor need `club-empire.replit.app`; the game itself plays offline (`gameClock.ts` falls back to device time). |
-| Build/version | `app.json` is still `1.2.0` / build `7` on `next-integration`; must be `2.0.0` and a build number higher than any uploaded (owner question). |
+| Build/version | `app.json` is still `1.2.0` / build `7` on `next-integration`. Highest uploaded build = 7 (owner); TF-A = 8, so the RC/release build for 2.0.0 needs ≥ 9 (or the next unused number). |

@@ -1,6 +1,6 @@
 # App Store metadata – Football Club Inc. 2.0.0 (DRAFT)
 
-**Status:** draft for the owner's 14–15 Dec approval package. Nothing has been entered in App Store Connect (ASC).
+**Status:** draft updated with the owner's answers of 5 Dec 2026 (BESLUTNINGSLOG `5c7bde2`): name and subtitle approved, age rating 4+, copyright "© 2026 AS Studio", 1.1.0 never publicly released, highest uploaded build 7 (TF-A = 8). Nothing has been entered in App Store Connect (ASC).
 **Date:** 2026-12-05 · **Branch:** `claude/launch-prep` (from `origin/claude/next-integration` @ `e3df801`)
 **App:** bundle `dk.asstudio.footballclubinc`, Apple App ID 6840331126 (from `artifacts/club-empire/eas.json` `submit.staging-a.ios.ascAppId`).
 **Reused sources:** `claude/next-gen-design:CLAUDE_REVIEW/next-gen/plan/06-aso-international.md` (ASO research, §2–§4), `claude/next-gen-design:CLAUDE_REVIEW/next-gen/BESLUTNINGSLOG.md` (nr. 22: name, Simulation primary, no year in name), `claude/testflight-plan:CLAUDE_REVIEW/09-app-store.md`.
@@ -15,17 +15,17 @@ All character counts below were measured with Python `len()` (characters) and `l
 
 | Field | Proposed value | Chars | Note |
 |---|---|---:|---|
-| App Store name | `Football Club Inc: Idle Tycoon` | 30 | Owner-approved (BESLUTNINGSLOG nr. 22). Exactly at the limit. |
+| App Store name | `Football Club Inc: Idle Tycoon` | 30 | **Approved** (BESLUTNINGSLOG nr. 22, confirmed 5 Dec). Exactly at the limit. |
 | Alternative | `Football Club Inc.` | 18 | If the owner wants the period from "Football Club Inc.": `Football Club Inc.: Idle Tycoon` is **31** and does not fit. |
 | Home-screen name (not an ASC field) | `FC Inc.` | 7 | `CFBundleDisplayName`, set by the build (A-NAV-20, flag `brand.shortName` in `app.config.js` on the WP06 branches). Not entered in ASC. |
 
-Open question: the name currently stored in ASC for app 6840331126 is not visible from the repo (MASTER A-NAV-20 says "det fulde App Store-navn bevares"). If it differs from the approved name, changing it is an ASC step in the runbook.
+Check in ASC: if the name currently stored for app 6840331126 differs from the approved name, change it in App Information (runbook step 7).
 
 ## 2. Subtitle (≤ 30)
 
 | Option | Chars | Comment |
 |---|---:|---|
-| **`Youth Academy & Stadium Sim`** (recommended) | 27 | Adds search words not in the name (youth, academy, stadium, sim). Matches 2.0.0 content (departments Children→Youth→Talent→Academy→Senior, `game/config.ts:1`). |
+| **`Youth Academy & Stadium Sim`** (**approved**) | 27 | Adds search words not in the name (youth, academy, stadium, sim). Matches 2.0.0 content (departments Children→Youth→Talent→Academy→Senior, `game/config.ts:1`). |
 | `Build a club from the kids up` | 29 | More emotional, fewer search terms. |
 
 Plan 06's subtitles mention "Cup Glory" – not usable (no cup in 2.0.0, A-INV-06).
@@ -106,7 +106,7 @@ Football Club Inc. 2.0 – a new look for your club:
 ```
 583 characters.
 
-**Important:** ASC only shows a "What's New in This Version" field when the app already has a version that was released on the App Store. The brief says the app has never been publicly released, but older docs say "App Store har 1.1.0" (`plan/04` §3.1) and 1.1.0 build 6 was uploaded (`06-release-candidate-plan.md` config table). If 2.0.0 is the first version that goes "Ready for Distribution", the field does not appear and this text is unused (owner question Q2). The line "Youth league for every youth team" describes RC 1.2.0 content that was never public; drop it if the owner prefers to list only Part A items.
+**Owner confirmed: 1.1.0 was never publicly released**, so 2.0.0 is the first App Store version. ASC normally shows no "What's New in This Version" field for a first release; this text is kept for the first update or for the TestFlight "What to Test" field.
 
 ## 7. Category
 
@@ -131,7 +131,7 @@ Apple's current definitions were read from `developer.apple.com/help/app-store-c
 | Cartoon/fantasy violence, realistic violence, prolonged/graphic violence | None | Matches are simulated results only. |
 | Profanity or crude humour | None | Fictional player names list (`game/playerNames.ts`) – owner should skim for crude combinations; none known. |
 | Mature/suggestive themes, horror/fear, sexual content, nudity | None | – |
-| **Alcohol, tobacco, or drug use or references** | **Infrequent** (honest answer) → **13+** | The stadium stall stock includes an item named **"Beer"** (`game/engine.ts:24`, prices in `game/config.ts:91-93`), shown in the "Stalls and shop" card (`components/StockCard.tsx`). Apple: "Infrequent alcohol, tobacco, or drug use or references" = 13+. See owner question Q4. |
+| **Alcohol, tobacco, or drug use or references** | **None** | The stall item displayed as "Beer" (`game/engine.ts:24`) is renamed to **"Lemonade"** on `claude/launch-fixes` (display text only; save key `beer` unchanged), with a check that no alcohol words remain visible. Before the rename the honest answer would be "Infrequent" = 13+. **The 2.0.0 build must include that commit.** |
 | Simulated gambling | **None** | No betting, casino, slot or wager mechanic. Match results use a seeded RNG but the player stakes nothing. |
 | Real-money gambling | No | – |
 | Contests | None | No prize contests. |
@@ -139,7 +139,7 @@ Apple's current definitions were read from `developer.apple.com/help/app-store-c
 | Medical/wellness info | None | – |
 | Made for Kids | **No** | Ads are not child-directed (`tagForChildDirectedTreatment: false`, `ads.ts`). |
 
-**Resulting rating:** 13+ with the "Beer" item as it is; **4+** if the item is renamed (e.g. "Lemonade") before the 2.0.0 build – that is a one-line text change in `game/engine.ts:24`, which this task may not make (code change → owner decision, Q4). With 4+, also check that AdMob's `maxAdContentRating: PG` (`ads.ts:49`) is acceptable for a 4+ app; with 13+ PG ads are clearly within the rating. Brazil shows advertising under its own scale (Apple page: "Advertising" listed under A12 for Brazil).
+**Resulting rating: 4+** (owner decision), valid only with the "Lemonade" rename in the build. Advertising is answered "Yes" (maps to 4+). AdMob `maxAdContentRating` stays `PG` (`ads.ts:49`) as approved in RC; switching to `G` would be a stricter fit for a 4+ app (code change, later). Brazil shows advertising under its own scale (Apple page: "Advertising" listed under A12 for Brazil).
 
 ## 9. Verify-in-build checklist (TF-A / RC) before the texts are entered
 
@@ -154,6 +154,7 @@ Apple's current definitions were read from `developer.apple.com/help/app-store-c
 | Undo "within seconds" | A-UX-20: 5 s | – |
 | "Milestones" still present | Table 5.1.1 → History/Trophy Room | check after WP06/WP14 merge |
 | No matches offline; limited offline income | `engine.ts:627-686`, `index.tsx:76-90` | **Verified** |
+| Age rating 4+ (no alcohol references) | "Beer" → "Lemonade" display rename | On `claude/launch-fixes`, not yet on `next-integration` |
 | No loot boxes, no subscriptions | IAP catalogue (5 consumables + 1 non-consumable) | **Verified** (`revenueCatProducts.ts`, `lib/api-zod/src/shop.ts`) |
 | "Every facility, league goal and milestone reachable through free play" | Same sentence is in the app (`CashShop.tsx` "Club investments" card) | **Verified as app text**; balance claim from owner's simulations, not re-run here |
 
@@ -161,10 +162,10 @@ Apple's current definitions were read from `developer.apple.com/help/app-store-c
 
 | Field | Draft value | Note |
 |---|---|---|
-| Support URL (required) | `https://as-studio.dk/footballclubinc/support` **(placeholder – page must exist)** | Must be reachable and contain a contact method. |
-| Marketing URL (optional) | `https://as-studio.dk/footballclubinc/` **(placeholder)** | Optional. |
-| Privacy Policy URL (required) | `https://as-studio.dk/footballclubinc/privacy.html` | Same URL as `game/contracts/privacy.ts`. Must be **published (not "Draft")** before submission – see `privacy.md`. |
-| Copyright | `© 2026 <legal owner name>` **(placeholder)** | Use the legal name of the developer/seller account. |
+| Support URL (required) | `https://as-studio.dk` – **confirm exact page** (e.g. a `/footballclubinc/` page with contact) | Owner: as-studio.dk. Must be reachable and contain a contact method. |
+| Marketing URL (optional) | `https://as-studio.dk` – **confirm exact page** | Owner: as-studio.dk. |
+| Privacy Policy URL (required) | `https://as-studio.dk/footballclubinc/privacy.html` | Same URL as `game/contracts/privacy.ts`. Owner publishes the final text (`privacy.md` §4) before 16 Dec. |
+| Copyright | `© 2026 AS Studio` | Owner decision. |
 | Developer website (AdMob app-ads.txt) | `https://as-studio.dk` | Must match the AdMob app-ads.txt host (`docs/app-ads.txt`, 09-app-store #16). |
 | Price | Free with in-app purchases | IAP prices are set per product (DKK owner-fixed: Small 9, Club 19, Major 39, Elite 79, Empire 179, Remove Ads 39). |
 
