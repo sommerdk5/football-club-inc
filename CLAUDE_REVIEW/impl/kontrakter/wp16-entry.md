@@ -31,8 +31,7 @@ Fra `game/squad/preTick.ts` (identitet, når ingen kø er registreret → RC uæ
 import { applySquadPreTick, flushSquadQueue } from '@/game/squad/preTick';
 
 // 1. Før HVER advance (forgrundstik og devAdvance) – kø committes på tilstanden FØR kampdagen:
-const base = applySquadPreTick(g, dt * speed);
-const next = advance(base, dt * speed);
+const next = advance(applySquadPreTick(g, dt * speed), dt * speed);
 
 // 2. AppState → baggrund, før det eksisterende save():
 const flushed = flushSquadQueue(gameRef.current);
