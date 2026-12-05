@@ -74,3 +74,7 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 | 5.12.2026 | `artifacts/club-empire/metro.config.js` | Tildelt Dev-2 (WP04): flaglisten i Metros cache-nøgle |
 | 5.12.2026 | Privatlivsflag | Forbliver OFF, indtil ejeren har publiceret den endelige politik |
 | 5.12.2026 | Check-placering | Checks ligger som `game/<område>-*.check.ts`; `run-checks.mjs` søger ikke i undermapper |
+| 5.12.2026 | WP02 review R1 (A-SAV-41) | Ved import overtages `shopReceiptIds` og anvendte clawback-ID'er fra det nuværende save (union), aldrig tømt |
+| 5.12.2026 | WP02 review R2 | `refuseNewer` kører altid (no-op for RC-saves). Ét flag: `save.partASections` (serverMayDisable false); intet `saveFramework`-flag |
+| 5.12.2026 | Save-kopier | Højst de 2 nyeste før-migrations- og pre-import-kopier pr. type; den aktive saves kopi slettes aldrig |
+| 5.12.2026 | Sektionsform | Enhver formændring af en sektion kræver rev-bump; ugyldige sektioner gemmes i karantæne før genskabelse |
