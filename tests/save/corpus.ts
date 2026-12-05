@@ -58,11 +58,13 @@ function played(engine: Engine, autopilot: (g: any) => any, seed: number, hoursL
 
 export const SIM_HOURS = TIER === 'T2' ? [5, 40, 100, 400, 1000] : [5, 40, 100];
 
+/** Extra seed for the generated saves (nightly T2 sweeps SAVE_SEED=1..20); 0 = the fixed default. */
+export const SEED = Number(process.env.SAVE_SEED ?? 0) || 0;
 /** Saves written by the frozen 1.2.0 engine (deterministic: same seed -> same bytes forever). */
-export const rc120Saves = (hours = SIM_HOURS) => played(rc as unknown as Engine, rcAutopilot, 11, hours, 'rc120-sim', 'rc120-sim');
+export const rc120Saves = (hours = SIM_HOURS) => played(rc as unknown as Engine, rcAutopilot, 11 + SEED * 1009, hours, 'rc120-sim', 'rc120-sim');
 /** Saves written by the build under test. */
 export const newSaves = (hours = TIER === 'T2' ? [5, 40, 100, 400] : [5, 40]) =>
-  played(cur as unknown as Engine, curAutopilot, 23, hours, 'new-sim', 'new-sim');
+  played(cur as unknown as Engine, curAutopilot, 23 + SEED * 1013, hours, 'new-sim', 'new-sim');
 
 /** Edge cases derived from a 1.2.0 save. Every one must still be a VALID 1.2.0 save. */
 export function syntheticSaves(base: string): CorpusSave[] {

@@ -1,0 +1,107 @@
+name: Nightly T2
+
+# T2 (MASTER-del-A A-TEK-11): nightly on the integration branch, plus manual runs on any branch.
+# GitHub-hosted runners and a throw-away Postgres only: no secrets, no paid services, no
+# connection to RevenueCat, Apple, AdMob, staging or production. No build, upload or deploy.
+#
+# Contents:
+#   t2-full    the complete T1 suite with --require-db and --with-bundle-export (expo export with
+#              the test-save flag + production-domain spellings -> 0 feature strings), with the
+#              save checks in T2 mode (SAVE_TIER=T2: 400/1,000 h corpus, perf budgets enforced,
+#              full historic migration/kill corpus)
+#   t2-seeds   20 seeds of the randomised gates: league fuzz (2,000 sequences per seed) and the
+#              save round-trip/migration checks on corpora generated from 20 different seeds
+#              (SAVE_SEED). Not covered yet: screenshot regression (needs a browser and an
+#              approved baseline) -- see CLAUDE_REVIEW/impl/wp03-rapport.md
+#
+# Note: GitHub only fires `schedule` from the workflow file on the repository's default branch.
+# Until this file reaches the default branch, start it with "Run workflow" (workflow_dispatch)
+# and choose the branch; the scheduled run checks out claude/next-integration explicitly.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or commit to test (default: the branch the run was started on)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-t2-${{ github.event.inputs.ref || github.ref }}
+  cancel-in-progress: false
+
+env:
+  ENABLE_APPLE_PRODUCTION_PURCHASES: 'false'
+  RC120_REQUIRE_GIT: '1'
+  SAVE_TIER: T2
+  # Scheduled runs test the integration branch; manual runs the chosen ref or their own branch.
+  TEST_REF: ${{ github.event_name == 'schedule' && 'claude/next-integration' || github.event.inputs.ref || github.ref }}
+
+jobs:
+  t2-full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/heliumdb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TEST_REF }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Create schema in the throw-away CI database
+        run: pnpm --filter @workspace/db run push
+      - name: SQL migrations match the drizzle schema (throw-away databases)
+        run: node scripts/check-migrations.mjs
+      - name: T1 suite in T2 mode + bundle export
+        run: node scripts/run-checks.mjs --require-db --with-bundle-export
+
+  t2-seeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TEST_REF }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: 20 seeds x randomised gates (league fuzz 2,000 sequences; save round trip + migration)
+        run: |
+          set -euo pipefail
+          for seed in $(seq 1 20); do
+            echo "::group::seed $seed"
+            LEAGUE_FUZZ=2000 LEAGUE_FUZZ_SEED=$((seed * 7919)) node scripts/run-checks.mjs --skip-typecheck --skip-shop --only=league-fuzz
+            SAVE_TIER=T1 SAVE_SEED=$seed node scripts/run-checks.mjs --skip-typecheck --skip-shop --only=save-roundtrip
+            SAVE_TIER=T1 SAVE_SEED=$seed node scripts/run-checks.mjs --skip-typecheck --skip-shop --only=save-migration
+            echo "::endgroup::"
+          done

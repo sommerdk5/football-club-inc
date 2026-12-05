@@ -1,9 +1,10 @@
 // The WP02 save framework as seen through its published contract
-// (CLAUDE_REVIEW/impl/kontrakter/wp02-save-api.md, contract version 1), NOT its implementation.
+// (CLAUDE_REVIEW/impl/kontrakter/wp02-save-api.md, contract version 1.1), NOT its implementation.
 // Imported with 'optional:' (tests/save/optional-module.mjs): before WP02 is in the build the
 // modules are empty stubs, WP02_PRESENT is false and contract cases are reported as PENDING.
 // Once WP02 is in the build every contract case runs as an ACTIVE test that must pass.
 import * as saveIndex from 'optional:../../artifacts/club-empire/game/save/index';
+import * as watermarkModule from 'optional:../../artifacts/club-empire/game/save/watermark';
 import * as persistence from '../../artifacts/club-empire/game/savePersistence';
 import { FakeStorage } from './harness';
 
@@ -45,6 +46,15 @@ export const WP02_PRESENT = !(saveIndex as Obj).__optionalModuleMissing && typeo
   && typeof p.PRE_SCHEMA_PREFIX === 'string';
 export const save = saveIndex as unknown as SaveApi;
 export const persist = persistence as unknown as PersistenceApi;
+export type Watermark = { md: number; season: number; round: number };
+export interface WatermarkApi {
+  currentWatermark(save: unknown): Watermark;
+  validWatermark(value: unknown): value is Watermark;
+  compareWatermark(stored: unknown, now: Watermark): 'same' | 'ahead' | 'unknown';
+}
+/** Contract v1.1 (game/save/watermark.ts). */
+export const WATERMARK_PRESENT = typeof (watermarkModule as Obj).compareWatermark === 'function';
+export const watermark = watermarkModule as unknown as WatermarkApi;
 export const NOT_IN_BUILD = 'WP02 save framework (contract wp02-save-api v1) is not in this build yet';
 
 /** What a build with the framework switched on writes after one app start on `raw`. */

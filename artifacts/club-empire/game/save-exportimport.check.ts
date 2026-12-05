@@ -16,7 +16,7 @@ import { assert, FakeStorage, START, Suite, utf8Bytes } from '../../../tests/sav
 import { NOT_IN_BUILD, save as api, WP02_PRESENT } from '../../../tests/save/wp02';
 
 type Raw = Record<string, any>;
-const suite = new Suite('save-transfer');
+const suite = new Suite('save-exportimport');
 const G = (ids: string, name: string, fn: () => unknown) => suite.gated(ids, name, WP02_PRESENT, NOT_IN_BUILD, fn);
 const ENVELOPE_KEYS = ['format', 'formatVersion', 'schemaVersion', 'appVersion', 'bundleVariant', 'createdAt', 'sha256', 'save'].sort();
 const IDENTIFIER = /receipt|purchase|entitle|transaction|wallet|revenue.?cat|ad.?free|remove.?ads|subscription|session|token|user.?id|device/i;

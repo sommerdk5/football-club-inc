@@ -1,13 +1,19 @@
 name: CI
 
-# Quality gate for every pull request and every push to main.
+# T1 quality gate (MASTER-del-A A-TEK-10): every pull request (whatever its target branch,
+# including PRs into claude/next-integration and the claude/wp* branches) and every push to main
+# or the integration branch. Budget: <= 20-30 min (timeout below).
 # Uses only GitHub-hosted runners and a throw-away Postgres service container:
 # no secrets, no paid services, and no connection to RevenueCat, Apple, AdMob
-# or any production database.
+# or any production database. No build, upload or deploy step.
+# Contents: typecheck, every game/**/*.check.ts (incl. the WP03 save checks against the frozen
+# RC 1.2.0 oracle: round trip, migration idempotence and kill-safety, budgets, export/import),
+# guards, API security tests and the shop integration test on the isolated heliumdb.
+# The nightly T2 run is .github/workflows/nightly-t2.yml.
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, claude/next-integration]
   workflow_dispatch:
 
 permissions:
@@ -41,8 +47,15 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/heliumdb
       # Make sure no production gate can be switched on by the environment.
       ENABLE_APPLE_PRODUCTION_PURCHASES: 'false'
+      # The frozen RC 1.2.0 oracle (game/fixtures/rc120) must be verified against git commit
+      # 390eac2 itself, not only against its own manifest (game/rc120-oracle.check.ts).
+      RC120_REQUIRE_GIT: '1'
+      SAVE_TIER: T1
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so commit 390eac2 (RC 1.2.0) is available to the oracle guard.
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
 

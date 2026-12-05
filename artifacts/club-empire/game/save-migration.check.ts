@@ -188,6 +188,12 @@ async function main() {
       await disk.setItem(SAVE_KEY, JSON.stringify(cur.advance(g, 600)));
       await appStart(disk, START + 1, framework); await appStart(disk, START + 2, framework);
       assert.equal(disk.data.get(copies[0]), c.raw, `${c.id}: pre-migration copy was overwritten`);
+      // A different 1.2.0 save reaches the primary later (e.g. restored after a downgrade) and is
+      // migrated again: the FIRST pre-migration copy must still never be overwritten.
+      const other = buildA.find(o => o.id !== c.id)!.raw;
+      await disk.setItem(SAVE_KEY, other);
+      await appStart(disk, START + 3, framework);
+      assert.equal(disk.data.get(copies[0]), c.raw, `${c.id}: pre-migration copy overwritten by a later migration`);
       assert.equal(disk.data.get(persist.MIGRATION_STAGING_KEY) ?? '', '', `${c.id}: staging key left non-empty after a completed migration`);
     }
   });

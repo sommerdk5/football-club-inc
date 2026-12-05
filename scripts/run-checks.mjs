@@ -5,6 +5,7 @@
 //   pnpm test                 typecheck + game checks + shop integration test
 //   pnpm run test:checks      game checks only (no database needed)
 //   node scripts/run-checks.mjs [--skip-typecheck] [--skip-shop] [--require-db] [--only=<name>] [--with-bundle-export]
+//   (--only=typecheck:checks runs only the typecheck of the check files)
 //
 // api-security (artifacts/api-server/tests/security.test.ts: rate-limit client IP, bounded limiter,
 // CORS allowlist; database-free) always runs.
@@ -20,7 +21,7 @@
 // Without DATABASE_URL it is reported as SKIPPED, unless --require-db is given
 // (CI uses --require-db so a missing database can never look like a pass).
 //
-// WP03 save checks (save-roundtrip, save-migration, save-budget, rc120-oracle; MASTER-del-A §4):
+// WP03 save checks (save-roundtrip, save-migration, save-budget, save-exportimport, rc120-oracle; MASTER-del-A §4):
 // they compare against the frozen RC 1.2.0 oracle in game/fixtures/rc120. SAVE_TIER=T2 (nightly)
 // adds the 400/1,000 h corpus and enforces the perf budgets. Cases that need the WP02 save
 // framework are run and listed as PENDING in the summary; they are never counted as passed.
@@ -64,10 +65,44 @@ if (!args.has('--skip-typecheck') && !only) {
   record('typecheck', code === 0 ? 'PASS' : 'FAIL', Date.now() - t);
 }
 
+// Typecheck of the check files themselves (artifacts/club-empire/tsconfig.checks.json: the app's
+// options + Node types), which the app's tsconfig excludes. Existing RC check files with type
+// errors are on a TEMPORARY allowlist with their exact error count: more errors in such a file,
+// or any error in another file, fails; a file that becomes clean is reported so it can be removed.
+// Do not add new entries for new files. (WP03; CLAUDE_REVIEW/impl/wp03-rapport.md)
+const CHECKS_TYPECHECK_ALLOWLIST = new Map([
+  ['game/league-ui-data.check.ts', { errors: 2, reason: 'RC 1.2.0: ResultRow fixture lacks display/role/scored; string|null' }],
+  ['game/offices.check.ts', { errors: 3, reason: 'RC 1.2.0: untyped index into Game, deliberately invalid office shapes' }],
+  ['game/testSave.check.ts', { errors: 4, reason: "RC 1.2.0: imports esbuild (not a club-empire dependency) and untyped callbacks" }],
+]);
+if (!args.has('--skip-typecheck') && (!only || only === 'typecheck:checks')) {
+  console.log('\n=== typecheck:checks ===');
+  const t = Date.now();
+  const tsc = spawnSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.checks.json'], { cwd: appDir, encoding: 'utf8' });
+  const out = `${tsc.stdout ?? ''}${tsc.stderr ?? ''}`;
+  const perFile = new Map();
+  for (const m of out.matchAll(/^([^\s(][^(]*)\(\d+,\d+\): error TS\d+/gm)) perFile.set(m[1], (perFile.get(m[1]) ?? 0) + 1);
+  const problems = [], notes = [];
+  for (const [file, n] of perFile) {
+    const allowed = CHECKS_TYPECHECK_ALLOWLIST.get(file);
+    if (!allowed) problems.push(`${file}: ${n} error(s)`);
+    else if (n > allowed.errors) problems.push(`${file}: ${n} errors > ${allowed.errors} allowed`);
+  }
+  for (const [file, a] of CHECKS_TYPECHECK_ALLOWLIST) if (!perFile.has(file)) notes.push(`${file} is clean: remove it from the allowlist`);
+  if (tsc.status !== 0 && perFile.size === 0) problems.push(`tsc failed without file errors: ${out.slice(0, 500)}`);
+  if (problems.length) console.log(out);
+  for (const n of notes) console.log(`note: ${n}`);
+  const allowedCount = [...perFile].filter(([f]) => CHECKS_TYPECHECK_ALLOWLIST.has(f)).reduce((a, [, n]) => a + n, 0);
+  record('typecheck:checks', problems.length ? 'FAIL' : 'PASS', Date.now() - t,
+    problems.length ? problems.join('; ') : `${allowedCount} allowlisted error(s) in ${CHECKS_TYPECHECK_ALLOWLIST.size} RC file(s)`);
+}
+
 // Bundles are written next to game/ so relative import.meta.url paths
 // (e.g. '../assets/grounds/') resolve exactly as they do from the source file.
+// File names carry this run's pid and only this run's files are removed afterwards, so two runs
+// at the same time never delete each other's bundles or reports.
 const outDir = join(appDir, '.check-build');
-rmSync(outDir, { recursive: true, force: true });
+const own = [];
 mkdirSync(outDir, { recursive: true });
 try {
   // game/*.check.ts and checks in sub-folders (e.g. game/save/*.check.ts -> name "save/x");
@@ -86,7 +121,8 @@ try {
     }
     console.log(`\n=== check:${name} ===`);
     const t = Date.now();
-    const outfile = join(outDir, `${name}.mjs`);
+    const outfile = join(outDir, `${name}.${process.pid}.mjs`);
+    own.push(outfile);
     try {
       await build({
         entryPoints: [join(gameDir, `${name}.check.ts`)],
@@ -103,7 +139,8 @@ try {
     }
     // Save checks (tests/save/harness.ts) report their pending cases (spec behaviour awaiting WP02)
     // through this file, so a pending case is listed in the summary and never hidden in a PASS.
-    const reportFile = join(outDir, `${name.replaceAll('/', '__')}.report.json`);
+    const reportFile = join(outDir, `${name.replaceAll('/', '__')}.${process.pid}.report.json`);
+    own.push(reportFile);
     const code = run(process.execPath, [outfile], { cwd: appDir, env: { ...process.env, CHECK_REPORT_FILE: reportFile } });
     const report = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null;
     if (report?.pendingCases?.length) pendingCases.push(...report.pendingCases.map(c => `check:${name} ${c}`));
@@ -111,7 +148,8 @@ try {
       report ? `${report.passed} passed, ${report.failed} failed, ${report.pending} pending (awaiting WP02)${report.unexpectedPass ? `, ${report.unexpectedPass} UNEXPECTED PASS` : ''}` : '');
   }
 } finally {
-  rmSync(outDir, { recursive: true, force: true });
+  for (const f of own) rmSync(f, { force: true });
+  try { if (readdirSync(outDir, { recursive: true }).every(f => !String(f).endsWith('.mjs') && !String(f).endsWith('.json'))) rmSync(outDir, { recursive: true, force: true }); } catch { /* another run owns it */ }
 }
 
 if (!only || only === 'test-save-build-guard') {

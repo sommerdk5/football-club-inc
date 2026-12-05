@@ -18,7 +18,7 @@ import * as cur from './engine';
 import * as curPersist from './savePersistence';
 import { corpus, type CorpusSave } from '../../../tests/save/corpus';
 import { assert, canonical, FakeStorage, hashOf, isObject, START, Suite, utf8Bytes } from '../../../tests/save/harness';
-import { frameworkWrites, NOT_IN_BUILD, persist, save as api, WP02_PRESENT } from '../../../tests/save/wp02';
+import { frameworkWrites, NOT_IN_BUILD, persist, save as api, watermark, WATERMARK_PRESENT, WP02_PRESENT } from '../../../tests/save/wp02';
 
 type Raw = Record<string, any>;
 const suite = new Suite('save-roundtrip');
@@ -158,8 +158,23 @@ async function main() {
       assert.deepEqual(g[api.SCHEMA_KEY], future[api.SCHEMA_KEY], 'a newer marker must never be migrated down');
       assert.deepEqual(g.zzTf2Section, future.zzTf2Section, 'newer section kept untouched');
     });
-  await suite.pending('A-SAV-07', 'watermark: matchdays played in 1.2.0 are recognised by the new build and nothing is invented',
-    'clk watermark fields (contract v1: added by WP05 to clk rev 1)');
+  await suite.gated('A-SAV-07', 'watermark (contract v1.1): unchanged after a 1.2.0 load/save, "ahead" after 1.2.0 played matchdays, "unknown" when missing/invalid',
+    WATERMARK_PRESENT, 'game/save/watermark.ts (contract wp02-save-api v1.1) not in this build yet', () => {
+      for (const c of saves.filter(writtenBy120)) {
+        const S = JSON.parse(variants[variants.length - 1].writes.get(c.id)!) as Raw;
+        const stored = watermark.currentWatermark(S);
+        assert.ok(watermark.validWatermark(stored), `${c.id}: watermark of a valid save is valid`);
+        const resaved = JSON.parse(JSON.stringify(rc.parseSave(JSON.stringify(S))));
+        assert.equal(watermark.compareWatermark(stored, watermark.currentWatermark(resaved)), 'same', `${c.id}: 1.2.0 load+save moved the watermark`);
+        const played = playIn120(rc.parseSave(JSON.stringify(S)));
+        if (played.league.season !== S.league.season || played.league.round !== S.league.round) {
+          assert.equal(watermark.compareWatermark(stored, watermark.currentWatermark(played)), 'ahead', `${c.id}: matchdays played in 1.2.0 not detected`);
+        }
+        for (const bad of [undefined, null, {}, { md: -1, season: 1, round: 0 }, 'x']) assert.equal(watermark.compareWatermark(bad, stored), 'unknown', `${c.id}: invalid stored watermark ${JSON.stringify(bad)} must be "unknown", never invented`);
+      }
+    });
+  await suite.pending('A-SAV-07', 'clk stores the watermark and the new build recreates 1.2.0-played events only when exact (else marks them unknown)',
+    'WP05: watermark fields in clk rev 1 and the calendar that uses them');
   await suite.pending('A-SAV-22', 'compat matrix with TF1 as a second frozen oracle ({1.2.0, TF1} x {load, play, save})',
     'a released TF1 build to vendor as a frozen oracle (after TF1 approval)');
 
