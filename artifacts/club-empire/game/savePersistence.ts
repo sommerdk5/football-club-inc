@@ -1,5 +1,7 @@
 import { createGame, parseSave, type Game } from './engine';
 import { quarantineOk } from './league/migrate';
+import { migrateSave } from './save/migrations';
+import { CURRENT_SCHEMA, isTooNewForBuild, readSchema } from './save/schema';
 
 // Save slot handling, kept free of React Native so it can be checked with a fake
 // storage. Rules:
@@ -22,22 +24,47 @@ export const LEAGUE_QUARANTINE_PREFIX = 'club-empire/save/v1:league-quarantine:'
 /** League (L1): the raw save as it was before its first load by a league build. Written once,
  *  never overwritten (05 §3.4), so both an older and this build can always fall back to it. */
 export const PRE_LEAGUE_KEY = 'club-empire/save/v1:pre-league';
+/** Save framework (A-SAV-13): the raw save as it was before its first migration away from a
+ *  schema, as `${PRE_SCHEMA_PREFIX}${fromSchemaId}`. Written once, never overwritten. */
+export const PRE_SCHEMA_PREFIX = 'club-empire/save/v1:pre-schema:';
+/** Save framework (A-SAV-12): the migrated save is written and read back here before the
+ *  primary is replaced (write-then-swap). '' when no migration is in progress. */
+export const MIGRATION_STAGING_KEY = 'club-empire/save/v1:migrating';
 
 export interface SaveStorage {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
 }
 
+/** `framework` (default false) turns the versioned save framework on (game/save/**). Off, the
+ *  loader is exactly the RC 1.2.0 loader: no new keys are written and the save is not changed. */
+export type LoadOptions = { framework?: boolean };
+
+/** What the framework did on this load. `swapped` = the primary now holds the migrated save. */
+export type MigrationInfo = { from: string; to: string; applied: string[]; swapped: boolean };
+
 export type LoadResult =
   | { kind: 'new' }
-  | { kind: 'loaded'; game: Game; source: 'primary' }
+  | { kind: 'loaded'; game: Game; source: 'primary'; migration?: MigrationInfo }
   /** The primary was missing or unreadable; the backup loaded. `preservedKey` holds the unreadable primary, if any. */
-  | { kind: 'loaded'; game: Game; source: 'backup'; preservedKey: string | null; primaryError: string | null };
+  | { kind: 'loaded'; game: Game; source: 'backup'; preservedKey: string | null; primaryError: string | null; migration?: MigrationInfo };
 
 export class UnreadableSaveError extends Error {
   constructor(message: string, readonly preservedKey: string | null) {
     super(message);
     this.name = 'UnreadableSaveError';
+  }
+}
+
+/**
+ * The save needs a newer build (its schema's `min` is above this build's schema, A-SAV-05).
+ * Nothing was written and the backup was not used, so the save cannot be replaced by older data.
+ */
+export class NewerSaveError extends Error {
+  readonly preservedKey = null;
+  constructor(readonly schemaId: string) {
+    super(`This save was made by a newer version of Football Club Inc. Update the app to continue playing it. Your stored save has not been overwritten.`);
+    this.name = 'NewerSaveError';
   }
 }
 
@@ -108,15 +135,91 @@ export async function preserveUnreadable(storage: SaveStorage, raw: string, now:
   return key;
 }
 
+/** Throws NewerSaveError when the raw save needs a newer build. Unparseable text passes (parseSave reports it). */
+function refuseNewer(raw: string) {
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return; }
+  const marker = readSchema(parsed);
+  if (isTooNewForBuild(marker)) throw new NewerSaveError(marker.id);
+}
+
+const sameShop = (a: Game, b: Game) =>
+  a.cash === b.cash && a.testAdClaimedAt === b.testAdClaimedAt
+  && JSON.stringify(a.shopReceiptIds) === JSON.stringify(b.shopReceiptIds);
+
+/**
+ * Save framework (A-SAV-10–14): migrates a loaded game to CURRENT_SCHEMA. Returns the game to use
+ * and what was done. Any failure returns the unmigrated game (RC behaviour); the next start
+ * simply tries again, since every step is idempotent.
+ *  - before the first step the raw save is kept under PRE_SCHEMA_PREFIX + source schema id
+ *    (written once, read back; if that fails nothing is migrated);
+ *  - the result must pass parseSave and keep cash / shop history unchanged;
+ *  - `swap` (primary only): the result is written to MIGRATION_STAGING_KEY and read back, and
+ *    only then to SAVE_KEY. A kill at any point leaves SAVE_KEY holding either the old save or
+ *    the complete migrated save; both load.
+ */
+async function applyFramework(storage: SaveStorage, raw: string, game: Game, swap: boolean, warn: (message: string, error: unknown) => void): Promise<{ game: Game; migration?: MigrationInfo }> {
+  let result: ReturnType<typeof migrateSave<Game & Record<string, unknown>>>;
+  try {
+    result = migrateSave(game as Game & Record<string, unknown>, CURRENT_SCHEMA);
+  } catch (error) {
+    warn('Save migration failed; the save was loaded unchanged', error);
+    return { game };
+  }
+  if (result.applied.length === 0) return { game };
+  const info = (swapped: boolean): MigrationInfo => ({ from: result.from.id, to: result.to.id, applied: result.applied, swapped });
+  if (result.from.n < result.to.n) {
+    try {
+      const key = `${PRE_SCHEMA_PREFIX}${result.from.id}`;
+      if (isEmpty(await storage.getItem(key))) {
+        await storage.setItem(key, raw);
+        if ((await storage.getItem(key)) !== raw) throw new Error('The pre-migration copy could not be verified.');
+      }
+    } catch (error) {
+      warn('Pre-migration copy could not be written; the save was not migrated', error);
+      return { game };
+    }
+  }
+  let text: string;
+  let migrated: Game;
+  try {
+    text = JSON.stringify(result.save);
+    migrated = parseSave(text);
+    if (readSchema(migrated).n !== result.to.n || !sameShop(game, migrated)) throw new Error('The migrated save changed protected data.');
+  } catch (error) {
+    warn('Migrated save failed validation; the save was loaded unchanged', error);
+    return { game };
+  }
+  if (!swap) return { game: migrated, migration: info(false) };
+  try {
+    await storage.setItem(MIGRATION_STAGING_KEY, text);
+    if ((await storage.getItem(MIGRATION_STAGING_KEY)) !== text) throw new Error('The migrated save could not be verified.');
+    await storage.setItem(SAVE_KEY, text);
+  } catch (error) {
+    warn('Migrated save could not be stored; the save was loaded unchanged', error);
+    return { game };
+  }
+  try {
+    await storage.setItem(MIGRATION_STAGING_KEY, '');
+  } catch (error) {
+    warn('Migration staging copy could not be cleared', error);
+  }
+  return { game: migrated, migration: info(true) };
+}
+
 export async function loadSave(
   storage: SaveStorage,
   now: number,
   warn: (message: string, error: unknown) => void = () => {},
+  options: LoadOptions = {},
 ): Promise<LoadResult> {
+  const framework = options.framework === true;
   const raw = await storage.getItem(SAVE_KEY);
   let primaryError: string | null = null;
   let preservedKey: string | null = null;
   if (!isEmpty(raw)) {
+    // A save from a newer schema is never read, backed up or replaced (A-SAV-05).
+    if (framework) refuseNewer(raw);
     try {
       const game = parseSave(raw);
       try {
@@ -125,7 +228,11 @@ export async function loadSave(
         warn('Save backup could not be written', error);
       }
       await preserveLeagueCopies(storage, raw, game, warn);
-      return { kind: 'loaded', game, source: 'primary' };
+      if (!framework) return { kind: 'loaded', game, source: 'primary' };
+      const done = await applyFramework(storage, raw, game, true, warn);
+      return done.migration
+        ? { kind: 'loaded', game: done.game, source: 'primary', migration: done.migration }
+        : { kind: 'loaded', game: done.game, source: 'primary' };
     } catch (error) {
       primaryError = message(error);
     }
@@ -140,10 +247,15 @@ export async function loadSave(
   }
   const backup = await storage.getItem(BACKUP_KEY);
   if (!isEmpty(backup) && backup !== raw) {
+    if (framework) refuseNewer(backup);
     try {
       const game = parseSave(backup);
       await preserveLeagueCopies(storage, backup, game, warn);
-      return { kind: 'loaded', game, source: 'backup', preservedKey, primaryError };
+      if (!framework) return { kind: 'loaded', game, source: 'backup', preservedKey, primaryError };
+      const done = await applyFramework(storage, backup, game, false, warn);
+      return done.migration
+        ? { kind: 'loaded', game: done.game, source: 'backup', preservedKey, primaryError, migration: done.migration }
+        : { kind: 'loaded', game: done.game, source: 'backup', preservedKey, primaryError };
     } catch (error) {
       warn('Save backup could not be read', error);
     }

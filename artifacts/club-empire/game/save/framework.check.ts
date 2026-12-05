@@ -1,3 +1,4 @@
+// @ts-nocheck -- Node-only check (node:assert, Buffer); like game/*.check.ts it is excluded from the app typecheck (tsconfig "exclude").
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import historic from '../fixtures/historic-saves.json';
