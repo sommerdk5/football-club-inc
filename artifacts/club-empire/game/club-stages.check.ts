@@ -75,6 +75,12 @@ const withStands = (g: Game, owned: boolean, n: number, s = n, e = n, w = n): Ga
   assert.deepEqual(raiseFloor(floor, g.identitySeed, 3), floor, 'never lowered for the same club');
   const hook = readFileSync('components/club/useStadiumStage.ts', 'utf8');
   assert.ok(/floorFor\(sessionFloor, club\)/.test(hook) && /nextStageState\(\{ seen: seen\.current, floor: sessionFloor \}, club, view\.stage\)/.test(hook), 'hook keys the floor to identitySeed via nextStageState');
+  // Review rest (8f52160): the React glue around nextStageState - the club in the effect deps,
+  // the sheet opened from next.sheet, and the session floor stored (comments stripped first).
+  const glue = hook.replace(/\/\/[^\n]*/g, '');
+  assert.ok(/\}, \[view\?\.stage, club\]\)/.test(glue), 'effect re-runs when the club changes');
+  assert.ok(/if \(next\.sheet\) setSheet\(view\);/.test(glue), 'the sheet opens from next.sheet');
+  assert.ok(/seen\.current = next\.seen;/.test(glue) && /sessionFloor = next\.floor;/.test(glue), 'seen and the session floor are stored');
   // Review N1: the hook's transition as a sequence. Old club at 1 then 3 (sheet), Reset -> new
   // club at 1 (no sheet, floor not inherited), then 2 (sheet), same club 2 again (no sheet).
   type Step = [club: number, stage: number, sheet: boolean, shown: number];
