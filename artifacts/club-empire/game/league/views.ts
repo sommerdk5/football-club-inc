@@ -10,7 +10,7 @@
 //  - Nothing here writes the game or `ls`.
 
 import { DEPARTMENTS } from '../config';
-import { clubClock, clubHistorySeasons, clubSeasonOfYouthAt, legacyHistorySeasons, seasonLabel, seasonShort, seniorMatchesPlayed, youthMatchesPlayed, youthSeasonAmbiguous, youthRoundLabel } from '../calendar';
+import { clubClock, clubHistorySeasons, clubSeasonOfYouthAt, countersHaveClk, legacyHistorySeasons, legacyMatchesValue, seasonLabel, seasonShort, seniorMatchesPlayed, youthMatchesPlayed, youthSeasonAmbiguous, youthRoundLabel } from '../calendar';
 import { clubCalendarOn, matchCountersOn } from '../calendarFlags';
 import { teamPlayed } from '../save/clk';
 import { canPromote, clubStrength, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type Game, type Player } from '../engine';
@@ -1099,8 +1099,9 @@ export function trophyCabinet(g: Game): TrophyView | null {
   const titles = items.filter(x => x.kind === 'title').reduce((n, x) => n + x.count, 0);
   const promotions = items.filter(x => x.kind === 'promotion').reduce((n, x) => n + x.count, 0);
   // A-FIX-10/11/12 (fix.matchCounters): senior = (season - 1) x matchesPerSeason + round, youth =
-  // permanent played-match counter in `clk` (walkovers excluded). Off: RC formulas.
-  const counters = matchCountersOn();
+  // permanent played-match counter in `clk` (walkovers excluded). Off, or no filled `clk` (review
+  // R1: the sum over today's teams can drop when old teams are pruned): exact RC formulas.
+  const counters = matchCountersOn() && countersHaveClk(g);
   const youthMatches = counters ? youthMatchesPlayed(g) : ls.teams.reduce((n, t) => n + t.tot[0] + t.tot[1] + t.tot[2], 0);
   const seniorMatches = counters ? seniorMatchesPlayed(g) : g.league.history.length * g.config.matchesPerSeason + g.league.round;
   // A-FIX-13: "Club history" counts senior seasons; a tier reached under the old rule stays reached.
@@ -1152,7 +1153,8 @@ export function trophyCabinet(g: Game): TrophyView | null {
   const badges: BadgeItem[] = UI_EXTRAS.badges ? [
     ladderOf('titles', 'Title collector', titles, [1, 5, 25, 100], 'titles'),
     ladderOf('promotions', 'Climber', promotions, [1, 10, 50, 200], 'promotions'),
-    ladderOf('matches', 'Matchday regular', youthMatches + seniorMatches, [100, 1000, 10000, 50000], 'matches'),
+    // Review R3: a tier reached while walkovers still counted is kept (no payout: badges pay nothing).
+    ladderOf('matches', 'Matchday regular', youthMatches + seniorMatches, [100, 1000, 10000, 50000], 'matches', counters ? legacyMatchesValue(g) : 0),
     ladderOf('seasons', 'Club history', historySeasons, [5, 25, 100, 500], 'seasons', historyKept),
   ] : [];
   return {

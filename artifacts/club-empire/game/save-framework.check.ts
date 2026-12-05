@@ -70,6 +70,7 @@ const rcSaves: [string, string][] = [
     { rev: 1 },
     { rev: 1, cp: [], ym: 0, yb: 0, hs: 0, wm: { md: -1, season: 1, round: 0 } },
     { rev: 1, cp: [[0, 1, 0, 0], [7, 1, 0, 1], [40, 3, 9, 0]], ym: 812, yb: 790, hs: 13, wm: { md: 55, season: 4, round: 2 } },
+    { rev: 1, cp: [[0, 1, 0, 0]], ym: 5, yb: 5, hs: 0, hm: 1203, wm: { md: 0, season: 1, round: 0 } },
   ] } };
   for (const [name, byRev] of Object.entries(SECTION_SHAPE_SAMPLES)) {
     for (const [rev, samples] of Object.entries(byRev)) {

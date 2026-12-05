@@ -107,6 +107,17 @@ export function youthMatchesPlayed(g: CalGame): number {
   return youthPlayedTotal(g.ls && g.ls.rev === LS_REV ? g.ls : null);
 }
 
+/** Review R1: the corrected counters need the permanent counter in `clk`. Without a filled section
+ *  (save.partASections off, or not integrated yet) the trophy cabinet keeps the exact RC formulas,
+ *  so nothing it shows can drop because of WP05. */
+export const countersHaveClk = (g: CalGame) => g.clk !== undefined && clkFilled(g.clk);
+
+/** Review R3: the old "Matchday regular" value kept from the backfill (tiers reached stay). */
+export function legacyMatchesValue(g: CalGame): number {
+  if (g.clk !== undefined && clkFilled(g.clk)) return clkCatchUp(g.clk, g).hm ?? 0;
+  return 0;
+}
+
 /** A-FIX-13: "Club history" = finished senior seasons. */
 export const clubHistorySeasons = (g: Pick<Game, 'league'>) => Math.max(0, g.league.season - 1);
 /** The old "Club history" value kept from the backfill (badge tiers reached stay reached). */

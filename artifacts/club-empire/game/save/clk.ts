@@ -26,11 +26,14 @@
 //       unless teams were pruned in between; never negative).
 //   hs  A-FIX-13 the old "Club history" value (youth seasons, ls.arc.seasons) at the backfill:
 //       a badge tier reached under the old rule is kept; nothing is paid for badges.
+//   hm  (review R3) the old "Matchday regular" value (RC count: youth results incl. walkovers +
+//       history.length x matchesPerSeason + round) at the backfill: a tier reached before
+//       walkovers stopped counting is kept. Optional: added by the next catch-up when missing.
 //   wm  A-SAV-07 watermark of the last update (./watermark.ts).
 import { compareWatermark, currentWatermark, validWatermark, type Watermark } from './watermark';
 
 export type ClkCheckpoint = [md: number, season: number, round: number, active: 0 | 1];
-export type ClkV1 = { rev: 1; cp?: ClkCheckpoint[]; ym?: number; yb?: number; hs?: number; wm?: Watermark } & Record<string, unknown>;
+export type ClkV1 = { rev: 1; cp?: ClkCheckpoint[]; ym?: number; yb?: number; hs?: number; hm?: number; wm?: Watermark } & Record<string, unknown>;
 export type ClkFilled = ClkV1 & { cp: ClkCheckpoint[]; ym: number; yb: number; hs: number; wm: Watermark };
 
 export const CLK_MAX_CHECKPOINTS = 32;
@@ -46,7 +49,7 @@ const validCheckpoint = (c: unknown) => Array.isArray(c) && c.length === 4 && in
 function validClk(value: unknown): value is ClkV1 {
   if (!plainObject(value) || value.rev !== 1) return false;
   if (value.cp !== undefined && !(Array.isArray(value.cp) && value.cp.length <= CLK_MAX_CHECKPOINTS && value.cp.every(validCheckpoint))) return false;
-  for (const k of ['ym', 'yb', 'hs'] as const) if (value[k] !== undefined && !nat(value[k])) return false;
+  for (const k of ['ym', 'yb', 'hs', 'hm'] as const) if (value[k] !== undefined && !nat(value[k])) return false;
   if (value.wm !== undefined && !validWatermark(value.wm)) return false;
   return true;
 }
@@ -97,6 +100,17 @@ export function youthPlayedDelta(prev: RawLs | null, next: RawLs | null): number
   return n;
 }
 
+/** The RC 1.2.0 "matches" figure (trophy cabinet): youth results incl. walkovers over today's
+ *  teams + history.length x matchesPerSeason + round. Used only to keep badge tiers (R3). */
+export function rcMatchesTotal(save: unknown): number {
+  const ls = usableLs(save);
+  let youth = 0;
+  if (ls && Array.isArray(ls.teams)) for (const t of ls.teams) if (plainObject(t)) youth += num(t.tot, 0) + num(t.tot, 1) + num(t.tot, 2);
+  const L = plainObject(save) && plainObject(save.league) ? save.league : {};
+  const history = Array.isArray(L.history) ? L.history.length : 0;
+  return youth + history * matchesPerSeasonOf(save) + (nat(L.round) ? L.round : 0);
+}
+
 export function matchesPerSeasonOf(save: unknown): number {
   const c = plainObject(save) && plainObject(save.config) ? save.config.matchesPerSeason : undefined;
   return nat(c) && c > 0 ? c : 12;
@@ -129,7 +143,7 @@ export function fillClk(save: unknown, frame?: ClkV1): ClkFilled {
   return {
     ...(frame ?? {}), rev: 1,
     cp: md >= 0 ? [checkpointOf(md, idx, mps, idx > 0 ? 1 : 0)] : [],
-    ym: total, yb: total, hs: seasons, wm,
+    ym: total, yb: total, hs: seasons, hm: rcMatchesTotal(save), wm,
   };
 }
 
@@ -138,8 +152,9 @@ export function fillClk(save: unknown, frame?: ClkV1): ClkFilled {
  * off): the youth counter grows by what today's teams played since (never shrinks). Same object
  * when nothing changed. A bare frame is filled.
  */
-export function clkCatchUp(clk: ClkV1, save: unknown): ClkFilled {
-  if (!clkFilled(clk)) return fillClk(save, clk);
+export function clkCatchUp(frame: ClkV1, save: unknown): ClkFilled {
+  if (!clkFilled(frame)) return fillClk(save, frame);
+  const clk: ClkFilled = frame.hm === undefined ? { ...frame, hm: rcMatchesTotal(save) } : frame;
   const now = currentWatermark(save);
   const cmp = compareWatermark(clk.wm, now);
   if (cmp === 'same') return clk;
