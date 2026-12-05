@@ -134,7 +134,7 @@ const withStands = (g: Game, owned: boolean, n: number, s = n, e = n, w = n): Ga
     return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [];
   });
   for (const file of [...walk('app'), ...walk('components'), ...walk('context')]) {
-    if (file.startsWith(join('components', 'club')) || file === join('app', 'stadium.tsx')) continue;
+    if (file.startsWith(join('components', 'club')) || file === join('app', 'stadium.tsx') || file === join('app', '(tabs)', 'index.tsx')) continue;
     assert.ok(!/components\/club/.test(readFileSync(file, 'utf8')), `${file} must not import components/club (entry hook goes through wp15-entry.md)`);
   }
   const route = readFileSync('app/stadium.tsx', 'utf8');

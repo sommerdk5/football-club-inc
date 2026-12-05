@@ -5,6 +5,8 @@ import React, { memo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { seasonCaps } from '@/components/seasonText';
 import { F, Btn, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { useGameSelector } from '@/context/GameContext';
@@ -81,6 +83,7 @@ export function RoleChip({ role, onDark }: { role: string | null; onDark?: boole
  *  latest result with the score, cooldowns. One accessibility element per line. */
 export function PlayoffLines({ fixture, last, cooldowns, testID }: { fixture: PlayoffView['fixture'] | string | null; last: { text: string; season: number } | null; cooldowns: { key: string; text: string }[]; testID?: string }) {
   const c = useColors();
+  const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S6; OFF = RC text
   const line = (key: string, label: string, text: string, a11y: string) => (
     <View key={key} accessible accessibilityLabel={a11y} style={{ flexDirection: 'row', gap: 8, minHeight: 36, alignItems: 'center', borderTopWidth: 1, borderColor: c.border, paddingVertical: 4 }}>
       <Text style={{ width: 72, fontFamily: F.b, fontSize: fs(10), letterSpacing: 1, color: c.mutedForeground }}>{label}</Text>
@@ -91,7 +94,7 @@ export function PlayoffLines({ fixture, last, cooldowns, testID }: { fixture: Pl
   return (
     <View testID={testID}>
       {fx && line('fx', 'FIXTURE', `${fx} · if the season ended now`, `Ladder Playoff fixture if the season ended now: ${fx}. One match at season end on neutral ground.`)}
-      {last && line('last', `SEASON ${last.season}`, last.text.replace(/^Ladder Playoff: /, ''), last.text)}
+      {last && line('last', seasonCaps(cal, last.season), last.text.replace(/^Ladder Playoff: /, ''), last.text)}
       {cooldowns.map((cd) => line(`cd-${cd.key}`, 'COOLDOWN', cd.text, cd.text))}
     </View>
   );

@@ -6,6 +6,8 @@ import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, unlo
 import { money, PauseWhenBlurred, useGameActions, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { seasonWord } from '@/components/seasonText';
 import { Btn, Card, CostBtn, F, Muted, Screen, Seg, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { PlayerNationality } from '@/components/PlayerNationality';
@@ -78,6 +80,7 @@ export default function SquadRoute() {
 
 function SquadScreen() {
   const c = useColors();
+  const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S9; OFF = RC text
   const { dispatch } = useGameActions();
   // Cash is only read by the CostBtns, which follow it themselves.
   const game = useGameSelector((g) => g, sameIgnoringTick);
@@ -172,7 +175,7 @@ function SquadScreen() {
                   <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{selCareer.trail}</Text>
                   {selCareer.stints.map((st) => (
                     <Text key={st.key} style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
-                      {st.dept}{st.team ? ` (${st.team})` : ''} · from Season {st.from} · {st.apps} {st.apps === 1 ? 'match' : 'matches'}, {st.goals} {st.goals === 1 ? 'goal' : 'goals'}
+                      {st.dept}{st.team ? ` (${st.team})` : ''} · from {seasonWord(cal, st.from)} · {st.apps} {st.apps === 1 ? 'match' : 'matches'}, {st.goals} {st.goals === 1 ? 'goal' : 'goals'}
                     </Text>
                   ))}
                   {selCareer.season && <Text style={{ fontFamily: F.m, fontSize: 12, color: c.foreground }}>{selCareer.season}</Text>}

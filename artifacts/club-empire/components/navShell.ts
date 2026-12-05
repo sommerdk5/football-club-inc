@@ -70,12 +70,26 @@ export const shopFromBalanceLabel = (cashText: string, exact: string | null = nu
 export type MoreSlot = 'rcMore' | 'history';
 export const moreSlotFor = (tabsV2: boolean): MoreSlot => (tabsV2 ? 'history' : 'rcMore');
 
+/**
+ * WP14a hub (kontrakter/wp14a-entry.md): with `history.hub` ON the History slot shows WP14a's
+ * HistoryScreen. It stays in the `more` route (no app/(tabs)/history.tsx): a new file in (tabs)
+ * would add a sixth tab to the classic tab bar with the flags OFF.
+ */
+export const historySlotShowsHub = (tabsV2: boolean, historyHub: boolean): boolean => tabsV2 && historyHub;
+/** WP14a's stack route; reachable from More while `nav.tabsV2` is OFF. */
+export const HISTORY_ROUTE = '/history' as const;
+/** League segments (A-NAV-03): with `history.hub` ON, Trophies lives in History only. */
+export const leagueViewsFor = (historyHub: boolean): readonly ('matchday' | 'trophies')[] =>
+  historyHub ? ['matchday'] : ['matchday', 'trophies'];
+
 /** Sections of the RC More screen and where each one lives (table 5.1.1). */
-export const MORE_SECTIONS = Object.freeze(['identity', 'milestones', 'developer', 'testSave', 'privacy', 'danger'] as const);
+export const MORE_SECTIONS = Object.freeze(['identity', 'milestones', 'historyLink', 'developer', 'testSave', 'privacy', 'danger'] as const);
 export type MoreSection = typeof MORE_SECTIONS[number];
-export function sectionsFor(screen: 'rcMore' | 'settings' | 'history', flags: { privacyPolicy: boolean }): MoreSection[] {
+export function sectionsFor(screen: 'rcMore' | 'settings' | 'history', flags: { privacyPolicy: boolean; historyHub?: boolean }): MoreSection[] {
   const privacy = flags.privacyPolicy ? (['privacy'] as const) : [];
+  // history.hub ON: Milestones are claimed in the hub's Trophy Room; More links there instead (no duplicate).
+  const milestones = flags.historyHub ? 'historyLink' : 'milestones';
   if (screen === 'history') return ['milestones'];
   if (screen === 'settings') return ['identity', 'developer', 'testSave', ...privacy, 'danger'];
-  return ['identity', 'milestones', 'developer', 'testSave', ...privacy, 'danger'];
+  return ['identity', milestones, 'developer', 'testSave', ...privacy, 'danger'];
 }

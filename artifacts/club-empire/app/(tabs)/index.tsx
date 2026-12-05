@@ -15,9 +15,13 @@ import { FirstSteps } from '@/components/FirstSteps';
 import { ownsOffice } from '@/game/offices';
 import { GroundUpgrade, type UpgradeTarget } from '@/components/GroundUpgrade';
 import { fs } from '@/components/typography';
+import { ClubScreenV2 } from '@/components/club/ClubScreenV2';
+import { useClubFlags } from '@/components/club/useClubFlags';
 
+// WP15 entry (kontrakter/wp15-entry.md): club.stadiumCard OFF (default) = the RC ClubScreen unchanged.
 export default function ClubRoute() {
-  return <PauseWhenBlurred><ClubScreen /></PauseWhenBlurred>;
+  const { card } = useClubFlags();
+  return <PauseWhenBlurred>{card ? <ClubScreenV2 /> : <ClubScreen />}</PauseWhenBlurred>;
 }
 
 /** Automatic recruitment progress: follows the tick on its own. */
