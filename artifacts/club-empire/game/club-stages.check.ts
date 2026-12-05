@@ -6,7 +6,7 @@ import { visualStages } from './grounds';
 import { isFeatureEnabled } from './contracts';
 import { getTuning } from './contracts/tuning';
 import { clubSteps, nextStepCard, sinceYouLeft } from '../components/club/clubModel';
-import { STADIUM_STAGE_NAMES, stadiumStage, stageRaised, stageRules } from '../components/club/stadiumStage';
+import { STADIUM_STAGE_NAMES, floorFor, raiseFloor, stadiumStage, stageRaised, stageRules } from '../components/club/stadiumStage';
 
 // WP15: stadium stages 1-5 (A-UX-40-43, A-CFG-11), Club screen models (A-UX-36/38), layout
 // rule (A-UX-37) and flag-off identity. Headless: pure models and source scans only.
@@ -64,6 +64,17 @@ const withStands = (g: Game, owned: boolean, n: number, s = n, e = n, w = n): Ga
   assert.equal(last, 5, 'stage 5 is reached by buying stands');
   assert.equal(stadiumStage(withStands(g, true, 0), rules, 5).stage, 5, 'floor keeps a stage already shown');
   assert.equal(stageRaised(null, 3), false, 'first render opens no sheet');
+  // Review R1: the floor belongs to the club. After Reset / a new club (new identitySeed) a
+  // fresh club shows stage 1, not the old club's stage 5.
+  const floor = raiseFloor(null, g.identitySeed, 5);
+  assert.equal(stadiumStage(withStands(g, true, 0), rules, floorFor(floor, g.identitySeed)).stage, 5, 'same club keeps its floor');
+  const fresh = createGame(99);
+  assert.notEqual(fresh.identitySeed, g.identitySeed);
+  assert.equal(stadiumStage(fresh, rules, floorFor(floor, fresh.identitySeed)).stage, 1, 'new club starts at stage 1');
+  assert.deepEqual(raiseFloor(floor, fresh.identitySeed, 2), { club: fresh.identitySeed, stage: 2 }, 'the old floor does not carry over');
+  assert.deepEqual(raiseFloor(floor, g.identitySeed, 3), floor, 'never lowered for the same club');
+  const hook = readFileSync('components/club/useStadiumStage.ts', 'utf8');
+  assert.ok(/floorFor\(sessionFloor, club\)/.test(hook) && /raiseFloor\(sessionFloor, club, view\.stage\)/.test(hook), 'hook keys the floor to identitySeed');
   assert.equal(stageRaised(2, 3), true); assert.equal(stageRaised(3, 3), false); assert.equal(stageRaised(4, 3), false);
 }
 
@@ -104,9 +115,13 @@ const withStands = (g: Game, owned: boolean, n: number, s = n, e = n, w = n): Ga
   }
   const route = readFileSync('app/stadium.tsx', 'utf8');
   assert.ok(/if \(!flags\.card\) return <Redirect href="\/" \/>/.test(route), 'route redirects with the flag off');
-  // A-UX-37: no absolute overlays in the new screen (nothing drawn over pressables).
+  // A-UX-37: no absolute overlays in the new screen (nothing drawn over pressables). Review R2:
+  // any quote style and the StyleSheet shorthands.
+  const OVERLAY = /position\s*:\s*['"`]absolute['"`]|absoluteFill(Object)?\b/;
+  for (const bad of [`position: 'absolute'`, `position: "absolute"`, 'position:`absolute`', 'StyleSheet.absoluteFill', '...StyleSheet.absoluteFillObject', '{ position :"absolute" }']) assert.ok(OVERLAY.test(bad), bad);
+  for (const ok of [`position: 'relative'`, 'absoluteValue', '// nothing absolute here']) assert.ok(!OVERLAY.test(ok), ok);
   for (const file of [...walk(join('components', 'club')), 'app/stadium.tsx']) {
-    assert.ok(!/position:\s*'absolute'/.test(readFileSync(file, 'utf8')), `${file}: no absolute overlays`);
+    assert.ok(!OVERLAY.test(readFileSync(file, 'utf8')), `${file}: no absolute overlays`);
   }
 }
 

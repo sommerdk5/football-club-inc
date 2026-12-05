@@ -71,5 +71,11 @@ export function stadiumStage(g: StageInput, rules: readonly StadiumStageRule[] |
   return { stage, name: STADIUM_STAGE_NAMES[stage], next, reachable };
 }
 
+/** A-UX-43 floor ("never back" within an app session), keyed to the club's identity
+ *  (g.identitySeed): a reset / new club starts again at stage 1 (review R1). */
+export type StageFloor = { readonly club: number; readonly stage: number };
+export const floorFor = (f: StageFloor | null, club: number): number => (f && f.club === club ? f.stage : 1);
+export const raiseFloor = (f: StageFloor | null, club: number, stage: number): StageFloor => ({ club, stage: Math.max(floorFor(f, club), stage) });
+
 /** A stage change worth a sheet: only upwards (A-UX-43). */
 export const stageRaised = (before: number | null, after: number) => before !== null && after > before;
