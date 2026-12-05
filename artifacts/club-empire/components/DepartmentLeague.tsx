@@ -16,6 +16,7 @@ import { DeptChips, FormChips, LeagueTable, PlayoffLines, ResChip, RoleChip, Wal
 import { DEV_LABEL, departmentLeague, tableWindow, UI_EXTRAS } from '@/game/league/views';
 import { ordinal } from '@/game/engine';
 import { LEAGUE_CONFIG } from '@/game/league/config';
+import { fs } from '@/components/typography';
 
 const openTeam = (id: number) => { tap(); router.push({ pathname: '/team/[id]', params: { id: String(id) } }); };
 
@@ -38,7 +39,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ width: 4, borderRadius: 2, backgroundColor: stripe }} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>{v.league.toUpperCase()} · {v.format} · SEASON {v.season}</Text>
+            <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>{v.league.toUpperCase()} · {v.format} · SEASON {v.season}</Text>
             <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, color: c.secondaryForeground }}>
               {v.teams.length} {v.teams.length === 1 ? 'team' : 'teams'} · {v.players} {v.players === 1 ? 'player' : 'players'}
             </Text>
@@ -55,7 +56,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
               style={({ pressed }) => ({ flexGrow: 1, minWidth: 140, minHeight: 56, backgroundColor: c.navySoft, borderRadius: 12, padding: 8, gap: 4, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <RoleChip role={t.role} onDark />
-                <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 1.2, color: c.accent }}>{t.registered ? `DIV ${t.div}` : 'NOT REGISTERED'}</Text>
+                <Text style={{ fontFamily: F.b, fontSize: fs(10), letterSpacing: 1.2, color: c.accent }}>{t.registered ? `DIV ${t.div}` : 'NOT REGISTERED'}</Text>
               </View>
               <Text style={{ fontFamily: F.b, fontSize: 14, color: c.secondaryForeground }} numberOfLines={2}>{t.display}</Text>
               {t.registered ? (
@@ -67,7 +68,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
               ) : (
                 <Text style={{ fontFamily: F.m, fontSize: 12, color: c.secondaryForeground }} numberOfLines={2}>{t.status}</Text>
               )}
-              {UI_EXTRAS.nextAmbition && <Text style={{ fontFamily: F.r, fontSize: 11, color: c.secondaryForeground, opacity: 0.85 }} numberOfLines={2}><Text style={{ color: c.accent, fontFamily: F.b }}>NEXT </Text>{t.ambition}</Text>}
+              {UI_EXTRAS.nextAmbition && <Text style={{ fontFamily: F.r, fontSize: fs(11), color: c.secondaryForeground, opacity: 0.85 }} numberOfLines={2}><Text style={{ color: c.accent, fontFamily: F.b }}>NEXT </Text>{t.ambition}</Text>}
             </Pressable>
           ))}
         </View>
@@ -89,7 +90,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
           {table.next && (
             <View accessible accessibilityLabel={`Next match: ${table.next.home ? 'home against' : 'away at'} ${table.next.opponent}${table.next.walkover ? ', walkover risk' : table.next.winPct !== null ? (tiers ? `, win chance ${winChanceTierText(table.next.winPct)}` : `, win chance ${Math.round(table.next.winPct * 100)} percent`) : ''}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.2, color: c.mutedForeground }}>NEXT</Text>
+              <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.2, color: c.mutedForeground }}>NEXT</Text>
               <Text style={{ flex: 1, fontFamily: F.s, fontSize: 14, color: c.foreground }} numberOfLines={1}>{table.next.home ? 'vs' : 'at'} {table.next.opponent}</Text>
               {tiers && !table.next.walkover && table.next.winPct !== null ? <WinChanceTier p={table.next.winPct} size="compact" grouped /> : (
               <Text style={{ fontFamily: F.b, fontSize: 16, color: table.next.walkover ? c.destructive : c.turfDark }}>

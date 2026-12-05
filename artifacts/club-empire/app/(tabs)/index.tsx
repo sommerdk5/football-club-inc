@@ -14,6 +14,7 @@ import { ClubForm } from '@/components/ClubForm';
 import { FirstSteps } from '@/components/FirstSteps';
 import { ownsOffice } from '@/game/offices';
 import { GroundUpgrade, type UpgradeTarget } from '@/components/GroundUpgrade';
+import { fs } from '@/components/typography';
 
 export default function ClubRoute() {
   return <PauseWhenBlurred><ClubScreen /></PauseWhenBlurred>;
@@ -94,7 +95,7 @@ function ClubScreen() {
             onPress={() => { tap(); router.push('/squad'); }}
             style={({ pressed }) => ({ backgroundColor: c.goldSoft, borderRadius: 16, borderWidth: 1.5, borderColor: c.accent, padding: 12, gap: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.navySoft }}>SENIOR LEAGUE LOCKED · DIV {game.league.division}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.4, color: c.navySoft }}>SENIOR LEAGUE LOCKED · DIV {game.league.division}</Text>
               <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{el.seniorCount}/{el.minimum} Senior</Text>
             </View>
             <Bar value={el.seniorCount / Math.max(1, el.minimum)} color={c.primary} track="#14213D18" />
@@ -116,7 +117,7 @@ function ClubScreen() {
           {DEPARTMENTS.map((d, i) => (
             <View key={d} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFBF0E6', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: DEPT_COLORS[i] }} />
-              <Text style={{ fontFamily: F.s, fontSize: 11, color: c.foreground }}>{d} {count(game, i)}</Text>
+              <Text style={{ fontFamily: F.s, fontSize: fs(11), color: c.foreground }}>{d} {count(game, i)}</Text>
             </View>
           ))}
         </View>
