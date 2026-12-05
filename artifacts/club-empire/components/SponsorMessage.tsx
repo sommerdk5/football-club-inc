@@ -9,7 +9,7 @@ import { fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, F, Muted } from '@/components/ui';
 import { getShopSession, shopRequest, shopSessionManager, syncVerifiedCredits } from '@/components/shopApi';
-import { SPONSOR_MESSAGE_COOLDOWN_MS, sponsorMessageMode } from '@/components/adPolicy';
+import { isProductionBuild, showTestAdsNotice, SPONSOR_MESSAGE_COOLDOWN_MS, sponsorMessageMode } from '@/components/adPolicy';
 import { getAdState, setAdState, subscribeAdState } from '@/components/adState';
 import {
   AD_REQUEST_OPTIONS,
@@ -25,6 +25,10 @@ import {
 } from '@/components/ads';
 
 type RewardedAdInstance = import('react-native-google-mobile-ads').RewardedAd;
+
+
+// Build-time values (inlined by babel-preset-expo): a production build never shows test-ad wording.
+const PRODUCTION_BUILD = isProductionBuild(process.env.EXPO_PUBLIC_ADMOB_LIVE_ADS, process.env.EXPO_PUBLIC_DOMAIN);
 
 /**
  * Optional sponsor message: watch a rewarded ad for a small cash bonus once every
@@ -275,7 +279,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
       ) : (
         <Muted>Sponsor messages need the native iOS app; they are not available in Expo Go.</Muted>
       ))}
-      {!liveAds && ADS_SUPPORTED && !adFree && <Muted>Test ads only. No live ads are enabled in this build.</Muted>}
+      {showTestAdsNotice({ productionBuild: PRODUCTION_BUILD, adsSupported: ADS_SUPPORTED, liveAds, adFree: !!adFree }) && <Muted>Test ads only. No live ads are enabled in this build.</Muted>}
       {privacyRequired && (
         <Btn
           small

@@ -23,7 +23,7 @@ export const STANDS = ['north', 'south', 'east', 'west'] as const;
 /** Seniors carry an age (from promotion) and an announced-retirement flag; juniors do not age. */
 export type Player = { id: number; name: string; nationality?: string; department: number; team: number; level: number; age?: number; retiring?: boolean };
 export const GOODS = [
-  { key: 'water', name: 'Water', kind: 'food' }, { key: 'soda', name: 'Soda', kind: 'food' }, { key: 'beer', name: 'Beer', kind: 'food' },
+  { key: 'water', name: 'Water', kind: 'food' }, { key: 'soda', name: 'Soda', kind: 'food' }, { key: 'beer', name: 'Lemonade', kind: 'food' },
   { key: 'hotdog', name: 'Hot dogs', kind: 'food' }, { key: 'burger', name: 'Burgers', kind: 'food' },
   { key: 'scarf', name: 'Scarves', kind: 'shop' }, { key: 'cap', name: 'Caps', kind: 'shop' }, { key: 'shirt', name: 'Club shirts', kind: 'shop' },
 ] as const;
