@@ -116,8 +116,8 @@ function CashTicker({ cash }: { cash: number }) {
     <Animated.View style={[st, { alignItems: 'flex-end' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
       {typographyOn()
-        ? <TabNum maxScale={scale} testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]}
-            label={`Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}`} />
+        ? <TabNum testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]}
+            label={`Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}`} maxScale={scale} />
         : <Text maxFontSizeMultiplier={scale} style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={`Cash ${money(cash)}`}>{money(cash)}</Text>}
     </Animated.View>
   );
@@ -171,7 +171,7 @@ function MatchdayPill() {
       {warn && <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: c.rose }]}>⚠</Text>}
       <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: waiting ? '#FFF8ECB8' : c.accent }]} numberOfLines={1}>{label}</Text>
       {typographyOn()
-        ? <TabNum maxScale={scale} text={value} font={F.b} size={13} style={[s.hudVal, { color: c.secondaryForeground }]} />
+        ? <TabNum text={value} font={F.b} size={13} style={[s.hudVal, { color: c.secondaryForeground }]} maxScale={scale} />
         : <Text maxFontSizeMultiplier={scale} style={[s.hudVal, { color: c.secondaryForeground }]}>{value}</Text>}
       <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#FFF8EC22', overflow: 'hidden' }}>
         <View style={{ width: `${frac * 100}%`, height: 6, backgroundColor: waiting ? c.accent : c.primary, borderRadius: 3 }} />
@@ -194,7 +194,7 @@ function Hud() {
         <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${hudMoney(eco.net)} per minute`}>
           <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: c.accent }]}>NET</Text>
           {typographyOn()
-            ? <TabNum maxScale={scale} text={`${eco.net >= 0 ? '+' : ''}${hudMoney(eco.net)}/min`} font={F.b} size={13} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]} />
+            ? <TabNum text={`${eco.net >= 0 ? '+' : ''}${hudMoney(eco.net)}/min`} font={F.b} size={13} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]} maxScale={scale} />
             : <Text maxFontSizeMultiplier={scale} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{hudMoney(eco.net)}/min</Text>}
         </View>
         <MatchdayPill />
@@ -224,8 +224,8 @@ function NetLine() {
   const net = useGameSelector((g) => economy(g).net);
   const scale = useHudFontScale();
   if (typographyOn()) {
-    return <TabNum maxScale={scale} testID="hud-net" label={`Net income ${hudMoney(net)} per minute`} text={`${net >= 0 ? '+' : ''}${hudMoney(net)}/min`} font={F.b} size={fs(11)}
-      style={{ fontFamily: F.b, fontSize: fs(11), color: net >= 0 ? c.mint : c.rose }} />;
+    return <TabNum testID="hud-net" label={`Net income ${hudMoney(net)} per minute`} text={`${net >= 0 ? '+' : ''}${hudMoney(net)}/min`} font={F.b} size={fs(11)}
+      style={{ fontFamily: F.b, fontSize: fs(11), color: net >= 0 ? c.mint : c.rose }} maxScale={scale} />;
   }
   return (
     <Text maxFontSizeMultiplier={scale} testID="hud-net" accessibilityLabel={`Net income ${hudMoney(net)} per minute`}
@@ -250,7 +250,7 @@ function MatchdayRingHud() {
           strokeDasharray={`${2 * Math.PI * R}`} strokeDashoffset={ringOffset(frac, R)} strokeLinecap="round" transform="rotate(-90 22 22)" />
       </Svg>
       {typographyOn()
-        ? <TabNum maxScale={scale} text={value} font={F.b} size={fs(10)} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground }} />
+        ? <TabNum text={value} font={F.b} size={fs(10)} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground }} maxScale={scale} />
         : <Text maxFontSizeMultiplier={scale} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>}
     </Pressable>
   );

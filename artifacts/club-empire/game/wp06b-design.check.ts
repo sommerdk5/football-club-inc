@@ -157,7 +157,8 @@ ok(/const hudMoney = \(n: number\): string => \(typographyOn\(\) \? moneySig4\(n
   ok((ui.match(/\{typographyOn\(\)\n\s+\? <TabNum /g) ?? []).length === 4 && /if \(typographyOn\(\)\) \{\n\s+return <TabNum testID="hud-net" label=/.test(ui), 'cash, NET pill, matchday clock, ring and net/min use cells only with the flag');
   ok(/<TabNum testID="cash"[^>]*\n\s+label=\{`Cash \$\{hudMoney\(cash\)\}\$\{exactMoneyText\(cash\) \? `, exactly/.test(ui), 'cash: one label with the exact amount');
   ok(/accessible: true, accessibilityLabel: label \}\n\s+: \{ accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const \}/.test(ui), 'digit cells are never read one by one');
-  ok(/: <Text style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
+  // Batch 2: WP18 adds the Dynamic Type cap (maxFontSizeMultiplier={scale}) to the same element.
+  ok(/: <Text (?:maxFontSizeMultiplier=\{scale\} )?style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
 }
 
 console.log(`wp06b-design checks passed (${n} assertions)`);

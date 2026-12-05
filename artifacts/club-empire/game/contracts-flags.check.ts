@@ -247,8 +247,13 @@ ok(throwsBuild({ EAS_BUILD_PROFILE: 'staging-a', EXPO_PUBLIC_FCI_FLAGS: 'save.ex
   const src = readFileSync(join(appDir, 'app.config.js'), 'utf8');
   ok(src.indexOf('assertTestSaveBuildAllowed(process.env') < src.indexOf('assertFeatureFlagBuildAllowed(process.env'), 'D7 guard runs first');
 }
-// eas.json carries no flag selection (owner decides per build).
-ok(!readFileSync(join(appDir, 'eas.json'), 'utf8').includes('EXPO_PUBLIC_FCI_FLAGS'), 'eas.json sets no Part A flags');
+// eas.json carries no flag selection (owner decides per build), except the dedicated TF-A test
+// profile `tf-a` (batch 2, tfa-build-prep; its list is pinned by tfa-profile.check.ts).
+{
+  const eas = JSON.parse(readFileSync(join(appDir, 'eas.json'), 'utf8')) as { build: Record<string, { env?: Record<string, string> }> };
+  const withFlags = Object.keys(eas.build).filter(n => eas.build[n].env?.EXPO_PUBLIC_FCI_FLAGS !== undefined);
+  ok(withFlags.join() === 'tf-a' || withFlags.length === 0, `eas.json sets Part A flags only in the tf-a profile (found: ${withFlags.join(', ') || 'none'})`);
+}
 
 // --- privacy (A-TEK-30..32) -----------------------------------------------------------------------
 ok(/^https:\/\/as-studio\.dk\//.test(PRIVACY_POLICY_URL), 'privacy policy URL is the owner-hosted https page');
