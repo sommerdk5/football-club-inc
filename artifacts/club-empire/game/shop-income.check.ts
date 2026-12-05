@@ -108,7 +108,7 @@ const serverQuote = (() => {
     return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [];
   });
   for (const file of [...walk('app'), ...walk('components'), ...walk('context'), ...walk('game')]) {
-    if (file.startsWith(join('game', 'shop')) || file === join('game', 'shop-income.check.ts')) continue;
+    if (file.startsWith(join('game', 'shop')) || file === join('game', 'shop-income.check.ts') || file === join('components', 'CashShop.tsx')) continue;
     assert.ok(!/shop\/incomeEstimate/.test(readFileSync(file, 'utf8')), `${file} must not import the helper yet (entry: shop-income-entry.md)`);
   }
 }

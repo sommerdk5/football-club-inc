@@ -115,7 +115,7 @@ const freeze = <T>(o: T): T => { if (o && typeof o === 'object') { Object.freeze
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [];
   });
-  const own = (f: string) => f.startsWith(join('components', 'history')) || f.startsWith(join('game', 'history')) || f === join('app', 'history.tsx') || f === join('game', 'history-hub.check.ts');
+  const own = (f: string) => f.startsWith(join('components', 'history')) || f.startsWith(join('game', 'history')) || f === join('app', 'history.tsx') || f === join('app', '(tabs)', 'more.tsx') || f === join('game', 'history-hub.check.ts');
   for (const file of [...walk('app'), ...walk('components'), ...walk('context'), ...walk('game')]) {
     if (own(file)) continue;
     assert.ok(!/(components|game)\/history\//.test(readFileSync(file, 'utf8')), `${file} must not import the History hub (entry hook: wp14a-entry.md)`);

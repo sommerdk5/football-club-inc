@@ -10,6 +10,7 @@ import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { WinChanceTier } from '@/components/WinChanceTier';
+import { seasonAbbr, seasonCaps, seasonWord } from '@/components/seasonText';
 import { Btn, Card, F, Muted, Seg } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { FormChips, LeagueTable, PlayoffLines, ResChip, RoleChip } from '@/components/league';
@@ -28,6 +29,8 @@ function TeamScreen() {
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const [tab, setTab] = useState<'table' | 'results' | 'history'>('table');
   const tiers = useFeatureFlag('ui.winChanceTiers'); // A-DS-30/31; OFF = RC percentage
+  const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S5/S6; OFF = RC season text
+  const walkovers = useFeatureFlag('fix.matchCounters'); // WP05 A-FIX-12
   const t = teamDetail(game, Number(id));
   const header = { title: t?.display ?? 'Team', headerStyle: { backgroundColor: c.secondary }, headerTintColor: c.secondaryForeground, headerTitleStyle: { fontFamily: F.b } };
   if (!t) {
@@ -52,7 +55,7 @@ function TeamScreen() {
             <View style={{ width: 4, borderRadius: 2, backgroundColor: DEPT_COLORS[t.d] === '#14213D' ? c.accent : DEPT_COLORS[t.d] }} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.4, color: c.accent }}>
-                {t.league.toUpperCase()} · {t.format}{t.div ? ` · DIVISION ${t.div}` : ''} · SEASON {t.season}
+                {t.league.toUpperCase()} · {t.format}{t.div ? ` · DIVISION ${t.div}` : ''} · {seasonCaps(cal, t.season)}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                 <Text testID="team-name" accessibilityRole="header" accessibilityLabel={t.role ? `${t.name}, ${t.role === 'Dev' ? 'Development League team' : `role ${t.slot}`}` : t.name}
@@ -142,8 +145,8 @@ function TeamScreen() {
         {tab === 'history' && t.honours.length > 0 && (
           <Card kicker="Honours" title={`${t.honours.length} ${t.honours.length === 1 ? 'honour' : 'honours'}`}>
             {t.honours.slice(0, 10).map((h) => (
-              <View key={h.key} testID={`honour-${h.key}`} accessible accessibilityLabel={`Season ${h.season}. ${h.text}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
-                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>S{h.season}</Text>
+              <View key={h.key} testID={`honour-${h.key}`} accessible accessibilityLabel={`${seasonWord(cal, h.season)}. ${h.text}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>{seasonAbbr(cal, h.season)}</Text>
                 <View style={{ backgroundColor: h.tone === 'up' ? c.turfSoft : h.tone === 'down' ? c.coralSoft : c.goldSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1,
                   borderWidth: h.tone === 'blocked' ? 1 : 0, borderColor: c.destructive, borderStyle: 'dashed' }}>
                   <Text style={{ fontFamily: F.b, fontSize: 12, color: h.tone === 'up' ? c.primaryEdge : h.tone === 'down' ? c.destructive : c.foreground }}>{h.tone === 'gold' || h.tone === 'blocked' ? '★ ' : h.tone === 'up' ? '▲ ' : '▼ '}{h.text}</Text>
@@ -155,8 +158,8 @@ function TeamScreen() {
         {tab === 'history' && t.events.length > 0 && (
           <Card kicker="Season changes" title="What changed and why">
             {t.events.slice(0, 8).map((e) => (
-              <View key={e.key} accessible accessibilityLabel={`Season ${e.season}. ${e.text}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
-                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>S{e.season}</Text>
+              <View key={e.key} accessible accessibilityLabel={`${seasonWord(cal, e.season)}. ${e.text}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>{seasonAbbr(cal, e.season)}</Text>
                 <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>{e.text}</Text>
               </View>
             ))}
@@ -164,10 +167,10 @@ function TeamScreen() {
         )}
         {tab === 'history' && (
           <Card kicker="The long climb" title="Season history">
-            {t.history.length === 0 ? <Muted>Season {t.season} is under way. Finished seasons land here.</Muted> : t.history.map((h) => (
-              <View key={h.key} accessible accessibilityLabel={`Season ${h.season}. ${h.text}${h.tag ? `. ${h.tag.replace(/[▲▼] /, '')}` : ''}`}
+            {t.history.length === 0 ? <Muted>{seasonWord(cal, t.season)} is under way. Finished seasons land here.</Muted> : t.history.map((h) => (
+              <View key={h.key} accessible accessibilityLabel={`${seasonWord(cal, h.season)}. ${h.text}${h.tag ? `. ${h.tag.replace(/[▲▼] /, '')}` : ''}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
-                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>S{h.season}</Text>
+                <Text style={{ width: 34, fontFamily: F.b, color: c.foreground }}>{seasonAbbr(cal, h.season)}</Text>
                 <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>{h.text}</Text>
                 {h.tag && (
                   <View style={{ backgroundColor: h.tone === 'up' ? c.turfSoft : h.tone === 'down' ? c.coralSoft : c.goldSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
@@ -177,7 +180,7 @@ function TeamScreen() {
               </View>
             ))}
             {!t.senior && t.totals.played > 0 && (
-              <Muted>All time: {t.totals.played} matches · {t.totals.w}W {t.totals.d}D {t.totals.l}L · {t.totals.titles} titles · {t.totals.promotions} promotions · best Division {t.totals.bestDiv}</Muted>
+              <Muted>All time: {t.totals.played} matches · {t.totals.w}W {t.totals.d}D {t.totals.l}L{walkovers && t.totals.walkovers !== undefined ? ` · ${t.totals.walkovers} ${t.totals.walkovers === 1 ? 'walkover' : 'walkovers'}` : ''} · {t.totals.titles} titles · {t.totals.promotions} promotions · best Division {t.totals.bestDiv}</Muted>
             )}
           </Card>
         )}
