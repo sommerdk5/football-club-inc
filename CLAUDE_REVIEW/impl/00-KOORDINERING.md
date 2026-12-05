@@ -82,3 +82,5 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 | 5.12.2026 | WP04 R5-alternativ | Privatlivs- og eksportflag kræver ikke `nav.tabsV2`; ligger på More/testpanel indtil tandhjulet findes. Accepteret |
 | 5.12.2026 | `save.targetBytes` | Forbliver i WP02 (kun mål, ingen håndhævelse); ingen ny TUNING-nøgle. WP02 retter hård grænse til 400000 og læser `save.maxBytes`, `perf.saveWriteMs`, `perf.clubYearRolloverMs` |
 | 5.12.2026 | Lanceringsomfang | L1 plus (se beslutningslog). Bølge 2: WP05, WP06 (+GameContext-integration af WP02), WP15, WP18, derefter WP16-lite og History-basis |
+| 5.12.2026 | WP05 leveret (`1c7062a`, 51/0/1) | Grenen indeholder en merge af WP04 (`d59662e`) ind i WP05-grenen (kun featuregren; ikke integration/main). Indberettet til ejeren; fremover ingen sammenlægning af WP-grene – ny gren baseres direkte på den nødvendige commit. WP05-UI-tilkobling (`wp05-ui.md`) tildeles Dev-2 (ejer af app/**) |
+| 5.12.2026 | Bølge 2 | Dev-1: WP15 Club-skærm (`claude/wp15-club-screen` fra `d59662e`). Dev-2: WP06 (`claude/wp06-nav-shell` fra `d59662e`). Review-kø: WP04 r2 → WP02 r2 → WP05 |
