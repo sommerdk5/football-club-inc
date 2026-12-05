@@ -227,3 +227,6 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 
 ## App-ikon – retning (ejeren, 5. dec 2026; grundlag design I-ikon `8d635eb`)
 - Ejeren foretrækker **A · Projektørskjold** ("jeg synes bolden ser sjov ud" – ingen bold i ikonet). Designteamet laver én forfiningsrunde (A3) med fokus på læsbarhed i små størrelser (projektørerne) og højere finish; ejeren vælger derefter den endelige variant. Appens ikon ændres ikke før godkendelse.
+
+## App-ikon valgt (ejeren, 5. dec 2026; grundlag design I-ikon `d2ea3da`, ark 02-retning-A)
+- **Ejeren vælger A3c** (krone på guldskjold, grøn bane, lyskegler): "Ikon A3c klart bedst." Designteamet havde fravalgt A3c pga. kronens takker ved 58 px; der laves én afsluttende finpudsning, der gør kronen enklere og kraftigere i små størrelser uden at ændre udtrykket. Appens ikon (`icon.png`, `app.json`) ændres først ved implementering efter særskilt godkendelse. Evt. illustrator kræver særskilt godkendelse (omkostning).
