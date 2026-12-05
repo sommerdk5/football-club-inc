@@ -1,7 +1,7 @@
 // WP04: TUNING configuration table, providers and registers (MASTER-del-A §3; A-CFG-01..20).
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { CASH_SHOP_PACKS } from '@workspace/api-zod';
 import { DEFAULT_CONFIG } from './config';
 import { advance, canPromote, capacities, createGame, saleValue as rcSaleValue, seniorWage, type Game } from './engine';
@@ -17,12 +17,12 @@ const run = () => {
   return JSON.stringify({ a, rng: a.rng, cfg: DEFAULT_CONFIG });
 };
 const baseline = run();
-const cfg = await import('./config/index');
-ok(run() === baseline, 'importing game/config leaves engine output and g.rng byte-identical');
+const cfg = await import('./contracts/index');
+ok(run() === baseline, 'importing game/contracts leaves engine output and g.rng byte-identical');
 
 const { TUNING_SCHEMA, TUNING_KEYS, getTuning, requireTuning, isTuningSet, tuningDef, validateTuningSchema, validateTuningValues, unsetTuningKeys } = cfg;
-const { TUNING_VALUES } = await import('./config/tuningValues');
-const { ACTIVE_TUNING } = await import('./config/tuning');
+const { TUNING_VALUES } = await import('./contracts/tuningValues');
+const { ACTIVE_TUNING } = await import('./contracts/tuning');
 
 // --- A-CFG-05: every key complete; unknown keys and missing units rejected ----------------------------
 assert.deepEqual(validateTuningSchema(), [], 'schema complete'); n++;
@@ -78,7 +78,7 @@ ok(getTuning('ui.undoWindowSeconds') === 5 && tuningDef('ui.undoWindowSeconds').
 assert.deepEqual(getTuning('ui.winChanceBands')?.thresholds, [75, 60, 40, 25], 'A-CFG-10 provisional bands (DH pkt. 5)'); n++;
 ok(getTuning('stadium.visualStageRules')?.[5].when.kind === 'unreachable', 'stage 6 unreachable before Part B');
 
-// Economic keys unused in Part A code paths: no source outside game/config names them.
+// Economic keys unused in Part A code paths: no source outside game/contracts names them.
 const roots = ['app', 'components', 'context', 'game', 'hooks', 'constants', 'lib'].map(d => join(appDir, d));
 const files: string[] = [];
 const walk = (d: string) => {
@@ -93,17 +93,24 @@ const walk = (d: string) => {
 };
 roots.forEach(walk);
 ok(files.length > 50, 'source files scanned');
+const scanned = new Set<string>();
 for (const f of files) {
   const rel = relative(appDir, f);
-  if (rel.startsWith(join('game', 'config')) || rel.startsWith(join('game', 'config-'))) continue;
+  // Skip only the contracts layer itself (with separator) and its own checks; RC's game/config.ts IS scanned (R4).
+  if (rel.startsWith(join('game', 'contracts') + sep) || /^game[\\/]contracts-[^\\/]*\.check\.ts$/.test(rel)) continue;
   const src = readFileSync(f, 'utf8');
-  for (const k of economic) ok(!src.includes(`'${k}'`) && !src.includes(`"${k}"`), `${rel} must not use economic key ${k} in Part A`);
+  for (const k of economic) ok(![`'${k}'`, `"${k}"`, `\`${k}\``].some(q => src.includes(q)), `${rel} must not use economic key ${k} in Part A`);
+  ok(!/[`'"]economy\.(?:\$\{|['"]\s*\+)/.test(src), `${rel} must not build economic key names dynamically`);
+  scanned.add(rel);
 }
+
+ok(scanned.has(join('game', 'config.ts')) && scanned.has(join('game', 'engine.ts')), 'RC game/config.ts and engine.ts are scanned (R4)');
+ok(![...scanned].some(r => r.startsWith(join('game', 'contracts') + sep)), 'only the contracts layer is skipped');
 
 // --- A-CFG-19: pack data read live, never copied ----------------------------------------------------
 assert.deepEqual(getTuning('shop.rewardMinutes')?.map(p => [p.identifier, p.rewardMinutes]), CASH_SHOP_PACKS.map(p => [p.identifier, p.rewardMinutes])); n++;
 {
-  const src = readFileSync(join(appDir, 'game/config/tuningValues.ts'), 'utf8');
+  const src = readFileSync(join(appDir, 'game/contracts/tuningValues.ts'), 'utf8');
   ok(!/rewardMinutes'?\s*:|club_empire_cash|\b(?:12|30|70|150|340)\b/.test(src.replace(/\/\/.*$/gm, '')), 'tuningValues.ts holds no copy of pack data');
 }
 
@@ -163,4 +170,4 @@ for (const reg of [cfg.CALENDAR_EVENT_TYPES, cfg.CONSEQUENCE_KINDS]) {
   ok(new Set(reg.map(e => e.id)).size === reg.length && reg.every(e => e.label.trim() !== ''), 'register ids unique, labels set');
 }
 
-console.log(`config-tuning checks passed (${n} assertions)`);
+console.log(`contracts-tuning checks passed (${n} assertions)`);

@@ -6,7 +6,7 @@
 //   page still labels itself "Draft for review before publication"; the flag must stay OFF until
 //   the owner has published the final wording (CLAUDE_REVIEW/impl/wp04-privatliv.md).
 // A-TEK-31: ad consent / "privacy options" (components/SponsorMessage.tsx) and the app privacy
-//   manifest (app.json ios.privacyManifests) are unchanged; game/config-flags.check.ts pins the
+//   manifest (app.json ios.privacyManifests) are unchanged; game/contracts-flags.check.ts pins the
 //   manifest to its RC 1.2.0 content.
 // A-TEK-32: no Part A feature collects or sends personal data. Save export (A-SAV-40/41) must omit
 //   the fields listed in SAVE_EXPORT_FORBIDDEN_FIELDS.
@@ -18,7 +18,7 @@ export const PRIVACY_POLICY_URL = 'https://as-studio.dk/footballclubinc/privacy.
  * export; this list is the WP04 privacy input to it. Matching is by key name, case-insensitive.
  */
 export const SAVE_EXPORT_FORBIDDEN_FIELDS = Object.freeze([
-  'shopSessionToken', 'sessionToken', 'walletId', 'appUserId', 'revenueCatAppUserId', 'originalAppUserId',
+  'shopSessionToken', 'sessionToken', 'token', 'walletId', 'appUserId', 'revenueCatAppUserId', 'originalAppUserId',
   'clawbackLedger', 'purchaseLedger', 'deviceId', 'idfa', 'idfv', 'email',
 ]);
 

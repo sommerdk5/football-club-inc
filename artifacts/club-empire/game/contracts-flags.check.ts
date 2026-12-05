@@ -1,18 +1,18 @@
 // WP04: feature-flag register, build policy and kill-switch (MASTER-del-A §2.3, §2.4; A-TEK-20..32).
-// The real tests for game/config/** live here because run-checks.mjs only discovers game/*.check.ts
+// The real tests for game/contracts/** live here because run-checks.mjs only discovers game/*.check.ts
 // and tsconfig only excludes that pattern from typecheck.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { FLAG_NAMES, FLAG_REGISTRY, isFlagName, type FlagDef } from './config/flagRegistry';
-import { TUNING_SCHEMA, isTuningKey } from './config/tuningSchema';
-import { ACTIVE_TUNING } from './config/tuning';
-import { findForbiddenIdentifiers, PRIVACY_POLICY_URL } from './config/privacy';
+import { FLAG_NAMES, FLAG_REGISTRY, isFlagName, type FlagDef } from './contracts/flagRegistry';
+import { TUNING_SCHEMA, isTuningKey } from './contracts/tuningSchema';
+import { ACTIVE_TUNING } from './contracts/tuning';
+import { findForbiddenIdentifiers, PRIVACY_POLICY_URL } from './contracts/privacy';
 
 const appDir = process.cwd(); // run-checks.mjs runs checks with cwd = artifacts/club-empire
 const req = createRequire(join(appDir, 'package.json'));
-const policy = req('./game/config/flagBuildPolicy.js');
+const policy = req('./game/contracts/flagBuildPolicy.js');
 const testSavePolicy = req('./testSaveBuildPolicy.js');
 let n = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); n++; };
@@ -34,7 +34,8 @@ for (const name of FLAG_NAMES) {
   ok(['TF1', 'TF2'].includes(d.enableInTF), `${name}: Part A features are planned for TF1/TF2 (§9)`);
   ok(d.reqIds.length > 0 && d.reqIds.every(r => /^A-[A-Z]+-\d\d$/.test(r)), `${name}: requirement IDs`);
   ok(d.requiresTuning.every(isTuningKey), `${name}: requiresTuning lists only known TUNING keys`);
-  ok(Object.isFrozen(d) && Object.isFrozen(FLAG_REGISTRY), `${name}: frozen`);
+  ok(Object.isFrozen(d) && Object.isFrozen(FLAG_REGISTRY) && Object.isFrozen(d.reqIds) && Object.isFrozen(d.requiresTuning) && Object.isFrozen(d.requiresFlags), `${name}: frozen, incl. arrays`);
+  ok(d.requiresFlags.every(p => isFlagName(p) && p !== name), `${name}: requiresFlags lists other known flags`);
   // One feature, one flag: a requirement (other than shared A-CFG/A-BEV references) is gated once.
   for (const r of d.reqIds) {
     if (r.startsWith('A-CFG-') || r.startsWith('A-BEV-')) continue;
@@ -42,6 +43,22 @@ for (const name of FLAG_NAMES) {
     reqSeen.set(r, name);
   }
 }
+// requiresFlags is acyclic, and a parent is never planned for a later TF than its child.
+{
+  const tfIdx = (n: string) => Number(FLAG_REGISTRY[n as keyof typeof FLAG_REGISTRY].enableInTF.slice(2));
+  const visit = (n: string, path: string[]): void => {
+    ok(!path.includes(n), `requiresFlags cycle: ${[...path, n].join(' → ')}`);
+    for (const p of FLAG_REGISTRY[n as keyof typeof FLAG_REGISTRY].requiresFlags) { ok(tfIdx(p) <= tfIdx(n), `${n} (TF${tfIdx(n)}) needs ${p} planned no later`); visit(p, [...path, n]); }
+  };
+  for (const name of FLAG_NAMES) visit(name, []);
+}
+// save.partASections is WP02's save flag (coordinator 5.12.2026): TF1, OFF, never server-disableable.
+{
+  const d = FLAG_REGISTRY['save.partASections'];
+  ok(d.owner === 'WP02' && d.enableInTF === 'TF1' && d.serverMayDisable === false && d.defaultValue === false, 'save.partASections: WP02, TF1, OFF, not server-disableable');
+  ok(!isFlagName('save.framework'), 'no separate save.framework flag (coordinator correction)');
+}
+
 // A-CFG-03: no Part A flag needs an economic key (they could never be switched on in Part A).
 for (const name of FLAG_NAMES) {
   for (const k of FLAG_REGISTRY[name].requiresTuning) ok(TUNING_SCHEMA[k].category !== 'economic', `${name} must not need economic key ${k} in Part A`);
@@ -49,10 +66,14 @@ for (const name of FLAG_NAMES) {
 
 // --- JS build policy mirrors the register ------------------------------------------------------------
 ok(JSON.stringify([...policy.KNOWN_FLAGS].sort()) === JSON.stringify([...FLAG_NAMES].sort()), 'flagBuildPolicy.KNOWN_FLAGS == flagRegistry');
+{
+  const fromRegistry = Object.fromEntries(FLAG_NAMES.filter(f => FLAG_REGISTRY[f].requiresFlags.length).map(f => [f, [...FLAG_REGISTRY[f].requiresFlags]]));
+  assert.deepEqual(JSON.parse(JSON.stringify(policy.FLAG_DEPENDENCIES)), fromRegistry, 'flagBuildPolicy.FLAG_DEPENDENCIES == requiresFlags'); n++;
+}
 ok(JSON.stringify([...policy.INTERNAL_ONLY_FLAGS].sort()) === JSON.stringify(FLAG_NAMES.filter(f => FLAG_REGISTRY[f].internalOnly).sort()), 'INTERNAL_ONLY_FLAGS == internalOnly in register');
 
 // --- resolution: defaults OFF, unknown fail closed (pure functions) -------------------------------
-const ff = await import('./config/featureFlags'); // dynamic: env above is in place before module state is computed
+const ff = await import('./contracts/featureFlags'); // dynamic: env above is in place before module state is computed
 const { resolveCompiledFlags, parseKillSwitch, parseFlagList } = ff;
 ok(resolveCompiledFlags({}).enabled.size === 0, 'no build variable → every flag OFF');
 ok(resolveCompiledFlags({ EXPO_PUBLIC_FCI_FLAGS: '' }).enabled.size === 0, 'empty build variable → every flag OFF');
@@ -122,12 +143,72 @@ ok(!parseKillSwitch({ version: 1, disable: [1] }).accepted, 'non-string names ig
   off();
 }
 
+// --- store semantics (review R2, R3, R5) -----------------------------------------------------------------
+{
+  const mk = (flags: string, onErr?: (e: unknown) => void) => ff.createFeatureFlagStore(resolveCompiledFlags({ EXPO_PUBLIC_FCI_FLAGS: flags }), FLAG_REGISTRY, onErr);
+  // R2: each server answer REPLACES the previous one; never more ON than the build value.
+  const st = mk('nav.tabsV2,ui.hudV2');
+  st.applyKillSwitch({ version: 1, disable: ['nav.tabsV2'] });
+  ok(!st.isEnabled('nav.tabsV2') && st.isEnabled('ui.hudV2'), 'first answer kills nav.tabsV2 only');
+  st.applyKillSwitch({ version: 1, disable: ['ui.hudV2'] });
+  ok(st.isEnabled('nav.tabsV2'), 'R2: a later answer replaces the earlier one (catches "union instead of replace")');
+  ok(!st.isEnabled('ui.hudV2'), 'R2: the later answer applies');
+  st.applyKillSwitch({ version: 1, disable: [] });
+  ok(st.isEnabled('nav.tabsV2') && st.isEnabled('ui.hudV2'), 'R2: an empty answer returns every flag to its build value');
+  st.applyKillSwitch({ version: 1, disable: ['nav.tabsV2', 'ui.hudV2'] });
+  st.clearKillSwitch();
+  ok(st.isEnabled('nav.tabsV2') && st.isEnabled('ui.hudV2'), 'R2: clear returns to build values');
+  // Opposite direction: never above the build value.
+  for (const payload of [{ version: 1, disable: [] }, { version: 1, disable: ['ui.typographyV2'], enable: FLAG_NAMES }, { version: 1, disable: [], enable: ['nav.shopFromBalance'] }]) {
+    st.applyKillSwitch(payload);
+    ok(FLAG_NAMES.filter(f => st.isEnabled(f)).every(f => f === 'nav.tabsV2' || f === 'ui.hudV2'), 'R2: no answer turns on a flag the build left OFF');
+  }
+  st.clearKillSwitch();
+  ok(FLAG_NAMES.filter(f => st.isEnabled(f)).sort().join() === 'nav.tabsV2,ui.hudV2', 'R2: clear never goes above the build value');
+  ok(FLAG_NAMES.every(f => !mk('').isEnabled(f)), 'store without build flags: all OFF');
+
+  // R3: a throwing listener does not stop the others or reach the caller.
+  const errors: unknown[] = [];
+  const st3 = mk('nav.tabsV2', e => errors.push(e));
+  const order: string[] = [];
+  st3.subscribe(() => { order.push('a'); });
+  st3.subscribe(() => { order.push('boom'); throw new Error('listener failed'); });
+  st3.subscribe(() => { order.push('c'); });
+  let threw = false;
+  try { st3.applyKillSwitch({ version: 1, disable: ['nav.tabsV2'] }); } catch { threw = true; }
+  ok(!threw, 'R3: applyKillSwitch does not throw when a listener throws');
+  ok(order.join() === 'a,boom,c' && errors.length === 1, 'R3: listeners after the failing one are still notified; error reported');
+  ok(!st3.isEnabled('nav.tabsV2'), 'R3: state updated despite the failing listener');
+  try { st3.clearKillSwitch(); } catch { threw = true; }
+  ok(!threw && order.join() === 'a,boom,c,a,boom,c' && errors.length === 2, 'R3: clearKillSwitch isolates listeners too');
+  const st3b = mk('nav.tabsV2', () => { throw new Error('reporter fails too'); });
+  st3b.subscribe(() => { throw new Error('x'); });
+  try { st3b.applyKillSwitch({ version: 1, disable: ['nav.tabsV2'] }); } catch { threw = true; }
+  ok(!threw, 'R3: a failing error reporter is contained as well');
+
+  // R5: requiresFlags. A child counts as OFF while a parent is OFF (build or kill-switch).
+  const child = resolveCompiledFlags({ EXPO_PUBLIC_FCI_FLAGS: 'club.stadiumStages' });
+  ok(!child.enabled.has('club.stadiumStages') && /required flag/.test(child.refused.get('club.stadiumStages') ?? ''), 'R5: child without parent is OFF at build resolution');
+  const st5 = mk('club.stadiumCard,club.stadiumStages,squad.multiSelectUndo');
+  ok(st5.isEnabled('club.stadiumStages') && st5.isEnabled('club.stadiumCard'), 'R5: child ON with parent ON');
+  ok(!st5.isEnabled('squad.multiSelectUndo'), 'R5: multiSelectUndo needs directActions');
+  st5.applyKillSwitch({ version: 1, disable: ['club.stadiumCard'] });
+  ok(!st5.isEnabled('club.stadiumStages'), 'R5: killing the parent turns the child OFF');
+  st5.clearKillSwitch();
+  ok(st5.isEnabled('club.stadiumStages'), 'R5: child back with its parent');
+  const fake = { 'x.parent': { ...FLAG_REGISTRY['nav.tabsV2'] }, 'x.child': { ...FLAG_REGISTRY['nav.tabsV2'], requiresFlags: ['x.parent'] }, 'x.grand': { ...FLAG_REGISTRY['nav.tabsV2'], requiresFlags: ['x.child'] } } as unknown as Record<string, FlagDef>;
+  ok(resolveCompiledFlags({ EXPO_PUBLIC_FCI_FLAGS: 'x.grand,x.child' }, fake).enabled.size === 0, 'R5: dependencies resolve transitively');
+  const stF = ff.createFeatureFlagStore(resolveCompiledFlags({ EXPO_PUBLIC_FCI_FLAGS: 'x.parent,x.child,x.grand' }, fake), fake);
+  stF.applyKillSwitch({ version: 1, disable: ['x.parent'] });
+  ok(!stF.isEnabled('x.grand' as never) && !stF.isEnabled('x.child' as never), 'R5: killing a grandparent turns the chain OFF');
+}
+
 // --- A-TEK-24: config code never touches save data, storage or network --------------------------------
-const configDir = join(appDir, 'game/config');
+const configDir = join(appDir, 'game/contracts');
 for (const f of readdirSync(configDir)) {
   const src = readFileSync(join(configDir, f), 'utf8');
   for (const bad of ['AsyncStorage', 'savePersistence', 'saveCheckpoint', 'setItem(', 'getItem(', 'fetch(', 'XMLHttpRequest', 'g.config =', 'Math.random', 'rand(']) {
-    ok(!src.includes(bad), `game/config/${f} must not use ${bad}`);
+    ok(!src.includes(bad), `game/contracts/${f} must not use ${bad}`);
   }
 }
 
@@ -140,6 +221,9 @@ ok(!throwsBuild({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_FCI_FLAGS: 'nav.s
 ok(throwsBuild({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_FCI_FLAGS: 'nav.shopFromBalance,typo.flag' }), 'EAS + unknown flag: fails');
 ok(throwsBuild({ EAS_BUILD: 'true', EXPO_PUBLIC_FCI_FLAGS: 'Nav.ShopFromBalance' }), 'EAS (no profile name) + unknown flag: fails');
 ok(!throwsBuild({ EXPO_PUBLIC_FCI_FLAGS: 'typo.flag' }), 'local + unknown flag: no throw (runtime ignores it)');
+ok(throwsBuild({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_FCI_FLAGS: 'club.stadiumStages' }), 'EAS + child flag without its parent: fails');
+ok(!throwsBuild({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_FCI_FLAGS: 'club.stadiumStages,club.stadiumCard' }), 'EAS + child with parent: builds');
+ok(throwsBuild({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_FCI_FLAGS: '__proto__,constructor' }), 'EAS + prototype names: fails, no crash');
 ok(throwsBuild({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_FCI_FLAGS: 'save.exportInternal', EXPO_PUBLIC_DOMAIN: STAGING }), 'export flag in production profile: fails');
 ok(throwsBuild({ EAS_BUILD_PROFILE: 'staging-a', EXPO_PUBLIC_FCI_FLAGS: 'save.exportInternal', EXPO_PUBLIC_DOMAIN: STAGING }), 'export flag without test-save import: fails');
 ok(!throwsBuild({ EAS_BUILD_PROFILE: 'staging-a', EXPO_PUBLIC_FCI_FLAGS: 'save.exportInternal', EXPO_PUBLIC_DOMAIN: STAGING, EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT: 'true' }), 'export flag in D7 test build: builds');
@@ -180,9 +264,10 @@ assert.deepEqual(appJson.ios.privacyManifests, {
   ],
 }, 'privacy manifest is the RC 1.2.0 manifest'); n++;
 ok(JSON.stringify(findForbiddenIdentifiers({ a: 1, game: { walletId: 'w', list: [{ AppUserId: 'x' }] }, shopReceiptIds: ['r'] })) === JSON.stringify(['game.walletId', 'game.list[0].AppUserId']), 'identifier scan finds nested ids (case-insensitive), not receipts');
+ok(JSON.stringify(findForbiddenIdentifiers({ s: { token: 't' } })) === JSON.stringify(['s.token']), 'a loose shop-session token is found (review info)');
 {
   const { createGame } = await import('./engine');
   ok(findForbiddenIdentifiers(createGame(1)).length === 0, 'a fresh RC game contains no forbidden identifiers');
 }
 
-console.log(`config-flags checks passed (${n} assertions)`);
+console.log(`contracts-flags checks passed (${n} assertions)`);

@@ -1,11 +1,12 @@
 // Feature-flag register for Part A (MASTER-del-A §2.3, A-TEK-20..24; WP04).
 //
-// Rules (enforced by game/config-flags.check.ts):
+// Rules (enforced by game/contracts-flags.check.ts):
 //  - Every Part A feature is gated by exactly one flag here. Flag OFF = RC 1.2.0 behaviour.
 //  - Compiled defaults are OFF (A-TEK-21/22). A build turns flags ON only through the build
 //    variable EXPO_PUBLIC_FCI_FLAGS (see featureFlags.ts / flagBuildPolicy.js).
 //  - The server may only turn a flag OFF, never ON, and only flags with serverMayDisable: true.
 //  - A flag that needs an economic TUNING key stays OFF until Part B has filled the key (A-CFG-03).
+//  - A flag counts as OFF while any flag in its requiresFlags is OFF.
 //  - Keep the name list in sync with flagBuildPolicy.js (KNOWN_FLAGS); a check compares them.
 //
 // Adding a flag: append an entry, add the name to flagBuildPolicy.js, and record it in
@@ -32,25 +33,33 @@ export type FlagDef = {
   readonly internalOnly: boolean;
   /** TUNING keys the feature needs. An unset economic key keeps the flag OFF (A-CFG-03). */
   readonly requiresTuning: readonly TuningKey[];
+  /** Flags this feature builds on. A flag counts as OFF while any of them is OFF (build or kill-switch). */
+  readonly requiresFlags: readonly string[];
   /** Requirement IDs in MASTER-del-A gated by this flag. */
   readonly reqIds: readonly string[];
   readonly description: string;
 };
 
-const def = (d: Omit<FlagDef, 'defaultValue' | 'internalOnly' | 'requiresTuning'> & Partial<Pick<FlagDef, 'internalOnly' | 'requiresTuning'>>): FlagDef =>
-  Object.freeze({ defaultValue: false as const, internalOnly: false, requiresTuning: Object.freeze([]), ...d, reqIds: Object.freeze([...d.reqIds]) });
+type DefInput = Omit<FlagDef, 'defaultValue' | 'internalOnly' | 'requiresTuning' | 'requiresFlags'>
+  & Partial<Pick<FlagDef, 'internalOnly' | 'requiresTuning' | 'requiresFlags'>>;
+const def = (d: DefInput): FlagDef => Object.freeze({
+  defaultValue: false as const, internalOnly: false, ...d,
+  requiresTuning: Object.freeze([...(d.requiresTuning ?? [])]),
+  requiresFlags: Object.freeze([...(d.requiresFlags ?? [])]),
+  reqIds: Object.freeze([...d.reqIds]),
+});
 
 export const FLAG_REGISTRY = Object.freeze({
   // --- TF1: technical foundation ---------------------------------------------------------------
   'save.partASections': def({
     owner: 'WP02', serverMayDisable: false, enableInTF: 'TF1',
     reqIds: ['A-SAV-01', 'A-SAV-02', 'A-SAV-03', 'A-SAV-06', 'A-SAV-07', 'A-SAV-10', 'A-SAV-11', 'A-SAV-12', 'A-SAV-13'],
-    description: 'Writes the new Part A save sections and runs the migration chain. Not server-disableable: migration runs at load, before any server answer could arrive.',
+    description: 'Writes the new Part A save sections (sch/clk) and runs the migration chain. Not server-disableable: once a save is migrated the kill-switch must not try to "roll back"; with the flag OFF the RC loader still reads migrated saves because the sections are just extra top-level keys.',
   }),
   'save.exportInternal': def({
     owner: 'WP02', serverMayDisable: true, enableInTF: 'TF1', internalOnly: true,
     reqIds: ['A-SAV-40', 'A-SAV-41', 'A-SAV-42', 'A-SAV-43'],
-    description: 'Save export via the iOS share sheet, hidden in settings. Internal builds only; never production.',
+    description: 'Save export via the iOS share sheet. Internal builds only; never production. Entry point: the existing test panel in More while nav.tabsV2 is OFF (TF1, needed for M1), settings behind the gear once it is ON.',
   }),
   'calendar.clubCalendar': def({
     owner: 'WP05', serverMayDisable: true, enableInTF: 'TF1',
@@ -75,7 +84,7 @@ export const FLAG_REGISTRY = Object.freeze({
   'settings.privacyPolicy': def({
     owner: 'WP04', serverMayDisable: false, enableInTF: 'TF1',
     reqIds: ['A-TEK-30'],
-    description: 'Privacy policy link in settings (App Review requirement). Not server-disableable: it must stay reachable.',
+    description: 'Privacy policy link (App Review requirement). Entry point: the existing More screen while nav.tabsV2 is OFF (TF1), settings behind the gear once it is ON. Not server-disableable: it must stay reachable.',
   }),
   // --- TF2: design and user experience ----------------------------------------------------------
   'nav.tabsV2': def({
@@ -124,7 +133,7 @@ export const FLAG_REGISTRY = Object.freeze({
     description: 'Club screen with stadium card, full screen, next-step card and fixed overlap.',
   }),
   'club.stadiumStages': def({
-    owner: 'WP15', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['stadium.visualStageRules'],
+    owner: 'WP15', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['stadium.visualStageRules'], requiresFlags: ['club.stadiumCard'],
     reqIds: ['A-UX-40', 'A-UX-41', 'A-UX-42', 'A-UX-43', 'A-CFG-11'],
     description: 'Six visual stadium stages driven by stadium.visualStageRules.',
   }),
@@ -139,7 +148,7 @@ export const FLAG_REGISTRY = Object.freeze({
     description: 'Train / Sell / Promote directly from the player row.',
   }),
   'squad.multiSelectUndo': def({
-    owner: 'WP16', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['ui.undoWindowSeconds'],
+    owner: 'WP16', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['ui.undoWindowSeconds'], requiresFlags: ['squad.directActions'],
     reqIds: ['A-UX-20', 'A-UX-21', 'A-UX-22', 'A-UX-23', 'A-UX-24', 'A-UX-25', 'A-UX-26', 'A-CFG-12'],
     description: 'Multi-select with one combined action and a 5 s Undo window.',
   }),

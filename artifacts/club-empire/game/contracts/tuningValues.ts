@@ -1,6 +1,6 @@
 // TUNING values (MASTER-del-A §3). Structure: tuningSchema.ts.
 //
-// Part A rules (checked by game/config-tuning.check.ts):
+// Part A rules (checked by game/contracts-tuning.check.ts):
 //  - Economic keys have NO value here (A-CFG-03). Part B fills them; features that need them stay
 //    OFF until then.
 //  - Display keys may carry a provisional design value (A-CFG-04); Part B may overwrite them here

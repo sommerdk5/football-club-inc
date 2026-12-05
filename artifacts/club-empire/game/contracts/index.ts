@@ -1,4 +1,4 @@
-// Public API of game/config (WP04). Contract: CLAUDE_REVIEW/impl/kontrakter/wp04-config-api.md.
+// Public API of game/contracts (WP04). Contract: CLAUDE_REVIEW/impl/kontrakter/wp04-config-api.md.
 export { FLAG_NAMES, FLAG_REGISTRY, isFlagName, type FlagDef, type FlagName, type TfBuild } from './flagRegistry';
 export {
   FLAGS_ENV_VAR, applyKillSwitch, clearKillSwitch, compiledFlagRefusals, featureFlagSnapshot, isFeatureEnabled,
