@@ -19,7 +19,7 @@ import { usePathname } from 'expo-router';
 import { fs, numFont, sig4Text, typographyOn } from '@/components/typography';
 import { hudVariantFor, ringOffset } from '@/components/hudShell';
 import { digitCell, splitDigits } from '@/components/tabularDigits';
-import { REDUCED_FADE_MS } from '@/components/a11yShell';
+import { REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
 
 export const F = {
@@ -124,9 +124,10 @@ function CashTicker({ cash }: { cash: number }) {
     <Animated.View style={[st, { alignItems: 'flex-end' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
       {typographyOn()
-        ? <TabNum testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]}
-            label={`Cash ${moneyA11y(cash)}`} maxScale={scale} />
-        : <Text maxFontSizeMultiplier={scale} style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={`Cash ${money(cash)}`}>{money(cash)}</Text>}
+        ? <TabNum testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]} maxScale={scale}
+            label={`Cash ${moneyA11y(cash)}`} />
+        : <Text maxFontSizeMultiplier={scale} numberOfLines={scale !== undefined ? 1 : undefined} adjustsFontSizeToFit={scale !== undefined} minimumFontScale={scale !== undefined ? 0.6 : undefined}
+            style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={`Cash ${money(cash)}`}>{money(cash)}</Text>}
     </Animated.View>
   );
 }
@@ -196,6 +197,8 @@ function Hud() {
   const eco = economy(game);
   const sug = suggestions(game);
   const scale = useHudFontScale();
+  // A-DS-23 (ui.designTokensV2): chip prices at full opacity; the RC 0.85 cream on turf is 4.15:1.
+  const chipPriceOpacity = useFeatureFlag('ui.designTokensV2') ? 1 : undefined;
   return (
     <View style={{ gap: 8, marginTop: 10 }}>
       <View style={s.row}>
@@ -216,7 +219,7 @@ function Hud() {
                 onPress={() => { tap(); dispatch(q.action); }}
                 style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
                 <Text maxFontSizeMultiplier={scale} style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
-                <Text maxFontSizeMultiplier={scale} style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
+                <Text maxFontSizeMultiplier={scale} style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }, chipPriceOpacity !== undefined && { opacity: chipPriceOpacity }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
               </Pressable>
             );
           })}
@@ -258,8 +261,9 @@ function MatchdayRingHud() {
           strokeDasharray={`${2 * Math.PI * R}`} strokeDashoffset={ringOffset(frac, R)} strokeLinecap="round" transform="rotate(-90 22 22)" />
       </Svg>
       {typographyOn()
-        ? <TabNum text={value} font={F.b} size={fs(10)} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground }} maxScale={scale} />
-        : <Text maxFontSizeMultiplier={scale} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>}
+        ? <TabNum text={value} font={F.b} size={fs(10)} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground }} maxScale={ringTextScale(scale)} />
+        : <Text maxFontSizeMultiplier={ringTextScale(scale)} adjustsFontSizeToFit={scale !== undefined} minimumFontScale={scale !== undefined ? 0.7 : undefined}
+            style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>}
     </Pressable>
   );
 }
