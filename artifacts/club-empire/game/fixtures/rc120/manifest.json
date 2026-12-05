@@ -1,0 +1,126 @@
+{
+  "commit": "390eac29a04d3bfcc581bcba37df989baf194f22",
+  "note": "Frozen RC 1.2.0 save oracle. Never edit; see README.md.",
+  "files": [
+    {
+      "source": "artifacts/club-empire/game/config.ts",
+      "path": "game/config.ts",
+      "blob": "485469f07b12939439890cf05e40526860bf7b06",
+      "bytes": 4120
+    },
+    {
+      "source": "artifacts/club-empire/game/engine.ts",
+      "path": "game/engine.ts",
+      "blob": "efb9d184c5d23a5916908d222ba37208bba5fc08",
+      "bytes": 71339
+    },
+    {
+      "source": "artifacts/club-empire/game/offices.ts",
+      "path": "game/offices.ts",
+      "blob": "6197d9c762445cc8fa900fbfa62fc12e6dabeb46",
+      "bytes": 3256
+    },
+    {
+      "source": "artifacts/club-empire/game/playerIdentity.ts",
+      "path": "game/playerIdentity.ts",
+      "blob": "12768aecfb3590b5b401235e0f7a5606431590e2",
+      "bytes": 4246
+    },
+    {
+      "source": "artifacts/club-empire/game/playerNames.ts",
+      "path": "game/playerNames.ts",
+      "blob": "370caccb39a6b18f45e8872e3b4ebe796ce98bed",
+      "bytes": 7166
+    },
+    {
+      "source": "artifacts/club-empire/game/saveCheckpoint.ts",
+      "path": "game/saveCheckpoint.ts",
+      "blob": "cc2e224090be211b5e0306407ec05ffbd441c73a",
+      "bytes": 551
+    },
+    {
+      "source": "artifacts/club-empire/game/savePersistence.ts",
+      "path": "game/savePersistence.ts",
+      "blob": "d0adec97b6abe68384730a4532e645dfa9eb3a4d",
+      "bytes": 7754
+    },
+    {
+      "source": "artifacts/club-empire/game/sim.ts",
+      "path": "game/sim.ts",
+      "blob": "58e422834081762f342b9746972b2a8ca2424fd2",
+      "bytes": 6298
+    },
+    {
+      "source": "artifacts/club-empire/game/league/archive.ts",
+      "path": "game/league/archive.ts",
+      "blob": "c19dfbd8d0a77c5edc24ce4585df5362401bb55c",
+      "bytes": 6222
+    },
+    {
+      "source": "artifacts/club-empire/game/league/careers.ts",
+      "path": "game/league/careers.ts",
+      "blob": "cb4ae97063aa8e905d151225f81a6677d0886667",
+      "bytes": 6797
+    },
+    {
+      "source": "artifacts/club-empire/game/league/clubs.ts",
+      "path": "game/league/clubs.ts",
+      "blob": "caa5f4340693fcbba05b08b3ab0d3910a314fc0b",
+      "bytes": 4721
+    },
+    {
+      "source": "artifacts/club-empire/game/league/config.ts",
+      "path": "game/league/config.ts",
+      "blob": "8ea6d3ae71547fd61ea0cdd94102a345e75fb55f",
+      "bytes": 10560
+    },
+    {
+      "source": "artifacts/club-empire/game/league/core.ts",
+      "path": "game/league/core.ts",
+      "blob": "22d62c3698ecc6e6ddd4b4f2c23976bbc35c5e4d",
+      "bytes": 44198
+    },
+    {
+      "source": "artifacts/club-empire/game/league/hook.ts",
+      "path": "game/league/hook.ts",
+      "blob": "01afa60772272ae3d14321906e52186b361816c4",
+      "bytes": 4215
+    },
+    {
+      "source": "artifacts/club-empire/game/league/migrate.ts",
+      "path": "game/league/migrate.ts",
+      "blob": "7cb4d41fcba0f0681fe3d0fb82a63d9316a4d91e",
+      "bytes": 24293
+    },
+    {
+      "source": "artifacts/club-empire/game/league/milestones.ts",
+      "path": "game/league/milestones.ts",
+      "blob": "2dcbdd48002f4213377a121fcb6da1139e7f0a88",
+      "bytes": 3022
+    },
+    {
+      "source": "artifacts/club-empire/game/league/rng.ts",
+      "path": "game/league/rng.ts",
+      "blob": "2b5621624fa8769e4f99699082373a34517da06d",
+      "bytes": 1611
+    },
+    {
+      "source": "artifacts/club-empire/game/league/strength.ts",
+      "path": "game/league/strength.ts",
+      "blob": "2b3d12def8c84cd815802476ae025f8025fe122c",
+      "bytes": 3335
+    },
+    {
+      "source": "artifacts/club-empire/game/league/types.ts",
+      "path": "game/league/types.ts",
+      "blob": "3ea2e1914aba8d0a6834db1752849fcb21e02a5e",
+      "bytes": 14129
+    },
+    {
+      "source": "lib/api-zod/src/shop.ts",
+      "path": "lib/api-zod/src/shop.ts",
+      "blob": "0dab31ac26e64062ff58c61c843b513e32b601c5",
+      "bytes": 1692
+    }
+  ]
+}
