@@ -8,7 +8,7 @@ Ejer af ønsket: Dev-1, gren `claude/wp-shop-income` (fra `d59662e`). Ny kode: `
 
 ## Hjælperen
 
-`packIncomeEstimate(game, pack.identifier)` → `{ minutesText: '≈ 12 min of income', amountText: '≈ $1.235M', exactText: '$1,234,567', a11y, floored, cashAmount, rewardMinutes, referenceRate }` eller `null` (ukendt pakke / intet gyldigt beløb). Beløbet beregnes med præcis de funktioner, købet bruger: `cashShopReferenceRate(game)` (klientens quote-rate) → `calculateCashShopReward` (serverens kreditering). Checken sammenholder visning, quote og `applyShopCredit` i 300 tilstande × 5 pakker og fejler, hvis købsvejen ændrer form.
+`packIncomeEstimate(game, pack.identifier)` → `{ minutesText: '≈ 12 min of income', amountText: '≈ $1.235M', exactText: '$1,234,567', a11y, floored, cashAmount, rewardMinutes, referenceRate }` eller `null` (ukendt pakke / intet gyldigt beløb). Beløbet beregnes med præcis de funktioner, købet bruger: `cashShopReferenceRate(game)` (klientens quote-rate) → `calculateCashShopReward` (serverens kreditering). Checken sammenholder visning, quote og `applyShopCredit` i 300 tilstande × 5 pakker og kører serverens egne quote-linjer (`routes/shop.ts`, uændret) ved runtime, så en ændring af rate-parsingen fanges.
 
 ## Indgang (én ændring i `components/CashShop.tsx`, kun præsentation)
 
@@ -24,5 +24,5 @@ const est = minutesOn ? packIncomeEstimate(game, pack.identifier) : null;
 
 ## Bemærk
 
-- `floored: true` = klubbens indtjening ligger på/under butikkens gulvsats; teksten "≈ N min of income" er da konservativ (beløbet er gulvsatsen × minutter). Formulering ved gulv afgøres i UI (a11y siger "at the minimum rate").
+- `floored: true` = klubbens indtjening ligger på/under butikkens gulvsats: `minutesText` er da "≈ N min at minimum rate" (review R1; endelig ordlyd kan ejeren ændre i hjælperen). Brug altid `minutesText`, aldrig egen tekst.
 - Afrunding: højst 4 betydende cifre (A-DS-11, afventer ejer §15 nr. 6).

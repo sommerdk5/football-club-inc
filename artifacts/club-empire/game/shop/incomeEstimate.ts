@@ -17,7 +17,8 @@ export type PackIncomeEstimate = {
   referenceRate: number;
   /** The rate is the shop's floor (the club's recent income is at or below it). */
   floored: boolean;
-  /** "≈ 12 min of income". */
+  /** "≈ 12 min of income"; at the floor "≈ 12 min at minimum rate" (the club's income is lower,
+   *  so "of income" would overstate it; review R1). */
   minutesText: string;
   /** Short amount, at most 4 significant digits (A-DS-11): "≈ $1.234M". */
   amountText: string;
@@ -54,7 +55,7 @@ export function packIncomeEstimate(g: Game, identifier: string): PackIncomeEstim
   const reward = calculateCashShopReward(identifier, cashShopReferenceRate(g));
   if (!reward) return null;
   const floored = reward.referenceRate === CASH_SHOP_REFERENCE_RATE_FLOOR;
-  const minutesText = `≈ ${reward.rewardMinutes} min of income`;
+  const minutesText = floored ? `≈ ${reward.rewardMinutes} min at minimum rate` : `≈ ${reward.rewardMinutes} min of income`;
   const amountText = `≈ ${moneySig4(reward.cashAmount)}`;
   const exactText = grouped(reward.cashAmount);
   return {

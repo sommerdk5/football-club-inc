@@ -25,6 +25,20 @@ const rnd = (n: number) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
   assert.ok(/createCashShopQuote\(\s*session,\s*packId,\s*cashShopReferenceRate\(game\),/.test(ui), 'client quotes with cashShopReferenceRate(game)');
 }
 
+// The quote lines of api-server routes/shop.ts (productId / referenceRate parsing + reward), run as
+// they are: a change there (e.g. a cap on the rate) changes this function and fails the check.
+const serverQuote = (() => {
+  const src = readFileSync('../api-server/src/routes/shop.ts', 'utf8');
+  const start = src.indexOf("  const productId = typeof req.body?.productId === 'string'");
+  const end = src.indexOf('  if (!reward) {', start);
+  assert.ok(start > 0 && end > start, 'quote lines found');
+  const body = src.slice(start, end);
+  assert.ok(/const reward = calculateCashShopReward\(productId, referenceRate\);\s*$/.test(body), 'the quote ends in calculateCashShopReward');
+  assert.ok(/cashAmount: reward\.cashAmount,/.test(src.slice(end)), 'the stored quote is reward.cashAmount');
+  const fn = new Function('req', 'calculateCashShopReward', `${body}\nreturn reward;`) as (req: unknown, f: typeof calculateCashShopReward) => ReturnType<typeof calculateCashShopReward>;
+  return (body: Record<string, unknown>) => fn({ body: JSON.parse(JSON.stringify(body)) }, calculateCashShopReward);
+})();
+
 // 2. Many states: estimate === quote === credited amount, for every pack.
 {
   const states: Game[] = [];
@@ -50,7 +64,10 @@ const rnd = (n: number) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
       assert.equal(e.rewardMinutes, pack.rewardMinutes);
       const credited = applyShopCredit(s, `tx-${pack.key}`, pack.identifier, quote.cashAmount, 0)!;
       assert.equal(credited.cash, s.cash + e.cashAmount, 'shown = credited');
-      assert.equal(e.minutesText, `≈ ${pack.rewardMinutes} min of income`);
+      assert.equal(e.minutesText, e.floored ? `≈ ${pack.rewardMinutes} min at minimum rate` : `≈ ${pack.rewardMinutes} min of income`);
+      // Review R2: the server's OWN quote code, executed: what the client sends -> what is credited.
+      const server = serverQuote({ productId: pack.identifier, referenceRate: cashShopReferenceRate(s) });
+      assert.equal(server?.cashAmount, e.cashAmount, 'shown = server quote (runtime)');
       assert.equal(e.exactText, `$${e.cashAmount.toLocaleString('en-US')}`);
       assert.equal(e.floored, quote.referenceRate === CASH_SHOP_REFERENCE_RATE_FLOOR);
       if (e.floored) floored++;
