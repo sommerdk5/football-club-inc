@@ -78,6 +78,25 @@ for (let i = 0; i < 5_000; i++) {
   for (const m of typo.sig4Text(t, true).match(/\$[\d.]+(Qa|[KMBT])?/g) ?? []) if (sig(m) > 4 && !/e/.test(m)) textOk = false;
 }
 ok(textOk, 'sig4Text: OFF identity, ON ≤ 4 significant digits on button captions');
+// Review R2: rounding carries into the next unit; never 5 digits, also with decimals.
+const EDGES: [number, string][] = [[999_950_000, '$1.000B'], [999_950, '$1.000M'], [9_999.5, '$10.00K'], [99.995, '$100'], [999.95e9, '$1.000T'],
+  [999.95e12, '$1.000Qa'], [99_995, '$100.0K'], [9_999_500, '$10.00M'], [-999_950, '-$1.000M'], [9_999.49, '$9999'], [99.994, '$99.99']];
+const edgeBad = EDGES.filter(([v, t]) => typo.moneySig4(v) !== t).map(([v, t]) => `${v}: ${typo.moneySig4(v)} ≠ ${t}`);
+ok(edgeBad.length === 0, `R2 carry edge cases ${edgeBad.join('; ')}`);
+// Fuzz with decimals (incl. values just below every unit boundary), straight and through the RC text.
+let decOk = true; let decBad = '';
+for (let i = 0; i < 40_000; i++) {
+  const e = i % 4 === 0 ? Math.floor(rnd() * 6) * 3 + 2 + rnd() * 1e-3 : rnd() * 17.9;
+  const v = (i % 4 === 0 ? 10 ** Math.ceil(e) * (1 - rnd() * 1e-4) : 10 ** e) * (i % 5 === 0 ? -1 : 1);
+  for (const t of [typo.moneySig4(v), typo.sig4Text(formatMoney(v), true)]) {
+    if (Math.abs(v) < 1e18 && (t.endsWith('$1.00e+18') ? Math.abs(v) < 9.999e17 : sig(t) > 4 || !/^-?\$\d+(\.\d+)?(Qa|[KMBT])?$/.test(t))) { decOk = false; decBad ||= `${v} -> ${t}`; }
+  }
+}
+ok(decOk, `R2 decimal fuzz: ≤ 4 significant digits, one well-formed amount ${decBad}`);
+// HUD and buttons: the same amount is the same text (both go through sig4Text over the RC text).
+let sameOk = true;
+for (let i = 0; i < 5_000; i++) { const v = 10 ** (rnd() * 17.9); if (typo.sig4Text(`Buy ${formatMoney(v)}`, true) !== `Buy ${typo.sig4Text(formatMoney(v), true)}`) sameOk = false; }
+ok(sameOk && typo.sig4Text('$9999.5 · $10000 · $4.35e+21', true) === '$10.00K · $10.00K · $4.35e+21', 'R2: one formatter for HUD and buttons; scientific text untouched');
 
 // Font file and licence (A-DS-10: SIL OFL 1.1, bundled, no network).
 const font = 'assets/fonts/BigShoulders-Bold.ttf';
@@ -110,7 +129,19 @@ const ui = src('components/ui.tsx');
 ok(/const variant = hudVariantFor\(useFeatureFlag\('ui\.hudV2'\), usePathname\(\)\);\n  const header = variant === 'compact' \?/.test(ui), 'Screen picks the variant from the flag');
 ok(/\) : \(\n    <View style=\{\[s\.header, \{ paddingTop: top \+ 6, backgroundColor: c\.secondary \}\]\}>[\s\S]*?<Hud \/>\n    <\/View>\n  \);/.test(ui), 'RC header (with the full HUD) is the non-compact branch');
 ok(/testID="hud-league"[\s\S]*accessibilityLabel=\{a11y\}[\s\S]*s\.ring/.test(ui) && /ring: \{ width: 44, height: 44/.test(ui), 'compact ring: 44 pt, labelled');
-ok(/const hudMoney = \(n: number\): string => \(typographyOn\(\) \? moneySig4\(n\) : money\(n\)\);/.test(ui), 'HUD money: RC money() when OFF');
+ok(/const hudMoney = \(n: number\): string => \(typographyOn\(\) \? sig4Text\(money\(n\), true\) : money\(n\)\);/.test(ui), 'HUD money: RC money() when OFF, else the button formatter');
+// Review R1: VoiceOver reads exact amounts (cash, NET, net/min, quick chips, buttons).
+ok(/const moneyA11y = \(n: number\): string => \{\n\s+const exact = typographyOn\(\) \? exactMoneyText\(n\) : null;\n\s+return exact \? `\$\{hudMoney\(n\)\}, exactly \$\{exact\}` : hudMoney\(n\);/.test(ui), 'moneyA11y: ", exactly …" only with ui.typographyV2');
+ok((ui.match(/Net income \$\{moneyA11y\((eco\.)?net\)\} per minute/g) ?? []).length === 3 && !/Net income \$\{hudMoney/.test(ui), 'NET pill and net/min: exact amount for VoiceOver');
+ok(/accessibilityLabel=\{`\$\{q\.label\}, \$\{q\.cost \? moneyA11y\(q\.cost\) : q\.sub\}`\}/.test(ui), 'quick chips: exact amount for VoiceOver');
+ok(/accessibilityLabel=\{`\$\{sub \? `\$\{label\}, \$\{sub\}` : label\}\$\{exactText \? `, exactly \$\{exactText\}` : ''\}`\}/.test(ui)
+  && /const exactText = exact !== undefined && typographyOn\(\) \? exactMoneyText\(exact\) : null;/.test(ui)
+  && /return <Btn exact=\{cost\} \{\.\.\.rest\}/.test(ui), 'buttons: VoiceOver reads the RC caption (not the rounded one) plus the exact price');
+// Review N1: the HUD (RC and Club variant) renders the quick chips, labelled.
+{
+  const hudFn = ui.slice(ui.indexOf('function Hud() {'), ui.indexOf('function NetLine() {'));
+  ok(/const sug = suggestions\(game\);/.test(hudFn) && /\{sug\.length > 0 && \([\s\S]*\{sug\.map\(\(q\) => \{[\s\S]*testID=\{`quick-\$\{q\.id\}`\}[\s\S]*\{q\.cost \? hudMoney\(q\.cost\) : q\.sub\}/.test(hudFn), 'N1: Hud renders the quick chips');
+}
 
 // --- Tabular figures (A-DS-10, coordinator decision): fixed-width digit cells -----------------------
 {
@@ -155,7 +186,7 @@ ok(/const hudMoney = \(n: number\): string => \(typographyOn\(\) \? moneySig4\(n
   ok(width('$1.111M') === width('$4.444M') && width('$1.111M') === width('$8.080M'), 'width independent of the digits shown');
   // Wiring: every ticking HUD number uses cells only with ui.typographyV2; one VoiceOver label for the cash.
   ok((ui.match(/\{typographyOn\(\)\n\s+\? <TabNum /g) ?? []).length === 4 && /if \(typographyOn\(\)\) \{\n\s+return <TabNum testID="hud-net" label=/.test(ui), 'cash, NET pill, matchday clock, ring and net/min use cells only with the flag');
-  ok(/<TabNum testID="cash"[^>]*\n\s+label=\{`Cash \$\{hudMoney\(cash\)\}\$\{exactMoneyText\(cash\) \? `, exactly/.test(ui), 'cash: one label with the exact amount');
+  ok(/<TabNum testID="cash"[^>]*\n\s+label=\{`Cash \$\{moneyA11y\(cash\)\}`\} \/>/.test(ui), 'cash: one label with the exact amount (N1: ", exactly" locked via moneyA11y)');
   ok(/accessible: true, accessibilityLabel: label \}\n\s+: \{ accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const \}/.test(ui), 'digit cells are never read one by one');
   // Batch 2: WP18 adds the Dynamic Type cap (maxFontSizeMultiplier={scale}) to the same element.
   ok(/: <Text (?:maxFontSizeMultiplier=\{scale\} )?style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
