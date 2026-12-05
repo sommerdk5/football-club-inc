@@ -50,17 +50,25 @@ assert.deepEqual(sa, {
   env: { EXPO_PUBLIC_DOMAIN: 'fci-staging.replit.app', EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT: 'true', EXPO_PUBLIC_ENABLE_APPLE_SANDBOX: 'true', EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: 'appl_SigxahlExZHirqRPJPOTgWBfNck' },
 });
 
-// 3. Flags: the WP04 register (d59662e) minus settings.privacyPolicy (coordination 5.12.2026: OFF
+// 3. Flags: the WP04 register (KNOWN_FLAGS, read here, never copied) minus settings.privacyPolicy (coordination 5.12.2026: OFF
 //    until the owner publishes the final policy). save.exportInternal is internalOnly: allowed
 //    because tf-a passes the D7 test-save guard (below).
-const FLAGS = ['save.partASections', 'save.exportInternal', 'calendar.clubCalendar', 'fix.matchCounters', 'fix.lastMatchCredit', 'nav.shopFromBalance',
-  'nav.tabsV2', 'ui.hudV2', 'ui.typographyV2', 'ui.designTokensV2', 'ui.winChanceTiers', 'shop.minutesOfIncome', 'a11y.reduceMotion', 'a11y.dynamicType',
-  'club.stadiumCard', 'club.stadiumStages', 'history.hub', 'squad.directActions', 'squad.multiSelectUndo', 'ui.consequences'];
+const flagPolicy = req('./game/contracts/flagBuildPolicy.js') as { KNOWN_FLAGS: readonly string[]; featureFlagBuildDecision(env: Record<string, string | undefined>): { refusal: string | null; fatal: boolean } };
+const FLAGS = flagPolicy.KNOWN_FLAGS.filter(f => f !== 'settings.privacyPolicy');
+assert.equal(FLAGS.length, flagPolicy.KNOWN_FLAGS.length - 1, 'settings.privacyPolicy is in the register');
 const listed = tfaEnv.EXPO_PUBLIC_FCI_FLAGS.split(',');
 assert.deepEqual(listed, FLAGS);
 assert.equal(new Set(listed).size, listed.length, 'no duplicates');
 assert.ok(!listed.includes('settings.privacyPolicy'), 'privacy flag stays OFF');
 for (const [dep, needs] of [['club.stadiumStages', 'club.stadiumCard'], ['squad.multiSelectUndo', 'squad.directActions']]) assert.ok(listed.includes(dep) && listed.includes(needs), `${dep} with ${needs}`);
+assert.equal(flagPolicy.featureFlagBuildDecision({ ...tfaEnv, EAS_BUILD_PROFILE: 'tf-a' }).refusal, null, 'WP04 flag guard accepts tf-a');
+// app.config.js order (review R1): D7 guard, then flag guard, then the release version.
+{
+  const src = readFileSync(join(appDir, 'app.config.js'), 'utf8');
+  const at = (s: string) => src.indexOf(s);
+  assert.ok(at('assertTestSaveBuildAllowed(process.env') > 0 && at('assertTestSaveBuildAllowed(process.env') < at('assertFeatureFlagBuildAllowed(process.env')
+    && at('assertFeatureFlagBuildAllowed(process.env') < at('return releaseVersion(process.env, config)'), 'app.config.js: D7 -> flags -> releaseVersion');
+}
 assert.ok(!Object.keys(eas.build).filter(n => n !== 'tf-a').some(n => eas.build[n].env.EXPO_PUBLIC_FCI_FLAGS), 'only tf-a turns flags on');
 
 // 4. D7: tf-a is a test-save profile and passes the guard with its own env; production fails.
@@ -80,4 +88,4 @@ for (const bad of [{ FCI_APP_VERSION: '2.0.0' }, { FCI_IOS_BUILD_NUMBER: '8' }, 
   assert.throws(() => appConfig.releaseVersion(bad, base), JSON.stringify(bad));
 }
 
-console.log('tfa-profile: staging host only, local credentials, = staging-a + flags/version, 20 flags (privacy OFF), D7 guard, 2.0.0 (8) ok');
+console.log(`tfa-profile: staging host only, local credentials, = staging-a + flags/version, ${FLAGS.length} flags (register minus privacy), D7 guard, 2.0.0 (8) ok`);

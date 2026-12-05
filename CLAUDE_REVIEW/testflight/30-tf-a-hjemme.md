@@ -55,9 +55,13 @@ set EXPO_PUBLIC_DOMAIN=fci-staging.replit.app
 set EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT=true
 set FCI_APP_VERSION=2.0.0
 set FCI_IOS_BUILD_NUMBER=8
-npx expo config --type introspect | findstr /C:"version" /C:"buildNumber" /C:"bundleIdentifier" /C:"CFBundleShortVersionString" /C:"CFBundleVersion"
+npx expo config --type introspect --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const c=JSON.parse(s),p=c.ios.infoPlist||{};console.log('version='+c.version,'buildNumber='+c.ios.buildNumber,'bundleIdentifier='+c.ios.bundleIdentifier,'CFBundleShortVersionString='+p.CFBundleShortVersionString,'CFBundleVersion='+p.CFBundleVersion)})"
 findstr /C:"tf-a" /C:"credentialsSource" /C:"EXPO_PUBLIC_DOMAIN" /C:"EXPO_PUBLIC_FCI_FLAGS" eas.json
 ```
+Den første kommando skriver **én linje**:
+`version=2.0.0 buildNumber=8 bundleIdentifier=dk.asstudio.footballclubinc CFBundleShortVersionString=2.0.0 CFBundleVersion=8`
+Står der advarsler fra Expo før linjen (evt. med farvekoder/mærkelige tegn som `[33m`), er det harmløst: kun linjen med `version=` tæller.
+
 **Forvent:**
 
 | Felt | Værdi |
@@ -67,7 +71,7 @@ findstr /C:"tf-a" /C:"credentialsSource" /C:"EXPO_PUBLIC_DOMAIN" /C:"EXPO_PUBLIC
 | `bundleIdentifier` | `dk.asstudio.footballclubinc` |
 | `credentialsSource` (begge profiler) | `local` |
 | `EXPO_PUBLIC_DOMAIN` | `fci-staging.replit.app` (aldrig `club-empire.replit.app`) |
-| `EXPO_PUBLIC_FCI_FLAGS` | listen i tabellen nedenfor (20 flag, **uden** `settings.privacyPolicy`) |
+| `EXPO_PUBLIC_FCI_FLAGS` | listen i tabellen nedenfor (WP04-registret **uden** `settings.privacyPolicy`; kun i `tf-a`) |
 
 **STOP** ved anden version, build-nummer, bundle-id eller domæne. Luk derefter vinduet (variablerne må ikke følge med til trin 5).
 
@@ -129,5 +133,5 @@ npx eas-cli@latest submit --platform ios --profile tf-a --id <BUILD-ID> --non-in
 
 ## Gennemført test / Antagelse
 
-**Gennemført (her, Linux, ingen netværk til Expo/Apple):** `npx expo config --type introspect` med profilens værdier viser `2.0.0`, `8`, `dk.asstudio.footballclubinc`, `CFBundleShortVersionString 2.0.0`, `CFBundleVersion 8`. Uden `FCI_*` (staging-a) er app.json uændret (1.2.0 / 7). Checks: `tfa-profile` (staging-vært, lokale credentials, = staging-a + flag/version, privatlivsflag OFF, D7-guard) og `test-save-build-guard` (tf-a: "test save enabled").
+**Gennemført (her, Linux, ingen netværk til Expo/Apple):** trin 4's `npx expo config --type introspect --json | node -e …` med profilens værdier (offline) viser `2.0.0`, `8`, `dk.asstudio.footballclubinc`, `CFBundleShortVersionString 2.0.0`, `CFBundleVersion 8`. Uden `FCI_*` (staging-a) er app.json uændret (1.2.0 / 7). `app.config.js` kører D7-vagten, så WP04-flagvagten, så versionen. Checks: `tfa-profile` (staging-vært, lokale credentials, = staging-a + flag/version, privatlivsflag OFF, D7-guard) og `test-save-build-guard` (tf-a: "test save enabled").
 **Antagelse:** at EAS bruger profilens `env` (inkl. `FCI_APP_VERSION`/`FCI_IOS_BUILD_NUMBER`), når den læser `app.config.js` til build og upload (Expo-dokumentationen siger ja; ikke afprøvet mod Expo). Trin 5 viser versionen på expo.dev: **STOP**, hvis den ikke er 2.0.0 (8).
