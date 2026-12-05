@@ -139,7 +139,7 @@ Apple's current definitions were read from `developer.apple.com/help/app-store-c
 | Medical/wellness info | None | – |
 | Made for Kids | **No** | Ads are not child-directed (`tagForChildDirectedTreatment: false`, `ads.ts`). |
 
-**Resulting rating: 4+** (owner decision), valid only with the "Lemonade" rename in the build. Advertising is answered "Yes" (maps to 4+). AdMob `maxAdContentRating` stays `PG` (`ads.ts:49`) as approved in RC; switching to `G` would be a stricter fit for a 4+ app (code change, later). Brazil shows advertising under its own scale (Apple page: "Advertising" listed under A12 for Brazil).
+**Resulting rating: 4+** (owner decision), valid only with the "Lemonade" rename in the build. Advertising is answered "Yes" (maps to 4+). AdMob `maxAdContentRating` is set to `G` on `claude/launch-fixes` (`ae950a2`, guideline 2.5.18: ads appropriate for the age rating); the 2.0.0 build must include it. Brazil shows advertising under its own scale (Apple page: "Advertising" listed under A12 for Brazil).
 
 ## 9. Verify-in-build checklist (TF-A / RC) before the texts are entered
 

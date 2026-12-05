@@ -109,7 +109,7 @@ plus `"submit": { "production": { "ios": { "ascAppId": "6840331126" } } }`. Deli
 | `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY`, `EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT` | **unset** |
 | Feature flags compiled ON (WP04 register, `EXPO_PUBLIC_FCI_FLAGS`) | at least `settings.privacyPolicy` (only after the policy is published), `brand.shortName` ("FC Inc."), `nav.shopFromBalance`, `shop.minutesOfIncome`, plus the Part A flags approved for launch – list to be fixed in the RC godkendelsespakke |
 | Icon | A3c2 crown with 3 points (`claude/design-team:CLAUDE_REVIEW/design/I-ikon/png/A3c2-krone-3takker*.png`), 1024 master, no alpha, dark/tinted variants |
-| Included via `claude/launch-fixes` | `ios.config.usesNonExemptEncryption: false`; "Beer" → "Lemonade" (needed for 4+); "Test ads only…" hidden in production |
+| Included via `claude/launch-fixes` | `ios.config.usesNonExemptEncryption: false`; "Beer" → "Lemonade" (needed for 4+); "Test ads only…" hidden in production; AdMob max ad content rating G (`ae950a2`) |
 
 Smoke test on TestFlight (R-08 §7 step 5): one sandbox Small purchase is credited; shop says "Apple Sandbox"; Restore on a 2nd device returns Remove Ads; ads are Google test ads (sandbox).
 

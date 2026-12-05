@@ -34,7 +34,7 @@ Still to check on the day ASC is filled in: Google's current AdMob data-disclosu
 | `POST /api/shop/session` | nothing (server returns random `appUserId` `ce_<UUID>` + token) | `api-server/src/routes/shop.ts:509-517` |
 | Other `/api/shop/*` (status, quotes, credits, adjustments, ads nonce/status/ad-free claim) | bearer token, `appUserId`, product ID, store environment (`sandbox`/`production`), reference income rate, app version header `x-club-empire-app-version` | `components/shopApi.ts:60-95` |
 | RevenueCat SDK (`react-native-purchases` 10.16.1) | configured with `appUserID = ce_<UUID>` (`CashShop.tsx:219-225`); SDK sends purchases/receipts and SDK/device metadata to RevenueCat | `CashShop.tsx` |
-| Google Mobile Ads SDK + UMP (`react-native-google-mobile-ads` 17.4.0) | per Google's SDK; requests are non-personalised (`ads.ts:13`), `maxAdContentRating PG`, not child-directed (`ads.ts:49-53`), `delayAppMeasurementInit: true` (`app.json`) | `components/ads.ts`, `adConsent.ts` |
+| Google Mobile Ads SDK + UMP (`react-native-google-mobile-ads` 17.4.0) | per Google's SDK; requests are non-personalised (`ads.ts:13`), `maxAdContentRating G` (from `claude/launch-fixes` `ae950a2`; PG on `next-integration` before that), not child-directed (`ads.ts:49-53`), `delayAppMeasurementInit: true` (`app.json`) | `components/ads.ts`, `adConsent.ts` |
 | Safari link to privacy policy (WP06, behind flag) | none by the app | `claude/wp06-hooks:app/(tabs)/more.tsx` |
 
 Not present (grep on `package.json` and source): no analytics SDK, no crash-reporting SDK, no Firebase, no push notifications, no Game Center, no Sign in with Apple, no location/camera/photos/contacts APIs (`expo-location`/`expo-image-picker` are no longer in `package.json`), no ATT request, no IDFA. Game save, club name, colours and crest stay in local AsyncStorage (`game/savePersistence.ts`) and are never uploaded; save export (test builds only) must omit identifiers (`SAVE_EXPORT_FORBIDDEN_FIELDS`, A-TEK-32).
@@ -150,7 +150,7 @@ Shop and purchase records are kept as long as needed to deliver purchases and ha
 RevenueCat, Google and Replit may process data in the USA. Transfers rely on the EU–US Data Privacy Framework where the recipient is certified, or on the European Commission's Standard Contractual Clauses.
 
 ## 8. Children
-The game is not directed at children under 13, and we do not knowingly collect personal data from children. Ads are limited to Google's "PG" content rating.
+The game is not directed at children under 13, and we do not knowingly collect personal data from children. Ads are limited to Google's "G" (general audiences) content rating.
 
 ## 9. Your rights
 You have the right to access, rectify and erase your data, to restrict or object to processing, and to data portability. Because we do not know who you are, please include your Apple order ID or the date and product of your purchase so that we can find the related shop records. Contact sommerdk5@gmail.com. You may complain to the Danish Data Protection Agency (Datatilsynet, www.datatilsynet.dk).
@@ -162,4 +162,4 @@ We will update this page and the "Last updated" date if the game's data practice
 Notes for the owner:
 - Only change before publishing: the "Last updated" date.
 - Section 3's "Ad privacy choices" location matches the current code (`SponsorMessage.tsx:279-287`).
-- Section 8: the PG ad limit is set in code (`ads.ts:49-53`); with the 4+ rating, consider switching to "G" in a later update (code change, not part of 2.0.0 unless approved).
+- Section 8: the "G" ad limit is set in code (`ads.ts:50`, `claude/launch-fixes` `ae950a2`); the 2.0.0 build must include that commit.
