@@ -55,7 +55,7 @@ export interface WatermarkApi {
 /** Contract v1.1 (game/save/watermark.ts). */
 export const WATERMARK_PRESENT = typeof (watermarkModule as Obj).compareWatermark === 'function';
 export const watermark = watermarkModule as unknown as WatermarkApi;
-export const NOT_IN_BUILD = 'WP02 save framework (contract wp02-save-api v1) is not in this build yet';
+export const NOT_IN_BUILD = 'WP02 save framework (contract wp02-save-api v1.1) is not in this build yet';
 
 /** What a build with the framework switched on writes after one app start on `raw`. */
 export async function frameworkWrites(raw: string, now: number): Promise<string> {

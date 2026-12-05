@@ -170,7 +170,11 @@ async function main() {
         if (played.league.season !== S.league.season || played.league.round !== S.league.round) {
           assert.equal(watermark.compareWatermark(stored, watermark.currentWatermark(played)), 'ahead', `${c.id}: matchdays played in 1.2.0 not detected`);
         }
-        for (const bad of [undefined, null, {}, { md: -1, season: 1, round: 0 }, 'x']) assert.equal(watermark.compareWatermark(bad, stored), 'unknown', `${c.id}: invalid stored watermark ${JSON.stringify(bad)} must be "unknown", never invented`);
+        // md -1 is a legal value (no league yet); -2, fractions and missing fields are not.
+        for (const bad of [undefined, null, {}, { md: -2, season: 1, round: 0 }, { md: 0, season: 1.5, round: 0 }, 'x']) assert.equal(watermark.compareWatermark(bad, stored), 'unknown', `${c.id}: invalid stored watermark ${JSON.stringify(bad)} must be "unknown", never invented`);
+        // A save that went backwards (stored mark is ahead of the save) is never treated as played on.
+        const later = watermark.currentWatermark(played);
+        if (later.season !== stored.season || later.round !== stored.round) assert.equal(watermark.compareWatermark(later, stored), 'unknown', `${c.id}: backwards must be "unknown"`);
       }
     });
   await suite.pending('A-SAV-07', 'clk stores the watermark and the new build recreates 1.2.0-played events only when exact (else marks them unknown)',
