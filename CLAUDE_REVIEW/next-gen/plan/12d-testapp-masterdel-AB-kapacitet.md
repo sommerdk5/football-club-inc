@@ -52,7 +52,7 @@
 
 ### 2.2 Forslaget
 
-Lav en app-variant **"FC Inc. Test"** med eget bundle-ID, fx `dk.asstudio.footballclubinc.internal`:
+Lav en app-variant **"FC Inc. Test"** med eget bundle-ID (endeligt forslag i plan/12e: `dk.asstudio.footballclubinc.test`):
 - eget navn og et tydeligt TEST-mærke på ikonet;
 - staging-server, sandbox-køb og kun Googles testannoncer;
 - styres af én miljøvariabel i `app.config.js` (en "APP_VARIANT").

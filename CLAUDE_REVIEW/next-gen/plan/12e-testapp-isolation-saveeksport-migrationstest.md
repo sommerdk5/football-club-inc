@@ -21,7 +21,7 @@
 |---|---|---|
 | Serveren accepterer kun køb fra to RevenueCat-apps | Apple-appen `app70ace5ecfe` og **Test Store**-appen `appd12e54454b`. Andre app-ID'er ignoreres | `api-server/src/routes/shop.ts:43-44, 379-388, 1527-1534` |
 | Produktionskøb kræver App Store + Apple-appen | `PRODUCTION` accepteres kun med `store=APP_STORE` og `app70ace5ecfe`. **Test Store kan aldrig blive produktion** | `shop.ts:384-386` |
-| Produktionskøb har fire uafhængige spærrer | Flag `ENABLE_APPLE_PRODUCTION_PURCHASES`, produktions-webhook-secret, aktivering i DB og verificeret webhook-sundhed | `shop.ts:277-305` |
+| Produktionskøb har fem uafhængige spærrer | Flag `ENABLE_APPLE_PRODUCTION_PURCHASES`, produktions-webhook-secret, aktivering i DB, verificeret webhook-sundhed og mindste app-version | `shop.ts:277-306` |
 | Wallets er bundet til ét miljø | Sandbox-events krediterer aldrig en PRODUCTION-wallet og omvendt. Bindingen sker på serveren ud fra den verificerede event, aldrig fra klienten | `shop.ts:190-206, 1600, 1656` |
 | Test Store i klienten | Findes i dag kun i `__DEV__` med `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY`. Teksten siger "never charge real money" | `club-empire/components/CashShop.tsx:53, 184-189, 559` |
 | Rigtige annoncer kræver tre ting | Ikke-DEV, `EXPO_PUBLIC_ADMOB_LIVE_ADS=true` og App Store-miljø. Ellers bruges demo-enheder | `club-empire/components/ads.ts:117-131` |
@@ -108,7 +108,7 @@ Replit har ingen grænse pr. projekt, kun en kontobred grænse, der kan stoppe p
 **Bemærkninger:**
 - Hver "-orig"-build er **en ekstra build** og kræver særskilt build-godkendelse (2 ekstra builds ud over TF1–TF5) [S].
 - **TestFlight-builds udløber efter 90 dage [S].** Build A (1.2.0 build 7) skal derfor stadig kunne installeres ved M2, ellers skal 1.2.0 genbygges uændret. Tidspunktet for upload kontrolleres i App Store Connect (læseadgang).
-- -orig-builds bruger staging-profilen. Produktionskøb er spærret af serverens fire lag, og live-annoncer er slået fra.
+- -orig-builds bruger staging-profilen. Produktionskøb er spærret af serverens fem lag, og live-annoncer er slået fra.
 
 ## 6. Omkostninger og afklaringer før noget oprettes
 
