@@ -24,6 +24,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rc120AliasPlugin } from '../tests/rc120/esbuild-alias.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = join(root, 'artifacts/club-empire');
@@ -79,6 +80,8 @@ try {
       await build({
         entryPoints: [join(gameDir, `${name}.check.ts`)],
         outfile, bundle: true, platform: 'node', format: 'esm', logLevel: 'error',
+        // The frozen RC 1.2.0 oracle (game/fixtures/rc120) uses its own vendored @workspace/api-zod.
+        plugins: [rc120AliasPlugin(appDir)],
         // Some transitive CommonJS code calls require(); give ESM bundles one.
         banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
       });
