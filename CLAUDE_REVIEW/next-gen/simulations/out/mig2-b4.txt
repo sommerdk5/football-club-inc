@@ -1,0 +1,58 @@
+## Værdi pr. DKK (pakkeminutter pr. krone)
+
+| Stige | Small (9 kr.) | Club (19 kr.) | Major (39 kr.) | Elite (79 kr.) | Empire (179 kr.) |
+|---|---|---|---|---|---|
+| kode i dag 12/30/70/150/340 (passiv) | 12 min · 1.33/kr. | 30 min · 1.58/kr. | 70 min · 1.79/kr. | 150 min · 1.90/kr. | 340 min · 1.90/kr. |
+| plan/13: 12/30/70/150/400, Empire = 40 akt. min | 12 min · 1.33/kr. | 30 min · 1.58/kr. | 70 min · 1.79/kr. | 150 min · 1.90/kr. | 400 min · 2.23/kr. |
+| forslag: 12/30/70/160/400, Empire = 40 akt. min | 12 min · 1.33/kr. | 30 min · 1.58/kr. | 70 min · 1.79/kr. | 160 min · 2.03/kr. | 400 min · 2.23/kr. |
+
+## Pr. stadie (gratis BAL, median af 20 seeds; ME = gns. kampdagsnetto)
+
+**t5** (division median 20; ME 30; aktiv indtjening 1,186/min; passiv ref. 138.6/min)
+- Empire i dag (340 min × passiv ref.): 47,121 · Empire forslag (400 pakkemin. × 0,1 × aktiv/min = 40 aktive min): 55,436 (1.2 × i dag)
+- +1 niveau på hele XI: 19,482 i træning (2.8 runder pr. Empire, kun træning) · plads under lønloftet: 0 spillerniveauer · løn+skat for +1 niveau på hele XI: 107,398/sæson → 0.4 runder inkl. én sæsons løn · samlet løn pr. sæson 2,024,549 (0.03 sæsoner som buffer)
+- Kan IKKE købes for Club Cash (R7/optjent): næste ring 20,000 (0.4 × Empire); næste centertrin 0
+
+**t20** (division median 10; ME 29,934; aktiv indtjening 6,356/min; passiv ref. 108.7/min)
+- Empire i dag (340 min × passiv ref.): 36,953 · Empire forslag (400 pakkemin. × 0,1 × aktiv/min = 40 aktive min): 254,220 (6.9 × i dag)
+- +1 niveau på hele XI: 89,454 i træning (2.8 runder pr. Empire, kun træning) · plads under lønloftet: 199 spillerniveauer · løn+skat for +1 niveau på hele XI: 3,306/sæson → 2.7 runder inkl. én sæsons løn · samlet løn pr. sæson 80,510 (3.16 sæsoner som buffer)
+- Kan IKKE købes for Club Cash (R7/optjent): næste ring 243,904 (1.0 × Empire); næste centertrin 45,176
+
+**t60** (division median 2; ME 1,602,596; aktiv indtjening 377,889/min; passiv ref. 1,519.8/min)
+- Empire i dag (340 min × passiv ref.): 516,749 · Empire forslag (400 pakkemin. × 0,1 × aktiv/min = 40 aktive min): 15,115,560 (29.3 × i dag)
+- +1 niveau på hele XI: 687,353 i træning (22.0 runder pr. Empire, kun træning) · plads under lønloftet: 0 spillerniveauer · løn+skat for +1 niveau på hele XI: 9,718,401/sæson → 1.5 runder inkl. én sæsons løn · samlet løn pr. sæson 10,466,808 (1.44 sæsoner som buffer)
+- Kan IKKE købes for Club Cash (R7/optjent): næste ring 45,685,009 (3.0 × Empire); næste centertrin 8,736,997
+
+**t150** (division median 1; ME 2,091,055; aktiv indtjening 520,848/min; passiv ref. 2,972.2/min)
+- Empire i dag (340 min × passiv ref.): 1,010,556 · Empire forslag (400 pakkemin. × 0,1 × aktiv/min = 40 aktive min): 20,833,900 (20.6 × i dag)
+- +1 niveau på hele XI: 777,248 i træning (26.8 runder pr. Empire, kun træning) · plads under lønloftet: 0 spillerniveauer · løn+skat for +1 niveau på hele XI: 14,863,321/sæson → 1.3 runder inkl. én sæsons løn · samlet løn pr. sæson 15,654,044 (1.33 sæsoner som buffer)
+- Kan IKKE købes for Club Cash (R7/optjent): næste ring 285,531,307 (13.7 × Empire); næste centertrin 8,736,997
+
+**t300** (division median 2; ME 1,978,872; aktiv indtjening 584,065/min; passiv ref. 2,389.4/min)
+- Empire i dag (340 min × passiv ref.): 812,403 · Empire forslag (400 pakkemin. × 0,1 × aktiv/min = 40 aktive min): 23,362,600 (28.8 × i dag)
+- +1 niveau på hele XI: 871,625 i træning (26.8 runder pr. Empire, kun træning) · plads under lønloftet: 0 spillerniveauer · løn+skat for +1 niveau på hele XI: 16,762,427/sæson → 1.3 runder inkl. én sæsons løn · samlet løn pr. sæson 16,890,153 (1.38 sæsoner som buffer)
+- Kan IKKE købes for Club Cash (R7/optjent): næste ring 713,828,267 (30.6 × Empire); næste centertrin 8,736,997
+
+| Pakke (forslag 12/30/70/160/400; X 40) | t5 (div 20) | t20 (div 10) | t60 (div 2) | t150 (div 1) | t300 (div 2) |
+|---|---|---|---|---|---|
+| Small 9 kr. | 1.4 akt. min · 0.1 XI-runder · 0.01 m. løn · 0.00 sæs. løn | 1.2 akt. min · 0.1 XI-runder · 0.08 m. løn · 0.09 sæs. løn | 1.2 akt. min · 0.7 XI-runder · 0.04 m. løn · 0.04 sæs. løn | 1.2 akt. min · 0.8 XI-runder · 0.04 m. løn · 0.04 sæs. løn | 1.2 akt. min · 0.8 XI-runder · 0.04 m. løn · 0.04 sæs. løn |
+| Club 19 kr. | 3.5 akt. min · 0.2 XI-runder · 0.03 m. løn · 0.00 sæs. løn | 3.0 akt. min · 0.2 XI-runder · 0.21 m. løn · 0.24 sæs. løn | 3.0 akt. min · 1.6 XI-runder · 0.11 m. løn · 0.11 sæs. løn | 3.0 akt. min · 2.0 XI-runder · 0.10 m. løn · 0.10 sæs. løn | 3.0 akt. min · 2.0 XI-runder · 0.10 m. løn · 0.10 sæs. løn |
+| Major 39 kr. | 8.2 akt. min · 0.5 XI-runder · 0.08 m. løn · 0.00 sæs. løn | 7.0 akt. min · 0.5 XI-runder · 0.48 m. løn · 0.55 sæs. løn | 7.0 akt. min · 3.8 XI-runder · 0.25 m. løn · 0.25 sæs. løn | 7.0 akt. min · 4.7 XI-runder · 0.23 m. løn · 0.23 sæs. løn | 7.0 akt. min · 4.7 XI-runder · 0.23 m. løn · 0.24 sæs. løn |
+| Elite 79 kr. | 18.7 akt. min · 1.1 XI-runder · 0.17 m. løn · 0.01 sæs. løn | 16.0 akt. min · 1.1 XI-runder · 1.10 m. løn · 1.26 sæs. løn | 16.0 akt. min · 8.8 XI-runder · 0.58 m. løn · 0.58 sæs. løn | 16.0 akt. min · 10.7 XI-runder · 0.53 m. løn · 0.53 sæs. løn | 16.0 akt. min · 10.7 XI-runder · 0.53 m. løn · 0.55 sæs. løn |
+| Empire 179 kr. | 46.7 akt. min · 2.8 XI-runder · 0.44 m. løn · 0.03 sæs. løn | 40.0 akt. min · 2.8 XI-runder · 2.74 m. løn · 3.16 sæs. løn | 40.0 akt. min · 22.0 XI-runder · 1.45 m. løn · 1.44 sæs. løn | 40.0 akt. min · 26.8 XI-runder · 1.33 m. løn · 1.33 sæs. løn | 40.0 akt. min · 26.8 XI-runder · 1.32 m. løn · 1.38 sæs. løn |
+| rewarded-annonce (0,5 ME) | 0.0 akt. min | 2.4 akt. min | 2.1 akt. min | 2.0 akt. min | 1.7 akt. min |
+
+## Ét Empire (X 40) ved stadie t, parret mod samme seed uden køb (20 seeds)
+
+| Køb ved | Club Cash (ME) | ubrugt efter 1 aktiv t (= 3 sessioner à 20 min) % | efter 2 t % | efter 5 t % | t til < 10 % ubrugt (median / p90) | Δ division +40 t (gns.) | Δ Seff t+30–40 % | Δ kasse +40 t (ME ved t+40) |
+|---|---|---|---|---|---|---|---|---|
+| t5 | 8383.8 | 9 | 0 | 0 | 1 / 2 | +0.35 | -2.3 | -2.9 |
+| t20 | 9.1 | 0 | 0 | 0 | 1 / 1 | +0.00 | -0.4 | -2.6 |
+| t60 | 10.1 | 42 | 24 | 1 | 2 / 5 | -0.15 | +3.1 | +0.3 |
+| t150 | 10.5 | 65 | 43 | 4 | 4 / 6 | +0.10 | +1.1 | -19.8 |
+| t300 | 10.8 | 65 | 55 | 7 | 5 / 6 | -0.10 | +0.5 | -8.4 |
+
+- b4 X40 whale t60: ubrugt Club Cash median 21 ME (p90 98); købt i alt 259 ME; andel ubrugt 8 %
+- b4 X40 whale t300: ubrugt Club Cash median 335 ME (p90 419); købt i alt 2519 ME; andel ubrugt 11 %
+- b4 X40 dolphin t60: ubrugt Club Cash median 0 ME (p90 0); købt i alt 6 ME; andel ubrugt 0 %
+- b4 X40 dolphin t300: ubrugt Club Cash median 0 ME (p90 0); købt i alt 85 ME; andel ubrugt 0 %
