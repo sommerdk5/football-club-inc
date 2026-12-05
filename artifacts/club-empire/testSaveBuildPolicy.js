@@ -29,7 +29,7 @@ const PRODUCTION_DOMAINS = Object.freeze(['club-empire.replit.app']);
 /** Committed in eas.json until the owner supplies the real staging host. Never buildable. */
 const STAGING_DOMAIN_PLACEHOLDER = 'SET-STAGING-DOMAIN.invalid';
 /** EAS build profiles that may carry the flag (eas.json). Everything else, e.g. "production", may not. */
-const TEST_SAVE_PROFILES = Object.freeze(['staging-a']);
+const TEST_SAVE_PROFILES = Object.freeze(['staging-a', 'tf-a']);
 
 const HOST_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
