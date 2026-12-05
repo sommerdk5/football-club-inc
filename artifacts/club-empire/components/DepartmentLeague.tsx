@@ -38,7 +38,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ width: 4, borderRadius: 2, backgroundColor: stripe }} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>{v.league.toUpperCase()} · {v.format} · SEASON {v.season}</Text>
+            <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>{v.league.toUpperCase()} · {v.format} · {v.seasonText !== undefined ? v.seasonText.toUpperCase() : <>SEASON {v.season}</>}</Text>
             <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, color: c.secondaryForeground }}>
               {v.teams.length} {v.teams.length === 1 ? 'team' : 'teams'} · {v.players} {v.players === 1 ? 'player' : 'players'}
             </Text>
