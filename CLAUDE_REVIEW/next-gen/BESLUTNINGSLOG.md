@@ -112,3 +112,30 @@ Status i `testflight/23-build-a-testresultater.md` (branch `claude/testflight-pl
   - **Målfordeling:** mere troværdig fordeling efter position (angribere scorer typisk mest, forsvar og målmænd mindre). **Kun spillere, der faktisk deltog i kampen, må få registreret mål.**
 - **Fejlrettelse (sidste kamp ved pension):** rettes i næste version. **RC 1.2.0 forbliver urørt.**
 - **N1–N6** bevares til den samlede beslutningsrunde ved idéstoppet.
+
+## Gruppe 8 – Spillerværdi og transfer (besvaret 5. dec 2026, grundlag plan/07)
+36. **Godkendt** – én fælles værdikurve (alder, niveau, stjerner) inkl. **dobbelt værdi for 4–5★ på højst 27 år**.
+37. **Godkendt** – automatisk salg giver altid mindst det relevante afgangsgebyr for udviklede spillere. Nyrekrutter må fortsat ikke kunne bruges til økonomiske salgsloops (beskyttelse mod rekrutterings- og salgsloops).
+38. **Godkendt** – stjernernes påvirkning af træningsprisen maks. ±5 %.
+39. **Godkendt** – legendetrænere som historisk funktion ved lanceringen, maks. tre ad gangen. Økonomiske træningsfordele afventer senere simulering.
+40. **Godkendt** – spillerværdi uafhængig af position. Køb af spillere afventer en senere version.
+
+### Overgangsgruppe og sæsonafslutning (godkendt)
+- Spillere i overløb vises ved sæsonafslutningen; ejeren beslutter selv, hvem der beholdes, rykkes op eller sælges. **Ekstremt intuitivt:** alder, position, niveau, stjerner, løn og salgsværdi direkte i oversigten; flere handlinger uden at åbne hver spillerprofil.
+- Automatisk salg er sikkerhedsnet ved manglende valg. **Undersøg** hvordan det sker uden at blokere sæsonskiftet eller skabe permanent ekstra kapacitet.
+- Alle automatiske salg registreres samlet i klubbens historik.
+
+### F1 Karriereprofiler – godkendt som designprincip
+Synlige fra seniordebuten; skal gøre generationsskiftet planlægbart. (Design-/analyseforslag, ikke implementeringsordre.)
+
+### Ejerens tre opmærksomhedspunkter før godkendelse af det samlede koncept (5. dec 2026)
+1. **Dynastiet er afgørende.** Division 1 er begyndelsen på klubbens storhedstid, ikke slutningen. Spilleren skal kunne opleve: første mesterskab, en gylden generation af egne talenter, flere mesterskaber i træk, en historisk storhedstid, generationsskifte med tilbagegang, genopbygning af en tidligere storklub og en ny storhedstid – uden at blive uovervindelig. Undersøg først eksisterende mekanikker. Mål ikke kun gennemsnitlig titelprocent, men: mesterskaber i træk; titler i vinduer på 5/10/20 sæsoner; storhedstiders varighed; tilbagegang efter generationsskifte; genopbygning; sammenhæng mellem talentudvikling, stadion, økonomi og sportslig succes; forskel mellem dygtig og mindre dygtig klubledelse. 9–14 % i snit er ikke et problem, hvis det dækker over meningsfulde storhedstider og tilbagegang; en konstant titelchance uden reel udvikling er ikke tilfredsstillende.
+2. **Korte sessioner skal forbedres** (26 % meningsfulde og op til 21 tomme i træk er for lidt). Spilleren skal altid kunne arbejde med noget: rekruttere, udvikle talenter, sælge, optimere truppen, investere i faciliteter, planlægge generationsskiftet, forbedre indtægtskilder, arbejde mod mindre milepæle. **Ingen kunstige daglige opgaver, loginbelønninger eller ligegyldige knapper** – reelle beslutninger, der gavner klubben. Undersøg F3. Kompleksitet bagved, simplicitet foran.
+3. **Køb skal give mærkbar værdi** uden pay-to-win. Undersøg hver pengepakke individuelt på forskellige stadier; om problemet er pakkestørrelse, værdi i forhold til klubøkonomien eller manglende synliggørelse (F4). Køb må accelerere og åbne investeringer, aldrig garantere mesterskaber eller permanent dominans.
+- **F5** simuleres grundigt: sammenlign indfasningsperioder; dokumentér konsekvenser for eksisterende klubber med forskellige økonomiske forudsætninger. Eksisterende spilleres arbejde må ikke blive ødelagt af nye økonomiske regler.
+- Gennemfør dynasti-simuleringen sammen med F5 og justeringen af Div 1-andelen.
+
+### Den langsigtede vision (ejeren)
+Fire naturlige strategier, som frit kan kombineres og skiftes mellem gennem klubbens historie – **ikke** spiltilstande valgt ved opstart: **Talentfabrikken**, **Handelsklubben**, **Den økonomiske stormagt** (stadion, faciliteter, indtægter), **Det sportslige dynasti** (gyldne generationer, historisk storhedstid). "Man skal ikke bare bygge en stor fodboldklub. Man skal skabe en fodboldinstitution."
+- Ejeren har ikke selv efterprøvet simuleringerne; dynasti, korte sessioner og købsværdi er ikke valideret → udviklingen forbliver på analysestadiet. F1–F5 er design- og analyseforslag, ikke implementeringsordre. Build A urørt.
+- **Designgalleriets 10 beslutninger er endnu ikke besvaret.**
