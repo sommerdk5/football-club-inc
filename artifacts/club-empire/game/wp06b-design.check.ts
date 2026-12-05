@@ -93,8 +93,14 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap(f => {
   return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [];
 });
 const raw = [...walk('app'), ...walk('components')].filter(f => /fontSize: (9|10|11)\b/.test(src(f))).sort();
-const EXEMPT = ['app/(tabs)/_layout.tsx', 'app/(tabs)/index.tsx', 'components/FirstSteps.tsx', 'components/GroundUpgrade.tsx', 'components/Grounds.tsx', 'components/Stadium.tsx', 'components/StockCard.tsx'];
-assert.deepEqual(raw, EXEMPT, `text below 12 pt outside the exempt list: ${raw.filter(f => !EXEMPT.includes(f)).join(', ')}`); n++;
+// Permanent exemptions: the native tab bar (A-DS-13) and Grounds*.tsx (A-UX-36: unchanged).
+const EXEMPT = ['app/(tabs)/_layout.tsx', 'components/Grounds.tsx'];
+// Club/stadium files get fs() on claude/wp15b-dock; until that branch is combined they may still be raw.
+// A file in this list that already uses fs() must have no raw size left (ratchet).
+const PENDING_WP15B = ['app/(tabs)/index.tsx', 'components/FirstSteps.tsx', 'components/GroundUpgrade.tsx', 'components/Stadium.tsx', 'components/StockCard.tsx'];
+const outside = raw.filter(f => !EXEMPT.includes(f) && !PENDING_WP15B.includes(f));
+assert.deepEqual(outside, [], `text below 12 pt outside the exempt list: ${outside.join(', ')}`); n++;
+ok(raw.filter(f => PENDING_WP15B.includes(f)).every(f => !src(f).includes("from '@/components/typography'")), 'Club/stadium files: either untouched (pending WP15b) or fully on fs()');
 
 // --- HUD v2 (A-DS-01) -------------------------------------------------------------------------------
 ok(hud.hudVariantFor(false, '/') === 'rc' && hud.hudVariantFor(false, '/squad') === 'rc', 'OFF: RC HUD everywhere');
