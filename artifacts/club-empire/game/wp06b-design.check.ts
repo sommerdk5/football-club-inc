@@ -188,7 +188,12 @@ ok(/accessibilityLabel=\{`\$\{sub \? `\$\{label\}, \$\{sub\}` : label\}\$\{exact
   ok((ui.match(/\{typographyOn\(\)\n\s+\? <TabNum /g) ?? []).length === 4 && /if \(typographyOn\(\)\) \{\n\s+return <TabNum testID="hud-net" label=/.test(ui), 'cash, NET pill, matchday clock, ring and net/min use cells only with the flag');
   ok(/<TabNum testID="cash"[^>]*\n\s+label=\{`Cash \$\{moneyA11y\(cash\)\}`\} \/>/.test(ui), 'cash: one label with the exact amount (N1: ", exactly" locked via moneyA11y)');
   ok(/accessible: true, accessibilityLabel: label \}\n\s+: \{ accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const \}/.test(ui), 'digit cells are never read one by one');
-  ok(/: <Text style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
+  ok(/: <Text [^\n]*\n?\s*style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
+  // Combined with WP18: digit cells and their text follow the 1.3× HUD cap (cells measured at the capped scale).
+  ok(/const scaled = maxScale !== undefined \? Math\.min\(fontScale, maxScale\) : fontScale;\n\s+const raw = digitCell\(font, size, scaled\);/.test(ui)
+    && (ui.match(/<Text (key=\{i\} |testID=\{testID\} )?maxFontSizeMultiplier=\{maxScale\}/g) ?? []).length === 3, 'TabNum: cell width and text use the WP18 HUD cap');
+  ok((ui.match(/<TabNum /g) ?? []).length === 5 && (ui.match(/ maxScale=\{scale\}/g) ?? []).length === 4 && / maxScale=\{ringTextScale\(scale\)\} fit=\{RING_DIGITS_FIT\} \/>/.test(ui), 'every TabNum in the HUD carries the cap; the ring also fits');
+  ok(TD.fitScale(10, 4, 36) === 0.9 && TD.fitScale(8, 4, 36) === 1 && TD.fitScale(10, 0, 36) === 1, 'fitScale shrinks only when needed');
 }
 
 console.log(`wp06b-design checks passed (${n} assertions)`);
