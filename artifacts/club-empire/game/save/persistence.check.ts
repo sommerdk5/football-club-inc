@@ -110,6 +110,7 @@ async function main() {
       assert.equal(saveHash(r.game), referenceHash, `kill at write ${k}: same result after restart`);
       assert.equal(data.get(SAVE_KEY), JSON.stringify(r.game), `kill at write ${k}: primary migrated after restart`);
       assert.equal(data.get(`${PRE_SCHEMA_PREFIX}RC1.2.0`), rcText);
+      assert.ok(!data.get(MIGRATION_STAGING_KEY), `kill at write ${k}: no stale staging copy after restart`);
     }
   }
 

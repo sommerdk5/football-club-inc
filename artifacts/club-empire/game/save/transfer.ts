@@ -127,7 +127,7 @@ export type ImportGate = {
 /**
  * Gate from build-time env values. Without `env` the literal `process.env.EXPO_PUBLIC_*` reads are
  * used, which babel-preset-expo inlines at build time (a production bundle gets constant false).
- * `environmentOk` must come from the runtime check (testtools/runtime.ts currentTestEnvironment).
+ * `environmentOk` must come from the runtime check (currentTestEnvironment() of the D7 test-save runtime).
  */
 export function importGateFromEnv(env?: Record<string, string | undefined>, environmentOk = false): ImportGate {
   const guard = env ? env.EXPO_PUBLIC_TEST_SAVE_BUILD_GUARD : process.env.EXPO_PUBLIC_TEST_SAVE_BUILD_GUARD;

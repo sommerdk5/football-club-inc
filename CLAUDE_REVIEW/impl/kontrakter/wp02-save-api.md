@@ -3,7 +3,7 @@
 | Felt | Værdi |
 |---|---|
 | Ejer | Dev-1 (WP02), gren `claude/wp02-save-framework` |
-| Kontraktversion | **1** (ændres kun med besked i commit-beskeden: "contract wp02-save-api vN") |
+| Kontraktversion | **1.1** (kun tilføjelser i forhold til v1; ændres kun med besked i commit-beskeden: "contract wp02-save-api vN") |
 | Krav | A-SAV-01–03, 05, 07, 10–14, 20–21, 30–32, 40–41, 44–45 (se `wp02-rapport.md` for dækning) |
 
 Alle stier er relative til `artifacts/club-empire/`. Alle funktioner i `game/save/**` er rene (ingen React Native, ingen I/O) undtagen dem, der tager en `SaveStorage`. Importér fra `game/save` (index) eller fra de enkelte moduler.
@@ -40,6 +40,7 @@ export const CURRENT_SCHEMA: SchemaDef;  // TF1, n 1 (det nyeste, dette build ke
 export function readSchema(save: unknown): SchemaMarker;          // manglende/ugyldig => RC
 export function schemaByN(n: number): SchemaDef | undefined;
 export function isTooNewForBuild(marker: SchemaMarker, build?: SchemaDef): boolean; // marker.min > build.n
+export function markerOf(def: SchemaDef): SchemaMarker;   // v1.1
 ```
 
 ### `game/save/sections.ts`
@@ -53,6 +54,19 @@ export type SectionLoad =
   | { state: 'newer'; value: null };            // rev > kendt rev: bevares urørt, læses ikke
 /** Ren: returnerer et NYT save-objekt (input muteres aldrig). Idempotent. */
 export function loadSection<T extends Record<string, unknown>>(save: T, name: string, rev: number): { save: T; load: SectionLoad };
+export function sectionRev(value: unknown): number | null;   // v1.1
+```
+`state: 'ok'` returnerer samme objekt (`save` uændret, ===). En ugyldig sektion genskabes; det ugyldige indhold gemmes ikke (se åbent spørgsmål i rapporten).
+
+### `game/save/clk.ts`, `game/save/watermark.ts` (v1.1)
+```ts
+export type ClkV1 = { rev: 1 } & Record<string, unknown>;
+export const CLK_SECTION: { name: 'clk'; rev: 1; create(): ClkV1; valid(v: unknown): boolean };
+export type Watermark = { md: number; season: number; round: number };   // ls.cal.md, league.season, league.round
+export function currentWatermark(save: unknown): Watermark;
+export function validWatermark(value: unknown): value is Watermark;
+export function sameWatermark(a: Watermark, b: Watermark): boolean;
+export function compareWatermark(stored: unknown, now: Watermark): 'same' | 'ahead' | 'unknown';
 ```
 Ukendt sektionsnavn eller `rev` ≠ den registrerede → `throw new Error` (programmeringsfejl).
 
@@ -72,7 +86,7 @@ Garanti (A-SAV-11/14): `saveHash(migrateSave(migrateSave(x).save).save) === save
 ### `game/save/hash.ts`
 ```ts
 export function sha256Hex(text: string): string;            // ren JS, UTF-8
-export function saveHash(save: unknown): string;            // sha256Hex(JSON.stringify(save))
+export function saveHash(save: unknown): string;            // sha256Hex(JSON.stringify(save)); en streng hashes som den er
 ```
 
 ### `game/save/budget.ts`
@@ -82,6 +96,8 @@ export function utf8ByteLength(text: string): number;
 export type SaveMeasurement = { bytes: number; serializeMs: number; overHardLimit: boolean; overTarget: boolean; overSaveMs: boolean };
 /** Serialiserer og måler. clock er injicerbar (standard: performance.now / Date.now). */
 export function measureSave(save: unknown, clock?: () => number, budget?: typeof SAVE_BUDGET): { text: string; m: SaveMeasurement };
+export const SECTION_MAX_BYTES = 1024;                                     // v1.1, A-SAV-32
+export function sectionSizes(save: Record<string, unknown>): Record<string, number>;  // v1.1, bytes pr. top-level-nøgle
 ```
 Værdierne er del A-budgetter (A-SAV-30/31, §15 nr. 5: 400 KB hård grænse, 250 KB mål). De flyttes til TUNING (`save.maxBytes`, `perf.*`, A-CFG-20), når WP04's tabel findes; signaturen bevares.
 
@@ -90,6 +106,7 @@ Værdierne er del A-budgetter (A-SAV-30/31, §15 nr. 5: 400 KB hård grænse, 25
 export const EXPORT_FORMAT = 'fci-save-export';
 export const EXPORT_FORMAT_VERSION = 1;
 export const EXPORT_MAX_BYTES = 409600;
+export const PRE_IMPORT_PREFIX = 'club-empire/save/v1:pre-import:';   // v1.1; + now (ms), ved kollision + '-' + 8 hex
 export type BundleVariant = 'test-app' | 'internal' | 'production';
 export type ExportEnvelope = { format: 'fci-save-export'; formatVersion: 1; schemaVersion: string; appVersion: string;
   bundleVariant: BundleVariant; createdAt: number; sha256: string; save: string /* save-JSON som tekst */ };
@@ -143,3 +160,9 @@ Uændret API (`saveCheckpoint`, `persistSettlement`).
 
 ## 4. Ændringslog
 - v1 (5.12.2026): første udgave.
+- v1.1 (5.12.2026): kun tilføjelser: `markerOf`, `sectionRev`, `clk`/`watermark`-moduler, `SECTION_MAX_BYTES`, `sectionSizes`, `PRE_IMPORT_PREFIX`; præcisering af `saveHash` for strenge.
+
+## 5. Bemærkninger til testagenten
+- Mine egne interne checks ligger i `game/save/*.check.ts` (`framework`, `persistence`, `transfer`). De opdages **ikke** af `run-checks.mjs` i dag (kun `game/*.check.ts`); se `wp02-integration.md` pkt. 4.
+- Mine checks bruger `game/engine.ts`'s `parseSave` som 1.2.0-læser. Den er uændret i forhold til `390eac2` på denne gren, men den frosne kopi i WP03's fixtures er det rigtige orakel.
+- Kill-simulering: en `SaveStorage`, hvis n'te `setItem` aldrig sker, og hvor alle senere kald kaster. Hvert `setItem` antages atomart pr. nøgle (AsyncStorage).

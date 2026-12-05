@@ -166,7 +166,17 @@ async function applyFramework(storage: SaveStorage, raw: string, game: Game, swa
     warn('Save migration failed; the save was loaded unchanged', error);
     return { game };
   }
-  if (result.applied.length === 0) return { game };
+  if (result.applied.length === 0) {
+    // A kill between the swap and the clean-up leaves a stale staging copy; drop it.
+    if (swap) {
+      try {
+        if (!isEmpty(await storage.getItem(MIGRATION_STAGING_KEY))) await storage.setItem(MIGRATION_STAGING_KEY, '');
+      } catch (error) {
+        warn('Migration staging copy could not be cleared', error);
+      }
+    }
+    return { game };
+  }
   const info = (swapped: boolean): MigrationInfo => ({ from: result.from.id, to: result.to.id, applied: result.applied, swapped });
   if (result.from.n < result.to.n) {
     try {
