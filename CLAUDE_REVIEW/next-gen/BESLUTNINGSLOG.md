@@ -263,3 +263,6 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - Fastholdt: uafhængigt review, automatiserede tests, fysisk iPhone-test og beskyttelse af eksisterende saves.
 - Agenterne skal så vidt muligt arbejde selvstændigt, uden at ejeren skal sidde ved computeren hver aften. Ingen nye funktioner; fokus er implementering, kvalitetssikring og lancering.
 - Del B kræver særskilt godkendelse. Ingen ekstra omkostninger, ændringer af produktionsmiljøet eller offentlig udgivelse uden godkendelse.
+
+## Mål: offentlig lancering 20. december 2026 (ejeren, 5. dec 2026)
+- Ejeren ønsker at arbejde hen imod offentlig lancering inden jul, gerne 20. dec. Intensiv parallel udvikling; masterdokument hurtigst muligt; luk idéfasen; genbrug; minimal dokumentation; tests og review sideløbende; samlede godkendelser; undgå ventetid. Undersøg færre TestFlight-builds. Konkret kritisk vej. Alle aftalte funktioner som udgangspunkt; funktioner, der reelt forhindrer lancering inden jul, identificeres konkret til ejerens beslutning. Intet kompromis med stabilitet, saves, betalinger eller spilbalance. 20. dec er en målsætning, ikke en grund til at springe nødvendige tests over. Ingen ekstra omkostninger; del B og offentlig udgivelse kræver særskilt godkendelse. → plan/16.
