@@ -63,3 +63,14 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 - Bevar eksisterende funktioner og køb. Flag OFF skal give samme adfærd som RC 1.2.0.
 - Tests køres lokalt med `node scripts/run-checks.mjs` (`--require-db` på isoleret `heliumdb`, når shop-tests berøres). Rapportér kun det, der faktisk er kørt.
 - Commit-beskeder på engelsk med de aftalte trailer-linjer.
+
+## Koordinatorbeslutninger (løbende)
+
+| Dato | Emne | Beslutning |
+|---|---|---|
+| 5.12.2026 | A-CFG-01 placering | TUNING ligger i `game/config/` (ikke `game/contracts/`). Teknisk afvigelse uden funktionel betydning; registreres her og rettes i næste specversion |
+| 5.12.2026 | 400 KB | = 400 000 bytes (konservativt) |
+| 5.12.2026 | Kill-switch-endpoint i api-server (A-TEK-25) | Udskudt til senere WP; kræver deploy-godkendelse |
+| 5.12.2026 | `artifacts/club-empire/metro.config.js` | Tildelt Dev-2 (WP04): flaglisten i Metros cache-nøgle |
+| 5.12.2026 | Privatlivsflag | Forbliver OFF, indtil ejeren har publiceret den endelige politik |
+| 5.12.2026 | Check-placering | Checks ligger som `game/<område>-*.check.ts`; `run-checks.mjs` søger ikke i undermapper |
