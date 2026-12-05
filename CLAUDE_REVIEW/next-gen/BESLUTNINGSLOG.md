@@ -230,3 +230,4 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 
 ## App-ikon valgt (ejeren, 5. dec 2026; grundlag design I-ikon `d2ea3da`, ark 02-retning-A)
 - **Ejeren vælger A3c** (krone på guldskjold, grøn bane, lyskegler): "Ikon A3c klart bedst." Designteamet havde fravalgt A3c pga. kronens takker ved 58 px; der laves én afsluttende finpudsning, der gør kronen enklere og kraftigere i små størrelser uden at ændre udtrykket. Appens ikon (`icon.png`, `app.json`) ændres først ved implementering efter særskilt godkendelse. Evt. illustrator kræver særskilt godkendelse (omkostning).
+- **Endeligt valg (ejeren, 5. dec 2026):** A3c med **krone med 3 takker** (`A3c2-krone-3takker`, design I-ikon `5fe9c0a`, inkl. iOS 18 mørk/tonet). Ikonet er dermed besluttet (BP3 ikon). Afventer særskilt godkendelse: evt. illustrator til produktionsfil (omkostning) og varemærketjek før lancering; skift af `icon.png` sker ved implementering.
