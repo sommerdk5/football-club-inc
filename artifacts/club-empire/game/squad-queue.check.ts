@@ -7,6 +7,7 @@ import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import { getTuning } from './contracts/tuning';
 import { clubWith } from './league/testSupport';
 import { EMPTY_QUEUE, applyActions, commit, consequence, dueCount, lapseKey, previewGame, stage, undo, undoWindowMs, type PendingQueue, type SquadAction } from './squad/queue';
+import { advanceLapses, applySquadPreTick, flushSquadQueue, preTick, registerSquadQueue } from './squad/preTick';
 import { promoteBest, rowActions, selectionActions, sortPlayers } from './squad/directActions';
 
 // WP16-lite: pending queue (Undo never reverses money), direct and combined actions on the
@@ -109,6 +110,47 @@ assert.equal(undoWindowMs(), 5000);
   assert.ok(changed, 'a matchday changes the lapse key');
   const g2 = club(11);
   assert.equal(lapseKey(act(g2, { type: 'upgrade', ids: [g2.players[0].id], amount: 1 }).game), lapseKey(g2), 'squad actions do not');
+}
+
+// 5b. Coordinator fix 1: the queue commits BEFORE a matchday / season tick. stage -> matchday
+//     trigger -> state equals the direct actions, then the same matchday tick.
+{
+  let hits = 0;
+  for (let s = 40; s < 70; s++) {
+    let g = club(s);
+    // Walk to just before a matchday.
+    let step = 1 + rnd(5);
+    for (let i = 0; i < 600 && !advanceLapses(g, step); i++) g = advance(g, step);
+    if (!advanceLapses(g, step)) continue;
+    hits++;
+    let q: PendingQueue = EMPTY_QUEUE;
+    for (let i = 0; i < 4; i++) q = stage(g, q, `g${i}`, [randomAction(previewGame(g, q))], i).queue;
+    const actions = q.groups.flatMap(x => x.actions);
+    const direct = advance(actions.reduce((x, a) => act(x, a).game, g), step);
+    // Through the GameContext call point, with a registered owner.
+    let owner = q;
+    const off = registerSquadQueue({ get: () => owner, set: (n) => { owner = n; } });
+    const viaHook = advance(applySquadPreTick(g, step), step);
+    off();
+    assert.equal(json(viaHook), json(direct), `seed ${s}: committed before the matchday`);
+    assert.equal(owner.groups.length, 0, 'queue emptied');
+    assert.equal(json(advance(preTick(g, q, step).game, step)), json(direct));
+    // No matchday in the tick: nothing is committed, the same object goes on.
+    const quiet = preTick(g, q, 0);
+    assert.equal(quiet.game, g); assert.equal(quiet.queue, q);
+  }
+  assert.ok(hits >= 20, `matchday reached in ${hits} seeds`);
+  // Fix 2: background flush returns the committed game for the immediate save; no owner = identity.
+  const g = club(3);
+  const sen = g.players.find(p => p.department === 4)!;
+  let owner = stage(g, EMPTY_QUEUE, 'sell', [{ type: 'sell', id: sen.id }], 0).queue;
+  assert.equal(flushSquadQueue(g), g, 'no registered owner: identity');
+  assert.equal(applySquadPreTick(g, 5), g);
+  const off = registerSquadQueue({ get: () => owner, set: (n) => { owner = n; } });
+  const flushed = flushSquadQueue(g);
+  off();
+  assert.equal(json(flushed), json(act(g, { type: 'sell', id: sen.id }).game));
+  assert.equal(owner.groups.length, 0);
 }
 
 // 6. Direct and combined actions: availability, reasons and amounts from the engine/providers.

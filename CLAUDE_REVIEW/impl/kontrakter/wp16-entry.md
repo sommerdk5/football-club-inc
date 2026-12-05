@@ -23,9 +23,32 @@ const pending = usePendingSquadActions(undo);        // altid kaldt (hook-regler
 - Med `undo` ON stages handlingerne (kun i hukommelsen) og sendes via `dispatch`, én ad gangen i rækkefølge, når vinduet udløber, ved kampdag/sæsonskifte, når skærmen mister fokus/afmonteres, og når appen går i baggrunden. Undo = gruppen droppes (atomisk). Der foretages aldrig en modpostering.
 - Når indgangen laves: tilføj `app/(tabs)/squad.tsx` som tilladt importør i `game/squad-queue.check.ts` (én linje, samme commit).
 
+## GameContext-integration (påkrævet, `context/GameContext.tsx`)
+
+Fra `game/squad/preTick.ts` (identitet, når ingen kø er registreret → RC uændret):
+
+```ts
+import { applySquadPreTick, flushSquadQueue } from '@/game/squad/preTick';
+
+// 1. Før HVER advance (forgrundstik og devAdvance) – kø committes på tilstanden FØR kampdagen:
+const base = applySquadPreTick(g, dt * speed);
+const next = advance(base, dt * speed);
+
+// 2. AppState → baggrund, før det eksisterende save():
+const flushed = flushSquadQueue(gameRef.current);
+if (flushed !== gameRef.current) commit(flushed, false);
+save(); // straks, i samme handler (ikke "næste gem")
+```
+
+`reconcile` ved genoptagelse behøver intet kald: køen er tømt ved baggrund. Hookens egen AppState-lytter er kun en reserve (den går via `dispatch`, som også gemmer straks).
+
+## UI-tekst
+
+Så længe Undo-baren viser en gruppe, er dens handlinger **ikke udført endnu**. Dræbes appen da, udføres de ikke. Teksten må ikke sige "Sold"/"Trained" før commit (fx "Selling … · Undo").
+
 ## Kendte grænser (til review)
 
-- **App dræbt før commit:** de stagede handlinger udføres ikke (intet gemmes). Ved baggrund committes de først; GameContext gemmer i sin egen baggrundslytter, så en commit lige efter kan først nå disk ved næste gem.
+- **App dræbt før commit:** de stagede handlinger udføres ikke (intet gemmes). Ved baggrund committes de og gemmes straks (kald 2 ovenfor).
 - Commit sker på tilstanden ved commit-tidspunktet (op til 5 s senere); kan en handling ikke længere udføres, fejler den som ved et normalt tryk (motorens besked vises).
 - Commit kalder `dispatch` pr. handling (én toast pr. handling). Ønskes én samlet toast, kræver det en `dispatchMany` i GameContext (Dev-2's fil) – ikke nødvendig for korrektheden.
-- Lapse ved kampdag observeres via `lapseKey` efter tikket; handlingen udføres da lige efter kampdagen (Undo er bortfaldet, A-UX-22).
+- Kampdag/sæsonskifte: køen committes FØR tikket (kald 1), så resultatet er det samme som direkte tryk før kampdagen. Uden integrationen falder hooken tilbage til commit lige efter tikket.

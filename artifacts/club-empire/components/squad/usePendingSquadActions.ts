@@ -1,14 +1,19 @@
 // WP16-lite: the pending queue in React state (memory only, never saved). Staged groups are sent
 // to the engine through the existing `dispatch`, one action at a time in staging order, when:
 //  - the group's Undo window (TUNING ui.undoWindowSeconds) ends;
-//  - a matchday is played or the season changes (A-UX-22);
-//  - the screen loses focus or unmounts; the app goes to the background.
+//  - BEFORE a tick that plays a matchday or changes the season (A-UX-22): GameContext calls
+//    applySquadPreTick (game/squad/preTick.ts), registered here, before advance();
+//  - the app goes to the background: GameContext calls flushSquadQueue, then saves at once;
+//  - the screen loses focus or unmounts.
+// UI copy rule: while the Undo bar shows a group, its actions are NOT done yet (an app kill then
+// means they are not performed).
 // Undo = drop the group. With `squad.multiSelectUndo` off, `run` dispatches at once (RC behaviour).
 // App killed before a commit: the staged actions are not performed.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useGameActions, useGameSelector } from '@/context/GameContext';
+import { registerSquadQueue } from '@/game/squad/preTick';
 import { EMPTY_QUEUE, dueCount, lapseKey, previewGame, stage, undo as undoGroup, undoWindowMs, type PendingQueue, type SquadAction } from '@/game/squad/queue';
 import type { Game } from '@/game/engine';
 
@@ -65,12 +70,18 @@ export function usePendingSquadActions(undoOn: boolean): PendingSquad {
     return () => clearInterval(id);
   }, [queue.groups.length, commitFirst]);
 
-  // Matchday / season change: Undo lapses.
+  // GameContext call points (pre-tick commit, background flush + immediate save).
+  useEffect(() => registerSquadQueue({
+    get: () => ref.current,
+    set: (q, messages) => { ref.current = q; setQueue(q); if (messages.length) notify(messages[messages.length - 1]); },
+  }), [notify]);
+
+  // Fallback only (GameContext not integrated yet): a matchday seen after the tick commits then.
   const key = useGameSelector(lapseKey);
   const lastKey = useRef(key);
   useEffect(() => { if (key !== lastKey.current) { lastKey.current = key; flush(); } }, [key, flush]);
 
-  // Background, blur, unmount, flag switched off: commit everything still staged.
+  // Background fallback (dispatch persists at once), blur, unmount, flag switched off.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') flush(); });
     return () => sub.remove();
