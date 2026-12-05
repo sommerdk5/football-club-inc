@@ -257,3 +257,9 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 
 ## Anmodning om revurdering af tidsplanen (ejeren, 5. dec 2026)
 - Ejeren undrer sig over 18–19 uger; ønsker kritisk revurdering (genbrug, reel nyudvikling, parallelisering, administration, menneskelig vs. faktisk Claude Code-hastighed, hvad hindrer 4–6 uger). Ingen kompromis med kvalitet, sikkerhed eller spiloplevelse, men intet unødvendigt bureaukrati. Når masterdokumentet er færdigt, flyttes fokus fra planlægning til implementering. **Tidsplanen revurderes efter de første 7 dages faktiske udvikling.** Revurderingen er ikke en godkendelse af implementeringsstart (del A kører under godkendelsen fra 5.12). → plan/15.
+
+## Revideret tidsplan godkendt som arbejdsgrundlag (ejeren, 5. dec 2026; grundlag plan/15)
+- Godkendt: hyppigere batchgodkendelser, når ejeren er tilgængelig; samlet godkendelse af del B uden yderligere idérunder; minimal, men tilstrækkelig dokumentation; fortsat parallel udvikling, hvor afhængighederne tillader det; revurdering efter 7 dages faktisk udvikling.
+- Fastholdt: uafhængigt review, automatiserede tests, fysisk iPhone-test og beskyttelse af eksisterende saves.
+- Agenterne skal så vidt muligt arbejde selvstændigt, uden at ejeren skal sidde ved computeren hver aften. Ingen nye funktioner; fokus er implementering, kvalitetssikring og lancering.
+- Del B kræver særskilt godkendelse. Ingen ekstra omkostninger, ændringer af produktionsmiljøet eller offentlig udgivelse uden godkendelse.
