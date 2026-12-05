@@ -26,5 +26,5 @@ Gren `claude/wp06-nav-shell` fra d59662e (WP04). Motor og økonomi er uændret (
 ## Tests kørt
 
 - `node scripts/run-checks.mjs --skip-shop`: 45 PASS, 0 FAIL, 1 SKIP (`capture-office-baseline`, som springes over efter design). Det dækker typecheck og `check:wp06-nav` med 72 assertions.
-- `node scripts/run-checks.mjs --skip-shop --with-bundle-export`: resultatet står i handback-rapporten.
+- `node scripts/run-checks.mjs --skip-shop --with-bundle-export` (på 890615c): alle game checks PASS; `test-save-build-guard` 200 assertions inkl. 9 expo exports PASS. Kørslen blev stoppet af værktøjets grænse på 30 min., efter at guarden var færdig, men før de to sidste trin og summary. `signing-secrets-guard` og `api-security` er dækket af den første kørsel.
 - Intet build og ingen renderer-/enhedstest. UI'et med flagene ON er ikke set på en enhed.
