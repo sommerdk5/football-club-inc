@@ -224,3 +224,6 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - **Small 9 DKK · Club 19 DKK · Major 39 DKK · Elite 79 DKK · Empire 179 DKK · Remove Ads 39 DKK.** Fastholdes som beregningsgrundlag. **Pengepakkernes indhold og oplevede købsværdi kalibreres – ikke priserne.**
 - Endelig kontrol af priserne i App Store Connect foretages før lancering og må ikke forsinke udviklingsplanen eller masterdokumentet.
 - Rettelse til forrige notat: i DKK er stigen monoton (`rewardMinutes` 12/30/70/150/340 → 1,33/1,58/1,79/1,90/1,90 min pr. DKK; Empire 400 → 2,23). "Major ikke-monoton" skyldtes USD-pristrinene og trækkes tilbage. Elite og Empire er i dag lige gode pr. DKK.
+
+## App-ikon – retning (ejeren, 5. dec 2026; grundlag design I-ikon `8d635eb`)
+- Ejeren foretrækker **A · Projektørskjold** ("jeg synes bolden ser sjov ud" – ingen bold i ikonet). Designteamet laver én forfiningsrunde (A3) med fokus på læsbarhed i små størrelser (projektørerne) og højere finish; ejeren vælger derefter den endelige variant. Appens ikon ændres ikke før godkendelse.
