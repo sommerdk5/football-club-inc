@@ -4,7 +4,7 @@
 
 | Felt | Værdi |
 |---|---|
-| Dokument | `master/MASTER-del-A.md`, version **A-0.1 (udkast til ejergodkendelse)** |
+| Dokument | `master/MASTER-del-A.md`, version **A-0.2 (§15 afklaret 5.12.2026; afventer samlet godkendelse)** |
 | Dato | 5.12.2026 |
 | Status | **Afventer ejer.** Godkendelse af del A er ikke en implementeringstilladelse; implementeringsstart godkendes særskilt (BL "Plan/12d godkendt") |
 | Gren | `claude/next-gen-design` (dette dokument). Kodereference: RC 1.2.0 `390eac2`, frosset |
@@ -598,6 +598,8 @@ Følgende må **ikke** implementeres under del A, heller ikke delvist, ud over d
 ---
 
 ## 15. Åbne punkter til ejeren
+
+**Status 5.12.2026: alle 8 anbefalinger er godkendt af ejeren (se BESLUTNINGSLOG, "Talent-farve og del A-åbne punkter"). Talent-farven (hindbær) og app-ikonet A3c med 3 takker er ligeledes besluttet.**
 
 | # | Spørgsmål | Anbefaling | Påvirker |
 |---|---|---|---|

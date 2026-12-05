@@ -232,3 +232,16 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - **Ejeren vælger A3c** (krone på guldskjold, grøn bane, lyskegler): "Ikon A3c klart bedst." Designteamet havde fravalgt A3c pga. kronens takker ved 58 px; der laves én afsluttende finpudsning, der gør kronen enklere og kraftigere i små størrelser uden at ændre udtrykket. Appens ikon (`icon.png`, `app.json`) ændres først ved implementering efter særskilt godkendelse. Evt. illustrator kræver særskilt godkendelse (omkostning).
 - **Endeligt valg (ejeren, 5. dec 2026):** A3c med **krone med 3 takker** (`A3c2-krone-3takker`, design I-ikon `5fe9c0a`, inkl. iOS 18 mørk/tonet). Ikonet er dermed besluttet (BP3 ikon). Afventer særskilt godkendelse: evt. illustrator til produktionsfil (omkostning) og varemærketjek før lancering; skift af `icon.png` sker ved implementering.
 - **Ingen illustrator (ejeren, 5. dec 2026):** den håndtegnede A3c-fil (3 takker) bruges som den er; ingen ekstern illustration eller omkostning. Ved implementering: eksport af 1024-master + mørk/tonet variant fra SVG, kontrol på fysisk iPhone i TestFlight. Varemærketjek før lancering står fortsat åbent.
+
+## Talent-farve og del A-åbne punkter (ejeren, 5. dec 2026)
+- **Talent-farve (hindbær) godkendt** (design H, ark 02). Dermed er BP3 (ikon + Talent-farve) afsluttet; kunstretning for 6 stadiontrin følger design H.
+- **Masterdokument del A §15: alle 8 anbefalinger godkendt:**
+  1. "Season {senior} · Youth round x/10" i hubben; historik i klubsæson; "Y31" kun hvor en ungdomsturnering skal skelnes; "Pre-season" før første seniorsæson.
+  2. Stadiontrin 1–5 efter tribunernes gennemsnit (eksisterende `visualStages()`); trin 6 åbnes med del B.
+  3. Testapp: hybridmodel; indtil testappen er oprettet, installeres testbuilds kun på sekundær iPhone. (Oprettelse afventer stadig omkostningsafklaring.)
+  4. Stagingtest af sikkerhedsrettelsen før 31.12, hvis den godkendes i tide; ellers S0 + S1. (Selve deployet kræver fortsat særskilt godkendelse.)
+  5. Save: 400 KB hård T3-grænse i del A; 250 KB som mål vurderet i del B.
+  6. Typografi som design H/F (Big Shoulders fra 15 pt, højst 4 betydende cifre, 12 pt-undtagelser), med læsbarhedstest på fysiske iPhones før låsning.
+  7. Del A-tællere i egen lille sektion `clk` rev 1; `rec` urørt til del B.
+  8. Milestones i History (Trophy Room); integrationsgren `390eac2` + sikkerhedsgrenen (`e8ef33d`).
+- Del A er dermed klar til endelig godkendelse som helhed (version A-1.0). Implementeringsstart kræver fortsat særskilt godkendelse.
