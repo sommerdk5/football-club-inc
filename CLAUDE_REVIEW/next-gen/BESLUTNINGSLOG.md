@@ -139,3 +139,22 @@ Synlige fra seniordebuten; skal gøre generationsskiftet planlægbart. (Design-/
 Fire naturlige strategier, som frit kan kombineres og skiftes mellem gennem klubbens historie – **ikke** spiltilstande valgt ved opstart: **Talentfabrikken**, **Handelsklubben**, **Den økonomiske stormagt** (stadion, faciliteter, indtægter), **Det sportslige dynasti** (gyldne generationer, historisk storhedstid). "Man skal ikke bare bygge en stor fodboldklub. Man skal skabe en fodboldinstitution."
 - Ejeren har ikke selv efterprøvet simuleringerne; dynasti, korte sessioner og købsværdi er ikke valideret → udviklingen forbliver på analysestadiet. F1–F5 er design- og analyseforslag, ikke implementeringsordre. Build A urørt.
 - **Designgalleriets 10 beslutninger er endnu ikke besvaret.**
+
+## Designgalleriet – ejerens 10 beslutninger (5. dec 2026, grundlag design F-samlet, branch claude/design-team)
+1. **Godkendt** – History erstatter More; indstillinger bag tandhjul. **Shop skal fortsat være let tilgængelig.**
+2. **Godkendt som retning** – Big Shoulders til tal, forudsat god læsbarhed på fysiske telefoner og ved store pengebeløb.
+3. **Afventer visuel vurdering** – nyt app-ikon: vis nuværende ikon og retning A side om side, stort og i realistisk iPhone-hjemmeskærmstørrelse.
+4. **Afventer visuel vurdering** – hindbær til Talent: vis sammen med øvrige afdelingsfarver; kontrollér kontrast og tydelig adskillelse.
+5. **Godkendt** – stadionkort med fuldskærm. Stadionet forbliver Club-fanens visuelle hovedelement og skal på sigt afspejle klubbens egne farver.
+6. **Godkendt som princip** – minutters indtægt ved pengepakker. Undersøg dynamiske eksempler på konkrete investeringer, en pakke muliggør i spillerens aktuelle klub; kun realistiske og faktisk tilgængelige muligheder; ingen vildledende salgstekster. **Pakkestørrelser og priser ændres ikke endnu.**
+7. **Godkendt** – pokalens estimerede sejrschance, uden falsk præcision. "Floodlight Cup" er midlertidigt navn.
+8. **Godkendt** – talentbegivenhed højst én gang pr. klubår, ingen konfetti; skal være særlig og have reel betydning.
+9. **Godkendt** – ukendt stjernepotentiale hos Children; afsløres ved Youth.
+10. **Godkendt som minimum** – badge og tal for stadionringe. Undersøg en enkel grafisk udvikling allerede ved lanceringen: få, tydelige visuelle trin frem for dyr grafik pr. opgradering; større investeringer skal kunne ses.
+
+### Design og brugeroplevelse – prioriteter (ejeren)
+Bevar visuel identitet, farver, stadionkunst og velfungerende funktioner. Prioritér: færre klik; mindre scrolling; hurtig adgang til de vigtigste handlinger; **direkte salg, træning og oprykning fra spilleroversigten**; tydelige økonomiske konsekvenser; synlig progression; ensartet navigation; meningsfulde handlinger i korte sessioner. Ret kendte prototypefejl (bl.a. overlappende tekst på Club-skærmen). **Plan for rettelse af inkonsistente sæsontal og seniorkamptæller i næste version.** Designgalleriet leveres som samlet PDF.
+
+### Udviklingsplan (ejeren)
+Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktionelle forbedringer; **B** designforbedringer med stor betydning; **C** visuelle forbedringer, der kan komme senere; **D** nye spilmotorer og mekanikker med særskilt estimat. Angiv afhængigheder, risici, tidsforbrug og parallelisering. Undersøg genbrug af eksisterende komponenter frem for omskrivning.
+- Gruppe 8 og overgangsgruppe-ændringerne bekræftet igen (5. dec 2026).
