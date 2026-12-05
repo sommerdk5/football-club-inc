@@ -219,3 +219,8 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 ## Priser aflæst (ejeren, 5. dec 2026; skærmbillede fra Build A på fysisk iPhone, Apple sandbox)
 - Small $0,99 · Club $1,99 · Major $4,99 · Elite $9,99 · Empire $19,99 (StoreKit, USD-storefront). Kilde: ejerens skærmbillede af Business-fanen. Remove Ads-prisen var ikke synlig.
 - Koordinatorens note: kodens `rewardMinutes` 12/30/70/150/340 giver pr. dollar 12,1/15,1/14,0/15,0/17,0 – **Major giver mindre pr. dollar end Club** (ikke-monoton stige). Sendt til B4/B6-analysen (plan/14). Ingen ændring af produkter eller priser.
+
+## Priser fastlagt som beregningsgrundlag (ejeren, 5. dec 2026)
+- **Small 9 DKK · Club 19 DKK · Major 39 DKK · Elite 79 DKK · Empire 179 DKK · Remove Ads 39 DKK.** Fastholdes som beregningsgrundlag. **Pengepakkernes indhold og oplevede købsværdi kalibreres – ikke priserne.**
+- Endelig kontrol af priserne i App Store Connect foretages før lancering og må ikke forsinke udviklingsplanen eller masterdokumentet.
+- Rettelse til forrige notat: i DKK er stigen monoton (`rewardMinutes` 12/30/70/150/340 → 1,33/1,58/1,79/1,90/1,90 min pr. DKK; Empire 400 → 2,23). "Major ikke-monoton" skyldtes USD-pristrinene og trækkes tilbage. Elite og Empire er i dag lige gode pr. DKK.
