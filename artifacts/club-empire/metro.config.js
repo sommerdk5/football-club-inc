@@ -8,6 +8,9 @@ const testSave = applyTestSaveBuildGuard(process.env);
 
 const config = getDefaultConfig(__dirname);
 // Part of Metro's transform cache key: a cached test-build transform is never reused otherwise.
-config.cacheVersion = `${config.cacheVersion ?? ''}|test-save:${testSave.enabled ? 'on' : 'off'}`;
+// The Part A flag list (EXPO_PUBLIC_FCI_FLAGS, inlined by babel-preset-expo into
+// game/contracts/featureFlags.ts) is part of the key too, so a build never reuses a transform made with
+// another flag list (WP04, CLAUDE_REVIEW/impl/kontrakter/wp04-metro-flag-cache.md).
+config.cacheVersion = `${config.cacheVersion ?? ''}|test-save:${testSave.enabled ? 'on' : 'off'}|fci-flags:${process.env.EXPO_PUBLIC_FCI_FLAGS ?? ''}`;
 
 module.exports = config;
