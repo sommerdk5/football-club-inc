@@ -12,3 +12,13 @@ Rammeværket er implementeret, men **ikke koblet på**. Appen opfører sig derfo
 | 4 | – | Udgået: checks ligger i `game/save-*.check.ts`. | – |
 | 5 | `testtools/**`, `components/**`, `app/**` (bølge 2+) | UI til eksport og import (A-SAV-42/43) via iOS' delingsark. Det kræver nye Expo-afhængigheder og derfor ejergodkendelse.<br>`game/save/transfer.ts` må kun `require`'s bag samme konstant-foldede gate som `game/testSaveGate.ts`. Den er ikke med i `game/save`-index.<br>Ved import kaldes `importSave(testSlotStorage(base), text, { now, gate, deviceStorage: base })`. `ImportGate.environmentOk` = `currentTestEnvironment().ok`.<br>Aktivering af slottet (D7-meta) sker i testværktøjet. | A-SAV-42–45, A-BEV-04 |
 | 6 | `scripts/check-test-save-build.mjs` (WP03) | Udvid bundle-export-guarden med strengene `fci-save-export` og `club-empire/save/v1:pre-import:`. De må ikke findes i et produktionsbundt. | A-SAV-44 |
+
+## Status: #3 integreret (gren `claude/wp02-gamecontext`, fra `a425c92`)
+
+- `context/clubLoad.ts`: `saveOptions()` (flag), `loadClub`, `createClub` (første start = `newClub`, "Start a new club" = `startNewClub`), `classifyLoadError`. `GameContext` bruger kun disse; `reset` bruger også `newClub(…, saveOptions())`.
+- `NewerSaveError` → `components/NewerSaveScreen.tsx` (rendres af `GameProvider`; kun "Try again", ingen "Start new club").
+- #5 (kun ledninger, ingen UI): `context/saveImport.ts` – `importIntoTestSlot` bag samme konstant-foldede gate som `game/testSaveGate.ts`, med base-storage (AsyncStorage) som `deviceStorage`.
+- WP16-kaldene (`kontrakter/wp16-entry.md`): `applySquadPreTick` før hver `advance`, `flushSquadQueue` + straks `save()` ved baggrund.
+- **Adaptere, der skal byttes, når bølge 1/2 kombineres** (én linje hver):
+  - `context/featureFlagAdapter.ts` → `export { isFeatureEnabled } from '@/game/contracts';`
+  - `context/squadQueueAdapter.ts` → `export { applySquadPreTick, flushSquadQueue } from '@/game/squad/preTick';`

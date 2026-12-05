@@ -6,10 +6,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   TEST_AD_REWARD_CASH,
 } from '@workspace/api-zod';
-import { act, advance, createGame, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
+import { act, advance, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
 import { formatMoney } from '@/game/money';
 import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
-import { loadSave, SAVE_KEY, startNewClub as startNewClubSlot, UnreadableSaveError, type SaveStorage } from '@/game/savePersistence';
+import { newClub, SAVE_KEY, type SaveStorage } from '@/game/savePersistence';
+import { classifyLoadError, createClub, loadClub, saveOptions } from '@/context/clubLoad';
+import { applySquadPreTick, flushSquadQueue } from '@/context/squadQueueAdapter';
+import { NewerSaveScreen } from '@/components/NewerSaveScreen';
 import { gameSaveStorage } from '@/game/testSaveGate';
 import { gameNow, refreshGameClock } from '@/components/gameClock';
 import { applyShopClawback, applyShopCredit, applyShopRestore, type ShopLedgerKind } from '@/game/shopCredit';
@@ -50,6 +53,8 @@ interface GameUiState {
   status: Status;
   error: string | null;
   canStartNewClub: boolean;
+  /** A-SAV-05: the save needs a newer app version (nothing was written; no "Start new club"). */
+  newerSave: boolean;
   recoveryNotice: string | null;
   onboarded: boolean;
   message: string | null;
@@ -101,6 +106,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState<string | null>(null);
   const [canStartNewClub, setCanStartNewClub] = useState(false);
+  const [newerSave, setNewerSave] = useState(false);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
   const dismissRecoveryNotice = useCallback(() => setRecoveryNotice(null), []);
   const freshClubRequested = useRef(false);
@@ -197,6 +203,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setStatus('loading');
     setError(null);
     setCanStartNewClub(false);
+    setNewerSave(false);
     const warn = (what: string, cause: unknown) => console.warn(what, cause);
     (async () => {
       try {
@@ -204,8 +211,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         saveStorage.current = await gameSaveStorage(AsyncStorage);
         const fresh = freshClubRequested.current;
         freshClubRequested.current = false;
+        // save.partASections (WP04, via the adapter): OFF = the RC calls exactly.
+        const options = saveOptions();
         const [loaded, onb, timeSource] = await Promise.all([
-          fresh ? null : loadSave(saveStorage.current, Date.now(), warn), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
+          loadClub(saveStorage.current, fresh, Date.now(), warn, options), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
         ]);
         let g: Game;
         let summary: OfflineSummary | null = null;
@@ -222,11 +231,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           }
         } else if (fresh) {
           // Explicit choice on the error screen: the unreadable save is preserved first.
-          const started = await startNewClubSlot(saveStorage.current, gameNow());
+          const started = await createClub(saveStorage.current, true, gameNow(), options);
           g = started.game;
           if (started.preservedKey) notice = 'A new club was started. Your unreadable save is kept on this device and was not deleted.';
         } else {
-          g = createGame(gameNow());
+          // First start (R3): newClub, so a framework club starts on the current schema.
+          g = (await createClub(saveStorage.current, false, gameNow(), options)).game;
         }
         if (cancelled) return;
         await persistSettlement(g, (snapshot) => saveStorage.current.setItem(SAVE_KEY, snapshot));
@@ -246,8 +256,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         // Never overwrite an unreadable save. A new club is only offered once
         // the unreadable save has been preserved under its own key.
-        setError(e instanceof Error ? e.message : 'Save could not be read.');
-        setCanStartNewClub(e instanceof UnreadableSaveError && e.preservedKey !== null);
+        const failure = classifyLoadError(e);
+        setError(failure.message);
+        setCanStartNewClub(failure.canStartNewClub);
+        setNewerSave(failure.kind === 'newer');
         setStatus('error');
       }
     })();
@@ -264,7 +276,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const now = performance.now();
       const dt = Math.min(5, Math.max(0, (now - lastTick.current) / 1000));
       lastTick.current = now;
-      const next = advance(g, dt * speed);
+      // WP16: staged squad actions are committed before a matchday tick (identity until combined).
+      const next = advance(applySquadPreTick(g, dt * speed), dt * speed);
       const due = performance.now() - lastSave.current > 5000;
       commit(next, due);
     }, 1000);
@@ -279,7 +292,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       active.current = s === 'active';
       if (!active.current && wasActive) {
         resumeGeneration.current++;
-        if (!settling.current) save();
+        if (!settling.current) {
+          // WP16: commit staged squad actions, then save at once (identity until combined).
+          const g = gameRef.current;
+          const flushed = g ? flushSquadQueue(g) : g;
+          if (flushed && flushed !== g) commit(flushed, false);
+          save();
+        }
       } else if (active.current && !wasActive) {
         const generation = ++resumeGeneration.current;
         settling.current = true;
@@ -390,14 +409,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (settling.current) return;
     const g = gameRef.current;
     if (!g) return;
-    commit(advance(g, seconds), true);
+    commit(advance(applySquadPreTick(g, seconds), seconds), true);
     notify(`Advanced ${fmtDuration(seconds)}`);
   }, [commit, notify]);
 
   const reset = useCallback(() => {
     if (settling.current) return;
     const previous = gameRef.current;
-    const fresh = createGame(gameNow());
+    const fresh = newClub(gameNow(), saveOptions());
     fresh.shopReceiptIds = previous?.shopReceiptIds ?? [];
     fresh.testAdClaimedAt = previous?.testAdClaimedAt ?? 0;
     commit(fresh, true);
@@ -459,12 +478,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     applyVerifiedShopCredit, claimSponsorMessage, dismissBanner, dismissOfflineSummary,
   }), [store, startNewClub, dismissRecoveryNotice, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, dismissBanner, dismissOfflineSummary]);
   const ui = useMemo<GameUiState>(() => ({
-    status, error, canStartNewClub, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource,
-  }), [status, error, canStartNewClub, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource]);
+    status, error, canStartNewClub, newerSave, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource,
+  }), [status, error, canStartNewClub, newerSave, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource]);
 
   return (
     <ActionsCtx.Provider value={actions}>
-      <UiStateCtx.Provider value={ui}>{children}</UiStateCtx.Provider>
+      <UiStateCtx.Provider value={ui}>{status === 'error' && newerSave ? <NewerSaveScreen message={error} onRetry={retry} /> : children}</UiStateCtx.Provider>
     </ActionsCtx.Provider>
   );
 }
