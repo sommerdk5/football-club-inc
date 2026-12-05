@@ -65,7 +65,13 @@ const rcSaves: [string, string][] = [
   assert.ok(r1.load.state === 'created' && !('replaced' in r1.load), 'missing section: nothing to quarantine');
   // Rev-bump rule: every shape ever written for (section, rev) must stay valid forever. Add a
   // sample here whenever a build writes a new shape; a stricter `valid` without a rev bump fails.
-  const SECTION_SHAPE_SAMPLES: Record<string, Record<number, unknown[]>> = { clk: { 1: [{ rev: 1 }] } };
+  // clk rev 1: the WP02 frame and the WP05 filled shape (game/save/clk.ts).
+  const SECTION_SHAPE_SAMPLES: Record<string, Record<number, unknown[]>> = { clk: { 1: [
+    { rev: 1 },
+    { rev: 1, cp: [], ym: 0, yb: 0, hs: 0, wm: { md: -1, season: 1, round: 0 } },
+    { rev: 1, cp: [[0, 1, 0, 0], [7, 1, 0, 1], [40, 3, 9, 0]], ym: 812, yb: 790, hs: 13, wm: { md: 55, season: 4, round: 2 } },
+    { rev: 1, cp: [[0, 1, 0, 0]], ym: 5, yb: 5, hs: 0, hm: 1203, wm: { md: 0, season: 1, round: 0 } },
+  ] } };
   for (const [name, byRev] of Object.entries(SECTION_SHAPE_SAMPLES)) {
     for (const [rev, samples] of Object.entries(byRev)) {
       if (Number(rev) !== SECTIONS[name].rev) continue;
@@ -78,8 +84,8 @@ const rcSaves: [string, string][] = [
   const future = deepFreeze({ clk: { rev: 2, data: [1, 2, 3] } } as Raw);
   const r3 = loadSection(future, 'clk', 1);
   assert.equal(r3.load.state, 'newer'); assert.equal(r3.load.value, null); assert.equal(r3.save, future, 'newer rev kept untouched');
-  const extra = { clk: { rev: 1, wm: { md: 3, season: 1, round: 2 }, cp: [[1, 1, 0]] } } as Raw;
-  assert.equal(loadSection(extra, 'clk', 1).load.state, 'ok', 'rev 1 keeps fields WP05 adds');
+  const extra = { clk: { rev: 1, wm: { md: 3, season: 1, round: 2 }, cp: [[1, 1, 0, 1]], later: { x: 1 } } } as Raw;
+  assert.equal(loadSection(extra, 'clk', 1).load.state, 'ok', 'rev 1 keeps WP05 fields and unknown extra fields');
   assert.throws(() => loadSection({}, 'nope', 1), /Unknown save section/);
   assert.throws(() => loadSection({}, 'clk', 2), /rev 2/);
   assert.ok(utf8ByteLength(JSON.stringify(SECTIONS.clk.create({}))) < SECTION_MAX_BYTES, 'clk frame < 1 KB (A-SAV-32)');

@@ -15,7 +15,7 @@
 //    something changed, so ordinary ticks never touch `ls`, and loading a save written by
 //    this build is a no-op.
 
-import type { Game } from '../engine';
+import type { Game, Player } from '../engine';
 import { LEAGUE_CONFIG, type LeagueConfig } from './config';
 import { activeTeam, cloneLeague, playMatchdayInPlace, syncSenior, syncTeams } from './core';
 import { LS_REV, type LeagueState } from './types';
@@ -33,14 +33,16 @@ export function cloneSharingLeague<T extends { ls?: unknown; lsq?: unknown }>(g:
 }
 
 /** Returns the (possibly new) league state after `now` seconds of active time. */
-export function leagueStep(g: Game, now: number, period: number, seniorActive: boolean, seniorPlayed: boolean, cfg: LeagueConfig = LEAGUE_CONFIG): LeagueState | undefined {
+/** `xi`: the senior XI taken right before the senior match of this step (B1/B1b; only passed
+ *  while fix.lastMatchCredit is on, never saved). */
+export function leagueStep(g: Game, now: number, period: number, seniorActive: boolean, seniorPlayed: boolean, cfg: LeagueConfig = LEAGUE_CONFIG, xi?: readonly Player[]): LeagueState | undefined {
   const ls = g.ls;
   if (!ls || ls.rev !== LS_REV || !(period > 0)) return ls;
   if (seniorActive) {
     if (!seniorPlayed) return ls;
     const out = cloneLeague(ls);
     const r = g.league.reports[g.league.reports.length - 1];
-    playMatchdayInPlace(g, out, cfg, r ? { id: r.id, gf: r.gf, season: r.season } : undefined);
+    playMatchdayInPlace(g, out, cfg, r ? (xi ? { id: r.id, gf: r.gf, season: r.season, xi } : { id: r.id, gf: r.gf, season: r.season }) : undefined);
     out.cal.next = now + period;
     return out;
   }
