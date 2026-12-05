@@ -68,7 +68,7 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 
 | Dato | Emne | Beslutning |
 |---|---|---|
-| 5.12.2026 | A-CFG-01 placering | TUNING ligger i `game/config/` (ikke `game/contracts/`). Teknisk afvigelse uden funktionel betydning; registreres her og rettes i næste specversion |
+| 5.12.2026 | A-CFG-01 placering | Efter review R1 (importstien ramte RC-filen `game/config.ts`) flyttes TUNING/flag til `game/contracts/` som i A-CFG-01. Ingen specafvigelse |
 | 5.12.2026 | 400 KB | = 400 000 bytes (konservativt) |
 | 5.12.2026 | Kill-switch-endpoint i api-server (A-TEK-25) | Udskudt til senere WP; kræver deploy-godkendelse |
 | 5.12.2026 | `artifacts/club-empire/metro.config.js` | Tildelt Dev-2 (WP04): flaglisten i Metros cache-nøgle |
