@@ -188,3 +188,12 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - **Kalender:** mål om implementeringsstart før jul, hvis godkendelser og forudsætninger er på plads. Efter særskilt implementeringsgodkendelse må agenterne arbejde på isolerede udviklingsgrene uden løbende merges. Ingen garanti for ejerens tilgængelighed i julen.
 - Godkendelsespakke-skabelon og samlede godkendelser accepteret.
 - Fortsat kun godkendelse af arbejdsmodellen. Build A urørt. Ingen merges, builds, deploys, nye omkostninger eller ændringer i App Store Connect uden godkendelse.
+
+## Plan/12d godkendt som arbejdsmodel (ejeren, 5. dec 2026; opfølgning i plan/12e)
+- **Kapacitetsgrænser godkendt** (maks. ≈ 60 % af ugeforbruget, stop ved ≈ 70 % af 5-timersvinduet, "pause agenter"). Projektet må ikke beslaglægge ejerens øvrige adgang til Claude. Ingen ekstra betalt kapacitet eller API-forbrug. Forbruget aflæses manuelt af ejeren.
+- **Separat testapp "FC Inc. Test" ønsket som udgangspunkt** – side om side med den almindelige app og på sigt permanent internt udviklingsmiljø. Testikon tydeligt adskilt (TEST-markering). Adskilt eller sikkert isoleret: bundle-ID, lokale saves, testdata, betalinger, RevenueCat-konfiguration, servermiljø og wallets, reklamer. **Testappen må aldrig kunne gennemføre rigtige produktionskøb eller ændre produktionsdata.**
+- Undersøg genbrug af eksisterende staging (undgå unødige serveromkostninger). Undersøg sikker save-eksport/-import (teknisk undersøgelse, ikke godkendt brugerfunktion). **Første reelle migrationstest med det oprindelige bundle-ID må ikke vente til TF5** – plan for tidligere, kontrolleret test. → plan/12e.
+- **Ingen nye apps, produkter, certifikater eller servere oprettes**, før faktiske omkostninger og tekniske konsekvenser er afklaret.
+- **Masterdokument del A/B godkendt.** Sikkert del A-arbejde kan efter særskilt implementeringsgodkendelse påbegyndes, mens del B færdiggøres. Ingen hårdkodede økonomiske værdier, unødvendigt dobbeltarbejde eller afhængigheder af ikke-godkendte mekanikker.
+- **Kalender:** fortsat mål om implementeringsstart før jul. Første nye TestFlight-build ca. 4.–15. januar er et foreløbigt mål, ikke en bindende deadline.
+- Næste skridt: afslut kalibreringen og færdiggør masterdokumentet. Build A urørt. Ingen implementering, merges, builds, deploys eller nye omkostninger uden særskilt godkendelse.
