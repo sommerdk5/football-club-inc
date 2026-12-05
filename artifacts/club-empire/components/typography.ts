@@ -18,36 +18,40 @@ export const numFont = (size: number, inter: string, on: boolean = typographyOn(
   (on && size >= DISPLAY_FROM ? DISPLAY_FONT : inter);
 
 const UNITS: [number, string][] = [[1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+const UNIT_VALUE: Readonly<Record<string, number>> = Object.freeze({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, Qa: 1e15 });
 
 /**
  * A-DS-11: money with at most 4 significant digits: "$1.235M", "$123.5M", "$12.35K", "$4560", "$12.34".
- * Same units as game/money.ts formatMoney; from 1e18 the RC scientific form.
+ * Rounding carries into the next unit ("$999.95M" -> "$1.000B", 9 999.5 -> "$10.00K", 99.995 -> "$100"),
+ * so 5 digits are never shown. Same units as game/money.ts formatMoney; from 1e18 the RC scientific form.
  */
 export function moneySig4(n: number): string {
   if (!Number.isFinite(n)) return n < 0 ? '-$∞' : '$∞';
   const s = n < 0 ? '-' : '';
   const a = Math.abs(n);
-  if (a < 1e4) return `${s}$${a.toFixed(a < 100 ? 2 : 0)}`;
-  for (let i = 0; i < UNITS.length; i++) {
-    const [v, u] = UNITS[i];
-    if (a < v) continue;
-    const x = a / v;
-    let text = x.toFixed(Math.max(0, 4 - String(Math.floor(x)).length));
-    // Rounding can add an integer digit (99.996 -> "100.00"): drop one decimal again.
-    text = Number(text).toFixed(Math.max(0, 4 - String(Math.floor(Number(text))).length));
-    // Rounding can reach 1000 (999.96K): show it in the next larger unit instead.
-    if (Number(text) >= 1000) return i > 0 ? `${s}$${(a / UNITS[i - 1][0]).toFixed(3)}${UNITS[i - 1][1]}` : `${s}$${a.toExponential(2)}`;
-    return `${s}$${text}${u}`;
-  }
-  return `${s}$${a.toExponential(2)}`;
+  if (Number(a.toFixed(2)) < 100) return `${s}$${a.toFixed(2)}`;
+  if (Number(a.toFixed(0)) < 1e4) return `${s}$${a.toFixed(0)}`;
+  // Round to 4 significant digits on the value itself (a / 10^(e-3)), not on a / unit, so binary
+  // fractions such as 9.9995 do not round down. A carry to 10 000 moves one decade (and maybe a unit) up.
+  let e = Math.floor(Math.log10(a));
+  let m = Math.round(a / 10 ** (e - 3));
+  if (m < 1000) { e -= 1; m = Math.round(a / 10 ** (e - 3)); }
+  if (m >= 1e4) { e += 1; m = Math.round(m / 10); }
+  if (e >= 18) return `${s}$${a.toExponential(2)}`;
+  const unitExp = Math.floor(e / 3) * 3;
+  const dec = 3 - (e - unitExp);
+  return `${s}$${(m / 10 ** dec).toFixed(dec)}${UNITS[UNITS.length - unitExp / 3][1]}`;
 }
 
 /**
- * A-DS-11 on buttons, whose captions arrive as text from formatMoney: re-rounds every "$x.yyU" with
- * more than 4 significant digits ("$123.45M" -> "$123.5M"). Display only; at most 0.05 of the last
- * unit off because the input is already rounded. OFF: the text unchanged.
+ * A-DS-11 for text holding formatMoney amounts (button captions). Every "$…" amount is parsed back and
+ * shown again with moneySig4. The HUD goes through the same path (hudMoney in components/ui.tsx =
+ * sig4Text(money(n))), so one amount always reads the same in the HUD and on a button. Display only:
+ * the input is already rounded, so the result can be up to half a unit of the input's last digit
+ * further off. Scientific amounts ("$4.35e+21") are left as they are. OFF: the text unchanged.
  */
 export function sig4Text(text: string, on: boolean = typographyOn()): string {
   if (!on) return text;
-  return text.replace(/\$(\d{3})\.(\d{2})(Qa|[KMBT])/g, (_m, i: string, f: string, u: string) => `$${(Number(`${i}.${f}`)).toFixed(1)}${u}`);
+  return text.replace(/(-?)\$(\d+(?:\.\d+)?)(Qa|[KMBT])?(?![\d.]|e[+-])/g, (_m, sign: string, num: string, unit: string | undefined) =>
+    moneySig4((sign ? -1 : 1) * Number(num) * (unit ? UNIT_VALUE[unit] : 1)));
 }
