@@ -1,0 +1,219 @@
+{
+ "se-1-season-review": {
+  "minFont": 12,
+  "minEl": "Season 999 review",
+  "fontHist": {
+   "12": 11,
+   "13": 18,
+   "14": 1,
+   "15": 7,
+   "17": 2,
+   "19": 3,
+   "20": 1,
+   "22": 1,
+   "26": 2
+  },
+  "targets": 9,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "se-2-decision-suggestion": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 18,
+   "13": 21,
+   "14": 4,
+   "15": 5,
+   "17": 1,
+   "18": 1,
+   "19": 3,
+   "20": 4,
+   "22": 1,
+   "24": 2,
+   "26": 1
+  },
+  "targets": 9,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "se-3-decision-multiselect": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 17,
+   "13": 39,
+   "14": 5,
+   "15": 12,
+   "17": 1,
+   "19": 5,
+   "22": 1,
+   "26": 1
+  },
+  "targets": 19,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "se-4-pending-club": {
+  "minFont": 12,
+  "minEl": "Div 2 · Season 1000",
+  "fontHist": {
+   "12": 13,
+   "13": 7,
+   "15": 7,
+   "19": 1,
+   "22": 2,
+   "32": 2
+  },
+  "targets": 13,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "se-5-autosale-history": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 16,
+   "13": 18,
+   "14": 11,
+   "15": 3,
+   "17": 2,
+   "24": 5,
+   "26": 1
+  },
+  "targets": 8,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "cp-1-squad-profiles": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 25,
+   "13": 30,
+   "14": 8,
+   "15": 9,
+   "17": 1,
+   "19": 12,
+   "26": 1
+  },
+  "targets": 26,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "cp-2-card-profile": {
+  "minFont": 12,
+  "minEl": "Squad",
+  "fontHist": {
+   "12": 23,
+   "13": 10,
+   "14": 1,
+   "15": 5,
+   "17": 1,
+   "22": 1,
+   "24": 4,
+   "26": 1,
+   "40": 1
+  },
+  "targets": 4,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "cp-3-planner": {
+  "minFont": 12,
+  "minEl": "Squad · Senior",
+  "fontHist": {
+   "12": 50,
+   "13": 3,
+   "14": 6,
+   "15": 2,
+   "16": 4,
+   "17": 17,
+   "22": 1,
+   "24": 2,
+   "26": 1
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "cp-4-planner-academy": {
+  "minFont": 12,
+  "minEl": "Squad · Senior",
+  "fontHist": {
+   "12": 10,
+   "13": 25,
+   "14": 2,
+   "15": 8,
+   "17": 2,
+   "19": 5,
+   "22": 3,
+   "26": 1
+  },
+  "targets": 16,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "a11y-dt-decision-sheet": {
+  "minFont": 12,
+  "minEl": "Senior",
+  "fontHist": {
+   "12": 10,
+   "14": 4,
+   "15": 1,
+   "16": 5,
+   "17": 4,
+   "18": 1,
+   "19": 4,
+   "20": 7,
+   "22": 1,
+   "24": 2,
+   "26": 1,
+   "15.6": 3,
+   "17.5": 18
+  },
+  "targets": 9,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 124
+  }
+ }
+}
