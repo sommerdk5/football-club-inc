@@ -1,0 +1,1262 @@
+{
+ "home-club-10min": {
+  "minFont": 12,
+  "minEl": "Season 1 · Senior locked",
+  "fontHist": {
+   "12": 10,
+   "13": 4,
+   "14": 1,
+   "15": 5,
+   "17": 1,
+   "19": 1,
+   "22": 4,
+   "32": 1
+  },
+  "targets": 13,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "home-club-10h": {
+  "minFont": 12,
+  "minEl": "Div 15 · Season 8",
+  "fontHist": {
+   "12": 13,
+   "13": 5,
+   "15": 6,
+   "17": 3,
+   "19": 1,
+   "22": 5,
+   "32": 1
+  },
+  "targets": 12,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "home-club-1000h": {
+  "minFont": 12,
+  "minEl": "Div 2 · Season 999",
+  "fontHist": {
+   "12": 12,
+   "13": 6,
+   "15": 8,
+   "17": 2,
+   "19": 1,
+   "22": 4,
+   "32": 1
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "home-since-you-left": {
+  "minFont": 12,
+  "minEl": "Div 20 · Season 1",
+  "fontHist": {
+   "12": 13,
+   "13": 2,
+   "15": 4,
+   "17": 1,
+   "19": 1,
+   "22": 2,
+   "24": 3,
+   "32": 1,
+   "44": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "home-business-training-10h": {
+  "minFont": 12,
+  "minEl": "Business · Div 15",
+  "fontHist": {
+   "12": 5,
+   "13": 10,
+   "14": 15,
+   "15": 10,
+   "17": 2,
+   "22": 2,
+   "26": 1
+  },
+  "targets": 23,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "home-history-tab-10h": {
+  "minFont": 12,
+  "minEl": "Club History · founded S1",
+  "fontHist": {
+   "12": 8,
+   "13": 6,
+   "15": 6,
+   "17": 1,
+   "22": 6,
+   "24": 3,
+   "26": 1
+  },
+  "targets": 12,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "match-banner-club-10h": {
+  "minFont": 12,
+  "minEl": "Div 15 · Season 8",
+  "fontHist": {
+   "12": 15,
+   "13": 7,
+   "15": 7,
+   "17": 3,
+   "19": 1,
+   "22": 6,
+   "24": 1,
+   "32": 1
+  },
+  "targets": 12,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "ftue-1-found-club": {
+  "minFont": 12,
+  "minEl": "Club name",
+  "fontHist": {
+   "12": 4,
+   "13": 1,
+   "15": 2,
+   "17": 2,
+   "32": 1
+  },
+  "targets": 21,
+  "smallTargets": 0,
+  "small": [],
+  "hud": null
+ },
+ "ftue-2-first-tap": {
+  "minFont": 12,
+  "minEl": "Season 1 · Local League",
+  "fontHist": {
+   "12": 6,
+   "13": 2,
+   "15": 5,
+   "17": 1,
+   "19": 1,
+   "22": 3,
+   "32": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "ftue-3-grounds": {
+  "minFont": 12,
+  "minEl": "Season 1 · Local League",
+  "fontHist": {
+   "12": 6,
+   "13": 2,
+   "15": 5,
+   "17": 1,
+   "19": 1,
+   "22": 3,
+   "32": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "ftue-4-first-matchday": {
+  "minFont": 12,
+  "minEl": "Season 1 · Local League",
+  "fontHist": {
+   "12": 9,
+   "13": 3,
+   "15": 5,
+   "19": 1,
+   "22": 3,
+   "24": 1,
+   "32": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "ftue-5-long-goal": {
+  "minFont": 12,
+  "minEl": "Season 1 · Local League",
+  "fontHist": {
+   "12": 7,
+   "13": 8,
+   "15": 8,
+   "17": 1,
+   "19": 1,
+   "22": 2,
+   "32": 1
+  },
+  "targets": 15,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "squad-senior-1000h": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 37,
+   "13": 32,
+   "14": 9,
+   "15": 10,
+   "17": 2,
+   "19": 14,
+   "22": 5,
+   "26": 1
+  },
+  "targets": 30,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "squad-children-10h": {
+  "minFont": 12,
+  "minEl": "Squad · Div 15",
+  "fontHist": {
+   "12": 35,
+   "13": 14,
+   "14": 11,
+   "15": 14,
+   "17": 1,
+   "19": 12,
+   "20": 1,
+   "22": 5,
+   "26": 1
+  },
+  "targets": 32,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "squad-academy-60teams": {
+  "minFont": 12,
+  "minEl": "Squad · Div 20",
+  "fontHist": {
+   "12": 25,
+   "13": 11,
+   "14": 6,
+   "15": 11,
+   "17": 1,
+   "19": 5,
+   "20": 1,
+   "22": 7,
+   "26": 1
+  },
+  "targets": 22,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "card-youth-10h": {
+  "minFont": 12,
+  "minEl": "Squad",
+  "fontHist": {
+   "12": 20,
+   "13": 11,
+   "14": 5,
+   "15": 3,
+   "17": 1,
+   "24": 4,
+   "26": 1,
+   "40": 1
+  },
+  "targets": 3,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "card-prime-1000h": {
+  "minFont": 12,
+  "minEl": "Squad",
+  "fontHist": {
+   "12": 25,
+   "13": 18,
+   "14": 5,
+   "15": 3,
+   "17": 1,
+   "24": 4,
+   "26": 1,
+   "40": 1
+  },
+  "targets": 3,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "card-farewell-1000h": {
+  "minFont": 12,
+  "minEl": "Squad",
+  "fontHist": {
+   "12": 26,
+   "13": 14,
+   "14": 5,
+   "15": 3,
+   "17": 1,
+   "24": 4,
+   "26": 1,
+   "34": 1,
+   "40": 1
+  },
+  "targets": 3,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "transfer-sell-confirm": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 17,
+   "13": 21,
+   "14": 6,
+   "15": 17,
+   "17": 1,
+   "19": 7,
+   "20": 1,
+   "26": 1
+  },
+  "targets": 19,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "transfer-sell-undo": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 24,
+   "13": 23,
+   "14": 8,
+   "15": 9,
+   "17": 1,
+   "19": 12,
+   "26": 1
+  },
+  "targets": 26,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "transfer-transition-group": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 21,
+   "13": 17,
+   "14": 4,
+   "15": 5,
+   "17": 1,
+   "19": 5,
+   "22": 4,
+   "26": 2
+  },
+  "targets": 19,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "squad-talent-news": {
+  "minFont": 12,
+  "minEl": "Squad",
+  "fontHist": {
+   "12": 5,
+   "13": 6,
+   "15": 7,
+   "17": 1,
+   "24": 2,
+   "26": 1,
+   "40": 1
+  },
+  "targets": 5,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "stadium-10min": {
+  "minFont": 12,
+  "minEl": "Business · Senior locked",
+  "fontHist": {
+   "12": 7,
+   "13": 3,
+   "14": 3,
+   "15": 4,
+   "17": 2,
+   "20": 1,
+   "22": 1,
+   "26": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "stadium-10h": {
+  "minFont": 12,
+  "minEl": "Business · Div 15",
+  "fontHist": {
+   "12": 12,
+   "13": 6,
+   "14": 7,
+   "15": 8,
+   "17": 3,
+   "26": 1,
+   "36": 1
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "stadium-1000h": {
+  "minFont": 12,
+  "minEl": "Business · Div 2",
+  "fontHist": {
+   "12": 8,
+   "13": 12,
+   "14": 4,
+   "15": 10,
+   "17": 2,
+   "22": 4,
+   "26": 1,
+   "36": 1
+  },
+  "targets": 15,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "stadium-ring-open": {
+  "minFont": 12,
+  "minEl": "Business · Div 2",
+  "fontHist": {
+   "12": 7,
+   "13": 2,
+   "14": 3,
+   "15": 2,
+   "17": 1,
+   "24": 4,
+   "26": 1
+  },
+  "targets": 5,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "match-table-moment-10h": {
+  "minFont": 12,
+  "minEl": "League · Div 15",
+  "fontHist": {
+   "12": 10,
+   "13": 12,
+   "14": 2,
+   "15": 22,
+   "17": 1,
+   "26": 1,
+   "52": 1
+  },
+  "targets": 8,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "match-hub-1000h": {
+  "minFont": 12,
+  "minEl": "League · Div 2",
+  "fontHist": {
+   "12": 13,
+   "13": 4,
+   "14": 2,
+   "15": 4,
+   "17": 2,
+   "20": 2,
+   "22": 1,
+   "26": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "match-promotion-banner": {
+  "minFont": 12,
+  "minEl": "Div 14 · Season 9",
+  "fontHist": {
+   "12": 13,
+   "13": 3,
+   "15": 4,
+   "17": 1,
+   "19": 1,
+   "22": 2,
+   "24": 1,
+   "32": 1
+  },
+  "targets": 10,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "match-era-div1": {
+  "minFont": 12,
+  "minEl": "Promoted · Season 99",
+  "fontHist": {
+   "12": 7,
+   "13": 1,
+   "14": 1,
+   "15": 3,
+   "24": 3,
+   "28": 1,
+   "34": 1,
+   "44": 1,
+   "50": 1
+  },
+  "targets": 2,
+  "smallTargets": 0,
+  "small": [],
+  "hud": null
+ },
+ "match-era-div1-reduce-motion": {
+  "minFont": 12,
+  "minEl": "Promoted · Season 99",
+  "fontHist": {
+   "12": 7,
+   "13": 1,
+   "14": 1,
+   "15": 3,
+   "24": 3,
+   "28": 1,
+   "34": 1,
+   "44": 1,
+   "50": 1
+  },
+  "targets": 2,
+  "smallTargets": 0,
+  "small": [],
+  "hud": null
+ },
+ "cup-draw-10h": {
+  "minFont": 12,
+  "minEl": "League · Div 15",
+  "fontHist": {
+   "12": 26,
+   "13": 11,
+   "14": 2,
+   "15": 1,
+   "16": 2,
+   "17": 2,
+   "20": 1,
+   "22": 1,
+   "26": 1
+  },
+  "targets": 8,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "cup-giant-killing": {
+  "minFont": 12,
+  "minEl": "League · Div 15",
+  "fontHist": {
+   "12": 5,
+   "13": 3,
+   "14": 2,
+   "15": 7,
+   "17": 2,
+   "26": 1,
+   "30": 1,
+   "48": 1
+  },
+  "targets": 7,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-hub-new-club": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 7,
+   "13": 10,
+   "15": 7,
+   "17": 1,
+   "22": 7,
+   "26": 1
+  },
+  "targets": 12,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-hub-1000h": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 14,
+   "13": 11,
+   "15": 7,
+   "17": 1,
+   "19": 1,
+   "22": 10,
+   "26": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-trophy-room-1000h": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 15,
+   "13": 10,
+   "15": 6,
+   "17": 1,
+   "22": 4,
+   "24": 2,
+   "26": 1
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-hall-of-legends": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 40,
+   "13": 13,
+   "14": 1,
+   "15": 9,
+   "17": 1,
+   "24": 2,
+   "26": 1
+  },
+  "targets": 8,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-records-1000h": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 4,
+   "13": 6,
+   "14": 4,
+   "15": 10,
+   "17": 1,
+   "24": 2,
+   "26": 1,
+   "28": 6
+  },
+  "targets": 11,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-season-archive": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 13,
+   "13": 11,
+   "14": 12,
+   "15": 6,
+   "17": 1,
+   "22": 2,
+   "24": 2,
+   "26": 1
+  },
+  "targets": 9,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-former-players": {
+  "minFont": 12,
+  "minEl": "Club History",
+  "fontHist": {
+   "12": 12,
+   "13": 10,
+   "14": 2,
+   "15": 8,
+   "17": 1,
+   "19": 5,
+   "24": 2,
+   "26": 1
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-farewell-card": {
+  "minFont": 12,
+  "minEl": "Season 999 review",
+  "fontHist": {
+   "12": 8,
+   "13": 2,
+   "14": 1,
+   "15": 3,
+   "17": 1,
+   "24": 3,
+   "26": 1,
+   "30": 1
+  },
+  "targets": 3,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "history-induct": {
+  "minFont": 12,
+  "minEl": "Hall of Legends",
+  "fontHist": {
+   "12": 9,
+   "13": 4,
+   "15": 6,
+   "16": 1,
+   "17": 1,
+   "26": 1,
+   "28": 3,
+   "36": 1
+  },
+  "targets": 6,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "shop-10h": {
+  "minFont": 12,
+  "minEl": "Business · Div 15",
+  "fontHist": {
+   "12": 5,
+   "13": 15,
+   "14": 8,
+   "15": 9,
+   "17": 2,
+   "20": 1,
+   "26": 1
+  },
+  "targets": 21,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "shop-review": {
+  "minFont": 12,
+  "minEl": "Business · Div 15",
+  "fontHist": {
+   "12": 5,
+   "13": 5,
+   "14": 3,
+   "15": 5,
+   "17": 1,
+   "20": 1,
+   "26": 1,
+   "44": 1
+  },
+  "targets": 6,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "shop-ad-free-owned": {
+  "minFont": 12,
+  "minEl": "Business · Div 15",
+  "fontHist": {
+   "12": 5,
+   "13": 8,
+   "14": 6,
+   "15": 4,
+   "17": 2,
+   "20": 1,
+   "22": 1,
+   "26": 1
+  },
+  "targets": 16,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "a11y-dynamic-type-senior": {
+  "minFont": 12,
+  "minEl": "Children0",
+  "fontHist": {
+   "12": 6,
+   "15": 1,
+   "16": 29,
+   "17": 10,
+   "18": 9,
+   "19": 14,
+   "20": 9,
+   "22": 1,
+   "23": 1,
+   "26": 1,
+   "28": 4,
+   "15.6": 3,
+   "17.5": 22
+  },
+  "targets": 30,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 124
+  }
+ },
+ "h2-talent-old-red": {
+  "minFont": 12,
+  "minEl": "Squad · Div 15",
+  "fontHist": {
+   "12": 18,
+   "13": 23,
+   "14": 9,
+   "15": 7,
+   "17": 1,
+   "19": 9,
+   "20": 1,
+   "26": 1
+  },
+  "targets": 21,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h2-talent-raspberry": {
+  "minFont": 12,
+  "minEl": "Squad · Div 15",
+  "fontHist": {
+   "12": 18,
+   "13": 23,
+   "14": 9,
+   "15": 7,
+   "17": 1,
+   "19": 9,
+   "20": 1,
+   "26": 1
+  },
+  "targets": 21,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h4-club-shop-door": {
+  "minFont": 12,
+  "minEl": "Div 15 · Season 8",
+  "fontHist": {
+   "12": 12,
+   "13": 2,
+   "15": 3,
+   "16": 2,
+   "17": 2,
+   "19": 1,
+   "22": 3,
+   "32": 1
+  },
+  "targets": 10,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "h4-shop-sheet": {
+  "minFont": 12,
+  "minEl": "Div 15 · Season 8",
+  "fontHist": {
+   "12": 5,
+   "13": 5,
+   "14": 6,
+   "15": 6,
+   "16": 1,
+   "19": 1,
+   "20": 1,
+   "22": 2,
+   "24": 1,
+   "32": 1,
+   "12.5": 21
+  },
+  "targets": 8,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "club",
+   "h": 168
+  }
+ },
+ "h4-shop-10h": {
+  "minFont": 12,
+  "minEl": "Business · Shop",
+  "fontHist": {
+   "12": 6,
+   "13": 4,
+   "14": 8,
+   "15": 7,
+   "17": 1,
+   "20": 1,
+   "26": 1,
+   "12.5": 22
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h4-shop-1000h": {
+  "minFont": 12,
+  "minEl": "Business · Shop",
+  "fontHist": {
+   "12": 6,
+   "13": 4,
+   "14": 8,
+   "15": 7,
+   "17": 1,
+   "20": 1,
+   "26": 1,
+   "12.5": 22
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h4-shop-review": {
+  "minFont": 12,
+  "minEl": "Business · Shop",
+  "fontHist": {
+   "12": 6,
+   "13": 8,
+   "14": 3,
+   "15": 5,
+   "17": 1,
+   "20": 1,
+   "26": 1,
+   "44": 1
+  },
+  "targets": 6,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h5-win-detail": {
+  "minFont": 12,
+  "minEl": "League · Div 15",
+  "fontHist": {
+   "12": 5,
+   "13": 8,
+   "15": 7,
+   "17": 1,
+   "20": 2,
+   "26": 1
+  },
+  "targets": 7,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h6-talent-event": {
+  "minFont": 12,
+  "minEl": "Squad",
+  "fontHist": {
+   "12": 13,
+   "13": 5,
+   "14": 3,
+   "15": 8,
+   "16": 1,
+   "17": 2,
+   "24": 1,
+   "26": 1,
+   "40": 1
+  },
+  "targets": 3,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h6-talent-fallback": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 13,
+   "13": 4,
+   "14": 1,
+   "15": 3,
+   "17": 1,
+   "19": 7,
+   "22": 1,
+   "26": 1
+  },
+  "targets": 13,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h7-stage-up": {
+  "minFont": 12,
+  "minEl": "Business · Div 13",
+  "fontHist": {
+   "12": 9,
+   "13": 3,
+   "15": 2,
+   "17": 1,
+   "22": 1,
+   "24": 4,
+   "26": 1
+  },
+  "targets": 2,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h7-stadium-stage": {
+  "minFont": 12,
+  "minEl": "Business · Div 15",
+  "fontHist": {
+   "12": 12,
+   "13": 7,
+   "14": 7,
+   "15": 8,
+   "17": 3,
+   "26": 1,
+   "36": 1
+  },
+  "targets": 14,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h8-senior-swipe": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 28,
+   "13": 32,
+   "14": 10,
+   "15": 9,
+   "17": 2,
+   "19": 13,
+   "22": 1,
+   "26": 1
+  },
+  "targets": 29,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h8-senior-select": {
+  "minFont": 12,
+  "minEl": "Squad · Div 2",
+  "fontHist": {
+   "12": 25,
+   "13": 33,
+   "15": 17,
+   "17": 2,
+   "19": 12,
+   "26": 1
+  },
+  "targets": 20,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ },
+ "h8-talent-direct": {
+  "minFont": 12,
+  "minEl": "Squad · Div 15",
+  "fontHist": {
+   "12": 26,
+   "13": 15,
+   "14": 4,
+   "15": 7,
+   "17": 1,
+   "19": 9,
+   "20": 1,
+   "26": 1
+  },
+  "targets": 21,
+  "smallTargets": 0,
+  "small": [],
+  "hud": {
+   "kind": "compact",
+   "h": 114
+  }
+ }
+}

@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../tokens.css"><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,sans-serif;background:#1E2330;color:#EEF1E2;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.wrap{width:var(--w,1500px);padding:28px 28px 40px}h1{font-size:30px;line-height:36px;font-weight:800}h2{font-size:21px;line-height:27px;font-weight:800;margin:0 0 8px}
+.warn{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.warn span{background:#B3261E;color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:700}.warn span.y{background:#F4C430;color:#14213D}
+.area{background:#262C3B;border-radius:20px;padding:18px 20px;margin:14px 0}.intro{font-size:15px;line-height:22px;color:#C9CEDA;max-width:1300px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}.ph{width:var(--pw,300px)}.ph img{width:100%;border-radius:22px;display:block;border:1px solid #3A4260}
+.cap{font-size:13px;line-height:18px;color:#DCE1EC;margin-top:6px}.cap b{color:#fff}
+.lab{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;border-radius:6px;padding:3px 8px;margin:0 0 8px}.lab.b{background:#5E6253;color:#fff}.lab.a{background:#1B7A43;color:#fff}.lab.r{background:#F4C430;color:#14213D}
+.sep{width:3px;align-self:stretch;background:#1B7A43;border-radius:2px}
+table{border-collapse:collapse;font-size:14px;line-height:19px}th{text-align:left;color:#A9B3C9;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-bottom:1px solid #3A4260}td{padding:7px 10px;border-bottom:1px solid #313850;vertical-align:top}
+.ok{color:#9BE5AE;font-weight:700}.bad{color:#FFA594;font-weight:700}.mid{color:#F4C430;font-weight:700}
+ul.l li{font-size:14.5px;line-height:21px;margin:3px 0 3px 18px;color:#DCE1EC}
+.rec{background:#1B7A4333;border:1.5px solid #1B7A43;border-radius:14px;padding:10px 14px;font-size:15px;line-height:22px}.rec b{color:#9BE5AE}
+.q{background:#1E2330;border-radius:12px;padding:8px 12px;font-size:14px;line-height:20px;color:#DCE1EC}
+.cols{display:flex;gap:18px;align-items:flex-start}.cols>div{flex:1;min-width:0}</style></head><body><div class="wrap" style="--w:1600px"><h1>8 · Sælg, træn og ryk op direkte fra spilleroversigten</h1><div class="warn"><span>PROTOTYPE – ikke testet på iPhone</span><span class="y">Salgspriser illustrative (F-samlet-formel)</span><span class="y">Løn, træningspris, gebyr og oprykningsniveau = motorens rigtige formler</span></div>
+  <div class="intro">F-samlets række beholdes (navn, niveau, position, alder, ★, én status, <b>én</b> knap). Nyt: (1) tryk på rækken folder handlingerne ud <i>i listen</i> (swipe venstre = samme), (2) <b>Select</b> til flere på én gang med samlet konsekvens, (3) hver knap viser den økonomiske følge. Ingen ekstra skærm, intet spillerkort nødvendigt.</div>
+  <div class="area"><div class="row">
+    <div class="ph" style="--pw:280px"><img src="../../F-samlet/png/squad-senior-1000h.png"><div class="cap"><b>F-samlet:</b> én Sell-knap pr. række (beholdes)</div></div><div class="sep"></div>
+    <div class="ph" style="--pw:280px"><img src="../png/h8-senior-swipe.png"><div class="cap"><b>Tryk på række:</b> Train (pris → niveau, løn +) og Sell (+kasse, løn −), hvem der overtager pladsen, Undo 5 s</div></div>
+    <div class="ph" style="--pw:280px"><img src="../png/h8-senior-select.png"><div class="cap"><b>Select:</b> filtre (30+, Veterans, Not in XI) og bundbjælke med kasse, nettoløn og hvem der rykker op fra overgangsgruppen</div></div>
+    <div class="ph" style="--pw:280px"><img src="../png/h8-talent-direct.png"><div class="cap"><b>Ungdom (Talent 10 t, rigtige spillere):</b> Train viser "→ Lv 10, then moves up free"; Move up viser gebyr −$1.50/min</div></div>
+    <div class="ph" style="--pw:280px"><img src="../../F-samlet/png/transfer-sell-undo.png"><div class="cap">Undo-toast efter salg (F-samlet, uændret)</div></div></div></div>
+  <div class="area"><h2>Handlinger og konsekvenser pr. afdeling (rigtige regler fra game/config.ts)</h2><table>
+    <tr><th>Afdeling</th><th>Knap i rækken</th><th>Udfoldet / swipe</th><th>Konsekvens vist</th></tr>
+    <tr><td>Children (gebyr $1/min)</td><td>Train</td><td>Train · Move up (niveau 3)</td><td>Move up: gebyr <span class="ok">+$2.00/min</span> (Youth betaler $3)</td></tr>
+    <tr><td>Youth ($3/min)</td><td>Train</td><td>Train · Move up (niveau 6)</td><td>Move up: gebyr <span class="bad">−$1.00/min</span></td></tr>
+    <tr><td>Talent ($2/min)</td><td>Train / Move up (gul ved niveau 10)</td><td>Train · Move up</td><td>Move up: <span class="bad">−$1.50/min</span> · Talent 4→3 · Academy 2→3</td></tr>
+    <tr><td>Academy ($0.50/min)</td><td>Train / Move up (niveau 15)</td><td>Train · Move up</td><td>Move up: <span class="bad">−$0.50/min</span> + løn ≈ niveau × $0.02 · kræver ledig Senior-plads, ellers overgangsgruppen</td></tr>
+    <tr><td>Senior (løn)</td><td>Sell</td><td>Train · Sell · Card</td><td>Train: pris, Lv +1, løn +lv-andel · Sell: <span class="ok">+kasse</span>, løn <span class="ok">−</span>, 25→24, hvem der rykker op</td></tr>
+    <tr><td>Flere (Select)</td><td>–</td><td>Train N · Sell N · Move up N</td><td>Sum af kasse og løn, antal i startopstillingen, linjer (DEF/MID/FWD) før → efter</td></tr></table>
+    <div class="cap" style="margin-top:8px">Massesalg går altid via ét Review-ark (2 tryk) + Undo. Enkeltsalg: 1 tryk + 5 s Undo (som F-samlet). "Sell" er en neutral knap (ikke rød), fordi salg til fair værdi ikke er et tab.</div></div>
+  <div class="rec"><b>Anbefaling:</b> tryk-for-at-folde-ud som primær vej (synlig og VoiceOver-venlig; swipe er kun genvej), Select med samlet konsekvens. Alt bruger eksisterende formler. Indsats: 3–4 udviklerdage oven i F-samlets række (udfoldning, swipe, Select-tilstand, bundbjælke, tests). <b>Åbent:</b> i dag er salgsprisen floor(niveau × 0,5) ($80 for Schneider); F-samlets "fair value" ($276K) kræver ejerens godkendelse af en ny prisformel.</div></div></body></html>
