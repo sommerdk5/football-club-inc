@@ -72,7 +72,7 @@ ok(nav.shopFromBalanceLabel('$1.20M', '$1,203,456') === 'Cash $1.20M, exactly $1
 ok(nav.exactMoneyText(1_203_456.4) === '$1,203,456' && nav.exactMoneyText(-12_345) === '-$12,345' && nav.exactMoneyText(10_000) === '$10,000', 'exact amount grouped by thousands');
 ok(nav.exactMoneyText(9_999) === null && nav.exactMoneyText(0) === null, 'nothing extra when formatMoney shows the whole value');
 ok(nav.exactMoneyText(1e20) === null && nav.exactMoneyText(Infinity) === null && nav.exactMoneyText(NaN) === null, 'no fake precision beyond safe integers');
-ok(/shopFromBalanceLabel\(money\(cash\), exactMoneyText\(cash\)\)/.test(src('components/ui.tsx')), 'HUD balance label uses the exact amount');
+ok(/shopFromBalanceLabel\(hudMoney\(cash\), exactMoneyText\(cash\)\)/.test(src('components/ui.tsx')), 'HUD balance label uses the exact amount');
 const ui = src('components/ui.tsx');
 ok(/if \(!shopFromBalance\) return <CashTicker cash=\{cash\} \/>;/.test(ui), 'flag OFF: the RC cash readout');
 ok(/useFeatureFlag\('nav\.shopFromBalance'\)/.test(ui) && /router\.push\(SHOP_ROUTE\)/.test(ui), 'flag ON: navigation to the Shop only');
