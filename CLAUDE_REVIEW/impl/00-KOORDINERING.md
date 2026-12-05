@@ -79,3 +79,6 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 | 5.12.2026 | Save-kopier | Højst de 2 nyeste før-migrations- og pre-import-kopier pr. type; den aktive saves kopi slettes aldrig |
 | 5.12.2026 | Sektionsform | Enhver formændring af en sektion kræver rev-bump; ugyldige sektioner gemmes i karantæne før genskabelse |
 | 5.12.2026 | Natlig T2 | GitHub kører kun planlagte workflows fra default-grenen; `nightly-t2.yml` kører derfor først efter en ejergodkendt merge til `main`. Indtil da køres T2 manuelt/lokalt før hver batch |
+| 5.12.2026 | WP04 R5-alternativ | Privatlivs- og eksportflag kræver ikke `nav.tabsV2`; ligger på More/testpanel indtil tandhjulet findes. Accepteret |
+| 5.12.2026 | `save.targetBytes` | Forbliver i WP02 (kun mål, ingen håndhævelse); ingen ny TUNING-nøgle. WP02 retter hård grænse til 400000 og læser `save.maxBytes`, `perf.saveWriteMs`, `perf.clubYearRolloverMs` |
+| 5.12.2026 | Lanceringsomfang | L1 plus (se beslutningslog). Bølge 2: WP05, WP06 (+GameContext-integration af WP02), WP15, WP18, derefter WP16-lite og History-basis |
