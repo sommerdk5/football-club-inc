@@ -9,6 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { Btn, F, Muted } from '@/components/ui';
 import { OfficeDetail } from '@/components/OfficePanel';
 import { OFFICES } from '@/game/offices';
+import { fs } from '@/components/typography';
 
 export type UpgradeTarget = GroundTarget | { kind: 'build-stadium' };
 const FACILITY_NAMES: Record<FacilityKey, string> = {
@@ -35,7 +36,7 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
         <Pressable testID="ground-upgrade-backdrop" accessibilityRole="button" accessibilityLabel="Close office" onPress={onClose} style={{ flex: 1 }} />
         <View accessibilityViewIsModal style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, maxHeight: '85%' }}>
           <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
-            <Text style={{ color: c.primary, fontFamily: F.b, fontSize: 11, letterSpacing: 1.5 }}>CLUB OFFICE · GAME CASH</Text>
+            <Text style={{ color: c.primary, fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.5 }}>CLUB OFFICE · GAME CASH</Text>
             <Text accessibilityRole="header" style={{ color: c.foreground, fontFamily: F.b, fontSize: 24 }}>{o.name}</Text>
             <OfficeDetail office={officeKey} />
             <Btn kind="ghost" testID="ground-upgrade-close" label="Back to club grounds" onPress={onClose} />
@@ -77,7 +78,7 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
       <Pressable testID="ground-upgrade-backdrop" accessibilityRole="button" accessibilityLabel="Close upgrade" onPress={onClose} style={{ flex: 1 }} />
       <View accessibilityViewIsModal style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, maxHeight: '80%', gap: 14 }}>
         <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
-          <Text style={{ color: c.primary, fontFamily: F.b, fontSize: 11, letterSpacing: 1.5 }}>CLUB INVESTMENT · GAME CASH</Text>
+          <Text style={{ color: c.primary, fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.5 }}>CLUB INVESTMENT · GAME CASH</Text>
           <Text accessibilityRole="header" style={{ color: c.foreground, fontFamily: F.b, fontSize: 24 }}>{title}</Text>
           <Muted>{detail}</Muted>
           <Text style={{ color: c.foreground, fontFamily: F.s, fontSize: 15 }}>{building ? game.stadiumOwned ? 'Already built' : 'Not built yet' : `Owned: ${level}`}{capacity !== undefined ? ` · supports ${capacity} players` : ''}</Text>

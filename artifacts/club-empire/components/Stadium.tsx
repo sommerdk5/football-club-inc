@@ -10,6 +10,7 @@ import { shallowEqual } from '@/game/gameStore';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, CostBtn, F, Muted } from '@/components/ui';
 import { confirmDestructive } from '@/components/confirm';
+import { fs } from '@/components/typography';
 
 type Cover = 'toilets' | 'food' | 'parking' | 'staff';
 const STAND_NAMES: Record<string, string> = { north: 'North End', south: 'South End', east: 'East Stand', west: 'Main Stand' };
@@ -48,7 +49,7 @@ function ItemRow({ g, k, name, effect, cover, downsize, i }: { g: Game; k: Stadi
       {cover !== undefined && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}><Bar value={Math.min(1, cover)} color={coverTone(cover, c)} height={6} /></View>
-          <Text style={{ width: 92, textAlign: 'right', fontFamily: F.s, fontSize: 11, color: cover >= 1 ? c.positive : cover >= 0.8 ? c.foreground : c.destructive }}>
+          <Text style={{ width: 92, textAlign: 'right', fontFamily: F.s, fontSize: fs(11), color: cover >= 1 ? c.positive : cover >= 0.8 ? c.foreground : c.destructive }}>
             {cover >= 1 ? 'Covered' : `${Math.round(cover * 100)}% of need`}
           </Text>
         </View>
@@ -112,7 +113,7 @@ export function StadiumPanel() {
           onPress={() => dispatch({ type: 'build-stadium' })} />
       </Card>}
       <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
-        <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>NEXT MATCHDAY FORECAST</Text>
+        <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>NEXT MATCHDAY FORECAST</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
           <Text style={{ fontFamily: F.b, fontSize: 40, color: c.secondaryForeground, fontVariant: ['tabular-nums'] }}>{f.attendance}</Text>
           <Text style={{ fontFamily: F.s, fontSize: 16, color: c.secondaryForeground, opacity: 0.6, marginBottom: 8 }}>/ {f.capacity} seats</Text>
@@ -121,7 +122,7 @@ export function StadiumPanel() {
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {[['Fans', String(g.fans)], ['Want in', String(f.demand)], ['Happy', `${Math.round(f.satisfaction * 100)}%`]].map(([l, v]) => (
             <View key={l} style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.m, fontSize: 10, letterSpacing: 1, color: c.accent }}>{l.toUpperCase()}</Text>
+              <Text style={{ fontFamily: F.m, fontSize: fs(10), letterSpacing: 1, color: c.accent }}>{l.toUpperCase()}</Text>
               <Text style={{ fontFamily: F.b, fontSize: 17, color: c.secondaryForeground }}>{v}</Text>
             </View>
           ))}
