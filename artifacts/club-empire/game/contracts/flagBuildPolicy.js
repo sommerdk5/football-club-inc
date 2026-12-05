@@ -14,7 +14,7 @@ const FLAGS_ENV_VAR = 'EXPO_PUBLIC_FCI_FLAGS';
 
 const KNOWN_FLAGS = Object.freeze([
   'save.partASections', 'save.exportInternal', 'calendar.clubCalendar', 'fix.matchCounters', 'fix.lastMatchCredit',
-  'nav.shopFromBalance', 'settings.privacyPolicy',
+  'nav.shopFromBalance', 'brand.shortName', 'settings.privacyPolicy',
   'nav.tabsV2', 'ui.hudV2', 'ui.typographyV2', 'ui.designTokensV2', 'ui.winChanceTiers', 'shop.minutesOfIncome',
   'a11y.reduceMotion', 'a11y.dynamicType', 'club.stadiumCard', 'club.stadiumStages', 'history.hub',
   'squad.directActions', 'squad.multiSelectUndo', 'ui.consequences',

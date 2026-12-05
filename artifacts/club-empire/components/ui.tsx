@@ -11,6 +11,9 @@ import { headerKickerCached, hudMatchday } from '@/game/league/views';
 import { clock, money, useGameActions, useGameSelector, useGameSnapshot, useGameUi, type Banner } from '@/context/GameContext';
 import { affordable } from '@/game/gameViews';
 import { shallowEqual } from '@/game/gameStore';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { exactMoneyText, SETTINGS_ROUTE, SHOP_ROUTE, shopFromBalanceLabel } from '@/components/navShell';
+import { Feather } from '@expo/vector-icons';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -81,7 +84,37 @@ function CashTicker({ cash }: { cash: number }) {
 
 /** Cash readout for the header: the only header part that follows the tick. */
 function HeaderCash() {
-  return <CashTicker cash={useGameSelector((g) => g.cash)} />;
+  const cash = useGameSelector((g) => g.cash);
+  // A-NAV-10 (WP06), flag nav.shopFromBalance: the balance opens the Shop. OFF = RC readout.
+  const shopFromBalance = useFeatureFlag('nav.shopFromBalance');
+  if (!shopFromBalance) return <CashTicker cash={cash} />;
+  return <ShopFromBalance cash={cash} />;
+}
+
+/** Gear in the header opening Settings (A-NAV-04, nav.tabsV2). */
+function SettingsGear() {
+  const c = useColors();
+  return (
+    <Pressable testID="hud-settings" onPress={() => { tap(); router.push(SETTINGS_ROUTE); }} accessibilityRole="button" accessibilityLabel="Settings"
+      style={({ pressed }) => [s.gear, { opacity: pressed ? 0.7 : 1 }]}>
+      <Feather name="settings" size={22} color={c.secondaryForeground} />
+    </Pressable>
+  );
+}
+
+/** Tappable balance with a visible "+" so it reads as the Shop entry (A-NAV-10). Navigation only. */
+function ShopFromBalance({ cash }: { cash: number }) {
+  const c = useColors();
+  return (
+    <Pressable testID="hud-shop" onPress={() => { tap(); router.push(SHOP_ROUTE); }} accessibilityRole="button"
+      accessibilityLabel={shopFromBalanceLabel(money(cash), exactMoneyText(cash))} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      style={({ pressed }) => [s.row, { gap: 6, opacity: pressed ? 0.8 : 1 }]}>
+      <CashTicker cash={cash} />
+      <View style={[s.shopPlus, { backgroundColor: c.accent }]}>
+        <Text style={[s.shopPlusText, { color: c.secondary }]}>+</Text>
+      </View>
+    </Pressable>
+  );
 }
 
 /** Matchday pill (U5): "MATCHDAY n · m:ss" for the shared calendar; no Senior lock state.
@@ -248,6 +281,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
   const top = Platform.OS === 'web' ? 67 : insets.top;
   const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
   useAnnounce('toast', message);
+  const tabsV2 = useFeatureFlag('nav.tabsV2');
   const header = (
     <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
       <View style={s.row}>
@@ -256,6 +290,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
           <Text style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
           <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
         </View>
+        {tabsV2 && <SettingsGear />}
         <HeaderCash />
       </View>
       <Hud />
@@ -389,6 +424,9 @@ export function Muted({ children }: { children: React.ReactNode }) {
   return <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground, lineHeight: 19 }}>{children}</Text>;
 }
 
+// WP02 SEAM (not wired, see CLAUDE_REVIEW/impl/kontrakter/wp06-gamecontext-seam.md): when GameContext
+// catches NewerSaveError (A-SAV-05) it must expose that through useGameUi(), and this Gate shows a
+// "Save from a newer version" screen with "Try again" only: no "Start a new club" path.
 export function Gate({ children }: { children: React.ReactNode }) {
   const c = useColors();
   const { status, error, canStartNewClub, recoveryNotice } = useGameUi();
@@ -439,6 +477,9 @@ const s = StyleSheet.create({
   kicker: { fontFamily: F.b, fontSize: 11, letterSpacing: 1.6 },
   club: { fontFamily: F.b, fontSize: 19 },
   cash: { fontFamily: F.b, fontSize: 24, fontVariant: ['tabular-nums'] },
+  gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  shopPlus: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  shopPlusText: { fontFamily: F.b, fontSize: 16, lineHeight: 18 },
   h: { fontFamily: F.b, fontSize: 16 },
   hudPill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   hudLabel: { fontFamily: F.b, fontSize: 10, letterSpacing: 1.2 },
