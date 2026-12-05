@@ -1,0 +1,10 @@
+| Chok | n | division før → værst (p90 / maks) | t til værste | genvundet division (t, median / maks; ikke genvundet) | indtægt genvundet (t, median / maks) | gældstrin | maks. ventetid efter (min) |
+|---|---|---|---|---|---|---|---|
+| oversell @120 | 20 | 1.4 → 2.5 (3 / 3) | 6 | 4 / 21; 0 | 4 / 18 (0 ikke) | 0 | 55 |
+| overbuild @120 | 20 | 1.4 → 2.7 (3 / 3) | 24 | 2 / 13; 0 | 2 / 7 (0 ikke) | 0 | 55 |
+| wagesReleg @120 | 20 | 1.4 → 4.2 (5 / 6) | 1 | 6 / 21; 0 | 8 / 22 (0 ikke) | 0 | 55 |
+| zeroGK @120 | 20 | 1.4 → 2.6 (3 / 4) | 10 | 2 / 10; 0 | 2 / 14 (0 ikke) | 0 | 55 |
+| oversell @30 | 20 | 3.6 → 3.9 (5 / 5) | 1 | 0 / 16; 0 | 2 / 3 (0 ikke) | 0 | 55 |
+| overbuild @30 | 20 | 3.6 → 3.8 (5 / 5) | 1 | 0 / 12; 0 | 2 / 2 (0 ikke) | 0 | 55 |
+| wagesReleg @30 | 20 | 3.6 → 6.2 (8 / 8) | 1 | 4 / 6; 0 | 2 / 6 (0 ikke) | 0 | 55 |
+| zeroGK @30 | 20 | 3.6 → 4.0 (5 / 5) | 1 | 0 / 3; 0 | 2 / 2 (0 ikke) | 0 | 55 |

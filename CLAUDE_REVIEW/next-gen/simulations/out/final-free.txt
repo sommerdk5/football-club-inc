@@ -1,0 +1,36 @@
+### Tvungen venten (andel af 5-min-skridt, gratis BAL 1.000 t)
+Intet køb muligt (tvungen venten): 9.7 % (p10–p90 5.7–14.3; maks 15.6 %) · valgt opsparing: 48.9 % · pr. bånd Div 16–20/11–15/6–10/2–5/1: 13.0 % / 0.0 % / 0.1 % / 17.0 % / 6.3 %
+
+### Automatiske fradrag (andel af optjent indtægt t1.000; median over seeds)
+- wagesE1: 83.13 % (maks 87.98 %)
+- taxCharged (luksusskat, del af wagesE1): 51.36 % (maks 56.21 %)
+- waived (fraskrevet, ikke trukket): 13.10 % (maks 26.62 %)
+- rings: 3.41 % (maks 3.58 %)
+- overcapTrain: 1.21 % (maks 1.25 %)
+- upkeep: 0.91 % (maks 1.27 %)
+- cupCost: 0.36 % (maks 0.38 %)
+- passiveExp: 0.13 % (maks 0.14 %)
+- centre: 0.01 % (maks 0.01 %)
+- recruit: 0.00 % (maks 0.00 %)
+- buys: 0.00 % (maks 0.00 %)
+- e1Refund: -354.63 % (maks -283.37 %)
+
+### Selvforstærkning (rich-get-richer)
+- Spearman(hurtigere til Div 1 → titler t600–1000) = +0.12
+- Spearman(kasse/ME t100 → titler t600–1000) = +0.09
+- Spearman(ringe t100 → titler t600–1000) = +0.48
+- Spearman(titler t0–300 → titler t600–1000) = -0.01
+- Spearman(titler t0–300 → t300–600) = +0.13; sd mellem seeds t0–300 / t300–600 / t600–1000: 3.6 / 2.3 / 3.2 pp
+- kasse/ME median t100/250/500/1000: 13 / 54 / 56 / 253 (maks t1000 742)
+
+### Stadionringe og 6 visuelle trin (tid til ring k, aktive timer, median / p90; andel seeds der når)
+- ring 1: 35 / 41 t (20/20)
+- ring 2: 42 / 53 t (20/20)
+- ring 3: 52 / 66 t (20/20)
+- ring 4: 64 / 81 t (20/20)
+- ring 5: 115 / 149 t (20/20)
+- ring 6: 250 / 342 t (20/20)
+- ring 7: 676 / 967 t (18/20)
+- ring 8: nan / nan t (0/20)
+- ring 9: nan / nan t (0/20)
+- ring 10: nan / nan t (0/20)

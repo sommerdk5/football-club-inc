@@ -1,0 +1,150 @@
+### P40
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G1 | 179 kr. fremrykker ligastart ≤ 50 % / Div 10 ≤ 20 % | ligastart 4.2 → 4.2 t (0.0 %); Div 10 19.9 → 17.5 t (12.1 %) | ✅ |
+| G2 | Div 1 betalende ≤ 10 % før gratis | gratis 45.0; 179 kr. 47.2; dolphin 45.2 (-0.6 %); whale 44.7 t (0.6 %) | ✅ |
+| G3 | Købt/tjent t60 ≤ 1 % / ≤ 10 % | dolphin 0.1 %; whale 2.4 % | ✅ |
+| G4 | Seed-spænd overlapper | gratis 33.2–61.2; betalende 29.1–64.2 t | ✅ |
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 9.29 mia | ✅ |
+| G6 | Titelgap ≤ +1 pp / ≤ +3 pp (t0–300) | gratis 11.9 %; 179 kr. 10.6 %; dolphin 12.7 % (0.8 pp); whale 12.3 % (0.4 pp) | ✅ |
+| G7 | Whale-nedrykning ≥ gratis − 3 pp | gratis 14.2 %; whale 15.4 % | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 45.0 t; andel 69.2 %; whale 116.7 mod 116.5 (0.2 %) | ✅ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 14.4 %; post 67.4 %; nedrykning 14.2 % mod 12.8 % | ✅ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 33.2–61.2 t · titler pr. seed (t0–1000) 10.1 %–19.3 % · styrke t1000 116.2–118.3.
+| Mål (gratis, per seed) | gennemsnit (sd; p10–p90; min–max) | værste seed |
+|---|---|---|
+| Div 1 (t) | 44.9 (sd 6.0; p10–p90 39.8–51.2; min–max 33.2–61.2) | s14 |
+| D1-andel t200–1000 % | 69.2 (sd 4.2; p10–p90 64.5–72.0; min–max 63.2–79.9) | s8 |
+| titler/Div 1-sæson % | 14.3 (sd 2.4; p10–p90 11.4–17.4; min–max 10.1–19.3) | s8 |
+| nedrykning Div 1 % | 13.4 (sd 2.0; p10–p90 11.0–15.3; min–max 8.0–16.0) | s13 |
+| fraskrevet løn % af optjent | 27.2 (sd 8.7; p10–p90 15.9–37.7; min–max 12.3–41.3) | s3 |
+| intet køb muligt % af skridt | 13.1 (sd 3.2; p10–p90 8.9–17.8; min–max 7.6–18.1) | s14 |
+| ringe t1000 | 6.5 (sd 0.5; p10–p90 6.0–7.0; min–max 6.0–7.0) | s1 |
+| tabt/klubår | 0.00 (sd 0.00; p10–p90 0.00–0.00; min–max 0.00–0.00) | s1 |
+
+
+### ALT
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 4.46 mia | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 42.6 t; andel 67.9 %; whale – mod 116.5 (–) | ✅ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 14.9 %; post 66.6 %; nedrykning 15.3 % mod 12.8 % | ❌ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 33.8–53.1 t · titler pr. seed (t0–1000) 12.1 %–18.9 % · styrke t1000 116.3–118.8.
+| Mål (gratis, per seed) | gennemsnit (sd; p10–p90; min–max) | værste seed |
+|---|---|---|
+| Div 1 (t) | 42.0 (sd 4.7; p10–p90 36.2–46.2; min–max 33.8–53.1) | s7 |
+| D1-andel t200–1000 % | 68.3 (sd 3.1; p10–p90 63.7–72.6; min–max 62.5–73.1) | s1 |
+| titler/Div 1-sæson % | 14.8 (sd 1.7; p10–p90 13.1–16.3; min–max 12.1–18.9) | s8 |
+| nedrykning Div 1 % | 12.6 (sd 1.3; p10–p90 11.5–14.5; min–max 10.3–15.6) | s4 |
+| fraskrevet løn % af optjent | 12.9 (sd 4.3; p10–p90 8.7–16.9; min–max 4.4–22.1) | s20 |
+| intet køb muligt % af skridt | 9.1 (sd 2.4; p10–p90 6.5–11.8; min–max 4.4–13.1) | s20 |
+| ringe t1000 | 6.8 (sd 0.4; p10–p90 6.0–7.0; min–max 6.0–7.0) | s4 |
+| tabt/klubår | 0.00 (sd 0.00; p10–p90 0.00–0.00; min–max 0.00–0.00) | s2 |
+
+
+### NOSTAR
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 3.22 mia | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 42.6 t; andel 70.1 %; whale – mod 116.9 (–) | ❌ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 12.1 %; post 69.3 %; nedrykning 12.5 % mod 12.8 % | ✅ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 33.8–53.1 t · titler pr. seed (t0–1000) 10.2 %–14.8 % · styrke t1000 116.5–118.6.
+| Mål (gratis, per seed) | gennemsnit (sd; p10–p90; min–max) | værste seed |
+|---|---|---|
+| Div 1 (t) | 42.0 (sd 4.7; p10–p90 36.2–46.2; min–max 33.8–53.1) | s7 |
+| D1-andel t200–1000 % | 69.8 (sd 3.4; p10–p90 65.8–73.1; min–max 64.1–76.9) | s8 |
+| titler/Div 1-sæson % | 12.1 (sd 1.0; p10–p90 11.1–12.9; min–max 10.2–14.8) | s4 |
+| nedrykning Div 1 % | 12.2 (sd 1.4; p10–p90 10.3–13.9; min–max 10.1–14.8) | s12 |
+| fraskrevet løn % af optjent | 10.8 (sd 4.9; p10–p90 5.5–15.3; min–max 4.9–25.1) | s12 |
+| intet køb muligt % af skridt | 7.6 (sd 2.5; p10–p90 4.8–10.6; min–max 3.8–13.7) | s12 |
+| ringe t1000 | 6.8 (sd 0.4; p10–p90 6.0–7.0; min–max 6.0–7.0) | s7 |
+| tabt/klubår | 0.00 (sd 0.00; p10–p90 0.00–0.00; min–max 0.00–0.00) | s1 |
+
+
+### K94P30
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 6.00 mia | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 41.5 t; andel 67.5 %; whale – mod 116.8 (–) | ✅ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 13.4 %; post 66.1 %; nedrykning 17.5 % mod 12.8 % | ❌ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 36.2–53.1 t · titler pr. seed (t0–1000) 11.1 %–16.7 % · styrke t1000 116.6–118.6.
+| Mål (gratis, per seed) | gennemsnit (sd; p10–p90; min–max) | værste seed |
+|---|---|---|
+| Div 1 (t) | 42.9 (sd 4.8; p10–p90 38.1–48.9; min–max 36.2–53.1) | s17 |
+| D1-andel t200–1000 % | 68.0 (sd 4.2; p10–p90 64.1–72.6; min–max 59.9–75.9) | s8 |
+| titler/Div 1-sæson % | 13.4 (sd 1.6; p10–p90 11.8–15.3; min–max 11.1–16.7) | s18 |
+| nedrykning Div 1 % | 14.3 (sd 2.1; p10–p90 11.7–16.8; min–max 10.1–17.6) | s9 |
+| fraskrevet løn % af optjent | 18.2 (sd 6.9; p10–p90 8.7–27.7; min–max 4.5–29.6) | s2 |
+| intet køb muligt % af skridt | 11.7 (sd 3.8; p10–p90 7.2–16.8; min–max 4.4–18.3) | s20 |
+| ringe t1000 | 6.6 (sd 0.5; p10–p90 6.0–7.0; min–max 6.0–7.0) | s1 |
+| tabt/klubår | 0.00 (sd 0.00; p10–p90 0.00–0.00; min–max 0.00–0.00) | s1 |
+
+
+### K96P35
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 6.81 mia | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 46.1 t; andel 68.8 %; whale – mod 116.5 (–) | ❌ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 14.7 %; post 66.8 %; nedrykning 15.5 % mod 12.8 % | ❌ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 34.9–55.1 t · titler pr. seed (t0–1000) 10.8 %–20.4 % · styrke t1000 116.5–118.7.
+| Mål (gratis, per seed) | gennemsnit (sd; p10–p90; min–max) | værste seed |
+|---|---|---|
+| Div 1 (t) | 46.5 (sd 5.5; p10–p90 40.2–54.2; min–max 34.9–55.1) | s17 |
+| D1-andel t200–1000 % | 70.2 (sd 6.2; p10–p90 63.6–78.1; min–max 61.1–85.4) | s8 |
+| titler/Div 1-sæson % | 14.6 (sd 2.2; p10–p90 11.9–16.6; min–max 10.8–20.4) | s8 |
+| nedrykning Div 1 % | 12.9 (sd 2.2; p10–p90 9.1–15.2; min–max 8.0–15.6) | s10 |
+| fraskrevet løn % af optjent | 19.7 (sd 6.5; p10–p90 10.6–26.9; min–max 4.3–29.2) | s3 |
+| intet køb muligt % af skridt | 11.1 (sd 3.2; p10–p90 6.7–15.0; min–max 2.9–15.3) | s3 |
+| ringe t1000 | 6.8 (sd 0.4; p10–p90 6.0–7.0; min–max 6.0–7.0) | s2 |
+| tabt/klubår | 0.00 (sd 0.00; p10–p90 0.00–0.00; min–max 0.00–0.00) | s1 |
+
+
+### K94P35
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 8.12 mia | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 46.1 t; andel 66.8 %; whale – mod 116.2 (–) | ❌ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 12.6 %; post 66.1 %; nedrykning 17.1 % mod 12.8 % | ❌ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 34.9–55.1 t · titler pr. seed (t0–1000) 9.4 %–16.5 % · styrke t1000 116.4–118.3.
+| Mål (gratis, per seed) | gennemsnit (sd; p10–p90; min–max) | værste seed |
+|---|---|---|
+| Div 1 (t) | 46.5 (sd 5.5; p10–p90 40.2–54.2; min–max 34.9–55.1) | s17 |
+| D1-andel t200–1000 % | 67.2 (sd 4.8; p10–p90 61.8–72.6; min–max 59.3–79.9) | s8 |
+| titler/Div 1-sæson % | 12.5 (sd 2.0; p10–p90 10.1–14.5; min–max 9.4–16.5) | s4 |
+| nedrykning Div 1 % | 14.9 (sd 2.1; p10–p90 12.6–17.0; min–max 9.9–18.9) | s9 |
+| fraskrevet løn % af optjent | 24.4 (sd 7.7; p10–p90 12.5–33.5; min–max 12.4–39.5) | s9 |
+| intet køb muligt % af skridt | 13.2 (sd 3.1; p10–p90 8.4–17.4; min–max 6.7–18.7) | s12 |
+| ringe t1000 | 6.3 (sd 0.5; p10–p90 6.0–7.0; min–max 6.0–7.0) | s2 |
+| tabt/klubår | 0.00 (sd 0.00; p10–p90 0.00–0.00; min–max 0.00–0.00) | s1 |
+
+

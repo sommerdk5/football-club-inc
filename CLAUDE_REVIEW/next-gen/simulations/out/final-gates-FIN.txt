@@ -1,0 +1,29 @@
+## G. Frigivelsesporte for ny baseline N (20 seeds; gratis 1.000 t, betalende 300 t; regular, Balanceret)
+Reference RC 1.2.0 + V2 fra plan/05 (20 seeds, 500 t): nedrykning 12.8 % (t0–300).
+| Port | Krav | Målt | Status |
+|---|---|---|---|
+| G1 | 179 kr. fremrykker ligastart ≤ 50 % / Div 10 ≤ 20 % | ligastart 4.2 → 4.2 t (0.0 %); Div 10 19.1 → 18.5 t (3.5 %) | ✅ |
+| G2 | Div 1 betalende ≤ 10 % før gratis | gratis 41.5; 179 kr. 46.8; dolphin 48.1 (-16.1 %); whale 46.6 t (-12.5 %) | ✅ |
+| G3 | Købt/tjent t60 ≤ 1 % / ≤ 10 % | dolphin 0.1 %; whale 2.4 % | ✅ |
+| G4 | Seed-spænd overlapper | gratis 36.2–53.1; betalende 26.2–61.1 t | ✅ |
+| G5 | Ingen gældsfælde | 0 gældstrin; fraskrevet løn/vedl. median 4.48 mia | ✅ |
+| G6 | Titelgap ≤ +1 pp / ≤ +3 pp (t0–300) | gratis 12.1 %; 179 kr. 12.2 %; dolphin 12.3 % (0.2 pp); whale 13.6 % (1.5 pp) | ✅ |
+| G7 | Whale-nedrykning ≥ gratis − 3 pp | gratis 15.1 %; whale 14.0 % | ✅ |
+| E6 | Div 1 28–45 t · D1-andel t200–1000 ≤ 70 % · whale-styrke ≤ +5 % · 0 gæld | Div 1 41.5 t; andel 71.6 %; whale 116.9 mod 116.3 (0.6 %) | ❌ |
+| D1 | Titler 8–15 % · andel post ≥ 55 % · nedrykning ≤ RC + 2 pp | titler 15.2 %; post 68.9 %; nedrykning 15.1 % mod 12.8 % | ❌ |
+| Annoncer | Interstitials/aktiv t ≤ RC | 4.97 mod 5.97/t; rewarded 0.99/t | ✅ |
+| Alder | ≤ 0,5 tabt/klubår · 0 multiblok | 0.00/klubår; multiblok 0 | ✅ |
+
+Spredning gratis (20 seeds): Div 1 36.2–53.1 t · titler pr. seed (t0–1000) 11.7 %–20.0 % · styrke t1000 116.1–118.9.
+| Mål (gratis, per seed) | gennemsnit (sd; p10–p90; min–max) | værste seed |
+|---|---|---|
+| Div 1 (t) | 42.6 (sd 4.3; p10–p90 38.1–48.1; min–max 36.2–53.1) | s17 |
+| D1-andel t200–1000 % | 70.7 (sd 4.7; p10–p90 65.0–76.3; min–max 58.6–77.1) | s8 |
+| titler/Div 1-sæson % | 15.1 (sd 2.1; p10–p90 12.8–16.9; min–max 11.7–20.0) | s8 |
+| nedrykning Div 1 % | 12.4 (sd 2.2; p10–p90 10.0–13.8; min–max 8.7–19.6) | s20 |
+| fraskrevet løn % af optjent | 13.7 (sd 5.5; p10–p90 6.2–21.3; min–max 5.2–26.6) | s10 |
+| intet køb muligt % af skridt | 9.7 (sd 2.9; p10–p90 5.7–14.2; min–max 4.9–15.6) | s20 |
+| ringe t1000 | 6.9 (sd 0.3; p10–p90 7.0–7.0; min–max 6.0–7.0) | s7 |
+| tabt/klubår | 0.00 (sd 0.00; p10–p90 0.00–0.00; min–max 0.00–0.00) | s3 |
+
+

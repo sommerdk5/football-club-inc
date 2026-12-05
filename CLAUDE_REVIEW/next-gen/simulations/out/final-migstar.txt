@@ -1,0 +1,6 @@
+| Save · F2 | n | lønsum/ME | ubetalt andel 10 t % (p10–p90; maks) | ubetalt 60 t % | netto/t mod før, 10 t | styrke min. mod før % (værst; migrationsdyk) | styrke +60 t % | ubetalt maks. 3 t-vindue % (gns.) | genopretning (t fra ubetalt ≥ 5 % til < 5 %, median / maks) | tilbage i div. før (t, median / maks) | div før → +60 (værst) | F2: solgt / pausede træningsskridt | gæld |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| NOSTAR @100 noF2 | 20 | 3.16 | 2 (0–0; maks 41) | 23 (10–35; maks 47) | 1.30 (1.08–1.60; maks 1.71) | -20.6 (-31.8, s5) | +1.5 | 63 | 5 / 12 | 10 / 99 | 1.4 → 1.6 (3) | 0.0 / 0 | 0 |
+| starMig20 @100 noF2 | 20 | 3.16 | 6 (0–33; maks 48) | 27 (16–42; maks 53) | 1.18 (0.94–1.45; maks 1.76) | -21.1 (-31.4, s14) | +0.8 | 66 | 5 / 11 | 24 / 44 | 1.4 → 1.5 (4) | 0.0 / 0 | 0 |
+| NOSTAR @400 noF2 | 20 | 3.16 | 0 (0–0; maks 3) | 27 (6–44; maks 51) | 1.16 (0.94–1.37; maks 1.81) | -25.0 (-34.7, s14) | +0.4 | 65 | 5 / 15 | 10 / 25 | 1.4 → 1.1 (3) | 0.0 / 0 | 0 |
+| starMig20 @400 noF2 | 20 | 3.16 | 2 (0–0; maks 38) | 30 (9–48; maks 51) | 1.04 (0.88–1.22; maks 1.25) | -25.3 (-38.7, s5) | -0.2 | 70 | 4 / 21 | 20 / 36 | 1.4 → 1.4 (4) | 0.0 / 0 | 0 |

@@ -1,0 +1,15 @@
+| Scenarie | regel | spillerår (fuldt år i klubben) | år med 2 aldringer | dobbeltaldring (< 12 kampdage mellem to aldringer) | år uden aldring (migrationsåret) | korteste / længste interval mellem aldringer (kampdage) | længste klubår (kampdage) |
+|---|---|---|---|---|---|---|---|
+| ny save: 30 ungdomskampdage, så senior midt i året | fødselsdage fra start | 60825 | 0 | 0 | 0 | 12.0 / 18.0 | 18 |
+| ny save: senior efter 7 kampdage | fødselsdage fra start | 60919 | 0 | 0 | 0 | 12.0 / 19.0 | 19 |
+| ny save: senior efter 54 kampdage | fødselsdage fra start | 60813 | 0 | 0 | 0 | 12.0 / 18.0 | 18 |
+| migration midt i seniorsæson (md 5 af 12) | fødselsdage straks ved migration | 61854 | 0 | 540 | 388 | 6.0 / 17.0 | 12 |
+| migration midt i seniorsæson (md 5 af 12) | migrationsåret tæller som ældet (fødselsdage fra næste klubår) | 61854 | 0 | 0 | 1016 | 12.0 / 24.0 | 12 |
+| migration lige før sæsonslut (md 11) | fødselsdage straks ved migration | 61854 | 0 | 0 | 924 | 12.0 / 23.0 | 12 |
+| migration lige før sæsonslut (md 11) | migrationsåret tæller som ældet (fødselsdage fra næste klubår) | 61854 | 0 | 0 | 1016 | 12.0 / 24.0 | 12 |
+| migration lige efter sæsonslut (md 0) | fødselsdage straks ved migration | 61854 | 0 | 939 | 0 | 1.0 / 12.0 | 12 |
+| migration lige efter sæsonslut (md 0) | migrationsåret tæller som ældet (fødselsdage fra næste klubår) | 61854 | 0 | 0 | 1016 | 12.0 / 24.0 | 12 |
+| migration af ungdomssave (ingen senior) | fødselsdage straks ved migration | 61854 | 0 | 285 | 478 | 8.0 / 19.0 | 12 |
+| migration af ungdomssave (ingen senior) | migrationsåret tæller som ældet (fødselsdage fra næste klubår) | 61854 | 0 | 0 | 828 | 12.0 / 24.0 | 12 |
+
+Fødselsdagsfordeling (20 seeds x 3.000 fortløbende id'er): 8.4 % / 8.4 % / 8.4 % / 8.2 % / 8.1 % / 8.5 % / 8.3 % / 8.3 % / 8.3 % / 8.2 % / 8.7 % / 8.3 %

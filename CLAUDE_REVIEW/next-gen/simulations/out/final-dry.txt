@@ -1,0 +1,7 @@
+| Variant | S-andel 0–3t (gns.) | maks. tørre i træk: median / maks (værste seeds) | seeds med ≥10 tørre i træk | 1. senior (t, median / maks) | 1. ligakamp (t, median / maks) | tørre pga. "alt låst op, ingen senior, rekruttering på pause" |
+|---|---|---|---|---|---|---|
+| dry N+stag | 88 % | 0 / 47 (s12 47, s10 30, s15 12) | 3 af 20 | 0.25 / 2.98 | 4.20 / 5.18 | 8 % |
+| dry +F3a | 94 % | 0 / 4 (s12 4, s15 4, s7 2) | 0 af 20 | 0.25 / 2.03 | 4.15 / 5.35 | 3 % |
+| dry +firstSquad | 91 % | 1 / 28 (s12 28, s10 12, s8 8) | 2 af 20 | 0.25 / 2.03 | 3.18 / 5.23 | 4 % |
+| dry +preInvest | 90 % | 0 / 22 (s12 22, s10 12, s15 5) | 2 af 20 | 0.25 / 2.98 | 4.20 / 5.18 | 7 % |
+| dry +F3a+firstSquad | 92 % | 1 / 4 (s4 4, s8 4, s12 4) | 0 af 20 | 0.25 / 2.03 | 3.18 / 5.23 | 2 % |
