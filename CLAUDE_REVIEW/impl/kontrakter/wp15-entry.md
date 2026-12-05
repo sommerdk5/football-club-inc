@@ -28,3 +28,4 @@ export default function ClubRoute() {
 
 - `game/club-stages.check.ts` fejler, hvis en fil uden for `components/club/**` og `app/stadium.tsx` importerer `components/club`. Når indgangen ovenfor laves, skal `app/(tabs)/index.tsx` tilføjes som tilladt i checkens undtagelse (én linje), samme commit.
 - Overlap-tjekket i screenshot-harnessen (A-UX-37) skal køres på `ClubScreenV2`, når indgangen er koblet på; skærmen bruger ingen absolutte overlejringer (håndhæves af checken).
+- Stadiontrin-arket: overgangen er den rene `nextStageState(prev, club, stage)` i `stadiumStage.ts` (nøglet på `identitySeed`); hooken kalder kun den. Checken kører sekvensen gammel klub → Reset → ny klub på trin 1 → trin 2 (ark) og dræber en ikke-nøglet `seen`-mutation.

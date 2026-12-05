@@ -79,3 +79,12 @@ export const raiseFloor = (f: StageFloor | null, club: number, stage: number): S
 
 /** A stage change worth a sheet: only upwards (A-UX-43). */
 export const stageRaised = (before: number | null, after: number) => before !== null && after > before;
+
+/** One render of the stage hook as a pure step (review N1). `seen` is the stage last shown for a
+ *  club in this mount, `floor` the session floor; both are keyed by club, so after Reset / a new
+ *  club the first stage shown opens no sheet and the first rise above it does. */
+export type StageState = { readonly seen: StageFloor | null; readonly floor: StageFloor | null };
+export function nextStageState(prev: StageState, club: number, stage: number): StageState & { sheet: boolean } {
+  const before = prev.seen && prev.seen.club === club ? prev.seen.stage : null;
+  return { seen: { club, stage }, floor: raiseFloor(prev.floor, club, stage), sheet: stageRaised(before, stage) };
+}

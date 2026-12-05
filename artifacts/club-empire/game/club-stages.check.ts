@@ -6,7 +6,7 @@ import { visualStages } from './grounds';
 import { isFeatureEnabled } from './contracts';
 import { getTuning } from './contracts/tuning';
 import { clubSteps, nextStepCard, sinceYouLeft } from '../components/club/clubModel';
-import { STADIUM_STAGE_NAMES, floorFor, raiseFloor, stadiumStage, stageRaised, stageRules } from '../components/club/stadiumStage';
+import { STADIUM_STAGE_NAMES, floorFor, nextStageState, raiseFloor, stadiumStage, stageRaised, stageRules } from '../components/club/stadiumStage';
 
 // WP15: stadium stages 1-5 (A-UX-40-43, A-CFG-11), Club screen models (A-UX-36/38), layout
 // rule (A-UX-37) and flag-off identity. Headless: pure models and source scans only.
@@ -74,7 +74,25 @@ const withStands = (g: Game, owned: boolean, n: number, s = n, e = n, w = n): Ga
   assert.deepEqual(raiseFloor(floor, fresh.identitySeed, 2), { club: fresh.identitySeed, stage: 2 }, 'the old floor does not carry over');
   assert.deepEqual(raiseFloor(floor, g.identitySeed, 3), floor, 'never lowered for the same club');
   const hook = readFileSync('components/club/useStadiumStage.ts', 'utf8');
-  assert.ok(/floorFor\(sessionFloor, club\)/.test(hook) && /raiseFloor\(sessionFloor, club, view\.stage\)/.test(hook), 'hook keys the floor to identitySeed');
+  assert.ok(/floorFor\(sessionFloor, club\)/.test(hook) && /nextStageState\(\{ seen: seen\.current, floor: sessionFloor \}, club, view\.stage\)/.test(hook), 'hook keys the floor to identitySeed via nextStageState');
+  // Review N1: the hook's transition as a sequence. Old club at 1 then 3 (sheet), Reset -> new
+  // club at 1 (no sheet, floor not inherited), then 2 (sheet), same club 2 again (no sheet).
+  type Step = [club: number, stage: number, sheet: boolean, shown: number];
+  const A = g.identitySeed, B = fresh.identitySeed;
+  const seq: Step[] = [[A, 1, false, 1], [A, 3, true, 3], [B, 1, false, 1], [B, 2, true, 2], [B, 2, false, 2], [A, 3, false, 3]];
+  let st: { seen: { club: number; stage: number } | null; floor: { club: number; stage: number } | null } = { seen: null, floor: null };
+  for (const [i, [club, raw, sheet, shown]] of seq.entries()) {
+    const stage = Math.max(raw, floorFor(st.floor, club)); // what the hook renders (stadiumStage floor)
+    assert.equal(stage, shown, `seq ${i}: shown stage`);
+    const n = nextStageState(st, club, stage);
+    assert.equal(n.sheet, sheet, `seq ${i}: sheet`);
+    st = { seen: n.seen, floor: n.floor };
+  }
+  // Both clubs at stage 1, reset in between: the first rise of the new club opens the sheet.
+  let s2 = nextStageState({ seen: null, floor: null }, A, 1);
+  s2 = nextStageState(s2, B, 1); assert.equal(s2.sheet, false, 'new club at 1: no sheet');
+  s2 = nextStageState(s2, B, 2); assert.equal(s2.sheet, true, 'new club 1 -> 2: sheet');
+  assert.equal(nextStageState(nextStageState({ seen: null, floor: null }, A, 1), B, 2).sheet, false, 'first render of a new club opens no sheet, even above the old club');
   assert.equal(stageRaised(2, 3), true); assert.equal(stageRaised(3, 3), false); assert.equal(stageRaised(4, 3), false);
 }
 
