@@ -197,3 +197,6 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - **Masterdokument del A/B godkendt.** Sikkert del A-arbejde kan efter særskilt implementeringsgodkendelse påbegyndes, mens del B færdiggøres. Ingen hårdkodede økonomiske værdier, unødvendigt dobbeltarbejde eller afhængigheder af ikke-godkendte mekanikker.
 - **Kalender:** fortsat mål om implementeringsstart før jul. Første nye TestFlight-build ca. 4.–15. januar er et foreløbigt mål, ikke en bindende deadline.
 - Næste skridt: afslut kalibreringen og færdiggør masterdokumentet. Build A urørt. Ingen implementering, merges, builds, deploys eller nye omkostninger uden særskilt godkendelse.
+
+## App-ikon (ejeren, 5. dec 2026)
+- Ejeren ønsker et ikon, der ser **mere professionelt ud**. Hverken det nuværende ikon eller prototyperne A/A′ (design H) er godkendt. Designteamet laver en ny runde (design I-ikon): 4–6 originale koncepter, heriblandt en forenklet videreudvikling af det nuværende motiv af hensyn til genkendelse, i realistiske størrelser på lys og mørk hjemmeskærm. Ingen betalte tjenester; ingen ændring i appen før godkendelse.
