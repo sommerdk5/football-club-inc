@@ -1,0 +1,65 @@
+# Implementering del A – koordinering
+
+**Godkendt:** ejeren godkendte implementeringsstart for del A den 5.12.2026 ("hurtigst muligt").
+Grundlag: `MASTER-del-A-1.0.md` (kopi af `claude/next-gen-design:CLAUDE_REVIEW/next-gen/master/MASTER-del-A.md`, version A-1.0).
+
+**Ikke omfattet af godkendelsen** (kræver hver især særskilt godkendelse):
+- merges;
+- builds og TestFlight;
+- deploys, også til staging;
+- App Store Connect, RevenueCat og AdMob;
+- nye omkostninger;
+- oprettelse af testappen.
+
+Build A (`390eac2`, `claude/release-candidate-1.2.0`) røres ikke.
+
+## Grene
+
+| Gren | Rolle | Udgangspunkt |
+|---|---|---|
+| `claude/next-integration` | Integrationsgren for del A. Ændres kun ved ejer-godkendte batches | `e8ef33d` (= `390eac2` + sikkerhedsrettelsen, fast-forward) |
+| `claude/wp02-save-framework` | Dev-1: save-rammeværk (A-SAV) | `claude/next-integration` |
+| `claude/wp04-flags-config` | Dev-2: flag/kill-switch + TUNING-tabel (A-TEK-20–32, A-CFG) | `claude/next-integration` |
+| `claude/wp03-ci-tests` | Test: CI/T1–T2-infrastruktur + uafhængige save-tests (A-TEK-10–18, A-SAV-tests) | `claude/next-integration` |
+
+## Bølge 1 (5 samtidige sessioner)
+
+Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR'er er klar. Simuleringen af del B (plan/14) kører fortsat og tæller med i rammen. Review starter derfor først, når simuleringen er færdig.
+
+| WP | Ansvarlig | Leverance |
+|---|---|---|
+| 02 | Dev-1 | Versioneret skema, sektionsrevisioner, migrationskæde 1.2.0 → TF1, idempotens, sikkerhed ved afbrudt migration, `clk` rev 1-sektion (tom ramme), budgetter, eksport/import kun i testbuilds |
+| 04 | Dev-2 | Flag-register med kill-switch (flag OFF = RC-adfærd byte-identisk), TUNING-konfigurationsgrænseflade uden økonomiske værdier, privatlivsnoter |
+| 03 | Test | T1 (hver PR) og T2 (natligt), compat-matrix, **1.2.0-tur-retur mod frosset `parseSave` skrevet ud fra spec, før implementeringen** |
+
+**Bølge 2** (efter bølge 1-batch):
+- WP05 (klubkalender, tællere, B1/B1b, walkovers);
+- WP06 (navigation, HUD, designsystem, "FC Inc.", Shop fra saldo);
+- WP18 (tilgængelighed);
+- WP15 (Club-skærm, stadiontrin).
+
+## Filejerskab (én ansvarlig pr. fil)
+
+| Filer | Ejer |
+|---|---|
+| `artifacts/club-empire/game/savePersistence.ts`, `game/saveCheckpoint.ts`, nye `game/save/**` | Dev-1 (WP02) |
+| nye `game/config/**` (flag, TUNING), `app.config.js`-flaghåndtering | Dev-2 (WP04) |
+| `.github/workflows/**`, `scripts/run-checks.mjs`, nye `game/*.check.ts` for save/compat og `tests/**` | Test (WP03) |
+| `game/engine.ts`, `game/league/**`, `components/**`, `app/**` | Ingen i bølge 1. Ændringer kræver koordinatorens tildeling |
+| `CLAUDE_REVIEW/impl/**` | Koordinator |
+
+**Regler:**
+- Har man brug for en ændring i en andens fil, beskrives den i `CLAUDE_REVIEW/impl/kontrakter/<wp>-<emne>.md`. Koordinatoren tildeler den derefter.
+- Nye `*.check.ts` i `game/` opdages automatisk af `run-checks.mjs`.
+
+## Fælles regler for alle agenter
+
+- Arbejd kun i egen worktree og på egen gren.
+- Ingen `git stash`, ingen `git add -A`, ingen force-push.
+- Ingen merge til `claude/next-integration`, ingen PR mod `main`.
+- Ingen builds (EAS/Xcode), deploys, netværkskald til staging/produktion eller hemmeligheder.
+- Ingen hårdkodede økonomiske værdier. Kalibrerede værdier hører til del B og læses fra TUNING.
+- Offlineprincippet er ufravigeligt: der spilles ingen kampe, mens appen er lukket.
+- Bevar eksisterende funktioner og køb. Flag OFF skal give samme adfærd som RC 1.2.0.
+- Tests køres lokalt med `node scripts/run-checks.mjs` (`--require-db` på isoleret `heliumdb`, når shop-tests berøres). Rapportér kun det, der faktisk er kørt.
+- Commit-beskeder på engelsk med de aftalte trailer-linjer.
