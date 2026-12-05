@@ -29,6 +29,13 @@ export function clubIdOf(save: unknown): string {
   return typeof seed === 'number' && Number.isSafeInteger(seed) && seed >= 0 ? String(seed) : 'none';
 }
 
+/** True when `content` hashes to the sha named in pre-schema key `key` (a real copy, never
+ *  overwritten). False = the value under the key is provably garbage (torn write, lying disk). */
+export function preSchemaContentMatches(key: string, content: string): boolean {
+  const sha = key.slice(key.lastIndexOf(':') + 1);
+  return sha.length === 12 && sha256Hex(content).slice(0, 12) === sha;
+}
+
 export function preSchemaKey(fromSchemaId: string, save: unknown, raw: string): string {
   return `${PRE_SCHEMA_PREFIX}${fromSchemaId}:${clubIdOf(save)}:${sha256Hex(raw).slice(0, 12)}`;
 }

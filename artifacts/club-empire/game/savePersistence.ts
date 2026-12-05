@@ -1,6 +1,6 @@
 import { createGame, parseSave, type Game } from './engine';
 import { quarantineOk } from './league/migrate';
-import { clubIdOf, PRE_SCHEMA_PREFIX, preSchemaKey, quarantineKey, recordCopy, SECTION_QUARANTINE_PREFIX } from './save/copies';
+import { clubIdOf, PRE_SCHEMA_PREFIX, preSchemaContentMatches, preSchemaKey, quarantineKey, recordCopy, SECTION_QUARANTINE_PREFIX } from './save/copies';
 import { migrateSave, MIGRATION_STEPS, type MigrationStep } from './save/migrations';
 import { CURRENT_SCHEMA, isTooNewForBuild, readSchema } from './save/schema';
 
@@ -168,8 +168,8 @@ async function writeVerified(storage: SaveStorage, key: string, value: string) {
  *  1. migrate in memory; the result must pass parseSave, carry the target marker and keep cash
  *     and shop history (shopReceiptIds, testAdClaimedAt) unchanged (A-SAV-14);
  *  2. invalid sections that were replaced are kept under SECTION_QUARANTINE_PREFIX (R4);
- *  3. on a schema change the raw save is kept under its own pre-schema key (never overwritten,
- *     read back), then older copies are pruned (at most 2 + the active club's, R11);
+ *  3. on a schema change the raw save is kept under its own pre-schema key (read back; a value
+ *     there is never overwritten unless it does not hash to the key's sha, i.e. is garbage), then older copies are pruned (at most 2 + the active club's, R11);
  *  4. `swap` (primary only): the result is written to MIGRATION_STAGING_KEY and read back, then to
  *     SAVE_KEY, then staging is cleared. Staging is a write probe, not a recovery source: the
  *     protection against a torn SAVE_KEY write is RC's BACKUP_KEY, which loadSave wrote with the
@@ -223,7 +223,10 @@ async function applyFramework(storage: SaveStorage, raw: string, game: Game, swa
     const key = preSchemaKey(result.from.id, game, raw);
     try {
       const there = await storage.getItem(key);
-      if (!isEmpty(there) && there !== raw) throw new Error('A different pre-migration copy already uses this key.');
+      // v2.1: the key names the sha256 of its content. A value that hashes to that name is a real
+      // copy and is never overwritten. One that does not (a torn write, a lying disk) is provably
+      // garbage: it is replaced by the verified copy (write + read-back) before SAVE_KEY is touched.
+      if (!isEmpty(there) && there !== raw && preSchemaContentMatches(key, there)) throw new Error('A different pre-migration copy already uses this key.');
       await writeVerified(storage, key, raw);
     } catch (error) {
       warn('Pre-migration copy could not be written; the save was not migrated', error);

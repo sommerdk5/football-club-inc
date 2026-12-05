@@ -5,7 +5,7 @@ import {
   BACKUP_KEY, loadSave, MIGRATION_STAGING_KEY, NewerSaveError, newClub, PRE_SCHEMA_PREFIX, SAVE_KEY, SECTION_QUARANTINE_PREFIX,
   startNewClub, UnreadableSaveError, type SaveStorage,
 } from './savePersistence';
-import { COPIES_INDEX_KEY, MIGRATION_STEPS, migrateSave, preSchemaKey, quarantineKey, recordCopy, saveHash, type MigrationStep } from './save';
+import { COPIES_INDEX_KEY, MIGRATION_STEPS, migrateSave, preSchemaContentMatches, preSchemaKey, quarantineKey, recordCopy, saveHash, type MigrationStep } from './save';
 
 // WP02 internal checks of the loader integration: framework OFF = RC 1.2.0, newer-save refusal
 // with the flag on and off, write-then-swap, per-save pre-migration copy, copy clean-up, section
@@ -112,12 +112,14 @@ async function main() {
     assert.ok(again.kind === 'loaded' && !again.migration);
     assert.equal(saveHash(gameOf(again)), referenceHash, 'idempotent across starts');
     assert.deepEqual(s.writes.slice(before), [BACKUP_KEY]);
-    // A different value already under this save's pre-migration key is never overwritten: no migration.
+    // v2.1: a value under this save's pre-migration key that does not hash to the key is garbage:
+    // replaced by the verified copy, then the migration proceeds (was: refused forever in v2).
+    // A value that does hash to the key is never overwritten (5b, preSchemaContentMatches).
     const c = new FakeStorage(); c.data.set(SAVE_KEY, rcText); c.data.set(PRE, 'other copy');
     const warnings: string[] = [];
     const rc = await loadSave(c, START, (m) => warnings.push(m), ON);
-    assert.ok(rc.kind === 'loaded' && !rc.migration);
-    assert.equal(c.data.get(PRE), 'other copy'); assert.equal(c.data.get(SAVE_KEY), rcText); assert.equal(warnings.length, 1);
+    assert.ok(rc.kind === 'loaded' && rc.migration?.swapped);
+    assert.equal(c.data.get(PRE), rcText); assert.equal(saveHash(gameOf(rc)), referenceHash); assert.equal(warnings.length, 0);
   }
 
   // 4. Kill at every write (A-SAV-12): the primary always loads (old or fully migrated) and a
@@ -159,9 +161,36 @@ async function main() {
     assert.equal(s.data.get(SAVE_KEY), rcText, `${label}: primary untouched`);
     assert.equal(warnings.length, 1, `${label}: one warning (${warnings})`);
     s.failWrites.clear(); s.lie.clear();
-    if (s.data.get(PRE) !== undefined && s.data.get(PRE) !== rcText) s.data.set(PRE, ''); // the lying disk left junk
+    // v2.1: junk a lying disk left under the pre-schema key is replaced on the retry (no manual clean-up).
     const next = await loadSave(s, START, undefined, ON);
     assert.equal(saveHash(gameOf(next)), referenceHash, `${label}: retry succeeds`);
+    assert.equal(s.data.get(PRE), rcText, `${label}: verified copy under the key`);
+  }
+
+  // 5b. v2.1 (test agent finding): garbage under the save's own sha-named pre-schema key (torn
+  //     write, lying disk) is provably not the copy: it is overwritten with the verified copy and
+  //     the migration proceeds. A value that hashes to the key's sha is never overwritten, and the
+  //     primary is not touched until the copy reads back.
+  assert.equal(preSchemaContentMatches(PRE, rcText), true, 'the real copy matches its key');
+  for (const junk of [rcText.slice(0, Math.floor(rcText.length / 2)), 'x', rcText + ' ', '\u0000'.repeat(8)]) {
+    assert.equal(preSchemaContentMatches(PRE, junk), false);
+    const s = new FakeStorage(); s.data.set(SAVE_KEY, rcText); s.data.set(PRE, junk);
+    const r = await loadSave(s, START, undefined, ON);
+    assert.ok(r.kind === 'loaded' && r.migration?.swapped, `junk ${junk.length}: migrates`);
+    assert.equal(s.data.get(PRE), rcText, 'junk replaced by the verified copy');
+    assert.equal(saveHash(gameOf(r)), referenceHash);
+    // Still lying: the copy never verifies, so the primary stays the RC save.
+    const l = new FakeStorage(); l.data.set(SAVE_KEY, rcText); l.data.set(PRE, junk); l.lie.add(PRE_SCHEMA_PREFIX);
+    const rl = await loadSave(l, START, () => {}, ON);
+    assert.ok(rl.kind === 'loaded' && !rl.migration); assert.equal(l.data.get(SAVE_KEY), rcText, 'primary untouched while unverified');
+  }
+  {
+    // A value whose content hashes to the key's sha is a real copy: never overwritten. (A true
+    // collision cannot be built; the guard is shown with a key named after a different text.)
+    const other = JSON.stringify({ ...JSON.parse(rcText), cash: 1 });
+    const key = preSchemaKey('RC1.2.0', rcGame, other);
+    assert.equal(preSchemaContentMatches(key, other), true);
+    assert.equal(preSchemaContentMatches(key, rcText), false);
   }
 
   // 6. R8: the loader's own invariant rejects a step that changes protected data.

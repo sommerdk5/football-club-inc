@@ -3,7 +3,7 @@
 | Felt | Værdi |
 |---|---|
 | Ejer | Dev-1 (WP02), gren `claude/wp02-save-framework` |
-| Kontraktversion | **2** (brydende ændringer i forhold til v1.1 efter review; se §6 Ændringslog). Ændres kun med besked i commit-beskeden: "contract wp02-save-api vN" |
+| Kontraktversion | **2.1** (v2.1 er additiv; v2 var brydende ændringer i forhold til v1.1 efter review; se §6 Ændringslog). Ændres kun med besked i commit-beskeden: "contract wp02-save-api vN" |
 | Krav | A-SAV-01–03, 05, 07, 10–14, 20–21, 30–32, 40–41, 44–45 (dækning: `wp02-rapport.md`) |
 
 Alle stier er relative til `artifacts/club-empire/`. Alle funktioner i `game/save/**` er rene (ingen React Native, ingen I/O) undtagen dem, der tager en `SaveStorage`.
@@ -38,7 +38,7 @@ Alle stier er relative til `artifacts/club-empire/`. Alle funktioner i `game/sav
 
 | Nøgle | Format | Regel |
 |---|---|---|
-| `PRE_SCHEMA_PREFIX` | `club-empire/save/v1:pre-schema:<fraSkemaId>:<clubId>:<sha256(råsave)[0..12]>` | `clubId` er savets `identitySeed` (decimalt), eller `none`. Én nøgle pr. save: samme indhold giver samme nøgle. Overskrives aldrig. Ligger der en anden værdi, migreres der ikke |
+| `PRE_SCHEMA_PREFIX` | `club-empire/save/v1:pre-schema:<fraSkemaId>:<clubId>:<sha256(råsave)[0..12]>` | `clubId` er savets `identitySeed` (decimalt), eller `none`. Én nøgle pr. save: samme indhold giver samme nøgle. En værdi, hvis sha256 passer til nøglen, overskrives aldrig (ligger der en anden sådan værdi, migreres der ikke). En værdi, der ikke hasher til nøglens sha (revet skrivning, løgnagtig disk), er bevisligt affald og erstattes af den verificerede kopi (skriv + læs tilbage), før primærsaven røres (v2.1) |
 | `PRE_IMPORT_PREFIX` | `club-empire/save/v1:pre-import:<now ms>`, ved kollision + `-<sha256(nuværende)[0..8]>` | Skrives i test-slottet før import og læses tilbage |
 | `SECTION_QUARANTINE_PREFIX` | `club-empire/save/v1:section-quarantine:<sektion>:<sha256(JSON(værdi))[0..16]>` | Idempotent. Højst de **5 nyeste** (`QUARANTINE_KEEP`), med samme indeks og regler som R11 |
 | `COPIES_INDEX_KEY` | `club-empire/save/v1:copies` = `{ "v": 1, "preSchema": [...], "preImport": [...], "quarantine": [...] }` | Ældste først |
@@ -127,6 +127,7 @@ export function sectionSizes(save: Record<string, unknown>): Record<string, numb
 export const PRE_SCHEMA_PREFIX, PRE_IMPORT_PREFIX, SECTION_QUARANTINE_PREFIX, COPIES_INDEX_KEY; export const COPIES_KEEP = 2; export const QUARANTINE_KEEP = 5;
 export function clubIdOf(save: unknown): string;
 export function preSchemaKey(fromSchemaId: string, save: unknown, raw: string): string;
+export function preSchemaContentMatches(key: string, content: string): boolean; // v2.1: indholdet hasher til nøglens sha
 export function quarantineKey(section: string, value: unknown): string;
 export function recordCopy(storage: SaveStorage, kind: 'preSchema' | 'preImport' | 'quarantine', key: string, protect?: (key: string) => boolean): Promise<string[]>; // returnerer slettede nøgler
 ```
@@ -242,3 +243,4 @@ Uændret API.
   - `newClub` er ny, og `startNewClub` har fået `options`.
   - Budget og eksportgrænse er nu 400 000 og 250 000 bytes.
 - v2, tilføjelse (5.12.2026): karantænekopier ryddes op til de 5 nyeste (`QUARANTINE_KEEP`, kopiindeksets `quarantine`-liste).
+- **v2.1 (5.12.2026, additiv, testagentens fund):** affald under savets egen pre-schema-nøgle (indhold, der ikke hasher til nøglens sha) blokerede migrationen for altid. Det overskrives nu med den verificerede kopi; en værdi med passende hash overskrives aldrig; primærsaven røres først, når kopien er læst tilbage. Ny funktion `preSchemaContentMatches`.
