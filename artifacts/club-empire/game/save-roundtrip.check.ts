@@ -177,9 +177,9 @@ async function main() {
         if (later.season !== stored.season || later.round !== stored.round) assert.equal(watermark.compareWatermark(later, stored), 'unknown', `${c.id}: backwards must be "unknown"`);
       }
     });
-  await suite.pending('A-SAV-07', 'clk stores the watermark and the new build recreates 1.2.0-played events only when exact (else marks them unknown)',
+  await suite.pending('A-SAV-07', 'clk stores the watermark and the new build recreates 1.2.0-played events only when exact (else marks them unknown)', 'WP05',
     'WP05: watermark fields in clk rev 1 and the calendar that uses them');
-  await suite.pending('A-SAV-22', 'compat matrix with TF1 as a second frozen oracle ({1.2.0, TF1} x {load, play, save})',
+  await suite.pending('A-SAV-22', 'compat matrix with TF1 as a second frozen oracle ({1.2.0, TF1} x {load, play, save})', 'TF1',
     'a released TF1 build to vendor as a frozen oracle (after TF1 approval)');
 
   suite.finish();

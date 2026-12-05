@@ -15,8 +15,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const RC120_COMMIT = '390eac2';
-export const HEADER_END = '// @rc120-oracle-end-header';
+import { header, HEADER_END, RC120_COMMIT } from './header.mjs';
+export { header, HEADER_END, RC120_COMMIT };
 export const FILES = [
   'artifacts/club-empire/game/config.ts',
   'artifacts/club-empire/game/engine.ts',
@@ -42,13 +42,6 @@ export const FILES = [
 
 /** Path inside the oracle directory: artifacts/club-empire/game/x.ts -> game/x.ts, lib/... unchanged. */
 export const oraclePath = (p) => p.replace(/^artifacts\/club-empire\//, '');
-export const header = (p) => [
-  `// FROZEN ORACLE - NEVER EDIT THIS FILE.`,
-  `// Verbatim copy of ${p} from RC 1.2.0 (commit ${RC120_COMMIT}, Build A), vendored by tests/rc120/vendor-rc120.mjs.`,
-  `// Everything below the end marker is byte-identical to the original; game/rc120-oracle.check.ts fails on any edit.`,
-  HEADER_END,
-  '',
-].join('\n');
 export const blobSha = (buf) => createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');

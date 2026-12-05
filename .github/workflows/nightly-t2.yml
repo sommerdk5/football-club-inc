@@ -14,10 +14,15 @@ name: Nightly T2
 #              (SAVE_SEED). Not covered yet: screenshot regression (needs a browser and an
 #              approved baseline) -- see CLAUDE_REVIEW/impl/wp03-rapport.md
 #
-# Note: GitHub only fires `schedule` from the workflow file on the repository's default branch.
-# Until this file reaches the default branch, start it with "Run workflow" (workflow_dispatch)
-# and choose the branch; the scheduled run checks out claude/next-integration explicitly.
+# Note: GitHub only fires `schedule` and `workflow_dispatch` from the workflow file on the
+# repository's default branch. Until this file is there, T2 runs on every push to
+# claude/next-integration (above) and is also run locally before each batch:
+#   SAVE_TIER=T2 SAVE_EXPECT_WP02=1 RC120_REQUIRE_GIT=1 node scripts/run-checks.mjs --require-db --with-bundle-export
 on:
+  # Every push to the integration branch (= every owner-approved batch). A push uses the workflow
+  # file from the pushed commit, so this works before the file reaches the default branch.
+  push:
+    branches: [claude/next-integration]
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
@@ -38,8 +43,10 @@ env:
   ENABLE_APPLE_PRODUCTION_PURCHASES: 'false'
   RC120_REQUIRE_GIT: '1'
   SAVE_TIER: T2
+  # T2 tests the integration branch, where WP02 is expected: contract cases may not go PENDING.
+  SAVE_EXPECT_WP02: '1'
   # Scheduled runs test the integration branch; manual runs the chosen ref or their own branch.
-  TEST_REF: ${{ github.event_name == 'schedule' && 'claude/next-integration' || github.event.inputs.ref || github.ref }}
+  TEST_REF: ${{ github.event_name == 'schedule' && 'claude/next-integration' || github.event.inputs.ref || github.sha }}
 
 jobs:
   t2-full:

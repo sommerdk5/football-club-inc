@@ -24,12 +24,13 @@
 // WP03 save checks (save-roundtrip, save-migration, save-budget, save-exportimport, rc120-oracle; MASTER-del-A §4):
 // they compare against the frozen RC 1.2.0 oracle in game/fixtures/rc120. SAVE_TIER=T2 (nightly)
 // adds the 400/1,000 h corpus and enforces the perf budgets. Cases that need the WP02 save
-// framework are run and listed as PENDING in the summary; they are never counted as passed.
+// framework (or WP05/WP06/TF1) are listed as PENDING with what they await, never counted as passed.
+// SAVE_EXPECT_WP02=1 turns every WP02 contract case that cannot find the WP02 API into a FAIL.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { rc120AliasPlugin } from '../tests/rc120/esbuild-alias.mjs';
 import { optionalModulePlugin } from '../tests/save/optional-module.mjs';
 
@@ -81,7 +82,8 @@ if (!args.has('--skip-typecheck') && (!only || only === 'typecheck:checks')) {
   const tsc = spawnSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.checks.json'], { cwd: appDir, encoding: 'utf8' });
   const out = `${tsc.stdout ?? ''}${tsc.stderr ?? ''}`;
   const perFile = new Map();
-  for (const m of out.matchAll(/^([^\s(][^(]*)\(\d+,\d+\): error TS\d+/gm)) perFile.set(m[1], (perFile.get(m[1]) ?? 0) + 1);
+  // Lazy match up to the LAST '(line,col): error' so paths with parentheses (app/(tabs)/x.tsx) count.
+  for (const m of out.matchAll(/^(.+?)\(\d+,\d+\): error TS\d+/gm)) perFile.set(m[1], (perFile.get(m[1]) ?? 0) + 1);
   const problems = [], notes = [];
   for (const [file, n] of perFile) {
     const allowed = CHECKS_TYPECHECK_ALLOWLIST.get(file);
@@ -97,13 +99,35 @@ if (!args.has('--skip-typecheck') && (!only || only === 'typecheck:checks')) {
     problems.length ? problems.join('; ') : `${allowedCount} allowlisted error(s) in ${CHECKS_TYPECHECK_ALLOWLIST.size} RC file(s)`);
 }
 
-// Bundles are written next to game/ so relative import.meta.url paths
-// (e.g. '../assets/grounds/') resolve exactly as they do from the source file.
 // File names carry this run's pid and only this run's files are removed afterwards, so two runs
-// at the same time never delete each other's bundles or reports.
+// at the same time never delete each other's bundles or reports. Files left by an interrupted run
+// (its pid no longer alive, or older than 24 h) are removed at start.
 const outDir = join(appDir, '.check-build');
 const own = [];
 mkdirSync(outDir, { recursive: true });
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+for (const rel of readdirSync(outDir, { recursive: true })) {
+  const f = join(outDir, String(rel));
+  try {
+    if (!statSync(f).isFile()) continue;
+    const pid = Number(/\.(\d+)\.(?:mjs|report\.json)$/.exec(String(rel))?.[1]);
+    if ((pid && pid !== process.pid && !alive(pid)) || Date.now() - statSync(f).mtimeMs > 24 * 3600_000) rmSync(f, { force: true });
+  } catch { /* removed by another run */ }
+}
+// Each source file's import.meta.url is replaced by that file's own URL, so relative URLs
+// (new URL('../assets/x', import.meta.url)) resolve exactly as from the source file, wherever the
+// bundle is written (also for checks in sub-folders of game/).
+const sourceUrlPlugin = {
+  name: 'source-import-meta-url',
+  setup(b) {
+    b.onLoad({ filter: /\.(ts|tsx)$/ }, args => {
+      if (args.path.includes(`${sep}node_modules${sep}`) || !args.path.startsWith(appDir + sep)) return undefined;
+      const text = readFileSync(args.path, 'utf8');
+      if (!text.includes('import.meta.url')) return undefined;
+      return { contents: text.replaceAll('import.meta.url', JSON.stringify(pathToFileURL(args.path).href)), loader: args.path.endsWith('x') ? 'tsx' : 'ts' };
+    });
+  },
+};
 try {
   // game/*.check.ts and checks in sub-folders (e.g. game/save/*.check.ts -> name "save/x");
   // fixtures/ holds frozen or generated data and is never searched.
@@ -129,7 +153,7 @@ try {
         outfile, bundle: true, platform: 'node', format: 'esm', logLevel: 'error',
         // The frozen RC 1.2.0 oracle (game/fixtures/rc120) uses its own vendored @workspace/api-zod.
         // 'optional:<path>' imports resolve to an empty stub when the module is not in this build.
-        plugins: [rc120AliasPlugin(appDir), optionalModulePlugin()],
+        plugins: [rc120AliasPlugin(appDir), optionalModulePlugin(), sourceUrlPlugin],
         // Some transitive CommonJS code calls require(); give ESM bundles one.
         banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
       });
@@ -145,7 +169,7 @@ try {
     const report = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null;
     if (report?.pendingCases?.length) pendingCases.push(...report.pendingCases.map(c => `check:${name} ${c}`));
     record(`check:${name}`, code === 0 ? 'PASS' : 'FAIL', Date.now() - t,
-      report ? `${report.passed} passed, ${report.failed} failed, ${report.pending} pending (awaiting WP02)${report.unexpectedPass ? `, ${report.unexpectedPass} UNEXPECTED PASS` : ''}` : '');
+      report ? `${report.passed} passed, ${report.failed} failed, pending: ${Object.entries(report.pendingBy ?? {}).map(([w, n]) => `${n} awaiting ${w}`).join(', ') || 'none'}${report.unexpectedPass ? `, ${report.unexpectedPass} UNEXPECTED PASS` : ''}` : '');
   }
 } finally {
   for (const f of own) rmSync(f, { force: true });
@@ -190,7 +214,7 @@ const count = s => results.filter(r => r.status === s).length;
 console.log(`\nSummary: ${count('PASS')} passed, ${count('FAIL')} failed, ${count('SKIP')} skipped`);
 for (const r of results.filter(r => r.status !== 'PASS')) console.log(`  ${r.status} ${r.name}${r.note ? ` — ${r.note}` : ''}`);
 if (pendingCases.length) {
-  console.log(`Pending save cases (run, not counted as passed; awaiting WP02): ${pendingCases.length}`);
+  console.log(`Pending save cases (not counted as passed; each names what it awaits): ${pendingCases.length}`);
   for (const c of pendingCases) console.log(`  PENDING ${c}`);
 }
 process.exitCode = count('FAIL') > 0 ? 1 : 0;

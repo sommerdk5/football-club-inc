@@ -6,11 +6,13 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import manifest from './fixtures/rc120/manifest.json';
 import { rc120AliasPlugin } from '../../../tests/rc120/esbuild-alias.mjs';
+import { header } from '../../../tests/rc120/header.mjs';
 
 // Guard for the frozen RC 1.2.0 save oracle in game/fixtures/rc120 (A-SAV-20, A-TEK-10, A-TEK-16).
 // The oracle must stay byte-identical to commit 390eac2 forever:
-//  1. every file carries the frozen-oracle header, and the bytes below it have exactly the git
-//     blob SHA-1 recorded in manifest.json (so any edit fails, even without git);
+//  1. every file starts with EXACTLY the frozen-oracle header (byte for byte, so no code can be
+//     injected above the end marker), and the bytes below it have exactly the git blob SHA-1
+//     recorded in manifest.json (so any edit fails, even without git);
 //  2. no file is added to or missing from the oracle directory;
 //  3. when git has commit 390eac2 (CI fetches full history), manifest.json itself is checked
 //     against `git ls-tree`, so the manifest cannot be edited together with a file.
@@ -32,12 +34,10 @@ async function main() {
   // 1. header + content hash per file.
   for (const f of files) {
     const buf = readFileSync(join(dir, f.path));
-    const text = buf.toString('utf8');
-    assert.ok(text.startsWith('// FROZEN ORACLE - NEVER EDIT THIS FILE.\n'), `${f.path}: frozen header missing`);
-    assert.ok(text.includes(`// Verbatim copy of ${f.source} from RC 1.2.0 (commit 390eac2, Build A)`), `${f.path}: header names its source`);
-    const at = buf.indexOf(END);
-    assert.ok(at > 0, `${f.path}: header end marker missing`);
-    const body = buf.subarray(at + END.length);
+    const head = Buffer.from(header(f.source), 'utf8');
+    assert.ok(buf.subarray(0, head.length).equals(head), `${f.path}: header is not exactly the frozen-oracle header (edited or code injected above the end marker)`);
+    assert.equal(buf.indexOf(END), head.length - END.length, `${f.path}: end marker must close the fixed header`);
+    const body = buf.subarray(head.length);
     assert.equal(body.length, f.bytes, `${f.path}: size differs from RC 1.2.0 -- the frozen oracle was edited`);
     assert.equal(blob(body), f.blob, `${f.path}: content differs from RC 1.2.0 -- the frozen oracle was edited`);
   }

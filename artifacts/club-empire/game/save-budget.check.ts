@@ -3,8 +3,8 @@
 //             target at 1,000 h is reported, not enforced (§15 nr. 5: evaluated in del B)
 //   A-SAV-32  del A's own sections are small and bounded by caps, not by play time
 //   A-SAV-30  Node perf proxy: club-year change < 50 ms, save write (serialisation) < 16 ms.
-//             Enforced in T2 (nightly, SAVE_TIER=T2). In T1 the numbers are printed and only a
-//             gross regression (> 10x budget) fails, so a busy shared runner cannot flake a PR.
+//             Enforced at 1x in T2 (SAVE_TIER=T2). In T1 (every PR) a value above 3x the budget
+//             fails (measured: ~1 ms and ~2-6 ms, so 3x still leaves room for slower runners).
 //   A-SAV-15  corpus: Build A saves, synthetic small/large/extreme saves, historic shapes
 import * as rc from './fixtures/rc120/game/engine';
 import * as cur from './engine';
@@ -63,7 +63,7 @@ async function main() {
     console.log(`          added sections: ${Object.keys(grown).length ? Object.entries(grown).map(([k, xs]) => `${k} (${Math.max(...xs)} B max)`).join(', ') : 'none (WP02 framework not in this build)'}`);
   });
 
-  await suite.test('A-SAV-30', `perf proxy: save write < ${PERF.saveWriteMs} ms, club-year change < ${PERF.yearChangeMs} ms (${enforcePerf ? 'enforced' : 'reported; fails only > 10x'})`, () => {
+  await suite.test('A-SAV-30', `perf proxy: save write < ${PERF.saveWriteMs} ms, club-year change < ${PERF.yearChangeMs} ms (${enforcePerf ? 'enforced' : 'reported; fails only > 3x'})`, () => {
     // Save write = serialising the largest corpus save (the app writes the whole save every ~5 s).
     const largest = saves.map(s => cur.parseSave(s.raw)).sort((a, b) => JSON.stringify(b).length - JSON.stringify(a).length)[0];
     for (let i = 0; i < 20; i++) JSON.stringify(largest); // warm-up
@@ -84,12 +84,12 @@ async function main() {
     assert.ok(yearMs.length >= 3, 'could not observe 3 season changes');
     const yearChange = median(yearMs);
     console.log(`          save write ${writeMs.toFixed(2)} ms (${kb(JSON.stringify(largest).length)}), club-year change median ${yearChange.toFixed(2)} ms of [${yearMs.map(x => x.toFixed(1)).join(', ')}]`);
-    const factor = enforcePerf ? 1 : 10;
+    const factor = enforcePerf ? 1 : 3;
     assert.ok(writeMs < PERF.saveWriteMs * factor, `save write ${writeMs.toFixed(2)} ms >= ${PERF.saveWriteMs * factor} ms`);
     assert.ok(yearChange < PERF.yearChangeMs * factor, `club-year change ${yearChange.toFixed(2)} ms >= ${PERF.yearChangeMs * factor} ms`);
   });
 
-  await suite.pending('A-SAV-30', 'club-year change measured on the WP05 club calendar (clk) instead of the senior season rollover',
+  await suite.pending('A-SAV-30', 'club-year change measured on the WP05 club calendar (clk) instead of the senior season rollover', 'WP05',
     'WP05 club calendar in clk (the proxy uses the senior season rollover until then)');
 
   suite.finish();

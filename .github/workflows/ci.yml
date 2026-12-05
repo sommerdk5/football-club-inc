@@ -51,6 +51,11 @@ jobs:
       # 390eac2 itself, not only against its own manifest (game/rc120-oracle.check.ts).
       RC120_REQUIRE_GIT: '1'
       SAVE_TIER: T1
+      # On the integration branch (pushes to it and PRs into it) the WP02 save framework is
+      # expected: a WP02 contract case that cannot find the API FAILS instead of going PENDING.
+      # NOTE: a PR into claude/next-integration from a branch without WP02 therefore fails until
+      # WP02 is on the integration branch (intended: WP02 lands in the first batch).
+      SAVE_EXPECT_WP02: ${{ (github.base_ref == 'claude/next-integration' || github.ref == 'refs/heads/claude/next-integration') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
         with:
