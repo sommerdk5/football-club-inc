@@ -19,7 +19,8 @@ import { usePathname } from 'expo-router';
 import { fs, numFont, sig4Text, typographyOn } from '@/components/typography';
 import { cashRoom, hudVariantFor, ringOffset } from '@/components/hudShell';
 import { digitCell, fitScale, splitDigits } from '@/components/tabularDigits';
-import { REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
+import { HUD_MAX_FONT_SCALE, REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
+import { TEXT_FLOOR } from '@/constants/tokens';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
 
 export const F = {
@@ -83,31 +84,35 @@ export function Crest({ crest, primary, secondary, label, size = 44 }: { crest: 
  */
 function TabNum({ text, font, size, style, label, testID, maxScale, fit, fitText }: {
   text: string; font: string; size: number; style: TextStyle | TextStyle[]; label?: string; testID?: string;
-  /** WP18 HUD cap (a11y.dynamicType): cells and text grow at most this much; undefined = RC (no cap). */
+  /** WP18 HUD cap: cells and text grow at most this much. Digit cells exist only with ui.typographyV2,
+   *  and then the 1.3× HUD cap applies even with a11y.dynamicType OFF (undefined = HUD_MAX_FONT_SCALE). */
   maxScale?: number;
   /** Width in pt the digits must fit in (the 44 pt ring); cells and text shrink if needed. */
   fit?: number;
-  /** Width in pt the whole text must fit in (HUD cash on one line); every character counted as a cell. */
+  /** Width in pt the whole text must fit in (HUD cash on one line); every character counted as a cell.
+   *  Never below the 12 pt text floor: below that the title gives up the width instead. */
   fitText?: number;
 }) {
   const { fontScale } = useWindowDimensions();
-  const scaled = maxScale !== undefined ? Math.min(fontScale, maxScale) : fontScale;
+  const cap = maxScale ?? HUD_MAX_FONT_SCALE;
+  const scaled = Math.min(fontScale, cap);
   const raw = digitCell(font, size, scaled);
   const segs = splitDigits(text);
+  const floor = Math.min(1, TEXT_FLOOR / (size * scaled));
   const k = raw === null ? 1 : Math.min(
     fit === undefined ? 1 : fitScale(raw, segs.filter(x => x.digit).length, fit),
-    fitText === undefined ? 1 : fitScale(raw, [...text].length, fitText));
+    fitText === undefined ? 1 : Math.max(floor, fitScale(raw, [...text].length, fitText)));
   const cell = raw === null ? null : raw * k;
   const shrink = k < 1 ? { fontSize: size * k } : null;
   const a11y = label !== undefined
     ? { accessible: true, accessibilityLabel: label }
     : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
-  if (cell === null) return <Text testID={testID} maxFontSizeMultiplier={maxScale} style={style} {...(label !== undefined ? { accessibilityLabel: label } : {})}>{text}</Text>;
+  if (cell === null) return <Text testID={testID} maxFontSizeMultiplier={cap} style={style} {...(label !== undefined ? { accessibilityLabel: label } : {})}>{text}</Text>;
   return (
     <View testID={testID} {...a11y} style={{ flexDirection: 'row', alignItems: 'center' }}>
       {segs.map((seg, i) => seg.digit
-        ? <View key={i} style={{ width: cell, alignItems: 'center' }}><Text maxFontSizeMultiplier={maxScale} style={[style, shrink]}>{seg.ch}</Text></View>
-        : <Text key={i} maxFontSizeMultiplier={maxScale} style={[style, shrink]}>{seg.text}</Text>)}
+        ? <View key={i} style={{ width: cell, alignItems: 'center' }}><Text maxFontSizeMultiplier={cap} style={[style, shrink]}>{seg.ch}</Text></View>
+        : <Text key={i} maxFontSizeMultiplier={cap} style={[style, shrink]}>{seg.text}</Text>)}
     </View>
   );
 }
@@ -116,7 +121,7 @@ function TabNum({ text, font, size, style, label, testID, maxScale, fit, fitText
  * HUD cash width (ui.typographyV2 digit cells): Screen measures the title block, CashTicker its own
  * width; `room` is what the cash may use so it stays on one line. Empty (RC) with the flag OFF.
  */
-const CashFit = React.createContext<{ room?: number; onCash?: (width: number) => void }>({});
+const CashFit = React.createContext<{ room?: number; onCash?: (width: number) => void; onLine?: (width: number) => void }>({});
 
 /** Cash readout that does a little bounce when a big payout lands. */
 function CashTicker({ cash }: { cash: number }) {
@@ -176,10 +181,11 @@ function SettingsGear() {
 /** Tappable balance with a visible "+" so it reads as the Shop entry (A-NAV-10). Navigation only. */
 function ShopFromBalance({ cash }: { cash: number }) {
   const c = useColors();
+  const fit = React.useContext(CashFit);
   return (
     <Pressable testID="hud-shop" onPress={() => { tap(); router.push(SHOP_ROUTE); }} accessibilityRole="button"
       accessibilityLabel={shopFromBalanceLabel(hudMoney(cash), exactMoneyText(cash))} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      style={({ pressed }) => [s.row, { gap: 6, opacity: pressed ? 0.8 : 1 }]}>
+      style={({ pressed }) => [s.row, { gap: 6, opacity: pressed ? 0.8 : 1 }]} onLayout={fit.onLine && ((e) => fit.onLine?.(e.nativeEvent.layout.width))}>
       <CashTicker cash={cash} />
       <View style={[s.shopPlus, { backgroundColor: c.accent }]}>
         <Text style={[s.shopPlusText, { color: c.secondary }]}>+</Text>
@@ -285,7 +291,7 @@ function MatchdayRingHud() {
           strokeDasharray={`${2 * Math.PI * R}`} strokeDashoffset={ringOffset(frac, R)} strokeLinecap="round" transform="rotate(-90 22 22)" />
       </Svg>
       {typographyOn()
-        ? <TabNum text={value} font={F.b} size={fs(10)} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground }} maxScale={ringTextScale(scale)} fit={RING_DIGITS_FIT} />
+        ? <TabNum text={value} font={F.b} size={fs(10)} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground }} maxScale={ringTextScale(scale ?? HUD_MAX_FONT_SCALE)} fit={RING_DIGITS_FIT} />
         : <Text maxFontSizeMultiplier={ringTextScale(scale)} adjustsFontSizeToFit={scale !== undefined} minimumFontScale={scale !== undefined ? 0.7 : undefined}
             style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>}
     </Pressable>
@@ -416,10 +422,16 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
   const cashFitOn = typographyOn();
   const [titleW, setTitleW] = React.useState<number | null>(null);
   const [cashW, setCashW] = React.useState<number | null>(null);
+  const [lineW, setLineW] = React.useState<number | null>(null);
+  const [columnW, setColumnW] = React.useState<number | null>(null);
   const settle = (set: React.Dispatch<React.SetStateAction<number | null>>) => (w: number) => set((old) => (old !== null && Math.abs(old - w) < 1 ? old : w));
   const cashFit = React.useMemo(() => (cashFitOn
-    ? { room: titleW !== null && cashW !== null ? cashRoom(titleW, cashW) : undefined, onCash: settle(setCashW) }
-    : {}), [cashFitOn, titleW, cashW]);
+    ? {
+      room: titleW !== null && cashW !== null ? cashRoom({ title: titleW, cash: cashW, line: lineW ?? undefined, column: columnW ?? undefined }) : undefined,
+      onCash: settle(setCashW), onLine: settle(setLineW),
+    }
+    : {}), [cashFitOn, titleW, cashW, lineW, columnW]);
+  const onColumn = cashFitOn ? (e: LayoutChangeEvent) => settle(setColumnW)(e.nativeEvent.layout.width) : undefined;
   const onTitle = cashFitOn ? (e: LayoutChangeEvent) => settle(setTitleW)(e.nativeEvent.layout.width) : undefined;
   const tabsV2 = useFeatureFlag('nav.tabsV2');
   const scale = useHudFontScale();
@@ -435,7 +447,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
         </View>
         <MatchdayRingHud />
         {tabsV2 && <SettingsGear />}
-        <View style={{ alignItems: 'flex-end' }}>
+        <View style={{ alignItems: 'flex-end' }} onLayout={onColumn}>
           <HeaderCash />
           <NetLine />
         </View>
