@@ -296,3 +296,4 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - Ejeren har købt ekstra forbrug efter at have ramt ugegrænsen (nulstilling 9/12 kl. 14 UTC). Agenterne genoptaget, hvor de slap.
 - Natlig T2 (t2-seeds) rød på `3c64be2`: `league-fuzz` seed 15838 – `cal.next` ændres ved genindlæsning af save skrevet af gammel build 9f88976. **Reproduceret på frosset RC `390eac2`** → fejlen findes allerede i 1.2.0/Build A, ikke forårsaget af del A. Testen svækkes ikke.
 - Årsagsanalyse (uden kodeændring) sat i gang. En rettelse rører kampplanlægning (offline-kampafvikling) og kræver ejerens særskilte godkendelse.
+- Ejeren: "Ja til fejlsøgning af kampdag." Godkender årsagsanalysen. Selve rettelsen forelægges som konkret forslag til særskilt godkendelse; offlineprincippet røres ikke.
