@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
@@ -17,6 +17,7 @@ import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { fs, moneySig4, numFont, sig4Text, typographyOn } from '@/components/typography';
 import { hudVariantFor, ringOffset } from '@/components/hudShell';
+import { digitCell, splitDigits } from '@/components/tabularDigits';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -64,6 +65,27 @@ export function Crest({ crest, primary, secondary, label, size = 44 }: { crest: 
   );
 }
 
+/**
+ * Ticking number with fixed-width digit cells (A-DS-10, ui.typographyV2): every digit sits in a cell as
+ * wide as the font's widest digit, so the amount does not jump. Separators and suffixes are plain text.
+ * With `label` the whole number is one VoiceOver element; without, the parent element speaks for it.
+ */
+function TabNum({ text, font, size, style, label, testID }: { text: string; font: string; size: number; style: TextStyle | TextStyle[]; label?: string; testID?: string }) {
+  const { fontScale } = useWindowDimensions();
+  const cell = digitCell(font, size, fontScale);
+  const a11y = label !== undefined
+    ? { accessible: true, accessibilityLabel: label }
+    : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
+  if (cell === null) return <Text testID={testID} style={style} {...(label !== undefined ? { accessibilityLabel: label } : {})}>{text}</Text>;
+  return (
+    <View testID={testID} {...a11y} style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {splitDigits(text).map((seg, i) => seg.digit
+        ? <View key={i} style={{ width: cell, alignItems: 'center' }}><Text style={style}>{seg.ch}</Text></View>
+        : <Text key={i} style={style}>{seg.text}</Text>)}
+    </View>
+  );
+}
+
 /** Cash readout that does a little bounce when a big payout lands. */
 function CashTicker({ cash }: { cash: number }) {
   const c = useColors();
@@ -83,7 +105,10 @@ function CashTicker({ cash }: { cash: number }) {
   return (
     <Animated.View style={[st, { alignItems: 'flex-end' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
-      <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={typographyOn() ? `Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}` : `Cash ${money(cash)}`}>{hudMoney(cash)}</Text>
+      {typographyOn()
+        ? <TabNum testID="cash" text={hudMoney(cash)} font={s.cash.fontFamily as string} size={24} style={[s.cash, { color: c.secondaryForeground }]}
+            label={`Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}`} />
+        : <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={`Cash ${money(cash)}`}>{money(cash)}</Text>}
     </Animated.View>
   );
 }
@@ -134,7 +159,9 @@ function MatchdayPill() {
       style={({ pressed }) => [s.hudPill, { backgroundColor: c.navySoft, flex: 1, opacity: pressed ? 0.8 : 1 }]}>
       {warn && <Text style={[s.hudLabel, { color: c.rose }]}>⚠</Text>}
       <Text style={[s.hudLabel, { color: waiting ? '#FFF8ECB8' : c.accent }]} numberOfLines={1}>{label}</Text>
-      <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{value}</Text>
+      {typographyOn()
+        ? <TabNum text={value} font={F.b} size={13} style={[s.hudVal, { color: c.secondaryForeground }]} />
+        : <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{value}</Text>}
       <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#FFF8EC22', overflow: 'hidden' }}>
         <View style={{ width: `${frac * 100}%`, height: 6, backgroundColor: waiting ? c.accent : c.primary, borderRadius: 3 }} />
       </View>
@@ -154,7 +181,9 @@ function Hud() {
       <View style={s.row}>
         <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${hudMoney(eco.net)} per minute`}>
           <Text style={[s.hudLabel, { color: c.accent }]}>NET</Text>
-          <Text style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{hudMoney(eco.net)}/min</Text>
+          {typographyOn()
+            ? <TabNum text={`${eco.net >= 0 ? '+' : ''}${hudMoney(eco.net)}/min`} font={F.b} size={13} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]} />
+            : <Text style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{hudMoney(eco.net)}/min</Text>}
         </View>
         <MatchdayPill />
       </View>
@@ -181,6 +210,10 @@ function Hud() {
 function NetLine() {
   const c = useColors();
   const net = useGameSelector((g) => economy(g).net);
+  if (typographyOn()) {
+    return <TabNum testID="hud-net" label={`Net income ${hudMoney(net)} per minute`} text={`${net >= 0 ? '+' : ''}${hudMoney(net)}/min`} font={F.b} size={fs(11)}
+      style={{ fontFamily: F.b, fontSize: fs(11), color: net >= 0 ? c.mint : c.rose }} />;
+  }
   return (
     <Text testID="hud-net" accessibilityLabel={`Net income ${hudMoney(net)} per minute`}
       style={{ fontFamily: F.b, fontSize: fs(11), color: net >= 0 ? c.mint : c.rose, fontVariant: ['tabular-nums'] }}>
@@ -202,7 +235,9 @@ function MatchdayRingHud() {
         <Circle cx={22} cy={22} r={R} stroke={warn ? c.rose : waiting ? c.accent : c.primary} strokeWidth={4} fill="none"
           strokeDasharray={`${2 * Math.PI * R}`} strokeDashoffset={ringOffset(frac, R)} strokeLinecap="round" transform="rotate(-90 22 22)" />
       </Svg>
-      <Text style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>
+      {typographyOn()
+        ? <TabNum text={value} font={F.b} size={fs(10)} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground }} />
+        : <Text style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>}
     </Pressable>
   );
 }

@@ -106,4 +106,52 @@ ok(/\) : \(\n    <View style=\{\[s\.header, \{ paddingTop: top \+ 6, backgroundC
 ok(/testID="hud-league"[\s\S]*accessibilityLabel=\{a11y\}[\s\S]*s\.ring/.test(ui) && /ring: \{ width: 44, height: 44/.test(ui), 'compact ring: 44 pt, labelled');
 ok(/const hudMoney = \(n: number\): string => \(typographyOn\(\) \? moneySig4\(n\) : money\(n\)\);/.test(ui), 'HUD money: RC money() when OFF');
 
+// --- Tabular figures (A-DS-10, coordinator decision): fixed-width digit cells -----------------------
+{
+  const TD = await import('../components/tabularDigits');
+  // Widest digit advance / unitsPerEm, read from the font files (cmap format 4 + hmtx).
+  const widestDigitEm = (file: string): number => {
+    const d = readFileSync(file);
+    const u16 = (o: number) => d.readUInt16BE(o); const i16 = (o: number) => d.readInt16BE(o); const u32 = (o: number) => d.readUInt32BE(o);
+    const tables = new Map<string, number>();
+    for (let i = 0; i < u16(4); i++) tables.set(d.toString('latin1', 12 + 16 * i, 16 + 16 * i), u32(20 + 16 * i));
+    const upem = u16(tables.get('head')! + 18);
+    const cmap = tables.get('cmap')!;
+    let glyph: ((c: number) => number) | null = null;
+    for (let i = 0; i < u16(cmap + 2) && !glyph; i++) {
+      const so = cmap + u32(cmap + 8 + 8 * i);
+      if (u16(so) !== 4) continue;
+      const segX2 = u16(so + 6), ends = so + 14, starts = ends + segX2 + 2, deltas = starts + segX2, ranges = deltas + segX2;
+      glyph = (c: number) => {
+        for (let k = 0; k < segX2 / 2; k++) {
+          if (u16(starts + 2 * k) > c || c > u16(ends + 2 * k)) continue;
+          const ro = u16(ranges + 2 * k);
+          if (ro === 0) return (c + i16(deltas + 2 * k)) & 0xffff;
+          const g = u16(ranges + 2 * k + ro + 2 * (c - u16(starts + 2 * k)));
+          return g ? (g + i16(deltas + 2 * k)) & 0xffff : 0;
+        }
+        return 0;
+      };
+    }
+    const nh = u16(tables.get('hhea')! + 34), hmtx = tables.get('hmtx')!;
+    const adv = (g: number) => u16(hmtx + 4 * Math.min(g, nh - 1));
+    return Math.max(...'0123456789'.split('').map(ch => adv(glyph!(ch.charCodeAt(0))))) / upem;
+  };
+  const interFile = join('node_modules', '@expo-google-fonts', 'inter', '700Bold', 'Inter_700Bold.ttf');
+  ok(Math.abs(TD.DIGIT_EM.BigShoulders_700Bold - widestDigitEm(font)) < 1e-9, 'Big Shoulders: cell = widest digit of the bundled file');
+  ok(existsSync(interFile) && Math.abs(TD.DIGIT_EM.Inter_700Bold - widestDigitEm(interFile)) < 1e-9, 'Inter Bold: cell = widest digit of the font file');
+  ok(TD.digitCell('BigShoulders_700Bold', 24)! >= 24 * 986 / 2000 && TD.digitCell('BigShoulders_700Bold', 24, 1.3)! > TD.digitCell('BigShoulders_700Bold', 24)! && TD.digitCell('Nope', 24) === null && TD.digitCell('Inter_700Bold', 0) === null, 'cell width scales with size and Dynamic Type; unknown font = plain text');
+  const segs = TD.splitDigits('+$1.235M/min');
+  ok(segs.map(x => (x.digit ? `[${x.ch}]` : x.text)).join('') === '+$[1].[2][3][5]M/min' && segs.filter(x => x.digit).length === 4, 'digits as cells, separators/suffix as text');
+  ok(TD.splitDigits('12:05').map(x => (x.digit ? x.ch : `(${x.text})`)).join('') === '12(:)05' && TD.splitDigits('').length === 0, 'clock and empty text');
+  // Same number of cells whatever the digits: a ticking amount keeps its width.
+  const width = (t: string) => TD.splitDigits(t).filter(x => x.digit).length * TD.digitCell('BigShoulders_700Bold', 24)!;
+  ok(width('$1.111M') === width('$4.444M') && width('$1.111M') === width('$8.080M'), 'width independent of the digits shown');
+  // Wiring: every ticking HUD number uses cells only with ui.typographyV2; one VoiceOver label for the cash.
+  ok((ui.match(/\{typographyOn\(\)\n\s+\? <TabNum /g) ?? []).length === 4 && /if \(typographyOn\(\)\) \{\n\s+return <TabNum testID="hud-net" label=/.test(ui), 'cash, NET pill, matchday clock, ring and net/min use cells only with the flag');
+  ok(/<TabNum testID="cash"[^>]*\n\s+label=\{`Cash \$\{hudMoney\(cash\)\}\$\{exactMoneyText\(cash\) \? `, exactly/.test(ui), 'cash: one label with the exact amount');
+  ok(/accessible: true, accessibilityLabel: label \}\n\s+: \{ accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const \}/.test(ui), 'digit cells are never read one by one');
+  ok(/: <Text style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
+}
+
 console.log(`wp06b-design checks passed (${n} assertions)`);
