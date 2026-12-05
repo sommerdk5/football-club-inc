@@ -1,7 +1,7 @@
 // WP06 hooks: WP05 season text in the UI (kontrakter/wp05-ui.md S1-S6, S9) and WP15's Club entry.
 // Flags OFF must give the RC 1.2.0 text; ON uses WP05's formatters. Needs the WP05 and WP15 branches.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createGame } from './engine';
 import { leagueHold } from './leagueStatus';
 import { withWp05Flags } from './calendarFlags';
@@ -52,5 +52,27 @@ for (const f of ['app/(tabs)/league.tsx', 'app/team/[id].tsx', 'components/leagu
 // WP15 entry: RC ClubScreen unless club.stadiumCard.
 const club = src('app/(tabs)/index.tsx');
 ok(club.includes('{card ? <ClubScreenV2 /> : <ClubScreen />}') && /const \{ card \} = useClubFlags\(\);/.test(club), 'ClubRoute: V2 only behind club.stadiumCard');
+
+// WP14a History hub entry (kontrakter/wp14a-entry.md): history.hub ON shows the hub in the History
+// slot, links to it from the RC More screen, and removes the duplicates (Milestones card, Trophies).
+{
+  const nav = await import('../components/navShell');
+  ok(!nav.historySlotShowsHub(false, false) && !nav.historySlotShowsHub(false, true) && !nav.historySlotShowsHub(true, false) && nav.historySlotShowsHub(true, true), 'hub in the slot only with nav.tabsV2 + history.hub');
+  for (const privacyPolicy of [false, true]) {
+    const off = nav.sectionsFor('rcMore', { privacyPolicy });
+    ok(nav.sectionsFor('rcMore', { privacyPolicy, historyHub: false }).join() === off.join(), 'history.hub OFF: RC More sections');
+    const on = nav.sectionsFor('rcMore', { privacyPolicy, historyHub: true });
+    ok(!on.includes('milestones') && on.join() === off.join().replace('milestones', 'historyLink'), 'history.hub ON: More links to History instead of the Milestones card');
+    ok(nav.sectionsFor('settings', { privacyPolicy, historyHub: true }).join() === nav.sectionsFor('settings', { privacyPolicy }).join(), 'Settings unchanged');
+  }
+  ok(nav.leagueViewsFor(false).join() === 'matchday,trophies' && nav.leagueViewsFor(true).join() === 'matchday', 'League: Trophies segment only without the hub');
+  ok(nav.HISTORY_ROUTE === '/history', 'WP14a route');
+  const more = src('app/(tabs)/more.tsx');
+  ok(/if \(historySlotShowsHub\(tabsV2, historyHub\)\) return <PauseWhenBlurred><HistoryScreen \/><\/PauseWhenBlurred>;\n  return <PauseWhenBlurred><MoreScreen screen=\{moreSlotFor\(tabsV2\)\} \/><\/PauseWhenBlurred>;/.test(more), 'More route: RC/History slot unless both flags');
+  ok(more.includes("sections.includes('historyLink')") && more.includes('router.push(HISTORY_ROUTE)'), 'More: History link card');
+  const leagueSrc = src('app/(tabs)/league.tsx');
+  ok(leagueSrc.includes("if (!leagueViewsFor(historyHub).includes('trophies')) return") && leagueSrc.includes("labels={['Matchday', 'Trophies']}"), 'League: RC segments kept for OFF');
+  ok(!src('app/(tabs)/_layout.tsx').includes('history') && !readdirSync('app/(tabs)').includes('history.tsx'), 'no history tab file: flag-OFF tab bar stays RC');
+}
 
 console.log(`wp06-hooks checks passed (${n} assertions)`);

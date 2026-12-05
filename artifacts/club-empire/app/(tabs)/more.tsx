@@ -11,7 +11,9 @@ import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { ClubForm } from '@/components/ClubForm';
 import { TestSaveEntry } from '@/components/testSaveEntry';
-import { moreSlotFor, sectionsFor } from '@/components/navShell';
+import { router } from 'expo-router';
+import { HISTORY_ROUTE, historySlotShowsHub, moreSlotFor, sectionsFor } from '@/components/navShell';
+import { HistoryScreen } from '@/components/history/HistoryScreen';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { PRIVACY_POLICY_URL } from '@/game/contracts/privacy';
 
@@ -151,6 +153,8 @@ export default function MoreRoute() {
   // WP06 (A-NAV-01/04/05): with nav.tabsV2 ON this tab slot is History; More content moves to
   // /settings behind the gear. OFF = the RC More screen.
   const tabsV2 = useFeatureFlag('nav.tabsV2');
+  const historyHub = useFeatureFlag('history.hub'); // WP14a hub in the History slot
+  if (historySlotShowsHub(tabsV2, historyHub)) return <PauseWhenBlurred><HistoryScreen /></PauseWhenBlurred>;
   return <PauseWhenBlurred><MoreScreen screen={moreSlotFor(tabsV2)} /></PauseWhenBlurred>;
 }
 
@@ -176,7 +180,8 @@ export function MoreScreen({ screen = 'rcMore' }: { screen?: 'rcMore' | 'setting
   const [editing, setEditing] = useState(false);
   const milestones = useMemo(() => MILESTONES, []);
   const privacyPolicy = useFeatureFlag('settings.privacyPolicy');
-  const sections = sectionsFor(screen, { privacyPolicy });
+  const historyHub = useFeatureFlag('history.hub');
+  const sections = sectionsFor(screen, { privacyPolicy, historyHub });
   const Container = screen === 'settings' ? SettingsBody : Screen;
   return (
     <Container title={TITLES[screen]}>
@@ -186,6 +191,10 @@ export function MoreScreen({ screen = 'rcMore' }: { screen?: 'rcMore' | 'setting
         ) : <Muted>{game.club.name} ({game.club.shortName}) · {game.club.crest} crest</Muted>}
       </Card>}
 
+      {sections.includes('historyLink') && <Card title="History">
+        <Muted>Milestones, trophies and records are in History.</Muted>
+        <Btn label="Open History ›" kind="ghost" small testID="more-history" onPress={() => router.push(HISTORY_ROUTE)} />
+      </Card>}
       {sections.includes('milestones') && <Card title="Milestones">
         {milestones.map((m) => {
           const done = game.claimed.includes(m.id);

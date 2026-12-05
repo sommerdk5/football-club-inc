@@ -13,6 +13,7 @@ import { shallowEqual } from '@/game/gameStore';
 import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { seasonWord } from '@/components/seasonText';
+import { leagueViewsFor } from '@/components/navShell';
 import { hubSeasonLabel } from '@/game/calendar';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { DeptChips, GroupHeader, LeagueTable, ResultRow, SummaryRow, WdlCounts } from '@/components/league';
@@ -64,6 +65,9 @@ function LeagueScreen() {
   const [view, setView] = useState<HubTab>(params.view === 'trophies' ? 'trophies' : 'matchday');
   // The banner's "All results" opens this tab on Matchday.
   useEffect(() => { if (params.view === 'matchday' || params.view === 'trophies') setView(params.view); }, [params.view, params.md]);
+  // WP14a (history.hub ON): Trophies lives in History, League shows Matchday only (A-NAV-03).
+  const historyHub = useFeatureFlag('history.hub');
+  if (!leagueViewsFor(historyHub).includes('trophies')) return <Screen title="League"><MatchdayHub /></Screen>;
   // Ads: browsing the hub never touches ad pacing. Only the transient matchday banner defers
   // an interstitial (InterstitialPacer reads `banner`, exactly like the Senior match banner).
   return (
