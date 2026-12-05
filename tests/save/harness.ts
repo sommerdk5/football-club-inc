@@ -1,10 +1,13 @@
 // Shared harness for the independent WP03 save tests (game/save-*.check.ts).
 // Written from MASTER-del-A §4 (A-SAV-*), not from the WP02 implementation.
 //
-// Every case is either ACTIVE (must pass today and after WP02) or PENDING (spec behaviour that
-// needs the WP02 save framework). A pending case still runs: while it fails it is reported as
-// PENDING with its reason; if it starts passing it is reported as UNEXPECTED PASS so the list can
-// be moved to active. Nothing pending is ever counted as passed.
+// Every case is one of:
+//   test()     ACTIVE: must pass today and after WP02;
+//   gated()    contract case (kontrakter/wp02-save-api.md): ACTIVE once the WP02 API is in the
+//              build, PENDING (not run) before. It can never hide a failure after WP02 lands;
+//   pending()  spec behaviour with no contract yet: runs, reported PENDING while it fails and
+//              UNEXPECTED PASS if it starts passing (then it must be moved to active).
+// Nothing pending is ever counted as passed.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -82,7 +85,7 @@ export class Suite {
   }
 
   /** Spec behaviour that needs WP02. Runs; failure = PENDING (reason printed), success = UNEXPECTED PASS. */
-  async pending(ids: string, name: string, reason: string, fn: () => unknown | Promise<unknown> = () => { throw new Pending('not implementable before the WP02 contract is published'); }) {
+  async pending(ids: string, name: string, reason: string, fn: () => unknown | Promise<unknown> = () => { throw new Pending('no contract or API for this case yet'); }) {
     try {
       await fn();
       this.results.push({ name, ids, status: 'unexpected-pass', note: reason });
@@ -92,6 +95,13 @@ export class Suite {
       this.results.push({ name, ids, status: 'pending', note: `${reason} | today: ${why}` });
       console.log(`  PENDING ${ids} ${name}\n          awaiting: ${reason}\n          today:    ${why}`);
     }
+  }
+
+  /** Contract case: ACTIVE (must pass) when `present`, otherwise PENDING without running. */
+  async gated(ids: string, name: string, present: boolean, reason: string, fn: () => unknown | Promise<unknown>) {
+    if (present) return this.test(ids, name, fn);
+    this.results.push({ name, ids, status: 'pending', note: reason });
+    console.log(`  PENDING ${ids} ${name}\n          awaiting: ${reason}`);
   }
 
   /** Prints the summary, writes the run-checks report file and sets the exit code. */

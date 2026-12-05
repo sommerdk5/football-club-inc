@@ -11,6 +11,7 @@ import * as cur from './engine';
 import { autopilot } from './sim';
 import { corpus, rc120Saves } from '../../../tests/save/corpus';
 import { assert, START, Suite, TIER, utf8Bytes } from '../../../tests/save/harness';
+import { frameworkWrites, WP02_PRESENT } from '../../../tests/save/wp02';
 
 const suite = new Suite('save-budget');
 const HARD_LIMIT = 400_000;
@@ -20,10 +21,16 @@ const enforcePerf = TIER === 'T2' || process.env.SAVE_PERF_ENFORCE === '1';
 const RC_KEYS = new Set([...Object.keys(rc.createGame(START)), 'ls', 'lsq', 'rescueRecruitAt', 'balanceRevision']);
 const kb = (n: number) => `${(n / 1000).toFixed(1)} KB`;
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-const newBuildWrites = (raw: string) => JSON.stringify(cur.parseSave(raw));
 
 async function main() {
   const saves = corpus();
+  // What the new build writes for each corpus save: default loader, and the WP02 framework
+  // (loadSave(..., { framework: true })) once it is in the build.
+  const written: { mode: string; id: string; raw: string; text: string }[] = [];
+  for (const c of saves) {
+    written.push({ mode: 'flag-off', id: c.id, raw: c.raw, text: JSON.stringify(cur.parseSave(c.raw)) });
+    if (WP02_PRESENT) written.push({ mode: 'framework', id: c.id, raw: c.raw, text: await frameworkWrites(c.raw, START) });
+  }
 
   await suite.test('A-SAV-15', 'corpus covers Build A, historic, frozen-1.2.0 and new-build saves, small to extreme', () => {
     const origins = new Set(saves.map(s => s.origin));
@@ -34,7 +41,7 @@ async function main() {
   });
 
   await suite.test('A-SAV-31', `every corpus save, as written by the new build, is <= ${kb(HARD_LIMIT)}`, () => {
-    const rows = saves.map(s => ({ id: s.id, bytes: utf8Bytes(newBuildWrites(s.raw)) })).sort((a, b) => b.bytes - a.bytes);
+    const rows = written.map(w => ({ id: `${w.mode} ${w.id}`, bytes: utf8Bytes(w.text) })).sort((a, b) => b.bytes - a.bytes);
     for (const r of rows.slice(0, 5)) console.log(`          ${kb(r.bytes).padStart(9)}  ${r.id}`);
     for (const r of rows) assert.ok(r.bytes <= HARD_LIMIT, `${r.id}: ${kb(r.bytes)} > ${kb(HARD_LIMIT)}`);
     const at1000 = rows.filter(r => /1000h/.test(r.id));
@@ -43,17 +50,17 @@ async function main() {
 
   await suite.test('A-SAV-32', 'sections the new build adds are < 1 KB each and do not grow with play time', () => {
     const grown: Record<string, number[]> = {};
-    for (const s of saves) {
-      const n = JSON.parse(newBuildWrites(s.raw)) as Record<string, unknown>;
-      const before = JSON.parse(s.raw) as Record<string, unknown>;
+    for (const w of written) {
+      const n = JSON.parse(w.text) as Record<string, unknown>;
+      const before = JSON.parse(w.raw) as Record<string, unknown>;
       for (const k of Object.keys(n).filter(k => !RC_KEYS.has(k) && !(k in before))) {
         const bytes = utf8Bytes(JSON.stringify(n[k]));
-        assert.ok(bytes < 1000, `${s.id}: added section "${k}" is ${bytes} bytes (>= 1 KB)`);
+        assert.ok(bytes < 1000, `${w.mode} ${w.id}: added section "${k}" is ${bytes} bytes (>= 1 KB)`);
         (grown[k] ??= []).push(bytes);
       }
     }
     for (const [k, xs] of Object.entries(grown)) assert.ok(Math.max(...xs) - Math.min(...xs) < 512, `section "${k}" size varies ${Math.min(...xs)}..${Math.max(...xs)} bytes across 5 h..1,000 h saves`);
-    console.log(`          added sections today: ${Object.keys(grown).length ? Object.keys(grown).join(', ') : 'none (WP02 not landed)'}`);
+    console.log(`          added sections: ${Object.keys(grown).length ? Object.entries(grown).map(([k, xs]) => `${k} (${Math.max(...xs)} B max)`).join(', ') : 'none (WP02 framework not in this build)'}`);
   });
 
   await suite.test('A-SAV-30', `perf proxy: save write < ${PERF.saveWriteMs} ms, club-year change < ${PERF.yearChangeMs} ms (${enforcePerf ? 'enforced' : 'reported; fails only > 10x'})`, () => {
@@ -63,6 +70,7 @@ async function main() {
     const writeMs = median(Array.from({ length: 31 }, () => { const t = performance.now(); JSON.stringify(largest); return performance.now() - t; }));
     // Club-year change = the advance() step in which the senior season rolls over, on a 100 h club.
     let g = cur.parseSave(rc120Saves([100])[0].raw);
+    // TODO(WP05): measure on the club calendar (clk) once it exists; see the pending case below.
     const yearMs: number[] = [];
     for (let guard = 0; yearMs.length < 5 && guard < 5000; guard++) {
       const season = g.league.season;
@@ -82,12 +90,7 @@ async function main() {
   });
 
   await suite.pending('A-SAV-30', 'club-year change measured on the WP05 club calendar (clk) instead of the senior season rollover',
-    'WP02 clk section + WP05 club calendar (proxy uses the senior season rollover until then)', () => {
-      assert.ok((cur.createGame(START) as Record<string, unknown>).clk, 'no clk section yet');
-      assert.fail('clk exists: switch the year-change proxy to the club calendar');
-    });
-  await suite.pending('A-SAV-40/31', 'export envelope (format, schemaVersion, appVersion, bundleVariant, createdAt, sha256) <= 400 KB, no identifiers',
-    'WP02 test-build export/import API (A-SAV-40-45)');
+    'WP05 club calendar in clk (the proxy uses the senior season rollover until then)');
 
   suite.finish();
 }

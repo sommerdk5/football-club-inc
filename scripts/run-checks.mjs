@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:f
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rc120AliasPlugin } from '../tests/rc120/esbuild-alias.mjs';
+import { optionalModulePlugin } from '../tests/save/optional-module.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = join(root, 'artifacts/club-empire');
@@ -69,8 +70,12 @@ const outDir = join(appDir, '.check-build');
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 try {
-  const checks = readdirSync(gameDir)
-    .filter(f => f.endsWith('.check.ts'))
+  // game/*.check.ts and checks in sub-folders (e.g. game/save/*.check.ts -> name "save/x");
+  // fixtures/ holds frozen or generated data and is never searched.
+  const findChecks = (dir, prefix = '') => readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? (e.name === 'fixtures' || e.name === 'node_modules' ? [] : findChecks(join(dir, e.name), `${prefix}${e.name}/`))
+      : e.name.endsWith('.check.ts') ? [`${prefix}${e.name}`] : []);
+  const checks = findChecks(gameDir)
     .map(f => f.slice(0, -'.check.ts'.length))
     .filter(n => !only || n === only)
     .sort();
@@ -87,7 +92,8 @@ try {
         entryPoints: [join(gameDir, `${name}.check.ts`)],
         outfile, bundle: true, platform: 'node', format: 'esm', logLevel: 'error',
         // The frozen RC 1.2.0 oracle (game/fixtures/rc120) uses its own vendored @workspace/api-zod.
-        plugins: [rc120AliasPlugin(appDir)],
+        // 'optional:<path>' imports resolve to an empty stub when the module is not in this build.
+        plugins: [rc120AliasPlugin(appDir), optionalModulePlugin()],
         // Some transitive CommonJS code calls require(); give ESM bundles one.
         banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
       });
@@ -97,7 +103,7 @@ try {
     }
     // Save checks (tests/save/harness.ts) report their pending cases (spec behaviour awaiting WP02)
     // through this file, so a pending case is listed in the summary and never hidden in a PASS.
-    const reportFile = join(outDir, `${name}.report.json`);
+    const reportFile = join(outDir, `${name.replaceAll('/', '__')}.report.json`);
     const code = run(process.execPath, [outfile], { cwd: appDir, env: { ...process.env, CHECK_REPORT_FILE: reportFile } });
     const report = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null;
     if (report?.pendingCases?.length) pendingCases.push(...report.pendingCases.map(c => `check:${name} ${c}`));

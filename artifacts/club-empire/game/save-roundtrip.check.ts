@@ -5,7 +5,10 @@
 //   A-SAV-01  new data only in new top-level sections with their own rev; ls/config never change form
 //   A-SAV-14  receipts (shopReceiptIds) are never lost or changed on the way
 //   A-SAV-22  compatibility matrix {1.2.0, new} x {load, play, save} per corpus save
-// Written from the spec, not from the WP02 implementation. See tests/save/harness.ts for PENDING.
+//   A-TEK-22  framework/flag OFF: the load path is byte-identical to RC 1.2.0
+// Every round-trip case runs for each way the new build can write a save: "flag-off" (default
+// loader) and, once WP02 is in the build, "framework" (loadSave(..., { framework: true }), contract
+// wp02-save-api v1). Written from the spec and the contract, not from the WP02 implementation.
 import * as rc from './fixtures/rc120/game/engine';
 import * as rcPersist from './fixtures/rc120/game/savePersistence';
 import { autopilot as rcAutopilot } from './fixtures/rc120/game/sim';
@@ -15,6 +18,7 @@ import * as cur from './engine';
 import * as curPersist from './savePersistence';
 import { corpus, type CorpusSave } from '../../../tests/save/corpus';
 import { assert, canonical, FakeStorage, hashOf, isObject, START, Suite, utf8Bytes } from '../../../tests/save/harness';
+import { frameworkWrites, NOT_IN_BUILD, persist, save as api, WP02_PRESENT } from '../../../tests/save/wp02';
 
 type Raw = Record<string, any>;
 const suite = new Suite('save-roundtrip');
@@ -28,113 +32,136 @@ function playIn120(g: rc.Game): rc.Game {
   const settled = rc.reconcile(g, g.lastSeen + 3 * 3600_000).game;
   return rc.advance(rcAutopilot(settled, 10), rc.matchSeconds(settled) * 2 + 1);
 }
-/** What the new build writes after loading `raw`. */
-const newBuildWrites = (raw: string) => JSON.stringify(cur.parseSave(raw));
 const writtenBy120 = (c: CorpusSave) => c.origin === 'buildA' || c.origin === 'rc120-sim' || c.origin === 'synthetic';
+
+/** How the new build turns a stored save into what it writes back after one start. */
+type Variant = { mode: 'flag-off' | 'framework'; writes: Map<string, string>; load(raw: string): Promise<cur.Game> };
 
 async function main() {
   const saves = corpus();
-  console.log(`corpus: ${saves.length} saves (${[...new Set(saves.map(s => s.origin))].map(o => `${o} ${saves.filter(s => s.origin === o).length}`).join(', ')})`);
+  console.log(`corpus: ${saves.length} saves (${[...new Set(saves.map(s => s.origin))].map(o => `${o} ${saves.filter(s => s.origin === o).length}`).join(', ')}); WP02 framework in build: ${WP02_PRESENT}`);
+
+  const variants: Variant[] = [{ mode: 'flag-off', writes: new Map(), load: async raw => cur.parseSave(raw) }];
+  if (WP02_PRESENT) variants.push({ mode: 'framework', writes: new Map(), load: async raw => cur.parseSave(await frameworkWrites(raw, START)) });
+  for (const v of variants) for (const c of saves) v.writes.set(c.id, JSON.stringify(await v.load(c.raw)));
+  const each = (fn: (v: Variant, c: CorpusSave, S: string, label: string) => void | Promise<void>) => async () => {
+    for (const v of variants) for (const c of saves) await fn(v, c, v.writes.get(c.id)!, `${v.mode} ${c.id}`);
+  };
 
   await suite.test('A-SAV-20', 'oracle sanity: frozen 1.2.0 parseSave accepts every corpus save', () => {
     for (const c of saves) assert.doesNotThrow(() => rc.parseSave(c.raw), c.id);
   });
 
-  await suite.test('A-SAV-20/21', 'new -> 1.2.0 (load, save) -> new: nothing lost', () => {
-    for (const c of saves) {
-      const S = newBuildWrites(c.raw);
-      let g12: rc.Game;
-      try { g12 = rc.parseSave(S); } catch (e) { assert.fail(`${c.id}: 1.2.0 cannot read the new build's save: ${(e as Error).message}`); }
-      const T = JSON.stringify(g12);
-      assert.equal(canonical(cur.parseSave(T)), canonical(cur.parseSave(S)), `${c.id}: 1.2.0 load+save changed the save as the new build sees it`);
-      const before = JSON.parse(S) as Raw, after = JSON.parse(T) as Raw;
-      for (const k of Object.keys(before)) assert.ok(k in after, `${c.id}: 1.2.0 dropped top-level key "${k}"`);
-      for (const k of unknownTo120(before)) assert.equal(canonical(after[k]), canonical(before[k]), `${c.id}: section "${k}" changed by 1.2.0`);
+  await suite.test('A-SAV-20/21', 'new -> 1.2.0 (load, save) -> new: nothing lost', each(async (v, _c, S, label) => {
+    let g12: rc.Game;
+    try { g12 = rc.parseSave(S); } catch (e) { assert.fail(`${label}: 1.2.0 cannot read the new build's save: ${(e as Error).message}`); }
+    const T = JSON.stringify(g12);
+    assert.equal(canonical(await v.load(T)), canonical(await v.load(S)), `${label}: 1.2.0 load+save changed the save as the new build sees it`);
+    const before = JSON.parse(S) as Raw, after = JSON.parse(T) as Raw;
+    for (const k of Object.keys(before)) assert.ok(k in after, `${label}: 1.2.0 dropped top-level key "${k}"`);
+    for (const k of unknownTo120(before)) assert.equal(canonical(after[k]), canonical(before[k]), `${label}: section "${k}" changed by 1.2.0`);
+  }));
+
+  await suite.test('A-SAV-21/14', 'new -> 1.2.0 (load, PLAY, save) -> new: sections and receipts survive, new build loads', each(async (v, _c, S, label) => {
+    const before = JSON.parse(S) as Raw;
+    const P = JSON.stringify(playIn120(rc.parseSave(S)));
+    const after = JSON.parse(P) as Raw;
+    let back: cur.Game;
+    try { back = await v.load(P); } catch (e) { assert.fail(`${label}: new build cannot read the save after 1.2.0 played: ${(e as Error).message}`); }
+    for (const k of Object.keys(before)) assert.ok(k in after, `${label}: 1.2.0 dropped "${k}" while playing`);
+    for (const k of unknownTo120(before)) assert.equal(canonical(after[k]), canonical(before[k]), `${label}: section "${k}" changed while 1.2.0 played`);
+    for (const k of unknownTo120(before)) assert.ok(k in back, `${label}: new build lost section "${k}" after 1.2.0 played`);
+    assert.deepEqual(back.shopReceiptIds, before.shopReceiptIds, `${label}: receipts`);
+    for (const m of before.claimed) assert.ok(back.claimed.includes(m), `${label}: claimed milestone ${m} lost`);
+    assert.ok(Number.isFinite(back.cash) && back.activeSeconds >= before.activeSeconds, `${label}: progress`);
+  }));
+
+  await suite.test('A-SAV-21/22', 'storage path: 1.2.0 loadSave reads the new build\'s primary (never falls back), and back', each(async (v, _c, S, label) => {
+    const disk = new FakeStorage([[rcPersist.SAVE_KEY, S]]);
+    const r12 = await rcPersist.loadSave(disk, START);
+    assert.ok(r12.kind === 'loaded' && r12.source === 'primary', `${label}: 1.2.0 did not load the primary (${r12.kind})`);
+    // 1.2.0 plays and writes the whole save (as GameContext does every ~5 s).
+    const played = JSON.stringify(playIn120(r12.game));
+    await disk.setItem(rcPersist.SAVE_KEY, played);
+    const rNew = v.mode === 'framework' ? await persist.loadSave(disk.restart(), START, undefined, { framework: true }) : await curPersist.loadSave(disk.restart(), START);
+    assert.ok(rNew.kind === 'loaded' && rNew.source === 'primary', `${label}: new build did not load the primary written by 1.2.0`);
+    assert.equal(hashOf(rNew.game), hashOf(await v.load(played)), `${label}: storage path differs from the variant's loader`);
+  }));
+
+  await suite.test('A-SAV-21/01', '1.2.0 -> new -> 1.2.0 (upgrade, downgrade): 1.2.0 sees exactly what it saw before', each((_v, c, N, label) => {
+    if (!writtenBy120(c)) return;
+    const ref = rc.parseSave(c.raw);
+    const back = rc.parseSave(N) as unknown as Raw;
+    const refKeys = Object.keys(ref);
+    assert.equal(canonical(Object.fromEntries(refKeys.map(k => [k, back[k]]))), canonical(ref), `${label}: data 1.2.0 knows changed across the upgrade`);
+    // Anything the new build adds must be a new top-level section (A-SAV-01): an object.
+    // Sections carry an integer rev >= 1; the schema marker (contract: 'sch') carries id/n/min.
+    for (const k of Object.keys(JSON.parse(N)).filter(k => !refKeys.includes(k) && !RC_KEYS.has(k))) {
+      const section = JSON.parse(N)[k];
+      const isMarker = WP02_PRESENT && k === api.SCHEMA_KEY;
+      assert.ok(isObject(section) && (isMarker ? typeof section.id === 'string' && Number.isSafeInteger(section.n) : Number.isSafeInteger(section.rev) && (section.rev as number) >= 1),
+        `${label}: new key "${k}" is not a section with an integer rev >= 1`);
+    }
+  }));
+
+  await suite.test('A-SAV-01', 'dangerous changes from §4.1 are absent: ls.rev, config array lengths, version', each((_v, _c, S, label) => {
+    const N = JSON.parse(S) as Raw;
+    assert.equal(N.version, 2, `${label}: Game.version must stay 2 (1.2.0 rejects anything else)`);
+    if (N.ls) assert.ok(N.ls.rev <= RC_LS_REV, `${label}: ls.rev ${N.ls.rev} > 1.2.0 LS_REV ${RC_LS_REV} would freeze the youth league in 1.2.0`);
+    for (const [k, val] of Object.entries(RC_DEFAULT_CONFIG)) {
+      if (Array.isArray(val)) assert.equal((N.config[k] as unknown[]).length, val.length, `${label}: config.${k} length (1.2.0 validConfig rejects it)`);
+    }
+  }));
+
+  await suite.test('A-SAV-20', 'round trip is deterministic (same input -> same bytes twice)', async () => {
+    for (const v of variants) for (const c of saves.slice(0, 12)) {
+      const once = JSON.stringify(playIn120(rc.parseSave(JSON.stringify(await v.load(c.raw)))));
+      const twice = JSON.stringify(playIn120(rc.parseSave(JSON.stringify(await v.load(c.raw)))));
+      assert.equal(once, twice, `${v.mode} ${c.id}`);
     }
   });
 
-  await suite.test('A-SAV-21/14', 'new -> 1.2.0 (load, PLAY, save) -> new: sections and receipts survive, new build loads', () => {
+  await suite.test('A-TEK-22', 'flag OFF: default loadSave writes exactly what RC 1.2.0 loadSave writes and loads the same game', async () => {
     for (const c of saves) {
-      const S = newBuildWrites(c.raw);
-      const before = JSON.parse(S) as Raw;
-      const P = JSON.stringify(playIn120(rc.parseSave(S)));
-      const after = JSON.parse(P) as Raw;
-      let back: cur.Game;
-      try { back = cur.parseSave(P); } catch (e) { assert.fail(`${c.id}: new build cannot read the save after 1.2.0 played: ${(e as Error).message}`); }
-      for (const k of Object.keys(before)) assert.ok(k in after, `${c.id}: 1.2.0 dropped "${k}" while playing`);
-      for (const k of unknownTo120(before)) assert.equal(canonical(after[k]), canonical(before[k]), `${c.id}: section "${k}" changed while 1.2.0 played`);
-      assert.deepEqual(back.shopReceiptIds, before.shopReceiptIds, `${c.id}: receipts`);
-      for (const m of before.claimed) assert.ok(back.claimed.includes(m), `${c.id}: claimed milestone ${m} lost`);
-      assert.ok(Number.isFinite(back.cash) && back.activeSeconds >= before.activeSeconds, `${c.id}: progress`);
-    }
-  });
-
-  await suite.test('A-SAV-21/22', 'storage path: 1.2.0 loadSave reads the new build\'s primary (never falls back), and back', async () => {
-    for (const c of saves) {
-      const S = newBuildWrites(c.raw);
-      const disk = new FakeStorage([[rcPersist.SAVE_KEY, S]]);
-      const r12 = await rcPersist.loadSave(disk, START);
-      assert.ok(r12.kind === 'loaded' && r12.source === 'primary', `${c.id}: 1.2.0 did not load the primary (${r12.kind})`);
-      // 1.2.0 plays and writes the whole save (as GameContext does every ~5 s).
-      const played = playIn120(r12.game);
-      await disk.setItem(rcPersist.SAVE_KEY, JSON.stringify(played));
-      const rNew = await curPersist.loadSave(disk.restart(), START);
-      assert.ok(rNew.kind === 'loaded' && rNew.source === 'primary', `${c.id}: new build did not load the primary written by 1.2.0`);
-      assert.equal(hashOf(rNew.game), hashOf(cur.parseSave(JSON.stringify(played))), `${c.id}: storage path differs from parseSave`);
-    }
-  });
-
-  await suite.test('A-SAV-21/01', '1.2.0 -> new -> 1.2.0 (upgrade, downgrade): 1.2.0 sees exactly what it saw before', () => {
-    for (const c of saves.filter(writtenBy120)) {
-      const ref = rc.parseSave(c.raw);
-      const N = newBuildWrites(c.raw);
-      const back = rc.parseSave(N) as unknown as Raw;
-      const refKeys = Object.keys(ref);
-      const picked = Object.fromEntries(refKeys.map(k => [k, back[k]]));
-      assert.equal(canonical(picked), canonical(ref), `${c.id}: data 1.2.0 knows changed across the upgrade`);
-      // Anything the new build adds must be a new top-level section with its own rev (A-SAV-01).
-      for (const k of Object.keys(JSON.parse(N)).filter(k => !refKeys.includes(k) && !RC_KEYS.has(k))) {
-        const section = JSON.parse(N)[k];
-        assert.ok(isObject(section) && Number.isSafeInteger(section.rev) && section.rev >= 1, `${c.id}: new key "${k}" is not a section with an integer rev >= 1`);
+      const a = new FakeStorage([[curPersist.SAVE_KEY, c.raw]]), b = new FakeStorage([[rcPersist.SAVE_KEY, c.raw]]);
+      const rNew = await curPersist.loadSave(a, START), rOld = await rcPersist.loadSave(b, START);
+      assert.equal(rNew.kind, rOld.kind, c.id);
+      assert.deepEqual(a.writes, b.writes, `${c.id}: different storage writes`);
+      assert.deepEqual([...a.data.entries()].sort(), [...b.data.entries()].sort(), `${c.id}: different storage contents`);
+      if (rNew.kind === 'loaded' && rOld.kind === 'loaded') {
+        assert.equal(JSON.stringify(rNew.game), JSON.stringify(rOld.game), `${c.id}: loaded game differs from RC 1.2.0 (bytes)`);
+        assert.equal(rNew.game.rng, rOld.game.rng, `${c.id}: g.rng`);
       }
     }
   });
 
-  await suite.test('A-SAV-01', 'dangerous changes from §4.1 are absent: ls.rev, config array lengths, version', () => {
-    for (const c of saves) {
-      const N = JSON.parse(newBuildWrites(c.raw)) as Raw;
-      assert.equal(N.version, 2, `${c.id}: Game.version must stay 2 (1.2.0 rejects anything else)`);
-      if (N.ls) assert.ok(N.ls.rev <= RC_LS_REV, `${c.id}: ls.rev ${N.ls.rev} > 1.2.0 LS_REV ${RC_LS_REV} would freeze the youth league in 1.2.0`);
-      for (const [k, v] of Object.entries(RC_DEFAULT_CONFIG)) {
-        if (Array.isArray(v)) assert.equal((N.config[k] as unknown[]).length, v.length, `${c.id}: config.${k} length (1.2.0 validConfig rejects it)`);
+  // ---- WP02 contract cases (active once WP02 is in the build) -------------------------------
+  await suite.gated('A-SAV-03/06/21/32', 'framework: saves carry sch TF1 (min 0) and clk rev 1 (< 1 KB); both survive 1.2.0 load/play/save byte-identical',
+    WP02_PRESENT, NOT_IN_BUILD, async () => {
+      for (const c of saves) {
+        const S = JSON.parse(variants[1].writes.get(c.id)!) as Raw;
+        const sch = S[api.SCHEMA_KEY], clk = S.clk;
+        assert.deepEqual({ id: sch?.id, n: sch?.n, min: sch?.min }, { id: api.CURRENT_SCHEMA.id, n: api.CURRENT_SCHEMA.n, min: 0 }, `${c.id}: schema marker`);
+        assert.equal(api.CURRENT_SCHEMA.id, 'TF1', 'this build is TF1');
+        assert.ok(isObject(clk) && clk.rev === 1, `${c.id}: clk rev 1`);
+        assert.ok(utf8Bytes(JSON.stringify(clk)) < 1000, `${c.id}: clk must be < 1 KB`);
+        const P = JSON.parse(JSON.stringify(playIn120(rc.parseSave(JSON.stringify(S))))) as Raw;
+        assert.equal(canonical(P[api.SCHEMA_KEY]), canonical(sch), `${c.id}: 1.2.0 changed sch`);
+        assert.equal(canonical(P.clk), canonical(clk), `${c.id}: 1.2.0 changed clk`);
       }
-    }
-  });
-
-  await suite.test('A-SAV-20', 'round trip is deterministic (same input -> same bytes twice)', () => {
-    for (const c of saves.slice(0, 12)) {
-      const once = JSON.stringify(playIn120(rc.parseSave(newBuildWrites(c.raw))));
-      const twice = JSON.stringify(playIn120(rc.parseSave(newBuildWrites(c.raw))));
-      assert.equal(once, twice, c.id);
-    }
-  });
-
-  // ---- Pending until WP02 ------------------------------------------------------------------
-  const clkOf = (g: unknown) => (g as Raw).clk as Raw | undefined;
-  await suite.pending('A-SAV-06/21/32', 'new build writes the del A section clk rev 1, < 1 KB, and it survives 1.2.0 load/play/save',
-    'WP02 clk rev 1 section (§15 nr. 7: calendar checkpoints + youth counter in clk rev 1)', () => {
-      const S = JSON.stringify(cur.createGame(START));
-      const clk = clkOf(JSON.parse(S));
-      assert.ok(isObject(clk) && clk.rev === 1, 'new game has no clk section with rev 1');
-      assert.ok(utf8Bytes(JSON.stringify(clk)) < 1024, 'clk section must be < 1 KB');
-      const P = JSON.stringify(playIn120(rc.parseSave(S)));
-      assert.equal(canonical(clkOf(JSON.parse(P))), canonical(clk), '1.2.0 changed clk');
-      assert.ok(isObject(clkOf(cur.parseSave(P))), 'new build lost clk after 1.2.0 played');
+    });
+  await suite.gated('A-SAV-03/21', 'a save written by a NEWER build that 1.2.0 may play (min 0) keeps its marker through this build',
+    WP02_PRESENT, NOT_IN_BUILD, async () => {
+      const base = JSON.parse(variants[1].writes.get('buildA/mid-10h')!) as Raw;
+      const future = { ...base, [api.SCHEMA_KEY]: { id: 'TF2', n: api.CURRENT_SCHEMA.n + 1, min: 0 }, zzTf2Section: { rev: 1, x: 1 } };
+      const g = JSON.parse(await frameworkWrites(JSON.stringify(future), START)) as Raw;
+      assert.deepEqual(g[api.SCHEMA_KEY], future[api.SCHEMA_KEY], 'a newer marker must never be migrated down');
+      assert.deepEqual(g.zzTf2Section, future.zzTf2Section, 'newer section kept untouched');
     });
   await suite.pending('A-SAV-07', 'watermark: matchdays played in 1.2.0 are recognised by the new build and nothing is invented',
-    'WP02 contract for the clk watermark (fields not specified yet)');
+    'clk watermark fields (contract v1: added by WP05 to clk rev 1)');
   await suite.pending('A-SAV-22', 'compat matrix with TF1 as a second frozen oracle ({1.2.0, TF1} x {load, play, save})',
-    'TF1 schema version id (A-SAV-03) and a frozen TF1 build to vendor');
+    'a released TF1 build to vendor as a frozen oracle (after TF1 approval)');
 
   suite.finish();
 }
