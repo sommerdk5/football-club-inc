@@ -1,12 +1,11 @@
-// @ts-nocheck -- Node-only check (node:assert, Buffer); like game/*.check.ts it is excluded from the app typecheck (tsconfig "exclude").
 import assert from 'node:assert/strict';
-import { createGame, parseSave, type Game } from '../engine';
-import { SAVE_KEY, type SaveStorage } from '../savePersistence';
-import { simulateSeasonsCarry } from '../sim';
+import { createGame, parseSave, type Game } from './engine';
+import { SAVE_KEY, type SaveStorage } from './savePersistence';
+import { simulateSeasonsCarry } from './sim';
 import {
   buildExport, EXPORT_MAX_BYTES, importAllowed, importGateFromEnv, importSave, parseExport, prepareImport, PRE_IMPORT_PREFIX,
   migrateSave, sha256Hex, stripIdentifiers, TransferError, type ImportGate,
-} from './index';
+} from './save';
 
 // WP02 internal checks of save export / import (test builds only, A-SAV-40–45).
 type Raw = Record<string, unknown>;

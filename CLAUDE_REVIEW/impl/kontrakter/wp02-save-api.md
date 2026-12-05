@@ -161,8 +161,9 @@ Uændret API (`saveCheckpoint`, `persistSettlement`).
 ## 4. Ændringslog
 - v1 (5.12.2026): første udgave.
 - v1.1 (5.12.2026): kun tilføjelser: `markerOf`, `sectionRev`, `clk`/`watermark`-moduler, `SECTION_MAX_BYTES`, `sectionSizes`, `PRE_IMPORT_PREFIX`; præcisering af `saveHash` for strenge.
+- v1.1, dokumentrettelse (5.12.2026): checks flyttet fra `game/save/*.check.ts` til `game/save-*.check.ts`. Intet API ændret.
 
 ## 5. Bemærkninger til testagenten
-- Mine egne interne checks ligger i `game/save/*.check.ts` (`framework`, `persistence`, `transfer`). De opdages **ikke** af `run-checks.mjs` i dag (kun `game/*.check.ts`); se `wp02-integration.md` pkt. 4.
+- Mine egne interne checks ligger i `game/save-framework.check.ts`, `game/save-persistence-framework.check.ts` og `game/save-transfer.check.ts` (tildelt WP02 af koordinatoren). De opdages automatisk af `run-checks.mjs`. Der ligger ingen checks under `game/save/`.
 - Mine checks bruger `game/engine.ts`'s `parseSave` som 1.2.0-læser. Den er uændret i forhold til `390eac2` på denne gren, men den frosne kopi i WP03's fixtures er det rigtige orakel.
 - Kill-simulering: en `SaveStorage`, hvis n'te `setItem` aldrig sker, og hvor alle senere kald kaster. Hvert `setItem` antages atomart pr. nøgle (AsyncStorage).

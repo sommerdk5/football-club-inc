@@ -1,11 +1,10 @@
-// @ts-nocheck -- Node-only check (node:assert, Buffer); like game/*.check.ts it is excluded from the app typecheck (tsconfig "exclude").
 import assert from 'node:assert/strict';
-import { advance, createGame, matchSeconds, parseSave, type Game } from '../engine';
-import { simulateSeasonsCarry } from '../sim';
+import { advance, createGame, matchSeconds, parseSave, type Game } from './engine';
+import { simulateSeasonsCarry } from './sim';
 import {
   BACKUP_KEY, loadSave, MIGRATION_STAGING_KEY, NewerSaveError, PRE_SCHEMA_PREFIX, SAVE_KEY, UnreadableSaveError, type SaveStorage,
-} from '../savePersistence';
-import { migrateSave, saveHash } from './index';
+} from './savePersistence';
+import { migrateSave, saveHash } from './save';
 
 // WP02 internal checks of the loader integration: framework OFF = RC 1.2.0, write-then-swap,
 // pre-migration copy, kill at every write, newer-save refusal, round trip through 1.2.0.

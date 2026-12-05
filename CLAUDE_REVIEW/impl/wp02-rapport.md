@@ -17,11 +17,13 @@ Nye filer i `artifacts/club-empire/game/save/`:
 | `budget.ts` | Budgetter (400 KB hård grænse, 250 KB mål, 16 ms lagring, 50 ms klubår) og målekrog `measureSave` + `sectionSizes`. |
 | `transfer.ts` | Eksport/import-kerne kun til testbuilds: kuvert med sha256, fjernelse af købs-/identitetsdata, fail-closed gate, import med backup. |
 | `index.ts` | Samlet eksport. |
-| `framework.check.ts`, `persistence.check.ts`, `transfer.check.ts` | Mine interne checks. |
+| – | (Mine interne checks ligger i `game/`, se nedenfor.) |
+
+Nye checks (tildelt WP02): `game/save-framework.check.ts`, `game/save-persistence-framework.check.ts`, `game/save-transfer.check.ts`. De opdages automatisk af `run-checks.mjs` og har ingen `@ts-nocheck`.
 
 Ændret: `game/savePersistence.ts` – `loadSave` har fået en valgfri fjerde parameter `{ framework: true }` samt `NewerSaveError`, `PRE_SCHEMA_PREFIX`, `MIGRATION_STAGING_KEY`, `MigrationInfo`. Uden parameteren kører præcis RC 1.2.0's sti. `game/saveCheckpoint.ts` er uændret.
 
-**Rammeværket er slukket.** Ingen app-kode kalder det endnu, så appen opfører sig som RC 1.2.0. Det tændes via flaget og GameContext-ændringen i `wp02-integration.md` (andres filer).
+**Rammeværket er slukket.** Ingen app-kode kalder det endnu, så appen opfører sig som RC 1.2.0. Det tændes via flaget og GameContext-ændringen i `wp02-integration.md`. Integrationen tildeles separat i bølge 2.
 
 ## Sådan virker migrationen (framework tændt)
 
@@ -68,12 +70,12 @@ Nye filer i `artifacts/club-empire/game/save/`:
 
 ## Tests, der faktisk er kørt
 
-- `node scripts/run-checks.mjs --skip-shop`: **42 bestået, 0 fejlet, 1 sprunget over** (`capture-office-baseline`, som altid). Typecheck bestået. Shop-integration ikke kørt (`--skip-shop`; ingen shop-kode berørt).
+- `node scripts/run-checks.mjs --skip-shop`: **45 bestået, 0 fejlet, 1 sprunget over** (`capture-office-baseline`, som altid), heraf mine tre checks `check:save-framework`, `check:save-persistence-framework` og `check:save-transfer`. Typecheck bestået. Shop-integration ikke kørt (`--skip-shop`; ingen shop-kode berørt).
   - Første kørsel fejlede `check:testSave`, fordi en kommentar i `transfer.ts` nævnte mappenavnet for testværktøjerne (checket leder efter importører af det navn). Kommentaren er rettet, og kørslen er gentaget grøn.
-- Mine egne checks (kørt med esbuild som `run-checks.mjs`, fordi `game/save/*.check.ts` ikke opdages automatisk):
-  - `framework.check.ts` – bestået: SHA-256 mod `node:crypto`, skemamarkør, `loadSection`, migration af 31 saves (29 historiske + ny + 3 sæsoner) med uændrede RC-nøgler og samme hash ved gentagelse, tur-retur gennem 1.2.0-parse og spil, budgetkrog.
-  - `persistence.check.ts` – bestået: slukket = RC, rækkefølge pre-schema → staging → primær → ryd staging, kill ved hver skrivning (primært save altid læsbart; genstart giver samme hash; ingen efterladt staging), fejlende skrivninger, nyere save afvist uden skrivninger, backup-sti, tur-retur ny → 1.2.0 → ny via storage.
-  - `transfer.check.ts` – bestået: kuvert, ingen lækkede id'er, manipulation/størrelse afvist, gate, import med backup.
+- Mine egne checks (opdaget og kørt af `run-checks.mjs`). De er desuden typetjekket strengt med `tsc` og Node-typer (`@types/node`) via en midlertidig tsconfig: 0 fejl. App-`tsconfig.json` udelukker `game/*.check.ts`, så det almindelige typecheck tjekker dem ikke.
+  - `save-framework.check.ts` – bestået: SHA-256 mod `node:crypto`, skemamarkør, `loadSection`, migration af 31 saves (29 historiske + ny + 3 sæsoner) med uændrede RC-nøgler og samme hash ved gentagelse, tur-retur gennem 1.2.0-parse og spil, budgetkrog.
+  - `save-persistence-framework.check.ts` – bestået: slukket = RC, rækkefølge pre-schema → staging → primær → ryd staging, kill ved hver skrivning (primært save altid læsbart; genstart giver samme hash; ingen efterladt staging), fejlende skrivninger, nyere save afvist uden skrivninger, backup-sti, tur-retur ny → 1.2.0 → ny via storage.
+  - `save-transfer.check.ts` – bestået: kuvert, ingen lækkede id'er, manipulation/størrelse afvist, gate, import med backup.
 - Måling (Node, denne maskine): 10/50/120 sæsoner = 54/94/121 KB, serialisering ≤ 0,7 ms, migration ≤ 0,3 ms.
 
 ## Kendte fejl og risici
@@ -83,7 +85,6 @@ Nye filer i `artifacts/club-empire/game/save/`:
 - Før-migrationskopien er en fuld kopi af savet (i dag ca. 50–120 KB) og bliver liggende. Den midlertidige staging-kopi ryddes.
 - Skrivesikkerheden antager, at hvert `AsyncStorage.setItem` er atomart pr. nøgle (som RC's egen backup-regel).
 - En ny klub får først `sch`/`clk` ved næste start (forslag i `wp02-integration.md` pkt. 3d).
-- `game/save/*.check.ts` køres ikke i CI, før `run-checks.mjs` udvides. Filerne har `// @ts-nocheck` (som `game/*.check.ts`, der er udelukket fra typecheck).
 - `NewerSaveError` vises i dag af den eksisterende generiske fejlskærm (uden "Start new club"). Det er sikkert, men det er ikke den forklarende skærm, som A-SAV-05 kræver.
 
 ## Konsekvenser for eksisterende saves

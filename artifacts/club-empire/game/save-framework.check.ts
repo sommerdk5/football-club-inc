@@ -1,14 +1,13 @@
-// @ts-nocheck -- Node-only check (node:assert, Buffer); like game/*.check.ts it is excluded from the app typecheck (tsconfig "exclude").
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import historic from '../fixtures/historic-saves.json';
-import { advance, createGame, matchSeconds, parseSave, type Game } from '../engine';
-import { simulateSeasonsCarry } from '../sim';
+import historic from './fixtures/historic-saves.json';
+import { advance, createGame, matchSeconds, parseSave, type Game } from './engine';
+import { simulateSeasonsCarry } from './sim';
 import {
   CURRENT_SCHEMA, MIGRATION_STEPS, MigrationError, RC_SCHEMA, SAVE_BUDGET, SCHEMA_KEY, SCHEMAS, SECTION_MAX_BYTES, SECTIONS,
   compareWatermark, currentWatermark, isTooNewForBuild, loadSection, measureSave, migrateSave, readSchema, saveHash,
   sectionSizes, sha256Hex, utf8ByteLength,
-} from './index';
+} from './save';
 
 // WP02 internal checks (pure parts of the save framework). The independent spec tests are WP03's.
 type Raw = Record<string, unknown>;
