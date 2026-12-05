@@ -1,8 +1,10 @@
 # WP04 → koordinator: kill-switch-endpoint i api-server (A-TEK-25)
 
-**Status:** forslag. Ikke implementeret. `artifacts/api-server/**` er ikke tildelt WP04, og et endpoint kan først tages i brug efter deploy-godkendelse (A-TEK-25 → A-TEK-41: staging → særskilt ejergodkendelse → produktion).
+**Status:** udskudt (koordinator 5.12.2026). Det bliver en senere api-server-WP med deploy-godkendelse. Forslaget står uændret.
 
-## Hvad klienten allerede kan (WP04, `game/config/featureFlags.ts`)
+Ikke implementeret. `artifacts/api-server/**` er ikke tildelt WP04, og et endpoint kan først tages i brug efter deploy-godkendelse (A-TEK-25 → A-TEK-41: staging → særskilt ejergodkendelse → produktion).
+
+## Hvad klienten allerede kan (WP04, `game/contracts/featureFlags.ts`)
 
 `applyKillSwitch(payload)` forstår kun dette format:
 
@@ -12,6 +14,7 @@
 
 - Kun flag med `serverMayDisable: true` slukkes. Alt andet ignoreres, også ukendte navne og felter som `enable`.
 - Et svar i forkert format ignoreres helt, og build-værdierne gælder.
+- Hvert svar erstatter det forrige. Et tomt `disable` eller `clearKillSwitch()` sætter alt tilbage til build-værdien, men aldrig over den (se `wp04-config-api.md`, "Kill-switch-semantik").
 - Tilstanden ligger kun i hukommelsen. Uden serverforbindelse eller efter genstart gælder build-værdien (A-TEK-21).
 - Save-data røres ikke (A-TEK-24).
 
