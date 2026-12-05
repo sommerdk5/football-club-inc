@@ -264,7 +264,10 @@ assert.equal(undoWindowMs(), 5000);
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [];
   });
-  const own = (f: string) => f.startsWith(join('components', 'squad')) || f.startsWith(join('game', 'squad')) || f === join('game', 'squad-queue.check.ts');
+  // Batch 2: context/squadQueueAdapter.ts re-exports applySquadPreTick/flushSquadQueue for GameContext
+  // (wp16-entry.md call points; adapter swap per wp02-integration.md); save-gamecontext.check.ts
+  // asserts that swap by source text.
+  const own = (f: string) => f.startsWith(join('components', 'squad')) || f.startsWith(join('game', 'squad')) || f === join('game', 'squad-queue.check.ts') || f === join('context', 'squadQueueAdapter.ts') || f === join('game', 'save-gamecontext.check.ts');
   for (const file of [...walk('app'), ...walk('components'), ...walk('context'), ...walk('game')]) {
     if (own(file)) continue;
     assert.ok(!/(components|game)\/squad\//.test(readFileSync(file, 'utf8')), `${file} must not import the WP16-lite code (entry: wp16-entry.md)`);
