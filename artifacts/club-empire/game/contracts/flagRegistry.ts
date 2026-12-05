@@ -1,0 +1,167 @@
+// Feature-flag register for Part A (MASTER-del-A §2.3, A-TEK-20..24; WP04).
+//
+// Rules (enforced by game/contracts-flags.check.ts):
+//  - Every Part A feature is gated by exactly one flag here. Flag OFF = RC 1.2.0 behaviour.
+//  - Compiled defaults are OFF (A-TEK-21/22). A build turns flags ON only through the build
+//    variable EXPO_PUBLIC_FCI_FLAGS (see featureFlags.ts / flagBuildPolicy.js).
+//  - The server may only turn a flag OFF, never ON, and only flags with serverMayDisable: true.
+//  - A flag that needs an economic TUNING key stays OFF until Part B has filled the key (A-CFG-03).
+//  - A flag counts as OFF while any flag in its requiresFlags is OFF.
+//  - Keep the name list in sync with flagBuildPolicy.js (KNOWN_FLAGS); a check compares them.
+//
+// Adding a flag: append an entry, add the name to flagBuildPolicy.js, and record it in
+// CLAUDE_REVIEW/impl/kontrakter/wp04-config-api.md. Names never change once merged.
+
+import type { TuningKey } from './tuningSchema';
+
+/** TestFlight build in which the flag is planned to be switched on (MASTER §9). */
+export type TfBuild = 'TF1' | 'TF2' | 'TF3' | 'TF4' | 'TF5';
+
+export type FlagDef = {
+  /** Compiled default. Always false in Part A (A-TEK-21/22). */
+  readonly defaultValue: false;
+  /** Owning work package, e.g. "WP06". */
+  readonly owner: string;
+  /** Whether the server kill-switch may turn this flag OFF (it can never turn anything ON). */
+  readonly serverMayDisable: boolean;
+  /** Planned TestFlight build in which the flag is switched on. */
+  readonly enableInTF: TfBuild;
+  /**
+   * Internal builds only (A-SAV-43): honoured only in a build that passed the D7 test-save guard
+   * (EXPO_PUBLIC_TEST_SAVE_BUILD_GUARD === 'passed'); refused in every other EAS profile.
+   */
+  readonly internalOnly: boolean;
+  /** TUNING keys the feature needs. An unset economic key keeps the flag OFF (A-CFG-03). */
+  readonly requiresTuning: readonly TuningKey[];
+  /** Flags this feature builds on. A flag counts as OFF while any of them is OFF (build or kill-switch). */
+  readonly requiresFlags: readonly string[];
+  /** Requirement IDs in MASTER-del-A gated by this flag. */
+  readonly reqIds: readonly string[];
+  readonly description: string;
+};
+
+type DefInput = Omit<FlagDef, 'defaultValue' | 'internalOnly' | 'requiresTuning' | 'requiresFlags'>
+  & Partial<Pick<FlagDef, 'internalOnly' | 'requiresTuning' | 'requiresFlags'>>;
+const def = (d: DefInput): FlagDef => Object.freeze({
+  defaultValue: false as const, internalOnly: false, ...d,
+  requiresTuning: Object.freeze([...(d.requiresTuning ?? [])]),
+  requiresFlags: Object.freeze([...(d.requiresFlags ?? [])]),
+  reqIds: Object.freeze([...d.reqIds]),
+});
+
+export const FLAG_REGISTRY = Object.freeze({
+  // --- TF1: technical foundation ---------------------------------------------------------------
+  'save.partASections': def({
+    owner: 'WP02', serverMayDisable: false, enableInTF: 'TF1',
+    reqIds: ['A-SAV-01', 'A-SAV-02', 'A-SAV-03', 'A-SAV-06', 'A-SAV-07', 'A-SAV-10', 'A-SAV-11', 'A-SAV-12', 'A-SAV-13'],
+    description: 'Writes the new Part A save sections (sch/clk) and runs the migration chain. Not server-disableable: once a save is migrated the kill-switch must not try to "roll back"; with the flag OFF the RC loader still reads migrated saves because the sections are just extra top-level keys.',
+  }),
+  'save.exportInternal': def({
+    owner: 'WP02', serverMayDisable: true, enableInTF: 'TF1', internalOnly: true,
+    reqIds: ['A-SAV-40', 'A-SAV-41', 'A-SAV-42', 'A-SAV-43'],
+    description: 'Save export via the iOS share sheet. Internal builds only; never production. Entry point: the existing test panel in More while nav.tabsV2 is OFF (TF1, needed for M1), settings behind the gear once it is ON.',
+  }),
+  'calendar.clubCalendar': def({
+    owner: 'WP05', serverMayDisable: true, enableInTF: 'TF1',
+    reqIds: ['A-UX-50', 'A-UX-51', 'A-UX-52', 'A-FIX-01', 'A-FIX-02', 'A-FIX-03', 'A-FIX-04', 'A-FIX-05'],
+    description: 'One public club calendar; "Season N" = senior season everywhere; youth labels.',
+  }),
+  'fix.matchCounters': def({
+    owner: 'WP05', serverMayDisable: true, enableInTF: 'TF1',
+    reqIds: ['A-FIX-10', 'A-FIX-11', 'A-FIX-12', 'A-FIX-13'],
+    description: 'Corrected senior and permanent youth match counters; walkovers not counted as played.',
+  }),
+  'fix.lastMatchCredit': def({
+    owner: 'WP05', serverMayDisable: true, enableInTF: 'TF1',
+    reqIds: ['A-FIX-20', 'A-FIX-21', 'A-FIX-22', 'A-FIX-23', 'A-FIX-24'],
+    description: 'B1/B1b: a leaving player gets the last senior match credited and can win the top-scorer award.',
+  }),
+  'nav.shopFromBalance': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF1',
+    reqIds: ['A-NAV-10', 'A-NAV-11', 'A-NAV-13'],
+    description: 'Tapping the cash balance opens the Shop on every screen.',
+  }),
+  'settings.privacyPolicy': def({
+    owner: 'WP04', serverMayDisable: false, enableInTF: 'TF1',
+    reqIds: ['A-TEK-30'],
+    description: 'Privacy policy link (App Review requirement). Entry point: the existing More screen while nav.tabsV2 is OFF (TF1), settings behind the gear once it is ON. Not server-disableable: it must stay reachable.',
+  }),
+  // --- TF2: design and user experience ----------------------------------------------------------
+  'nav.tabsV2': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-NAV-01', 'A-NAV-02', 'A-NAV-03', 'A-NAV-04', 'A-BEV-01'],
+    description: 'Tabs Club · Squad · League · Business · History; settings behind the gear.',
+  }),
+  'ui.hudV2': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-DS-01', 'A-DS-02', 'A-DS-03'],
+    description: 'One HUD in two variants (Club and compact).',
+  }),
+  'ui.typographyV2': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-DS-10', 'A-DS-11', 'A-DS-12', 'A-DS-13', 'A-DS-14', 'A-DS-15'],
+    description: 'Big Shoulders / Inter, 12 pt floor, exact value of abbreviated amounts.',
+  }),
+  'ui.designTokensV2': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-DS-20', 'A-DS-21', 'A-DS-22', 'A-DS-23', 'A-DS-24'],
+    description: 'Design tokens v1.1 (additive; base palette unchanged).',
+  }),
+  'ui.winChanceTiers': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['ui.winChanceBands'],
+    reqIds: ['A-DS-30', 'A-DS-31', 'A-CFG-10'],
+    description: 'Win chance shown as five tiers (word + 5 pips) instead of a percentage.',
+  }),
+  'shop.minutesOfIncome': def({
+    owner: 'WP17', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['shop.rewardMinutes'],
+    reqIds: ['A-NAV-12', 'A-CFG-19'],
+    description: '"≈ N min of income" on each cash pack, computed from pack data and current income.',
+  }),
+  'a11y.reduceMotion': def({
+    owner: 'WP18', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-DS-40'],
+    description: 'Reduce Motion: fades only (≤ 120 ms).',
+  }),
+  'a11y.dynamicType': def({
+    owner: 'WP18', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-DS-41'],
+    description: 'Basic Dynamic Type support.',
+  }),
+  'club.stadiumCard': def({
+    owner: 'WP15', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-UX-35', 'A-UX-36', 'A-UX-37', 'A-UX-38'],
+    description: 'Club screen with stadium card, full screen, next-step card and fixed overlap.',
+  }),
+  'club.stadiumStages': def({
+    owner: 'WP15', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['stadium.visualStageRules'], requiresFlags: ['club.stadiumCard'],
+    reqIds: ['A-UX-40', 'A-UX-41', 'A-UX-42', 'A-UX-43', 'A-CFG-11'],
+    description: 'Six visual stadium stages driven by stadium.visualStageRules.',
+  }),
+  'history.hub': def({
+    owner: 'WP14', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-NAV-05', 'A-NAV-06'],
+    description: 'History tab showing existing data only; no new storage.',
+  }),
+  'squad.directActions': def({
+    owner: 'WP16', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-UX-01', 'A-UX-02', 'A-UX-03', 'A-UX-04', 'A-UX-10', 'A-UX-11', 'A-UX-12', 'A-CFG-13', 'A-CFG-16'],
+    description: 'Train / Sell / Promote directly from the player row.',
+  }),
+  'squad.multiSelectUndo': def({
+    owner: 'WP16', serverMayDisable: true, enableInTF: 'TF2', requiresTuning: ['ui.undoWindowSeconds'], requiresFlags: ['squad.directActions'],
+    reqIds: ['A-UX-20', 'A-UX-21', 'A-UX-22', 'A-UX-23', 'A-UX-24', 'A-UX-25', 'A-UX-26', 'A-CFG-12'],
+    description: 'Multi-select with one combined action and a 5 s Undo window.',
+  }),
+  'ui.consequences': def({
+    owner: 'WP16', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-UX-30', 'A-UX-31', 'A-UX-32', 'A-CFG-14', 'A-CFG-15', 'A-CFG-18'],
+    description: 'Generic consequence view (Δcash, Δwage/min, Δcapacity) from provider functions.',
+  }),
+} satisfies Record<string, FlagDef>);
+
+export type FlagName = keyof typeof FLAG_REGISTRY;
+export const FLAG_NAMES = Object.freeze(Object.keys(FLAG_REGISTRY) as FlagName[]);
+
+export function isFlagName(name: unknown): name is FlagName {
+  return typeof name === 'string' && Object.prototype.hasOwnProperty.call(FLAG_REGISTRY, name);
+}
