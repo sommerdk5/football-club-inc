@@ -103,6 +103,8 @@ Bevidste fejl i en scratch-kopi; intet af det er committet.
 
 **F1 (uden for kontrakten, intet datatab):** Før-migrationskopien ligger under en nøgle med `sha256(raw)[0..12]`, og kontrakten siger: står der en anden værdi, migreres ikke. Hvis skrivningen af netop den kopi bliver halv (kill midt i skrivning) eller disken lyver, ligger der affald under nøglen, og det save migreres **aldrig** – det indlæses intakt og uændret ved hver start. Set i 11 af 162 kill-scenarier (halv skrivning) og 26 af 70 løgnagtig-disk-scenarier. Kontrakten antager atomar og ærlig `setItem`, så testene accepterer dette (de strenge krav består: primær erstattes aldrig af ubekræftede data, og en migreret primær har altid sin kopi) og skriver en NOTE med antal. Forslag: en værdi under en sha-navngivet nøgle, hvis indhold ikke har den sha, er beviseligt affald og kan overskrives.
 
+**Opfølgning (runde 3):** Løst af WP02 v2.1 (`a425c92`, `preSchemaContentMatches`). Efter review N1 accepteres scenariet nu kun, når buildet mangler v2.1. Med v2.1 skal 0 migrationer sidde fast; ny v2.1-case planter affald under nøglen. Verificeret ved at fjerne v2.1-rettelsen i scratch: `save-migration` fejler. T2 ignorerer nu push, der kun ændrer `CLAUDE_REVIEW/**` eller `*.md`. Batch 1-kandidaten er beskrevet i `batch1-kandidat.md`.
+
 ## 7. Kendte huller og risici
 
 1. **Ikke dækket endnu:** compat-matrix med TF1 som frosset orakel (A-SAV-22), `clk`-vandmærke og klubårsskifte på WP05's kalender (WP05), "save fra nyere version"-skærmen (WP06), screenshot-regression i T2 (A-TEK-18), mini-sim 3 seeds × 60 t som separat gate (A-TEK-10).
