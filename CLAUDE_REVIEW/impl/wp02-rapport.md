@@ -94,7 +94,7 @@ Nye checks, tildelt WP02: `game/save-framework.check.ts`, `game/save-persistence
 - **Ikke koblet på**, før bølge 2 laver GameContext-integrationen. Indtil da får en ny klub ikke `sch` ved første start; `newClub` skal bruges (pkt. 3c).
 - `NewerSaveError` vises i dag af den generiske fejlskærm. Det er sikkert, men ikke den forklarende skærm.
 - Kopier: højst 2 pre-schema-kopier pr. type plus den aktive klubs (én pr. skemaskifte) og 2 pre-import-kopier. Hver kan være op til 400 KB.
-- Karantænenøgler har ingen loft. Der skrives én pr. forskellig ugyldig værdi, hvilket i praksis kun sker ved fejl.
+- Karantænekopier: højst de 5 nyeste (koordinatorbeslutning), samme indeks og regler som R11.
 - Skrivesikkerheden antager, at `setItem` er atomart pr. nøgle. Den reelle beskyttelse mod en revet skrivning er RC's `BACKUP_KEY`.
 - **Ny adfærd med flaget OFF:** et save med `sch.min` højere end buildets skema afvises nu, også med flaget slukket. Ingen RC- eller TF1-save har det, så adfærden er uændret for alle saves, der findes i dag.
 - R1-rettelsen forudsætter, at UI'et sender `deviceStorage` = base-storage med til `importSave`. Det er påkrævet i API'et.
@@ -112,4 +112,3 @@ Nye checks, tildelt WP02: `game/save-framework.check.ts`, `game/save-persistence
 1. **A-SAV-04:** godkendelse af `sch` og `clk` går via godkendelsespakken.
 2. **Nyere-save-politik:** hvert senere skema skal fastsætte `min`.
 3. Eksport-UI kræver nye Expo-afhængigheder og derfor ejergodkendelse.
-4. Skal karantænenøgler også have et loft (fx de 5 nyeste)?

@@ -40,8 +40,8 @@ Alle stier er relative til `artifacts/club-empire/`. Alle funktioner i `game/sav
 |---|---|---|
 | `PRE_SCHEMA_PREFIX` | `club-empire/save/v1:pre-schema:<fraSkemaId>:<clubId>:<sha256(råsave)[0..12]>` | `clubId` er savets `identitySeed` (decimalt), eller `none`. Én nøgle pr. save: samme indhold giver samme nøgle. Overskrives aldrig. Ligger der en anden værdi, migreres der ikke |
 | `PRE_IMPORT_PREFIX` | `club-empire/save/v1:pre-import:<now ms>`, ved kollision + `-<sha256(nuværende)[0..8]>` | Skrives i test-slottet før import og læses tilbage |
-| `SECTION_QUARANTINE_PREFIX` | `club-empire/save/v1:section-quarantine:<sektion>:<sha256(JSON(værdi))[0..16]>` | Idempotent |
-| `COPIES_INDEX_KEY` | `club-empire/save/v1:copies` = `{ "v": 1, "preSchema": [...], "preImport": [...] }` | Ældste først |
+| `SECTION_QUARANTINE_PREFIX` | `club-empire/save/v1:section-quarantine:<sektion>:<sha256(JSON(værdi))[0..16]>` | Idempotent. Højst de **5 nyeste** (`QUARANTINE_KEEP`), med samme indeks og regler som R11 |
+| `COPIES_INDEX_KEY` | `club-empire/save/v1:copies` = `{ "v": 1, "preSchema": [...], "preImport": [...], "quarantine": [...] }` | Ældste først |
 | `MIGRATION_STAGING_KEY` | `club-empire/save/v1:migrating` | Skriveprøve. Værdien er `''`, når ingen migration kører |
 
 **Oprydning (R11, koordinatorbeslutning):**
@@ -124,11 +124,11 @@ export function sectionSizes(save: Record<string, unknown>): Record<string, numb
 
 ### `game/save/copies.ts`
 ```ts
-export const PRE_SCHEMA_PREFIX, PRE_IMPORT_PREFIX, SECTION_QUARANTINE_PREFIX, COPIES_INDEX_KEY; export const COPIES_KEEP = 2;
+export const PRE_SCHEMA_PREFIX, PRE_IMPORT_PREFIX, SECTION_QUARANTINE_PREFIX, COPIES_INDEX_KEY; export const COPIES_KEEP = 2; export const QUARANTINE_KEEP = 5;
 export function clubIdOf(save: unknown): string;
 export function preSchemaKey(fromSchemaId: string, save: unknown, raw: string): string;
 export function quarantineKey(section: string, value: unknown): string;
-export function recordCopy(storage: SaveStorage, kind: 'preSchema' | 'preImport', key: string, protect?: (key: string) => boolean): Promise<string[]>; // returnerer slettede nøgler
+export function recordCopy(storage: SaveStorage, kind: 'preSchema' | 'preImport' | 'quarantine', key: string, protect?: (key: string) => boolean): Promise<string[]>; // returnerer slettede nøgler
 ```
 
 ### `game/save/transfer.ts` (kun testbuilds; IKKE i index)
@@ -241,3 +241,4 @@ Uændret API.
   - `refuseNewer` kører altid, og `NewerSaveError` skriver intet.
   - `newClub` er ny, og `startNewClub` har fået `options`.
   - Budget og eksportgrænse er nu 400 000 og 250 000 bytes.
+- v2, tilføjelse (5.12.2026): karantænekopier ryddes op til de 5 nyeste (`QUARANTINE_KEEP`, kopiindeksets `quarantine`-liste).

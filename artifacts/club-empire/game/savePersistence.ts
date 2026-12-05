@@ -212,6 +212,13 @@ async function applyFramework(storage: SaveStorage, raw: string, game: Game, swa
     warn('Invalid save section could not be kept in quarantine; the save was not migrated', error);
     return { game };
   }
+  for (const q of result.quarantine) {
+    try {
+      await recordCopy(storage, 'quarantine', quarantineKey(q.name, q.value));
+    } catch (error) {
+      warn('Old section quarantine copies could not be cleaned up', error);
+    }
+  }
   if (result.from.n < result.to.n) {
     const key = preSchemaKey(result.from.id, game, raw);
     try {

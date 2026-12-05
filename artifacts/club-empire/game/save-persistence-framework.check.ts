@@ -99,7 +99,7 @@ async function main() {
     assert.deepEqual([g.clk, g.sch], [{ rev: 1 }, { id: 'TF1', n: 1, min: 0 }]);
     assert.equal(JSON.stringify(strip(g)), JSON.stringify(rcGame), 'nothing else changed');
     assert.equal(s.data.get(PRE), rcText, 'pre-migration copy = raw save');
-    assert.deepEqual(JSON.parse(s.data.get(COPIES_INDEX_KEY)!), { v: 1, preSchema: [PRE], preImport: [] });
+    assert.deepEqual(JSON.parse(s.data.get(COPIES_INDEX_KEY)!), { v: 1, preSchema: [PRE], preImport: [], quarantine: [] });
     assert.equal(s.data.get(SAVE_KEY), JSON.stringify(g), 'primary holds the migrated save');
     assert.equal(s.data.get(MIGRATION_STAGING_KEY), '', 'staging cleared');
     assert.equal(s.data.get(BACKUP_KEY), rcText, 'backup = unmigrated raw (the real torn-write protection)');
@@ -200,6 +200,25 @@ async function main() {
     const f = new FakeStorage(); const text = JSON.stringify({ ...tf1, clk: value }); f.data.set(SAVE_KEY, text); f.failWrites.add(SECTION_QUARANTINE_PREFIX);
     const rf = await loadSave(f, START, undefined, ON);
     assert.ok(rf.kind === 'loaded' && !rf.migration); assert.deepEqual(gameOf(rf).clk, value); assert.equal(f.data.get(SAVE_KEY), text);
+    // At most the 5 newest quarantine copies are kept (same index and rules as R11).
+    const q = new FakeStorage();
+    const qkeys: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const v = { rev: 'bad', i };
+      q.data.set(SAVE_KEY, JSON.stringify({ ...tf1, clk: v }));
+      const rq = await loadSave(q, START, undefined, ON);
+      assert.ok(rq.kind === 'loaded' && rq.migration, `quarantine ${i}`);
+      qkeys.push(quarantineKey('clk', v));
+    }
+    assert.deepEqual(JSON.parse(q.data.get(COPIES_INDEX_KEY)!).quarantine, qkeys.slice(2), 'index holds the 5 newest');
+    assert.deepEqual(qkeys.map(k => q.data.get(k)), ['', '', ...qkeys.slice(2).map((_, i) => JSON.stringify({ rev: 'bad', i: i + 2 }))], 'two oldest deleted');
+    assert.ok(!q.writes.some(k => k === SAVE_KEY && q.data.get(SAVE_KEY) === ''), 'save never blanked');
+    // A tampered quarantine index can only delete quarantine copies.
+    const t = new FakeStorage();
+    t.data.set(COPIES_INDEX_KEY, JSON.stringify({ v: 1, preSchema: [], preImport: [], quarantine: [SAVE_KEY, BACKUP_KEY, PRE, 'a', 'b', 'c', 'd', 'e'] }));
+    assert.deepEqual(await recordCopy(t, 'quarantine', `${SECTION_QUARANTINE_PREFIX}clk:x`), []);
+    assert.ok(!t.writes.includes(SAVE_KEY) && !t.writes.includes(BACKUP_KEY) && !t.writes.includes(PRE));
+    await assert.rejects(recordCopy(t, 'quarantine', PRE));
   }
 
   // 8. R11: at most 2 pre-migration copies + the active club's; never another key.
