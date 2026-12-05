@@ -67,6 +67,12 @@ ok(nav.SETTINGS_ROUTE === '/settings', 'settings route');
 ok(nav.SHOP_ROUTE.pathname === '/business' && nav.SHOP_ROUTE.params.tab === 'shop', 'balance opens the existing Club shop tab');
 ok(/params\.tab === 'shop' \? 'shop'/.test(src('app/(tabs)/business.tsx')), 'Business still accepts tab=shop (A-NAV-13 entry kept)');
 ok(nav.shopFromBalanceLabel('$1.20M') === 'Cash $1.20M. Opens the Shop', 'balance reads as a Shop entry for VoiceOver');
+// A-DS-15: exact amount on demand, via VoiceOver on the HUD balance (flag ON only).
+ok(nav.shopFromBalanceLabel('$1.20M', '$1,203,456') === 'Cash $1.20M, exactly $1,203,456. Opens the Shop', 'exact amount spoken after the short form');
+ok(nav.exactMoneyText(1_203_456.4) === '$1,203,456' && nav.exactMoneyText(-12_345) === '-$12,345' && nav.exactMoneyText(10_000) === '$10,000', 'exact amount grouped by thousands');
+ok(nav.exactMoneyText(9_999) === null && nav.exactMoneyText(0) === null, 'nothing extra when formatMoney shows the whole value');
+ok(nav.exactMoneyText(1e20) === null && nav.exactMoneyText(Infinity) === null && nav.exactMoneyText(NaN) === null, 'no fake precision beyond safe integers');
+ok(/shopFromBalanceLabel\(money\(cash\), exactMoneyText\(cash\)\)/.test(src('components/ui.tsx')), 'HUD balance label uses the exact amount');
 const ui = src('components/ui.tsx');
 ok(/if \(!shopFromBalance\) return <CashTicker cash=\{cash\} \/>;/.test(ui), 'flag OFF: the RC cash readout');
 ok(/useFeatureFlag\('nav\.shopFromBalance'\)/.test(ui) && /router\.push\(SHOP_ROUTE\)/.test(ui), 'flag ON: navigation to the Shop only');

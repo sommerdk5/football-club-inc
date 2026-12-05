@@ -12,7 +12,7 @@ import { clock, money, useGameActions, useGameSelector, useGameSnapshot, useGame
 import { affordable } from '@/game/gameViews';
 import { shallowEqual } from '@/game/gameStore';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
-import { SETTINGS_ROUTE, SHOP_ROUTE, shopFromBalanceLabel } from '@/components/navShell';
+import { exactMoneyText, SETTINGS_ROUTE, SHOP_ROUTE, shopFromBalanceLabel } from '@/components/navShell';
 import { Feather } from '@expo/vector-icons';
 
 export const F = {
@@ -107,7 +107,7 @@ function ShopFromBalance({ cash }: { cash: number }) {
   const c = useColors();
   return (
     <Pressable testID="hud-shop" onPress={() => { tap(); router.push(SHOP_ROUTE); }} accessibilityRole="button"
-      accessibilityLabel={shopFromBalanceLabel(money(cash))} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      accessibilityLabel={shopFromBalanceLabel(money(cash), exactMoneyText(cash))} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       style={({ pressed }) => [s.row, { gap: 6, opacity: pressed ? 0.8 : 1 }]}>
       <CashTicker cash={cash} />
       <View style={[s.shopPlus, { backgroundColor: c.accent }]}>

@@ -41,8 +41,24 @@ export const SETTINGS_ROUTE = '/settings' as const;
 /** Shop target for "Shop from balance" (A-NAV-10): the existing Club shop tab in Business (A-NAV-13). */
 export const SHOP_ROUTE = Object.freeze({ pathname: '/business', params: Object.freeze({ tab: 'shop' }) } as const);
 
-/** VoiceOver label for the tappable balance (A-NAV-10: the balance must read as an entry point). */
-export const shopFromBalanceLabel = (cashText: string): string => `Cash ${cashText}. Opens the Shop`;
+/**
+ * Exact dollar amount with thousands separators, for amounts the HUD abbreviates (A-DS-15).
+ * Grouping is done by hand (no Intl dependency on Hermes). Returns null when nothing is abbreviated
+ * (below $10,000 formatMoney already shows the whole value) or the value is not a safe integer.
+ */
+export function exactMoneyText(n: number): string | null {
+  if (!Number.isFinite(n) || Math.abs(n) < 1e4) return null;
+  const whole = Math.round(Math.abs(n));
+  if (!Number.isSafeInteger(whole)) return null;
+  return `${n < 0 ? '-' : ''}$${String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+}
+
+/**
+ * VoiceOver label for the tappable balance (A-NAV-10: the balance must read as an entry point).
+ * A-DS-15 interaction form chosen in WP06: the exact amount is spoken by VoiceOver after the short form.
+ */
+export const shopFromBalanceLabel = (cashText: string, exact: string | null = null): string =>
+  `Cash ${cashText}${exact ? `, exactly ${exact}` : ''}. Opens the Shop`;
 
 /**
  * What the More / History slot shows (A-NAV-04/05, §15 nr. 8 approved: Milestones in History).
