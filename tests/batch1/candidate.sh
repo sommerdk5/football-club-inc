@@ -8,6 +8,7 @@
 #   seeds 1..SEEDS: save-roundtrip + save-migration with SAVE_SEED (T2 job 2, shortened)
 # against an isolated throw-away Postgres cluster under /var/tmp (database heliumdb, non-default
 # port) that is deleted on exit. A game check that fails is re-run alone once and reported, never retuned.
+# A suite killed from outside (exit 143) is reported as such; re-run it with SKIP_MERGE=1 SUITES=<name>.
 # On a merge conflict the script stops (exit 3) and lists the files; resolve in $OUT/wt, commit,
 # and re-run with SKIP_MERGE=1.
 set -euo pipefail
@@ -18,6 +19,7 @@ WP02=${WP02:-origin/claude/wp02-save-framework}
 WP03=${WP03:-origin/claude/wp03-ci-tests}
 PGPORT=${PGPORT:-55441}
 SEEDS=${SEEDS:-0}
+SUITES=${SUITES:-t1 t2 seeds}   # e.g. SKIP_MERGE=1 SUITES=t1 to re-run one suite on the same merge
 REPO=$(git rev-parse --show-toplevel)
 WT=$OUT/wt
 mkdir -p "$OUT"
@@ -39,6 +41,7 @@ if [ "${SKIP_MERGE:-0}" != 1 ]; then
   done
 fi
 cat "$OUT/merge.txt"
+[ "${SKIP_MERGE:-0}" = 1 ] && echo "suites: $SUITES (re-run on the existing merge $(git -C "$WT" rev-parse --short HEAD))"
 cd "$WT"
 pnpm install --frozen-lockfile > "$OUT/install.log" 2>&1
 
@@ -59,15 +62,27 @@ suite() { # name tier args...
   local name=$1 tier=$2; shift 2; local t=$SECONDS st=0
   SAVE_TIER=$tier node scripts/run-checks.mjs "$@" > "$OUT/$name.txt" 2>&1 || st=$?
   echo "$name (exit $st, $((SECONDS - t)) s): $(grep -E '^Summary:' "$OUT/$name.txt" || echo 'no summary')"
+  [ "$st" = 0 ] || FAILED="$FAILED $name"
   for c in $(grep -E '^  FAIL check:' "$OUT/$name.txt" | awk '{print $2}' | sed 's/^check://' | sort -u); do
+    # The whole section of the failed check (for league-budget: every timing line with the
+    # normalised and raw value, calibration and target), so a flaky timing is evidenced, not retuned.
+    echo "  --- failed check:$c, full log section ($OUT/$name.txt):"
+    awk -v c="=== check:$c ===" '$0==c{p=1} p&&/^(✔|✘) /{print; exit} p' "$OUT/$name.txt" | sed 's/^/  | /'
     SAVE_TIER=$tier node scripts/run-checks.mjs --skip-typecheck --skip-shop --only="$c" > "$OUT/$name-rerun-$c.txt" 2>&1 \
       && echo "  rerun alone $c: PASS" || echo "  rerun alone $c: FAIL"
+    # league-budget's failing assertion carries only the normalised value; the re-run's lines add
+    # raw value and calibration for every timing (the RC check itself is not changed).
+    if [ "$c" = league-budget ]; then grep -E 'ms normalised|> 1 x' "$OUT/$name-rerun-$c.txt" | sed 's/^/  rerun | /' || true; fi
   done
 }
-suite t1 T1 --require-db
-suite t2 T2 --require-db --with-bundle-export
+FAILED=
+has() { case " $SUITES " in *" $1 "*) return 0;; *) return 1;; esac; }
+if has t1; then suite t1 T1 --require-db; fi
+if has t2; then suite t2 T2 --require-db --with-bundle-export; fi
+has seeds || SEEDS=0
 for s in $(seq 1 "$SEEDS"); do
   for c in save-roundtrip save-migration; do
     SAVE_SEED=$s suite "seed-$s-$c" T2 --skip-typecheck --skip-shop --only=$c
   done
 done
+if [ -n "$FAILED" ]; then echo "failed suites:$FAILED"; exit 1; fi

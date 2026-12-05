@@ -21,8 +21,12 @@ name: Nightly T2
 on:
   # Every push to the integration branch (= every owner-approved batch). A push uses the workflow
   # file from the pushed commit, so this works before the file reaches the default branch.
+  # Review-, report- and other doc-only commits do not start T2 (up to 240 min each).
   push:
     branches: [claude/next-integration]
+    paths-ignore:
+      - 'CLAUDE_REVIEW/**'
+      - '**/*.md'
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:

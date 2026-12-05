@@ -92,11 +92,13 @@ async function main() {
   // torn (half the value lands). After the kill the app starts again normally.
   async function killMatrix(load: Loader) {
     let scenarios = 0, maxWrites = 0;
+    const stuck: string[] = [];
     for (const c of mig) {
       const ref = new FakeStorage([[SAVE_KEY, c.raw]]);
       const refResult = await appStart(ref, START, load);
       assert.ok(refResult.kind === 'loaded', `${c.id}: reference start failed`);
       const refHash = hashOf(refResult.game);
+      const unmigratedHash = hashOf((await appStart(new FakeStorage([[SAVE_KEY, c.raw]]), START, flagOff) as { game: unknown }).game);
       const writes = ref.writes.length;
       maxWrites = Math.max(maxWrites, writes);
       assert.ok(writes >= 1, `${c.id}: the start writes nothing, so the kill test would be vacuous`);
@@ -122,14 +124,22 @@ async function main() {
           const r = await appStart(after, START, load);
           assert.ok(r.kind === 'loaded', `${label}: next start did not load`);
           const got = hashOf(r.game);
-          // Strict since contract v2.1: a torn pre-schema copy no longer blocks the migration.
-          assert.equal(got, refHash, `${label}: state differs from an uninterrupted migration`);
           const r2 = await appStart(after, START, load);
-          assert.ok(r2.kind === 'loaded' && hashOf(r2.game) === got, `${label}: not idempotent after the interrupted run`);
+          assert.ok(r2.kind === 'loaded', `${label}: third start did not load`);
+          // Before contract v2.1 a torn pre-schema copy left the save intact but unmigrated (NOTE).
+          // With v2.1 in the build that is a regression: strict (review N1).
+          if (load === framework && !WP02_V21_PRESENT && tear === 'torn' && got === unmigratedHash && got !== refHash) {
+            stuck.push(label);
+            assert.ok(hashOf(r2.game) === got || hashOf(r2.game) === refHash, `${label}: not stable after the interrupted run`);
+          } else {
+            assert.equal(got, refHash, `${label}: state differs from an uninterrupted migration`);
+            assert.equal(hashOf(r2.game), got, `${label}: not idempotent after the interrupted run`);
+          }
         }
       }
     }
     console.log(`          ${scenarios} kill scenarios, up to ${maxWrites} writes per start`);
+    if (stuck.length) console.log(`          NOTE (build without WP02 v2.1): ${stuck.length} torn-write scenario(s) stay unmigrated behind a corrupt pre-schema copy, e.g. ${stuck[0]}`);
   }
   await suite.test('A-SAV-12', 'interrupted migration (flag off): kill at every write (clean and torn) -> next start loads the same state', () => killMatrix(flagOff));
   await suite.gated('A-SAV-12', 'interrupted migration (framework): kill at every write (clean and torn) -> next start loads the same state', WP02_PRESENT, NOT_IN_BUILD, () => killMatrix(framework));
@@ -332,12 +342,14 @@ async function main() {
   // A lying disk: from write k on, setItem answers OK but stores half the text (review R5).
   await G2('A-SAV-12/13', 'v2 lying disk from any write on: the primary is never replaced by unverified data, a migrated primary always has its pre-migration copy, the next honest start migrates cleanly', async () => {
     let scenarios = 0;
+    const stuck: string[] = [];
     for (const c of mig.filter(x => api.readSchema(JSON.parse(x.raw)).n === 0)) {
       const clean = new FakeStorage([[SAVE_KEY, c.raw]]);
       const cleanStart = await framework(clean, START);
       assert.ok(cleanStart.kind === 'loaded', c.id);
       const migratedPrimary = clean.data.get(SAVE_KEY)!;
       const refHash = hashOf((await appStart(new FakeStorage([[SAVE_KEY, c.raw]]), START, framework) as { game: unknown }).game);
+      const unmigratedHash = hashOf((await appStart(new FakeStorage([[SAVE_KEY, c.raw]]), START, flagOff) as { game: unknown }).game);
       for (let k = 0; k < clean.writes.length; k++) {
         scenarios++;
         const label = `${c.id}: disk lies from write ${k + 1}/${clean.writes.length} (${clean.writes[k]})`;
@@ -356,12 +368,15 @@ async function main() {
         const honest = disk.restart();
         const next = await appStart(honest, START, framework);
         assert.ok(next.kind === 'loaded', `${label}: next honest start did not load`);
-        // Strict since contract v2.1: a corrupt copy under the save's own key is replaced.
-        assert.equal(hashOf(next.game), refHash, `${label}: next honest start differs from a clean migration`);
-        assert.equal(honest.data.get(SAVE_KEY) === c.raw, false, `${label}: next honest start left the primary unmigrated`);
+        // Before contract v2.1 a corrupt copy under the save's own key blocked the migration (NOTE).
+        // With v2.1 in the build that is a regression: strict (review N1).
+        const garbageCopy = [...honest.data.entries()].some(([key, v]) => key.startsWith(persist.PRE_SCHEMA_PREFIX) && v !== '' && v !== c.raw);
+        if (!WP02_V21_PRESENT && hashOf(next.game) === unmigratedHash && hashOf(next.game) !== refHash && garbageCopy) stuck.push(label);
+        else assert.equal(hashOf(next.game), refHash, `${label}: next honest start differs from a clean migration`);
       }
     }
     console.log(`          ${scenarios} lying-disk scenarios`);
+    if (stuck.length) console.log(`          NOTE (build without WP02 v2.1): ${stuck.length} scenario(s) stay unmigrated behind a corrupt pre-schema copy, e.g. ${stuck[0]}`);
   });
 
   // ---- contract v2.1 (the corrupt-copy finding from the WP03 round 2 report) -----------------
