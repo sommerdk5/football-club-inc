@@ -5,6 +5,7 @@ import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { stockViewEqual } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, CostBtn, F, Muted } from '@/components/ui';
+import { fs } from '@/components/typography';
 
 const AMOUNTS = [10, 100, 500] as const;
 
@@ -61,7 +62,7 @@ export function StockCard() {
         onPress={() => dispatch({ type: 'refill' })} />
       {groups.map(([kind, title, level]) => (
         <View key={kind} style={{ gap: 4 }}>
-          <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.mutedForeground, marginTop: 6 }}>{title.toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.4, color: c.mutedForeground, marginTop: 6 }}>{title.toUpperCase()}</Text>
           {level <= 0 ? <Muted>{kind === 'food' ? 'Build a food stall to stock food and drinks.' : 'Build a fan shop to stock merchandise.'}</Muted>
             : GOODS.filter((x) => x.kind === kind).map((x, i) => <GoodRow key={x.key} g={g} k={x.key} name={x.name} i={i} />)}
         </View>

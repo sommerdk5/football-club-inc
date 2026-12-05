@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { capacities, count, leagueEligibility, type Game } from '@/game/engine';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Card, F, Muted, tap } from '@/components/ui';
+import { fs } from '@/components/typography';
 
 type Step = { id: string; title: string; detail: string; done: boolean; action: string; onPress: () => void };
 
@@ -59,7 +60,7 @@ export function FirstSteps({ game }: { game: Game }) {
           return (
             <View key={step.id} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 5, opacity: step.done ? 0.55 : 1 }}>
               <View style={{ width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: step.done ? c.turf : isCur ? c.accent : c.muted, transform: [{ rotate: '45deg' }] }}>
-                <Text style={{ fontFamily: F.b, fontSize: 11, color: step.done ? c.chalk : c.foreground, transform: [{ rotate: '-45deg' }] }}>
+                <Text style={{ fontFamily: F.b, fontSize: fs(11), color: step.done ? c.chalk : c.foreground, transform: [{ rotate: '-45deg' }] }}>
                   {step.done ? 'OK' : String(i + 1)}
                 </Text>
               </View>
