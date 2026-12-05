@@ -245,3 +245,7 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
   7. Del A-tællere i egen lille sektion `clk` rev 1; `rec` urørt til del B.
   8. Milestones i History (Trophy Room); integrationsgren `390eac2` + sikkerhedsgrenen (`e8ef33d`).
 - Del A er dermed klar til endelig godkendelse som helhed (version A-1.0). Implementeringsstart kræver fortsat særskilt godkendelse.
+
+## Masterdokument del A godkendt (ejeren, 5. dec 2026)
+- **`master/MASTER-del-A.md` godkendt samlet som version A-1.0.** Ændringer herefter kræver ny version og ejergodkendelse; krav-ID'er ændres ikke.
+- Godkendelsen er af specifikationen, **ikke** af implementeringsstart. Implementering, merges, builds, deploys og nye omkostninger kræver fortsat særskilt godkendelse. Build A 1.2.0 urørt.

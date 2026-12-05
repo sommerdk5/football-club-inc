@@ -4,7 +4,7 @@
 
 | Felt | Værdi |
 |---|---|
-| Dokument | `master/MASTER-del-A.md`, version **A-0.2 (§15 afklaret 5.12.2026; afventer samlet godkendelse)** |
+| Dokument | `master/MASTER-del-A.md`, version **A-1.0 (godkendt af ejeren 5.12.2026)** |
 | Dato | 5.12.2026 |
 | Status | **Afventer ejer.** Godkendelse af del A er ikke en implementeringstilladelse; implementeringsstart godkendes særskilt (BL "Plan/12d godkendt") |
 | Gren | `claude/next-gen-design` (dette dokument). Kodereference: RC 1.2.0 `390eac2`, frosset |
