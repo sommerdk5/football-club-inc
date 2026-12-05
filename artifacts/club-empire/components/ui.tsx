@@ -424,6 +424,9 @@ export function Muted({ children }: { children: React.ReactNode }) {
   return <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground, lineHeight: 19 }}>{children}</Text>;
 }
 
+// WP02 SEAM (not wired, see CLAUDE_REVIEW/impl/kontrakter/wp06-gamecontext-seam.md): when GameContext
+// catches NewerSaveError (A-SAV-05) it must expose that through useGameUi(), and this Gate shows a
+// "Save from a newer version" screen with "Try again" only: no "Start a new club" path.
 export function Gate({ children }: { children: React.ReactNode }) {
   const c = useColors();
   const { status, error, canStartNewClub, recoveryNotice } = useGameUi();
