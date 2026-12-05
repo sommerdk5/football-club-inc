@@ -22,3 +22,10 @@ Rammeværket er implementeret, men **ikke koblet på**. Appen opfører sig derfo
 - **Adaptere, der skal byttes, når bølge 1/2 kombineres** (én linje hver):
   - `context/featureFlagAdapter.ts` → `export { isFeatureEnabled } from '@/game/contracts';`
   - `context/squadQueueAdapter.ts` → `export { applySquadPreTick, flushSquadQueue } from '@/game/squad/preTick';`
+
+### Review-rettelser (REVIEW-wp02-gamecontext-80878d5)
+
+- R1: `saveOptions(flag: (name: 'save.partASections') => boolean)`, så swappen til WP04's `isFeatureEnabled` kompilerer uændret.
+- R2: `save-gamecontext` fejler, hvis `game/contracts/featureFlags.ts` eller `game/squad/preTick.ts` findes, mens adapteren stadig er stubben (kildesammenligning).
+- N1: §0 (flag OFF) kun uden `EXPO_PUBLIC_FCI_FLAGS`.
+- N2 (afvigelse fra #5, åben): `environmentOk` i `context/saveImport.ts` er `slot.testSlot === true` og ikke `currentTestEnvironment().ok`. Det sidste kræver en import fra D7-værktøjsmappen, som `testSave`-checkens importør-allowliste (WP03, sikkerhedsgate) forbyder uden for de to gates. Reelt ens: slottet returneres kun, når `env.ok`. Skal koden følge kontrakten, kræver det en godkendt udvidelse af allowlisten (fx `context/saveImport.ts`) – ikke lavet her.

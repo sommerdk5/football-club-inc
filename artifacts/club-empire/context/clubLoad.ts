@@ -6,7 +6,7 @@ import { loadSave, newClub, NewerSaveError, startNewClub, UnreadableSaveError, t
 import { isFeatureEnabled } from './featureFlagAdapter';
 
 /** Options for every WP02 call: the framework only with save.partASections ON. */
-export const saveOptions = (flag: (name: string) => boolean = isFeatureEnabled): LoadOptions =>
+export const saveOptions = (flag: (name: 'save.partASections') => boolean = isFeatureEnabled): LoadOptions =>
   ({ framework: flag('save.partASections') });
 
 /** Reads the stored club (null = an explicit new club was requested). Throws like loadSave. */

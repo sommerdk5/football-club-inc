@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { advance, createGame, parseSave, type Game } from './engine';
 import { BACKUP_KEY, loadSave, newClub, NewerSaveError, SAVE_KEY, startNewClub, type SaveStorage } from './savePersistence';
 import { CURRENT_SCHEMA, SCHEMA_KEY } from './save';
@@ -55,8 +55,21 @@ const settle = async (p: Promise<unknown>) => { try { return { ok: json(await p)
 
 async function main() {
   // 0. Flag default OFF through the adapter (same name/signature as WP04's isFeatureEnabled).
-  assert.equal(isFeatureEnabled('save.partASections'), false);
-  assert.deepEqual(saveOptions(), { framework: false });
+  //    Only meaningful without a build flag list (review N1: checks may run with TF-A's env).
+  if (!process.env.EXPO_PUBLIC_FCI_FLAGS) {
+    assert.equal(isFeatureEnabled('save.partASections'), false);
+    assert.deepEqual(saveOptions(), { framework: false });
+  }
+  assert.deepEqual(saveOptions(name => name === 'save.partASections'), { framework: true }, 'the flag reaches the loader');
+  // Review R2: once WP04 / WP16 are combined in, the adapters must be the documented one-liners
+  // (source compare; no dynamic import, which would fail at bundling on this base).
+  const body = (f: string) => readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '').trim();
+  if (existsSync('game/contracts/featureFlags.ts')) {
+    assert.equal(body('context/featureFlagAdapter.ts'), "export { isFeatureEnabled } from '@/game/contracts';", 'featureFlagAdapter is still the stub although WP04 is present');
+  }
+  if (existsSync('game/squad/preTick.ts')) {
+    assert.equal(body('context/squadQueueAdapter.ts'), "export { applySquadPreTick, flushSquadQueue } from '@/game/squad/preTick';", 'squadQueueAdapter is still the identity although WP16 is present');
+  }
 
   // 1. Flag OFF = RC: same writes (keys, values, order) and the same game or error, every state.
   for (const [name, init] of STATES) {
