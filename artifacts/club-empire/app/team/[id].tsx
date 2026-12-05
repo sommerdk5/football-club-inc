@@ -15,6 +15,7 @@ import { DEPT_COLORS } from '@/components/Grounds';
 import { FormChips, LeagueTable, PlayoffLines, ResChip, RoleChip } from '@/components/league';
 import { DEPARTMENTS } from '@/game/config';
 import { teamDetail } from '@/game/league/views';
+import { fs } from '@/components/typography';
 
 export default function TeamRoute() {
   return <PauseWhenBlurred><TeamScreen /></PauseWhenBlurred>;
@@ -39,7 +40,7 @@ function TeamScreen() {
   }
   const stat = (label: string, value: string, a11y?: string) => (
     <View accessible accessibilityLabel={a11y ?? `${label} ${value}`} style={{ backgroundColor: c.navySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-      <Text style={{ fontFamily: F.b, fontSize: 11, color: c.secondaryForeground }}><Text style={{ color: c.accent }}>{label} </Text>{value}</Text>
+      <Text style={{ fontFamily: F.b, fontSize: fs(11), color: c.secondaryForeground }}><Text style={{ color: c.accent }}>{label} </Text>{value}</Text>
     </View>
   );
   return (
@@ -50,7 +51,7 @@ function TeamScreen() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ width: 4, borderRadius: 2, backgroundColor: DEPT_COLORS[t.d] === '#14213D' ? c.accent : DEPT_COLORS[t.d] }} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.accent }}>
+              <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.4, color: c.accent }}>
                 {t.league.toUpperCase()} · {t.format}{t.div ? ` · DIVISION ${t.div}` : ''} · SEASON {t.season}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
@@ -130,7 +131,7 @@ function TeamScreen() {
                 <Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground, fontVariant: ['tabular-nums'] }}>{r.score}</Text>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontFamily: F.m, fontSize: 13, color: c.foreground }} numberOfLines={1}>{r.home ? 'vs' : 'at'} {r.opponent}</Text>
-                  {r.walkover && <Text style={{ fontFamily: F.s, fontSize: 11, color: r.res === 'L' ? c.destructive : c.mutedForeground }}>W/O · walkover</Text>}
+                  {r.walkover && <Text style={{ fontFamily: F.s, fontSize: fs(11), color: r.res === 'L' ? c.destructive : c.mutedForeground }}>W/O · walkover</Text>}
                 </View>
                 <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{r.label}</Text>
               </View>
@@ -170,7 +171,7 @@ function TeamScreen() {
                 <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>{h.text}</Text>
                 {h.tag && (
                   <View style={{ backgroundColor: h.tone === 'up' ? c.turfSoft : h.tone === 'down' ? c.coralSoft : c.goldSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                    <Text style={{ fontFamily: F.b, fontSize: 11, color: h.tone === 'up' ? c.primaryEdge : h.tone === 'down' ? c.destructive : c.foreground }}>{h.tag}</Text>
+                    <Text style={{ fontFamily: F.b, fontSize: fs(11), color: h.tone === 'up' ? c.primaryEdge : h.tone === 'down' ? c.destructive : c.foreground }}>{h.tag}</Text>
                   </View>
                 )}
               </View>

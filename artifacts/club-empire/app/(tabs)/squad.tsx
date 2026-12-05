@@ -14,6 +14,7 @@ import { COUNTRY_LABELS } from '@/game/playerNames';
 import { DepartmentLeague } from '@/components/DepartmentLeague';
 import { TeamOverview } from '@/components/TeamOverview';
 import { careerLine, careerOf, formatLabel, leagueName, promotionWarning, squadTeams, topScorerRace } from '@/game/league/views';
+import { fs } from '@/components/typography';
 
 type Amt = 1 | 5 | 10 | 'max';
 const AMTS: readonly Amt[] = [1, 5, 10, 'max'];
@@ -56,17 +57,17 @@ const PlayerRow = memo(function PlayerRow({ id, name, nationality, department, l
           <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.s, fontSize: 15, color: c.foreground }}>{name}</Text>
           {homegrown && (
             <View style={{ backgroundColor: c.turfSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 0.8, color: c.primaryEdge }}>HOMEGROWN</Text>
+              <Text style={{ fontFamily: F.b, fontSize: fs(10), letterSpacing: 0.8, color: c.primaryEdge }}>HOMEGROWN</Text>
             </View>
           )}
           <PlayerNationality nationality={nationality} />
         </View>
         <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{detail}</Text>
-        {career && <Text numberOfLines={2} style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{career}</Text>}
-        {retiring && <Text style={{ fontFamily: F.s, fontSize: 11, color: c.destructive }}>Retires after this season</Text>}
-        {veteranNote !== null && <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{veteranNote}</Text>}
+        {career && <Text numberOfLines={2} style={{ fontFamily: F.m, fontSize: fs(11), color: c.mutedForeground }}>{career}</Text>}
+        {retiring && <Text style={{ fontFamily: F.s, fontSize: fs(11), color: c.destructive }}>Retires after this season</Text>}
+        {veteranNote !== null && <Text style={{ fontFamily: F.m, fontSize: fs(11), color: c.mutedForeground }}>{veteranNote}</Text>}
       </View>
-      {ready && <Text style={{ fontFamily: F.b, fontSize: 11, color: c.positive }}>READY</Text>}
+      {ready && <Text style={{ fontFamily: F.b, fontSize: fs(11), color: c.positive }}>READY</Text>}
     </Pressable>
   );
 });
@@ -167,7 +168,7 @@ function SquadScreen() {
               {warnText(oneWarning)}
               {selCareer ? (
                 <View testID="player-career" accessible accessibilityLabel={selCareer.a11y} style={{ gap: 4, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
-                  <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.2, color: c.primaryEdge }}>{selCareer.homegrown ? 'HOMEGROWN · CAREER' : 'CAREER'}</Text>
+                  <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.2, color: c.primaryEdge }}>{selCareer.homegrown ? 'HOMEGROWN · CAREER' : 'CAREER'}</Text>
                   <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{selCareer.trail}</Text>
                   {selCareer.stints.map((st) => (
                     <Text key={st.key} style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>
