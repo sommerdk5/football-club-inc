@@ -21,12 +21,16 @@ export type SquadQueueHandler = {
   set: (q: PendingQueue, messages: string[]) => void;
 };
 
-let handler: SquadQueueHandler | null = null;
+/** Owners, newest last (review R4): the newest mounted owner is active; when it unmounts the
+ *  previous one becomes active again, so a second screen can never orphan the first one's queue. */
+const owners: SquadQueueHandler[] = [];
+const active = (): SquadQueueHandler | null => owners[owners.length - 1] ?? null;
+export const squadQueueOwners = () => owners.length;
 
-/** Registers the queue owner; returns the unregister function. Only one owner at a time. */
+/** Registers a queue owner; returns the unregister function (removes exactly this owner). */
 export function registerSquadQueue(h: SquadQueueHandler): () => void {
-  handler = h;
-  return () => { if (handler === h) handler = null; };
+  owners.push(h);
+  return () => { const i = owners.lastIndexOf(h); if (i >= 0) owners.splice(i, 1); };
 }
 
 /** True when advancing `seconds` from `g` plays a matchday or changes the season. */
@@ -40,6 +44,7 @@ export function preTick(g: Game, q: PendingQueue, seconds: number): { game: Game
 }
 
 export function applySquadPreTick(g: Game, seconds: number): Game {
+  const handler = active();
   if (!handler) return g;
   const r = preTick(g, handler.get(), seconds);
   if (r.game !== g || r.queue !== handler.get()) handler.set(r.queue, r.messages);
@@ -47,6 +52,7 @@ export function applySquadPreTick(g: Game, seconds: number): Game {
 }
 
 export function flushSquadQueue(g: Game): Game {
+  const handler = active();
   if (!handler) return g;
   const q = handler.get();
   if (!q.groups.length) return g;

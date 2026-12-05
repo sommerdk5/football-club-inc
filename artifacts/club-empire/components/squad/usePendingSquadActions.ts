@@ -14,7 +14,7 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useGameActions, useGameSelector } from '@/context/GameContext';
 import { registerSquadQueue } from '@/game/squad/preTick';
-import { EMPTY_QUEUE, dueCount, lapseKey, previewGame, stage, undo as undoGroup, undoWindowMs, type PendingQueue, type SquadAction } from '@/game/squad/queue';
+import { EMPTY_QUEUE, dispatchGroups, dueCount, lapseKey, previewGame, stage, undo as undoGroup, undoWindowMs, type PendingQueue, type SquadAction } from '@/game/squad/queue';
 import type { Game } from '@/game/engine';
 
 export type PendingSquad = {
@@ -33,23 +33,24 @@ export function usePendingSquadActions(undoOn: boolean): PendingSquad {
   const ref = useRef(queue);
   ref.current = queue;
 
-  const commitFirst = useCallback((n: number) => {
+  // Exactly the existing path: one dispatch per action, in order. A group leaves the queue (and the
+  // Undo bar) only after dispatch accepted all of it; while offline progress settles it stays
+  // staged and the next interval retries (review R2).
+  const commitFirst = useCallback((n: number, final = false) => {
     const q = ref.current;
     if (n <= 0 || !q.groups.length) return;
-    const groups = q.groups.slice(0, n);
-    const rest: PendingQueue = { ...q, groups: q.groups.slice(n) };
-    ref.current = rest;
-    setQueue(rest);
-    // Exactly the existing path: one dispatch per action, in order.
-    for (const g of groups) for (const a of g.actions) dispatch(a);
-  }, [dispatch]);
-  const flush = useCallback(() => commitFirst(ref.current.groups.length), [commitFirst]);
+    const r = dispatchGroups(q, n, dispatch);
+    ref.current = r.queue;
+    setQueue(r.queue);
+    if (r.blocked && final) notify('Saving offline progress: your pending squad changes were not made. Please try again.');
+  }, [dispatch, notify]);
+  const flush = useCallback(() => commitFirst(ref.current.groups.length, true), [commitFirst]);
 
   const run = useCallback((label: string, actions: readonly SquadAction[]) => {
     if (!undoOn) { for (const a of actions) dispatch(a); return null; }
     const g = store.getState();
     if (!g) return 'Game not loaded.';
-    const r = stage(g, ref.current, label, actions, Date.now());
+    const r = stage(g, ref.current, label, actions, performance.now()); // monotonic (review R5)
     if (r.error) { notify(r.error); return r.error; }
     ref.current = r.queue;
     setQueue(r.queue);
@@ -66,7 +67,7 @@ export function usePendingSquadActions(undoOn: boolean): PendingSquad {
   useEffect(() => {
     if (!queue.groups.length) return;
     const windowMs = undoWindowMs() ?? 0;
-    const id = setInterval(() => commitFirst(dueCount(ref.current, Date.now(), windowMs)), 250);
+    const id = setInterval(() => commitFirst(dueCount(ref.current, performance.now(), windowMs)), 250);
     return () => clearInterval(id);
   }, [queue.groups.length, commitFirst]);
 
@@ -79,7 +80,7 @@ export function usePendingSquadActions(undoOn: boolean): PendingSquad {
   // Fallback only (GameContext not integrated yet): a matchday seen after the tick commits then.
   const key = useGameSelector(lapseKey);
   const lastKey = useRef(key);
-  useEffect(() => { if (key !== lastKey.current) { lastKey.current = key; flush(); } }, [key, flush]);
+  useEffect(() => { if (key !== lastKey.current) { lastKey.current = key; commitFirst(ref.current.groups.length); } }, [key, commitFirst]);
 
   // Background fallback (dispatch persists at once), blur, unmount, flag switched off.
   useEffect(() => {

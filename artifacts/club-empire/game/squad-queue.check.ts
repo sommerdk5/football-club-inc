@@ -6,8 +6,8 @@ import { isFeatureEnabled } from './contracts';
 import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import { getTuning } from './contracts/tuning';
 import { clubWith } from './league/testSupport';
-import { EMPTY_QUEUE, applyActions, commit, consequence, dueCount, lapseKey, previewGame, stage, undo, undoWindowMs, type PendingQueue, type SquadAction } from './squad/queue';
-import { advanceLapses, applySquadPreTick, flushSquadQueue, preTick, registerSquadQueue } from './squad/preTick';
+import { EMPTY_QUEUE, SETTLING_REFUSAL, dispatchGroups, applyActions, commit, consequence, dueCount, lapseKey, previewGame, stage, undo, undoWindowMs, type PendingQueue, type SquadAction } from './squad/queue';
+import { advanceLapses, applySquadPreTick, flushSquadQueue, preTick, registerSquadQueue, squadQueueOwners } from './squad/preTick';
 import { promoteBest, rowActions, selectionActions, sortPlayers } from './squad/directActions';
 
 // WP16-lite: pending queue (Undo never reverses money), direct and combined actions on the
@@ -153,6 +153,77 @@ assert.equal(undoWindowMs(), 5000);
   assert.equal(owner.groups.length, 0);
 }
 
+// 5c. Review R2: the hook's commit path (window end / flush) = dispatchGroups. Every action of every
+//     due group is dispatched in order; a refused dispatch (settling) keeps the rest staged.
+{
+  let blockedSeeds = 0;
+  for (let s = 80; s < 100; s++) {
+    const g0 = club(s);
+    let q: PendingQueue = EMPTY_QUEUE;
+    for (let i = 0; i < 5; i++) q = stage(g0, q, `g${i}`, Array.from({ length: 1 + rnd(3) }, () => randomAction(previewGame(g0, q))), i * 1000).queue;
+    const n = dueCount(q, 3500, 1000);
+    let g = g0;
+    const sent: SquadAction[] = [];
+    const r = dispatchGroups(q, n, a => { sent.push(a); const x = act(g, a); g = x.game; return x.message; });
+    const expected = q.groups.slice(0, n).flatMap(x => x.actions);
+    assert.deepEqual(sent, expected, 'all actions of the due groups, in order');
+    assert.deepEqual(r.dispatched, expected); assert.equal(r.blocked, false);
+    assert.deepEqual(r.queue.groups, q.groups.slice(n), 'only the due groups leave the queue');
+    assert.equal(json(g), json(commit(g0, q, n).game), 'same state as commit()');
+    // Settling: the 2nd dispatched action is refused -> it and everything after stay staged.
+    if (q.groups.flatMap(x => x.actions).length < 2) continue;
+    blockedSeeds++;
+    let calls = 0;
+    const blocked = dispatchGroups(q, q.groups.length, () => (++calls === 2 ? SETTLING_REFUSAL : 'ok'));
+    const all = q.groups.flatMap(x => x.actions);
+    assert.equal(blocked.blocked, true);
+    assert.deepEqual(blocked.dispatched, all.slice(0, 1));
+    assert.deepEqual(blocked.queue.groups.flatMap(x => x.actions), all.slice(1), 'nothing lost');
+    // Retried later (settled): the rest goes through.
+    const retry = dispatchGroups(blocked.queue, blocked.queue.groups.length, () => 'ok');
+    assert.deepEqual([...blocked.dispatched, ...retry.dispatched], all); assert.equal(retry.queue.groups.length, 0);
+  }
+  assert.ok(blockedSeeds >= 10, `settling path covered in ${blockedSeeds} seeds`);
+  const hook = readFileSync('components/squad/usePendingSquadActions.ts', 'utf8');
+  assert.ok(/dispatchGroups\(q, n, dispatch\)/.test(hook), 'the hook commits through dispatchGroups');
+  assert.ok(!/Date\.now\(\)/.test(hook) && /performance\.now\(\)/.test(hook), 'monotonic window clock (R5)');
+  const ctx = readFileSync('context/GameContext.tsx', 'utf8');
+  assert.ok(ctx.includes(`return '${SETTLING_REFUSAL}';`), 'SETTLING_REFUSAL is GameContext\'s refusal text');
+}
+
+// 5d. Review R3: a YOUTH matchday (no Senior) also lapses Undo, and the queue commits before it.
+{
+  let g = clubWith(31, [24, 18, 0, 0, 0]);
+  const step = 5;
+  // Walk (without lapseKey) to the step that plays the first youth matchday.
+  for (let i = 0; i < 800 && advance(g, step).ls?.cal.md === g.ls?.cal.md; i++) g = advance(g, step);
+  assert.ok(advanceLapses(g, step), 'a youth matchday lapses Undo');
+  const after = advance(g, step);
+  assert.equal(after.ls?.cal.season, g.ls?.cal.season, 'a regular matchday, not a season change');
+  assert.equal(after.league.round, g.league.round, 'not a Senior matchday');
+  assert.notEqual(after.ls?.cal.md, g.ls?.cal.md, 'youth matchday');
+  const youth = g.players.find(p => p.department === 1) ?? g.players[0];
+  const q = stage(g, EMPTY_QUEUE, 'sell', [{ type: 'sell', id: youth.id }], 0).queue;
+  assert.equal(json(advance(preTick(g, q, step).game, step)), json(advance(act(g, { type: 'sell', id: youth.id }).game, step)));
+}
+
+// 5e. Review R4: several owners - the newest is active, unmounting restores the previous one.
+{
+  const g = club(5);
+  const sen = g.players.find(p => p.department === 4)!;
+  let a = stage(g, EMPTY_QUEUE, 'a', [{ type: 'sell', id: sen.id }], 0).queue;
+  let b: PendingQueue = EMPTY_QUEUE;
+  const before = squadQueueOwners();
+  const offA = registerSquadQueue({ get: () => a, set: n => { a = n; } });
+  const offB = registerSquadQueue({ get: () => b, set: n => { b = n; } });
+  assert.equal(flushSquadQueue(g), g, 'B (newest, empty) is active');
+  offB();
+  assert.notEqual(flushSquadQueue(g), g, 'A is active again after B unmounts');
+  assert.equal(a.groups.length, 0);
+  offA();
+  assert.equal(squadQueueOwners(), before);
+}
+
 // 6. Direct and combined actions: availability, reasons and amounts from the engine/providers.
 {
   for (let s = 20; s < 30; s++) {
@@ -197,6 +268,14 @@ assert.equal(undoWindowMs(), 5000);
   for (const file of [...walk('app'), ...walk('components'), ...walk('context'), ...walk('game')]) {
     if (own(file)) continue;
     assert.ok(!/(components|game)\/squad\//.test(readFileSync(file, 'utf8')), `${file} must not import the WP16-lite code (entry: wp16-entry.md)`);
+  }
+  // Review R1: whoever wires the queue (an importer outside components/squad) needs GameContext's
+  // two call points, else "commit before the matchday" silently degrades to "after".
+  const wired = [...walk('app'), ...walk('components'), ...walk('context')].filter(f => !own(f) && /usePendingSquadActions/.test(readFileSync(f, 'utf8')));
+  if (wired.length) {
+    const ctx = readFileSync('context/GameContext.tsx', 'utf8');
+    assert.ok(!/\badvance\(g,/.test(ctx) && (ctx.match(/advance\(applySquadPreTick\(/g) ?? []).length >= 2, `${wired}: GameContext must call applySquadPreTick before every advance`);
+    assert.ok(/flushSquadQueue\([\s\S]{0,160}save\(\);/.test(ctx), `${wired}: GameContext must flushSquadQueue and save on background`);
   }
   for (const file of [...walk(join('game', 'squad')), ...walk(join('components', 'squad'))]) {
     const src = readFileSync(file, 'utf8');

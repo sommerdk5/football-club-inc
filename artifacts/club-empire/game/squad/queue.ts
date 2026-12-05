@@ -84,7 +84,32 @@ export function commit(g: Game, q: PendingQueue, n = q.groups.length): { game: G
   return { ...r, queue: { ...q, groups: q.groups.slice(n) }, actions };
 }
 
-/** Undo lapses on a matchday and at a season change (A-UX-22): this key changes then. */
+/** GameContext's dispatch refuses with this text while offline progress is being settled. */
+export const SETTLING_REFUSAL = 'Saving offline progress. Please wait.';
+
+/**
+ * Review R2: sends the first `n` groups through `dispatch` (the app's existing path), one action at
+ * a time in order. A group leaves the queue only once ALL its actions were accepted: if dispatch
+ * refuses with SETTLING_REFUSAL, that action and everything after it stay staged (retried later).
+ */
+export function dispatchGroups(q: PendingQueue, n: number, dispatch: (a: SquadAction) => string): { queue: PendingQueue; dispatched: SquadAction[]; blocked: boolean } {
+  const dispatched: SquadAction[] = [];
+  const groups = q.groups.slice(0, Math.max(0, n));
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i];
+    for (let j = 0; j < g.actions.length; j++) {
+      if (dispatch(g.actions[j]) === SETTLING_REFUSAL) {
+        const kept = [{ ...g, actions: g.actions.slice(j) }, ...q.groups.slice(i + 1)];
+        return { queue: { ...q, groups: kept }, dispatched, blocked: true };
+      }
+      dispatched.push(g.actions[j]);
+    }
+  }
+  return { queue: { ...q, groups: q.groups.slice(groups.length) }, dispatched, blocked: false };
+}
+
+/** Undo lapses on a matchday (Senior: league round; youth: ls.cal.md) and at a season change
+ *  (A-UX-22): this key changes then. */
 export const lapseKey = (g: Game): string => `${g.league.season}:${g.league.round}:${g.league.history.length}:${g.ls?.cal.md ?? -1}:${g.ls?.cal.season ?? -1}`;
 
 /** A-UX-30 consequence of everything staged (or of one candidate list): values from providers. */

@@ -46,6 +46,13 @@ save(); // straks, i samme handler (ikke "næste gem")
 
 Så længe Undo-baren viser en gruppe, er dens handlinger **ikke udført endnu**. Dræbes appen da, udføres de ikke. Teksten må ikke sige "Sold"/"Trained" før commit (fx "Selling … · Undo").
 
+## Review-2-rettelser
+
+- **Dispatch afvist (R2):** en gruppe forlader køen (og Undo-baren) først, når `dispatch` har accepteret alle dens handlinger (`dispatchGroups`). Afviser `dispatch` under "Saving offline progress", bliver resten staged og prøves igen ved næste interval. Ved endelig flush (afmontering/baggrund) vises en toast; intet tabes stille.
+- **Håndhævet indkobling (R1):** importerer en fil uden for `components/squad` hooken, kræver `squad-queue`-checken, at `GameContext` kalder `applySquadPreTick` før hver `advance` og `flushSquadQueue` + `save()` ved baggrund.
+- **Ur (R5):** vinduet måles med `performance.now()` (monotont).
+- **Flere ejere (R4):** handlers ligger i en stak; den nyeste monterede er aktiv, og afmonteres den, bliver den forrige aktiv igen.
+
 ## Kendte grænser (til review)
 
 - **App dræbt før commit:** de stagede handlinger udføres ikke (intet gemmes). Ved baggrund committes de og gemmes straks (kald 2 ovenfor).
