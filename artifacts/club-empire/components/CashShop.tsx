@@ -501,6 +501,7 @@ export function CashShop() {
                     {price ?? 'Price unavailable'}
                   </Text>
                   <Btn
+                    raw
                     small
                     testID={`buy-cash-${pack.key}`}
                     kind="ghost"
@@ -569,6 +570,7 @@ export function CashShop() {
           <View style={{ gap: 6 }}>
             <Muted>The purchase receipt is still being checked. Do not start another cash purchase until it resolves.</Muted>
             <Btn
+              raw
               small
               kind="ghost"
               label={syncing ? 'Checking…' : 'Check secure receipt'}
@@ -592,6 +594,7 @@ export function CashShop() {
                 {adRemovalPrice ?? 'Price unavailable'}
               </Text>
               <Btn
+                raw
                 small
                 testID="review-ad-removal"
                 kind="ghost"
@@ -608,6 +611,7 @@ export function CashShop() {
           </>
         )}
         <Btn
+          raw
           small
           testID="restore-purchases"
           kind="ghost"
@@ -657,6 +661,7 @@ export function CashShop() {
                   : 'Simulated Test Store transaction. It will not charge real money.'}
             </Muted>
             <Btn
+              raw
               testID="confirm-sandbox-purchase"
               kind="primary"
               label={isPurchasing ? 'Processing…' : `${storeMode === 'apple_live' ? 'Confirm purchase' : 'Confirm test purchase'} · ${pendingPurchase?.price ?? ''}`}
@@ -664,6 +669,7 @@ export function CashShop() {
               onPress={() => { void purchase(); }}
             />
             <Btn
+              raw
               kind="ghost"
               label="Cancel"
               disabled={isPurchasing}

@@ -502,9 +502,11 @@ type BtnProps = {
   label: string; sub?: string; onPress: () => void; disabled?: boolean; reason?: string | (() => string); kind?: 'primary' | 'dark' | 'ghost' | 'danger' | 'gold'; small?: boolean; testID?: string;
   /** The exact price; with ui.typographyV2 VoiceOver adds ", exactly $1,234,567" (the caption is rounded). */
   exact?: number;
+  /** Show label/sub exactly as given (store prices and other text not from formatMoney): no A-DS-11 rounding. */
+  raw?: boolean;
 };
 
-export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 'primary', small, testID, exact }: BtnProps) {
+export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 'primary', small, testID, exact, raw }: BtnProps) {
   const c = useColors();
   const { notify } = useGameActions();
   const reason = typeof reasonProp === 'function' ? reasonProp : () => reasonProp;
@@ -514,6 +516,7 @@ export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 
   const fg = disabled ? c.unavailableForeground : kind === 'ghost' || kind === 'gold' ? c.foreground : c.primaryForeground;
   // VoiceOver reads the RC caption (not the 4-digit display) plus the exact price when known.
   const exactText = exact !== undefined && typographyOn() ? exactMoneyText(exact) : null;
+  const shown = (t: string) => (raw ? t : sig4Text(t));
   return (
     <Pressable
       testID={testID}
@@ -529,8 +532,8 @@ export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 
         alignItems: 'center', transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
       }]}
     >
-      <Text style={{ color: fg, fontFamily: F.b, fontSize: small ? 13 : 15 }}>{sig4Text(label)}</Text>
-      {sub ? <Text style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85 }}>{sig4Text(sub)}</Text> : null}
+      <Text style={{ color: fg, fontFamily: F.b, fontSize: small ? 13 : 15 }}>{shown(label)}</Text>
+      {sub ? <Text style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85 }}>{shown(sub)}</Text> : null}
     </Pressable>
   );
 }

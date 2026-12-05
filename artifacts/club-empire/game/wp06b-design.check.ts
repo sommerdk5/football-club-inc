@@ -54,7 +54,7 @@ ok(typo.numFont(14, 'I', true) === 'I' && typo.numFont(15, 'I', true) === typo.D
 const sig = (t: string) => (t.replace(/[^0-9]/g, '').replace(/^0+/, '').length);
 const parse = (t: string) => {
   const m = t.match(/^(-?)\$([\d.]+)(Qa|[KMBT])?$/); if (!m) return NaN;
-  return (m[1] ? -1 : 1) * Number(m[2]) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, Qa: 1e15 } as Record<string, number>)[m[3] ?? ''] ?? 1;
+  return (m[1] ? -1 : 1) * Number(m[2]) * (({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, Qa: 1e15 } as Record<string, number>)[m[3] ?? ''] ?? 1);
 };
 let sigOk = true; let closeOk = true; let bad = '';
 let seed = 7;
@@ -96,7 +96,25 @@ ok(decOk, `R2 decimal fuzz: ≤ 4 significant digits, one well-formed amount ${d
 // HUD and buttons: the same amount is the same text (both go through sig4Text over the RC text).
 let sameOk = true;
 for (let i = 0; i < 5_000; i++) { const v = 10 ** (rnd() * 17.9); if (typo.sig4Text(`Buy ${formatMoney(v)}`, true) !== `Buy ${typo.sig4Text(formatMoney(v), true)}`) sameOk = false; }
-ok(sameOk && typo.sig4Text('$9999.5 · $10000 · $4.35e+21', true) === '$10.00K · $10.00K · $4.35e+21', 'R2: one formatter for HUD and buttons; scientific text untouched');
+ok(sameOk && typo.sig4Text('$9999 · $10000 · $4.35e+21', true) === '$9999 · $10.00K · $4.35e+21', 'R2: one formatter for HUD and buttons; scientific text untouched');
+// Review-2 N2: only the exact formatMoney shapes are reformatted; store prices (any locale) pass through.
+const STORE = ['$0.99', '$149.99', '$1,299.00', '$4.900', '9,00 kr.', '€1.234,56', '¥1,200', 'US$149.99', '$1.299,00', 'CA$12.50', '£4.99', '$12.345', '1.234,56 $'];
+const storeBad = STORE.flatMap(p => [p, `Confirm purchase · ${p}`, `Confirm test purchase · ${p}`, `${p}.`]).filter(t => typo.sig4Text(t, true) !== t);
+ok(storeBad.length === 0, `N2: store prices unchanged with ui.typographyV2 ${storeBad.join(' | ')}`);
+// N3: an amount at the end of a sentence keeps its unit.
+ok(typo.sig4Text('Raises $123.45M.', true) === 'Raises $123.5M.' && typo.sig4Text('$12.35K, then $1.24M; ok', true) === '$12.35K, then $1.240M; ok' && typo.sig4Text('($123.45M)', true) === '($123.5M)', 'N3: punctuation after an amount');
+// Every formatMoney output shape is still recognised (else the 4-digit rule silently stops working).
+let shapeOk = true;
+for (let i = 0; i < 5_000; i++) { const v = 10 ** (rnd() * 17.9) * (i % 3 ? 1 : -1); const t = formatMoney(v); if (typo.sig4Text(`x ${t} y`, true) !== `x ${typo.moneySig4(parse(t))} y`) shapeOk = false; }
+ok(shapeOk, 'every formatMoney shape is matched');
+{
+  // Every Btn in the shop shows its caption raw (store prices come from RevenueCat/App Store).
+  const shopFiles = readdirSync('components').filter(f => /Shop/.test(f) && /\.tsx$/.test(f)).map(f => `components/${f}`);
+  const btns = shopFiles.flatMap(f => src(f).match(/<Btn\b[\s\S]*?\/>/g) ?? []);
+  ok(btns.length >= 6 && btns.every(b => /\braw\b/.test(b)) && !shopFiles.some(f => /<CostBtn\b/.test(src(f))), `shop: all ${btns.length} buttons use raw (no A-DS-11 rounding of store prices)`);
+  const uiSrc = src('components/ui.tsx');
+  ok(/const shown = \(t: string\) => \(raw \? t : sig4Text\(t\)\);/.test(uiSrc) && /\{shown\(label\)\}<\/Text>/.test(uiSrc) && /\{shown\(sub\)\}<\/Text>/.test(uiSrc) && !/\{sig4Text\((label|sub)\)\}/.test(uiSrc), 'Btn: raw opts out of sig4Text');
+}
 
 // Font file and licence (A-DS-10: SIL OFL 1.1, bundled, no network).
 const font = 'assets/fonts/BigShoulders-Bold.ttf';
