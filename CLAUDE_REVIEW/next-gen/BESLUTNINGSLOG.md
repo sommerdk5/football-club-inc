@@ -279,3 +279,7 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
   - Merge til `main` sker først ved release candidate og varsles ejeren forinden. Build A / RC 1.2.0 røres fortsat ikke.
   - **Kræver fortsat udtrykkeligt ja pr. handling** (irreversibelt eller udadvendt): deploy til produktion, aktiveringspost i produktionsdatabasen, aktivering af rigtige køb, AdMob live, ændringer i RevenueCat/AdMob/App Store Connect, indsendelse til App Review, offentlig udgivelse, nye omkostninger, del B. Disse samles i én pakke ca. 14.–15/12.
   - Kvalitetskrav uændret: review, tests, iPhone-test og save-beskyttelse springes aldrig over.
+
+## Del B-simulering parkeret (koordinator, 5. dec 2026)
+- Plan/14 stoppet delvist for at spare kapacitet til lanceringen (`28f7840`): B5-model REC lukker styrkedykket (−3 til −5 %), men målene for nedrykninger og ubetalte lønninger er ikke nået; B2/B4/B6 delvise. Ejerbeslutningerne i plan/14 §6 tages op ved del B-godkendelsen til 2.1, ikke før lanceringen.
+- Lanceringen (2.0.0) bruger uændret RC-indhold i pengepakkerne (12/30/70/150/340 minutter) og de faste DKK-priser.
