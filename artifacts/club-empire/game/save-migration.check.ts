@@ -17,7 +17,7 @@ import * as cur from './engine';
 import * as curPersist from './savePersistence';
 import { buildASaves, corpus, historicSaves, rc120Saves, type CorpusSave } from '../../../tests/save/corpus';
 import { assert, canonical, FakeStorage, hashOf, isObject, Killed, START, Suite, TIER } from '../../../tests/save/harness';
-import { NOT_IN_BUILD, NOT_IN_BUILD_V2, persist, save as api, WP02_PRESENT, WP02_V2_PRESENT } from '../../../tests/save/wp02';
+import { NOT_IN_BUILD, NOT_IN_BUILD_V2, NOT_IN_BUILD_V21, persist, save as api, WP02_PRESENT, WP02_V2_PRESENT, WP02_V21_PRESENT } from '../../../tests/save/wp02';
 import * as rc from './fixtures/rc120/game/engine';
 import { sha256 } from '../../../tests/save/harness';
 
@@ -92,14 +92,11 @@ async function main() {
   // torn (half the value lands). After the kill the app starts again normally.
   async function killMatrix(load: Loader) {
     let scenarios = 0, maxWrites = 0;
-    const stuckUnmigrated: string[] = [];
     for (const c of mig) {
       const ref = new FakeStorage([[SAVE_KEY, c.raw]]);
       const refResult = await appStart(ref, START, load);
       assert.ok(refResult.kind === 'loaded', `${c.id}: reference start failed`);
       const refHash = hashOf(refResult.game);
-      const unmigrated = await appStart(new FakeStorage([[SAVE_KEY, c.raw]]), START, flagOff);
-      const unmigratedHash = unmigrated.kind === 'loaded' ? hashOf(unmigrated.game) : '';
       const writes = ref.writes.length;
       maxWrites = Math.max(maxWrites, writes);
       assert.ok(writes >= 1, `${c.id}: the start writes nothing, so the kill test would be vacuous`);
@@ -125,21 +122,14 @@ async function main() {
           const r = await appStart(after, START, load);
           assert.ok(r.kind === 'loaded', `${label}: next start did not load`);
           const got = hashOf(r.game);
-          if (tear === 'torn' && got !== refHash && got === unmigratedHash) {
-            // Beyond the contract (setItem is assumed atomic per key): the club is intact but stays
-            // on the old schema. Reported, not failed (see wp03-rapport.md).
-            stuckUnmigrated.push(label);
-          } else {
-            assert.equal(got, refHash, `${label}: state differs from an uninterrupted migration`);
-          }
+          // Strict since contract v2.1: a torn pre-schema copy no longer blocks the migration.
+          assert.equal(got, refHash, `${label}: state differs from an uninterrupted migration`);
           const r2 = await appStart(after, START, load);
-          // After a stuck start the written-back save may migrate on a later start (new raw text).
-          assert.ok(r2.kind === 'loaded' && (hashOf(r2.game) === got || (got === unmigratedHash && hashOf(r2.game) === refHash)), `${label}: not idempotent after the interrupted run`);
+          assert.ok(r2.kind === 'loaded' && hashOf(r2.game) === got, `${label}: not idempotent after the interrupted run`);
         }
       }
     }
     console.log(`          ${scenarios} kill scenarios, up to ${maxWrites} writes per start`);
-    if (stuckUnmigrated.length) console.log(`          NOTE (beyond contract, torn write): ${stuckUnmigrated.length} scenario(s) load intact but stay unmigrated, e.g. ${stuckUnmigrated[0]}`);
   }
   await suite.test('A-SAV-12', 'interrupted migration (flag off): kill at every write (clean and torn) -> next start loads the same state', () => killMatrix(flagOff));
   await suite.gated('A-SAV-12', 'interrupted migration (framework): kill at every write (clean and torn) -> next start loads the same state', WP02_PRESENT, NOT_IN_BUILD, () => killMatrix(framework));
@@ -342,14 +332,12 @@ async function main() {
   // A lying disk: from write k on, setItem answers OK but stores half the text (review R5).
   await G2('A-SAV-12/13', 'v2 lying disk from any write on: the primary is never replaced by unverified data, a migrated primary always has its pre-migration copy, the next honest start migrates cleanly', async () => {
     let scenarios = 0;
-    const stuck: string[] = [];
     for (const c of mig.filter(x => api.readSchema(JSON.parse(x.raw)).n === 0)) {
       const clean = new FakeStorage([[SAVE_KEY, c.raw]]);
       const cleanStart = await framework(clean, START);
       assert.ok(cleanStart.kind === 'loaded', c.id);
       const migratedPrimary = clean.data.get(SAVE_KEY)!;
       const refHash = hashOf((await appStart(new FakeStorage([[SAVE_KEY, c.raw]]), START, framework) as { game: unknown }).game);
-      const unmigratedHash = hashOf((await appStart(new FakeStorage([[SAVE_KEY, c.raw]]), START, flagOff) as { game: unknown }).game);
       for (let k = 0; k < clean.writes.length; k++) {
         scenarios++;
         const label = `${c.id}: disk lies from write ${k + 1}/${clean.writes.length} (${clean.writes[k]})`;
@@ -368,15 +356,34 @@ async function main() {
         const honest = disk.restart();
         const next = await appStart(honest, START, framework);
         assert.ok(next.kind === 'loaded', `${label}: next honest start did not load`);
-        const garbageCopy = [...disk.data.entries()].some(([key, v]) => key.startsWith(persist.PRE_SCHEMA_PREFIX) && v !== '' && v !== c.raw);
-        if (hashOf(next.game) !== refHash && hashOf(next.game) === unmigratedHash && garbageCopy) stuck.push(label);
-        else assert.equal(hashOf(next.game), refHash, `${label}: next honest start differs from a clean migration`);
+        // Strict since contract v2.1: a corrupt copy under the save's own key is replaced.
+        assert.equal(hashOf(next.game), refHash, `${label}: next honest start differs from a clean migration`);
+        assert.equal(honest.data.get(SAVE_KEY) === c.raw, false, `${label}: next honest start left the primary unmigrated`);
       }
     }
     console.log(`          ${scenarios} lying-disk scenarios`);
-    // Beyond the contract (setItem assumed atomic and honest): a corrupt pre-schema copy under the
-    // save's own key blocks the migration of that save for good. Intact, reported (wp03-rapport.md).
-    if (stuck.length) console.log(`          NOTE (beyond contract, lying disk): ${stuck.length} scenario(s) stay unmigrated behind a corrupt pre-schema copy, e.g. ${stuck[0]}`);
+  });
+
+  // ---- contract v2.1 (the corrupt-copy finding from the WP03 round 2 report) -----------------
+  await suite.gated('A-SAV-12/13', 'v2.1: garbage under the save\'s own pre-schema key is replaced by the verified copy and the save migrates; a copy whose hash matches is never rewritten', WP02_V21_PRESENT, NOT_IN_BUILD_V21, async () => {
+    for (const c of buildA) {
+      const raw = JSON.parse(c.raw) as Raw;
+      const key = `${persist.PRE_SCHEMA_PREFIX}RC1.2.0:${api.clubIdOf(raw)}:${sha256(c.raw).slice(0, 12)}`;
+      assert.equal(api.preSchemaContentMatches(key, c.raw), true, `${c.id}: the save itself matches its key`);
+      for (const garbage of [c.raw.slice(0, Math.floor(c.raw.length / 2)), '{}', 'x']) {
+        assert.equal(api.preSchemaContentMatches(key, garbage), false, `${c.id}: garbage (${garbage.length} B) does not match the key`);
+        const disk = new FakeStorage([[SAVE_KEY, c.raw], [key, garbage]]);
+        const r = await appStart(disk, START, framework);
+        assert.ok(r.kind === 'loaded', `${c.id}: load`);
+        assert.equal(disk.data.get(key), c.raw, `${c.id}: garbage under the own key was not replaced by the save`);
+        assert.ok(api.readSchema(JSON.parse(disk.data.get(SAVE_KEY)!)).n === api.CURRENT_SCHEMA.n, `${c.id}: the save did not migrate behind a garbage copy`);
+        assert.ok(disk.writes.indexOf(key) < disk.writes.indexOf(SAVE_KEY), `${c.id}: the primary was written before the copy was replaced`);
+      }
+      // A matching copy is there already: it is not written again.
+      const disk = new FakeStorage([[SAVE_KEY, c.raw], [key, c.raw]]);
+      await appStart(disk, START, framework);
+      assert.equal(disk.writes.includes(key), false, `${c.id}: a matching pre-schema copy was rewritten`);
+    }
   });
 
   await G2('A-SAV-14', 'v2: a migration step that changes cash, receipts or the ad claim is rejected by the loader (unmigrated game, primary untouched)', async () => {

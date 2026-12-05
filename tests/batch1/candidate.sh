@@ -47,7 +47,7 @@ D=$(mktemp -d /var/tmp/batch1-pg-XXXXXX)
 RUN=(sh -c)
 if [ "$(id -u)" = 0 ]; then id wp03pg >/dev/null 2>&1 || useradd -M wp03pg; chown wp03pg "$D"; RUN=(su wp03pg -s /bin/sh -c); fi
 cleanup() { "${RUN[@]}" "$PGB/pg_ctl -D $D/data stop -m immediate" >/dev/null 2>&1 || true; rm -rf "$D"; }
-trap cleanup EXIT
+trap cleanup EXIT INT TERM
 "${RUN[@]}" "$PGB/initdb -D $D/data -U postgres --auth=trust >/dev/null && $PGB/pg_ctl -D $D/data -o '-p $PGPORT -k $D -c listen_addresses=127.0.0.1' -l $D/log start >/dev/null"
 sleep 3
 psql -h 127.0.0.1 -p "$PGPORT" -U postgres -qc 'create database heliumdb'

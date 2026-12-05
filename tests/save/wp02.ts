@@ -42,6 +42,8 @@ export interface SaveApi {
   // copies (v2)
   COPIES_INDEX_KEY: string;
   clubIdOf(save: unknown): string;
+  // copies (v2.1)
+  preSchemaContentMatches(key: string, content: string): boolean;
 }
 export type DeviceShopState = { shopReceiptIds: readonly string[]; testAdClaimedAt: number };
 export interface TransferApi {
@@ -74,6 +76,9 @@ export const WP02_PRESENT = PERSIST_PRESENT && fn(merged, 'migrateSave') && fn(m
 export const save = merged as unknown as SaveApi;
 /** Contract v2: copies index, unique pre-schema keys, newClub, refuseNewer always on. */
 export const WP02_V2_PRESENT = WP02_PRESENT && typeof merged.COPIES_INDEX_KEY === 'string' && typeof p.newClub === 'function';
+/** Contract v2.1 (additive): garbage under the save's own pre-schema key is replaced, never blocks migration. */
+export const WP02_V21_PRESENT = WP02_V2_PRESENT && fn(merged, 'preSchemaContentMatches');
+export const NOT_IN_BUILD_V21 = 'WP02 contract wp02-save-api v2.1 (preSchemaContentMatches) is not in this build yet';
 export const TRANSFER_V2_PRESENT = WP02_V2_PRESENT && fn(transferModule as Obj, 'importSave') && fn(transferModule as Obj, 'prepareImport');
 export const transfer = transferModule as unknown as TransferApi;
 
