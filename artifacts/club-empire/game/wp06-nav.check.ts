@@ -106,4 +106,31 @@ ok(appJson.name === 'Football Club Inc' && !JSON.stringify(appJson).includes('FC
   ok(call({ EXPO_PUBLIC_FCI_FLAGS: 'brand.shortName', EAS_BUILD_PROFILE: 'production' }).ios.infoPlist.CFBundleDisplayName === 'FC Inc.', 'app.config.js: EAS production with brand.shortName → "FC Inc."');
 }
 
+// --- A-DS-30/31: win chance as five tiers --------------------------------------------------------------
+{
+  const { winChanceTier } = await import('../components/winChanceTiers');
+  const { requireTuning } = await import('./contracts/tuning');
+  const bands = requireTuning('ui.winChanceBands');
+  const label = (p: number) => winChanceTier(p, bands).label;
+  ok(label(0.75) === 'Strong favourite' && label(0.749) === 'Strong favourite' && label(0.744) === 'Favourite', 'bounds use the RC rounding (74.9% shows 75%)');
+  ok(label(0.6) === 'Favourite' && label(0.594) === 'Even' && label(0.4) === 'Even' && label(0.394) === 'Underdog', 'middle bounds inclusive');
+  ok(label(0.25) === 'Underdog' && label(0.244) === 'Big underdog' && label(0) === 'Big underdog' && label(1) === 'Strong favourite', 'outer tiers');
+  ok(label(Number.NaN) === 'Big underdog' && label(-1) === 'Big underdog' && label(2) === 'Strong favourite', 'out-of-range input clamped');
+  let last = -1; let monotone = true;
+  for (let i = 100; i >= 0; i--) { const t = winChanceTier(i / 100, bands); if (t.index < last) monotone = false; last = t.index; if (t.pips !== 5 - t.index) monotone = false; }
+  ok(monotone, 'tiers never improve as the chance falls; pips = 5 − tier');
+  ok(winChanceTier(0.5, bands).a11y === 'Win chance: Even' && !/\d/.test(winChanceTier(0.5, bands).a11y), 'VoiceOver says the tier word, no number');
+  const custom = winChanceTier(0.5, { thresholds: [90, 80, 70, 60], labels: ['A', 'B', 'C', 'D', 'E'] });
+  ok(custom.label === 'E', 'bands come from TUNING, not hardcoded');
+  ok(!/\b(75|60|40|25)\b/.test(src('components/winChanceTiers.ts')) && !/Favourite|underdog/i.test(src('components/winChanceTiers.ts').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), 'no bounds or labels in the tier code');
+  ok(FLAG_REGISTRY['ui.winChanceTiers'].defaultValue === false && !isFeatureEnabled('ui.winChanceTiers') && FLAG_REGISTRY['ui.winChanceTiers'].owner === 'WP06', 'ui.winChanceTiers OFF by default, owned by WP06');
+  // Flag OFF: the RC percentage text and a11y labels are still there, selected only by the flag.
+  const team = src('app/team/[id].tsx');
+  ok(/tiers \? <WinChanceTier p=\{t\.next\.winPct\} \/> : <Text accessibilityLabel=\{`Win chance \$\{Math\.round\(t\.next\.winPct \* 100\)\} percent`\}/.test(team), 'team screen: RC percent when OFF, tiers when ON');
+  const dept = src('components/DepartmentLeague.tsx');
+  ok(/tiers \? `, win chance \$\{winChanceTierText\(table\.next\.winPct\)\}` : `, win chance \$\{Math\.round\(table\.next\.winPct \* 100\)\} percent`/.test(dept), 'department next match: a11y label per flag');
+  ok(/\{tiers && !table\.next\.walkover && table\.next\.winPct !== null \? <WinChanceTier/.test(dept) && dept.includes("`${Math.round(table.next.winPct * 100)}%`"), 'department next match: RC percent kept for OFF and walkover');
+  for (const [f, text] of [['team/[id].tsx', team], ['DepartmentLeague.tsx', dept]]) ok(/useFeatureFlag\('ui\.winChanceTiers'\)/.test(text), `${f} reads ui.winChanceTiers`);
+}
+
 console.log(`wp06-nav checks passed (${n} assertions)`);

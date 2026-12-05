@@ -8,6 +8,8 @@ import { DEPARTMENTS } from '@/game/config';
 import { canPromote, type Game } from '@/game/engine';
 import { useGameActions } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { WinChanceTier, winChanceTierText } from '@/components/WinChanceTier';
 import { Btn, Card, F, Muted, Seg, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { DeptChips, FormChips, LeagueTable, PlayoffLines, ResChip, RoleChip, WalkoverWarning } from '@/components/league';
@@ -23,6 +25,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
   const v = departmentLeague(game, d);
   const [pick, setPick] = useState(0);
   const [devOpen, setDevOpen] = useState(false);
+  const tiers = useFeatureFlag('ui.winChanceTiers'); // A-DS-30/31; OFF = RC percentage
   if (!v) return null;
   const ladder = v.teams.filter((t) => !t.development);
   const table = v.tables[Math.min(pick, v.tables.length - 1)];
@@ -84,13 +87,14 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
           <LeagueTable rows={tableWindow(table.rows, 5)} legend={table.legend} compact />
           <Btn small kind="ghost" testID="dept-full-table" label="Full table & fixtures ›" onPress={() => openTeam(table.teamId)} />
           {table.next && (
-            <View accessible accessibilityLabel={`Next match: ${table.next.home ? 'home against' : 'away at'} ${table.next.opponent}${table.next.walkover ? ', walkover risk' : table.next.winPct !== null ? `, win chance ${Math.round(table.next.winPct * 100)} percent` : ''}`}
+            <View accessible accessibilityLabel={`Next match: ${table.next.home ? 'home against' : 'away at'} ${table.next.opponent}${table.next.walkover ? ', walkover risk' : table.next.winPct !== null ? (tiers ? `, win chance ${winChanceTierText(table.next.winPct)}` : `, win chance ${Math.round(table.next.winPct * 100)} percent`) : ''}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderColor: c.border, paddingTop: 8 }}>
               <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.2, color: c.mutedForeground }}>NEXT</Text>
               <Text style={{ flex: 1, fontFamily: F.s, fontSize: 14, color: c.foreground }} numberOfLines={1}>{table.next.home ? 'vs' : 'at'} {table.next.opponent}</Text>
+              {tiers && !table.next.walkover && table.next.winPct !== null ? <WinChanceTier p={table.next.winPct} size="compact" grouped /> : (
               <Text style={{ fontFamily: F.b, fontSize: 16, color: table.next.walkover ? c.destructive : c.turfDark }}>
                 {table.next.walkover ? 'W/O' : table.next.winPct !== null ? `${Math.round(table.next.winPct * 100)}%` : ''}
-              </Text>
+              </Text>)}
             </View>
           )}
         </Card>
