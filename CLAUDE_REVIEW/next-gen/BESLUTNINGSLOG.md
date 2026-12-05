@@ -283,3 +283,11 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 ## Del B-simulering parkeret (koordinator, 5. dec 2026)
 - Plan/14 stoppet delvist for at spare kapacitet til lanceringen (`28f7840`): B5-model REC lukker styrkedykket (−3 til −5 %), men målene for nedrykninger og ubetalte lønninger er ikke nået; B2/B4/B6 delvise. Ejerbeslutningerne i plan/14 §6 tages op ved del B-godkendelsen til 2.1, ikke før lanceringen.
 - Lanceringen (2.0.0) bruger uændret RC-indhold i pengepakkerne (12/30/70/150/340 minutter) og de faste DKK-priser.
+
+## Lanceringsspørgsmål besvaret (ejeren, 5. dec 2026)
+- Højeste uploadede build er 7 → TF-A får build 8. 1.1.0 har aldrig været offentligt udgivet.
+- Privatlivspolitik: dataansvarlig er ejeren personligt (navn, adresse og e-mail givet af ejeren til politikken; intet CVR endnu). Copyright: "© 2026 AS Studio". Politikken publiceres af ejeren på as-studio.dk før 16/12.
+- RevenueCat Test Store-nøglen ligger formentlig stadig i `.replit`. Håndteres i produktionspakken (rotation kræver særskilt ja).
+- Ukendt om Replit logger IP-adresser; politikken formuleres generelt om hostingudbyderens sikkerhedslogs.
+- **Anbefalinger a–i godkendt:** "Beer" → "Soft Drinks" (alder 4+); testreklame-teksten må aldrig ses af Apples reviewer; navn "Football Club Inc: Idle Tycoon" + undertitel "Youth Academy & Stadium Sim"; produktionskøb kun fra min-version 2.0.0; endeligt build via EAS fra ejerens PC; købsdata højst 5 år; anonymt shop-ID/købshistorik "Not linked"; reklamevalg via eksisterende sted i Shop; `usesNonExemptEncryption: false`.
+- Ejeren godkender reviewrettelserne (WP14a, WP16-lite, shop-income).
