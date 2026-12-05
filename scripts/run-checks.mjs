@@ -19,9 +19,14 @@
 // same server to play the staging API in shopSessionDomains.integration.ts.
 // Without DATABASE_URL it is reported as SKIPPED, unless --require-db is given
 // (CI uses --require-db so a missing database can never look like a pass).
+//
+// WP03 save checks (save-roundtrip, save-migration, save-budget, rc120-oracle; MASTER-del-A §4):
+// they compare against the frozen RC 1.2.0 oracle in game/fixtures/rc120. SAVE_TIER=T2 (nightly)
+// adds the 400/1,000 h corpus and enforces the perf budgets. Cases that need the WP02 save
+// framework are run and listed as PENDING in the summary; they are never counted as passed.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rc120AliasPlugin } from '../tests/rc120/esbuild-alias.mjs';
@@ -42,6 +47,7 @@ const EXCLUDED = new Map([
 const { build } = createRequire(join(apiDir, 'package.json'))('esbuild');
 
 const results = [];
+const pendingCases = [];
 const record = (name, status, ms, note = '') => {
   results.push({ name, status, ms, note });
   const icon = status === 'PASS' ? '✔' : status === 'SKIP' ? '–' : '✘';
@@ -89,8 +95,14 @@ try {
       record(`check:${name}`, 'FAIL', Date.now() - t, `bundle error: ${error.message}`);
       continue;
     }
-    const code = run(process.execPath, [outfile], { cwd: appDir });
-    record(`check:${name}`, code === 0 ? 'PASS' : 'FAIL', Date.now() - t);
+    // Save checks (tests/save/harness.ts) report their pending cases (spec behaviour awaiting WP02)
+    // through this file, so a pending case is listed in the summary and never hidden in a PASS.
+    const reportFile = join(outDir, `${name}.report.json`);
+    const code = run(process.execPath, [outfile], { cwd: appDir, env: { ...process.env, CHECK_REPORT_FILE: reportFile } });
+    const report = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null;
+    if (report?.pendingCases?.length) pendingCases.push(...report.pendingCases.map(c => `check:${name} ${c}`));
+    record(`check:${name}`, code === 0 ? 'PASS' : 'FAIL', Date.now() - t,
+      report ? `${report.passed} passed, ${report.failed} failed, ${report.pending} pending (awaiting WP02)${report.unexpectedPass ? `, ${report.unexpectedPass} UNEXPECTED PASS` : ''}` : '');
   }
 } finally {
   rmSync(outDir, { recursive: true, force: true });
@@ -133,4 +145,8 @@ if (!args.has('--skip-shop') && (!only || only === 'shop')) {
 const count = s => results.filter(r => r.status === s).length;
 console.log(`\nSummary: ${count('PASS')} passed, ${count('FAIL')} failed, ${count('SKIP')} skipped`);
 for (const r of results.filter(r => r.status !== 'PASS')) console.log(`  ${r.status} ${r.name}${r.note ? ` — ${r.note}` : ''}`);
+if (pendingCases.length) {
+  console.log(`Pending save cases (run, not counted as passed; awaiting WP02): ${pendingCases.length}`);
+  for (const c of pendingCases) console.log(`  PENDING ${c}`);
+}
 process.exitCode = count('FAIL') > 0 ? 1 : 0;
