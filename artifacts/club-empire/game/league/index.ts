@@ -16,7 +16,7 @@ export {
 export { cloneSharingLeague, leagueStep, leagueSyncSlots, playMatchdays } from './hook';
 export { leagueFromOldSave, leagueMilestoneReached, pendingLeagueMilestones, settleLeagueMilestones } from './milestones';
 export {
-  careerTotals, closeScorerSeason, creditMatch, isHomegrown, pathMask, reconcileCareers, scorerKey, seasonTopScorer, seniorScorerKey, teamOfPlayers,
+  careerTotals, closeScorerSeason, creditMatch, isHomegrown, pathMask, reconcileCareers, retireMissing, scorerKey, seasonTopScorer, seniorScorerKey, syncCareers, teamOfPlayers,
 } from './careers';
 export { clubFirsts, clubMilestones, seasonHonours, type ClubFirst, type SeasonHonour } from './view';
 export { REPLACED_WORDS, teamIdentityFullName, teamIdentityName, teamNameFingerprint, teamNameParts } from './names';
