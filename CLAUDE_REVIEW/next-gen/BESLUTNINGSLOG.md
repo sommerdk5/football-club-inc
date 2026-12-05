@@ -249,3 +249,8 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 ## Masterdokument del A godkendt (ejeren, 5. dec 2026)
 - **`master/MASTER-del-A.md` godkendt samlet som version A-1.0.** Ændringer herefter kræver ny version og ejergodkendelse; krav-ID'er ændres ikke.
 - Godkendelsen er af specifikationen, **ikke** af implementeringsstart. Implementering, merges, builds, deploys og nye omkostninger kræver fortsat særskilt godkendelse. Build A 1.2.0 urørt.
+
+## Implementeringsstart for del A godkendt (ejeren, 5. dec 2026: "hurtigst muligt")
+- Integrationsgren `claude/next-integration` oprettet fra `e8ef33d` (= `390eac2` + sikkerhedsrettelsen, fast-forward, ingen merge). Koordinering, bølge 1 og filejerskab: `claude/next-integration:CLAUDE_REVIEW/impl/00-KOORDINERING.md` (`ed38419`), kopi af MASTER-del-A-1.0.
+- **Bølge 1 startet:** Dev-1 WP02 save-rammeværk (`claude/wp02-save-framework`), Dev-2 WP04 flag/kill-switch + TUNING (`claude/wp04-flags-config`), Test WP03 CI + uafhængige save-tests (`claude/wp03-ci-tests`). Review starter, når de første leverancer er klar (5-sessionsramme inkl. igangværende del B-simulering).
+- Fortsat ikke omfattet: merges, builds/TestFlight, deploys, App Store Connect/RevenueCat/AdMob, nye omkostninger, oprettelse af testapp. Build A urørt.
