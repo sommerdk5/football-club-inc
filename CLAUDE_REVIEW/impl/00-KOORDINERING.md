@@ -84,3 +84,6 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 | 5.12.2026 | Lanceringsomfang | L1 plus (se beslutningslog). Bølge 2: WP05, WP06 (+GameContext-integration af WP02), WP15, WP18, derefter WP16-lite og History-basis |
 | 5.12.2026 | WP05 leveret (`1c7062a`, 51/0/1) | Grenen indeholder en merge af WP04 (`d59662e`) ind i WP05-grenen (kun featuregren; ikke integration/main). Indberettet til ejeren; fremover ingen sammenlægning af WP-grene – ny gren baseres direkte på den nødvendige commit. WP05-UI-tilkobling (`wp05-ui.md`) tildeles Dev-2 (ejer af app/**) |
 | 5.12.2026 | Bølge 2 | Dev-1: WP15 Club-skærm (`claude/wp15-club-screen` fra `d59662e`). Dev-2: WP06 (`claude/wp06-nav-shell` fra `d59662e`). Review-kø: WP04 r2 → WP02 r2 → WP05 |
+| 5.12.2026 | Review r2 | WP04 `d59662e` GODKEND (8061285), WP02 `3e143fd` GODKEND (53fe2b3), WP05 `1c7062a` GODKEND MED RETTELSER (0a099ff) |
+| 5.12.2026 | WP05 R1 | Rettes i WP05: uden `clk` falder visningerne tilbage til en monoton beregning/RC-formler; WP04-registeret ændres ikke |
+| 5.12.2026 | WP05 R3 | Opnåede milepæle bevares: "Matchday regular" falder aldrig et trin; ingen udbetaling |
