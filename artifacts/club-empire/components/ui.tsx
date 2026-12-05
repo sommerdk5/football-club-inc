@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
@@ -17,6 +17,8 @@ import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { fs, moneySig4, numFont, sig4Text, typographyOn } from '@/components/typography';
 import { hudVariantFor, ringOffset } from '@/components/hudShell';
+import { REDUCED_FADE_MS } from '@/components/a11yShell';
+import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -67,23 +69,29 @@ export function Crest({ crest, primary, secondary, label, size = 44 }: { crest: 
 /** Cash readout that does a little bounce when a big payout lands. */
 function CashTicker({ cash }: { cash: number }) {
   const c = useColors();
+  const scale = useHudFontScale();
+  const reduce = useReduceMotion();
   const prev = useRef(cash);
   const sc = useSharedValue(1);
   const flash = useSharedValue(0);
   useEffect(() => {
     const d = cash - prev.current;
-    if (d > Math.max(1, Math.abs(prev.current) * 0.02) || d < -0.5) {
+    if (reduce && (d > Math.max(1, Math.abs(prev.current) * 0.02) || d < -0.5)) {
+      // A-DS-40 (a11y.reduceMotion + system Reduce Motion): one short fade, no bounce.
+      flash.value = 0.6;
+      flash.value = withTiming(0, { duration: REDUCED_FADE_MS });
+    } else if (d > Math.max(1, Math.abs(prev.current) * 0.02) || d < -0.5) {
       sc.value = withSequence(withTiming(d > 0 ? 1.12 : 0.94, { duration: 120 }), withSpring(1, { damping: 8 }));
       flash.value = withSequence(withTiming(1, { duration: 100 }), withTiming(0, { duration: 700 }));
     }
     prev.current = cash;
-  }, [cash, sc, flash]);
+  }, [cash, sc, flash, reduce]);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   const glow = useAnimatedStyle(() => ({ opacity: flash.value }));
   return (
     <Animated.View style={[st, { alignItems: 'flex-end' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, glow, { backgroundColor: c.accent, borderRadius: 8, margin: -3 }]} />
-      <Text style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={typographyOn() ? `Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}` : `Cash ${money(cash)}`}>{hudMoney(cash)}</Text>
+      <Text maxFontSizeMultiplier={scale} style={[s.cash, { color: c.secondaryForeground }]} testID="cash" accessibilityLabel={typographyOn() ? `Cash ${hudMoney(cash)}${exactMoneyText(cash) ? `, exactly ${exactMoneyText(cash)}` : ''}` : `Cash ${money(cash)}`}>{hudMoney(cash)}</Text>
     </Animated.View>
   );
 }
@@ -101,7 +109,7 @@ function HeaderCash() {
 function SettingsGear() {
   const c = useColors();
   return (
-    <Pressable testID="hud-settings" onPress={() => { tap(); router.push(SETTINGS_ROUTE); }} accessibilityRole="button" accessibilityLabel="Settings"
+    <Pressable testID="hud-settings" onPress={() => { tap(); router.push(SETTINGS_ROUTE); }} accessibilityRole="button" accessibilityLabel="Settings" accessibilityHint="Opens club settings"
       style={({ pressed }) => [s.gear, { opacity: pressed ? 0.7 : 1 }]}>
       <Feather name="settings" size={22} color={c.secondaryForeground} />
     </Pressable>
@@ -128,13 +136,14 @@ function ShopFromBalance({ cash }: { cash: number }) {
 function MatchdayPill() {
   const c = useColors();
   const { label, value, frac, warn, waiting, a11y } = useGameSelector(hudMatchday, shallowEqual);
+  const scale = useHudFontScale();
   return (
     <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button" hitSlop={{ top: 7, bottom: 7 }}
       accessibilityLabel={a11y} accessibilityHint="Opens the matchday results"
       style={({ pressed }) => [s.hudPill, { backgroundColor: c.navySoft, flex: 1, opacity: pressed ? 0.8 : 1 }]}>
-      {warn && <Text style={[s.hudLabel, { color: c.rose }]}>⚠</Text>}
-      <Text style={[s.hudLabel, { color: waiting ? '#FFF8ECB8' : c.accent }]} numberOfLines={1}>{label}</Text>
-      <Text style={[s.hudVal, { color: c.secondaryForeground }]}>{value}</Text>
+      {warn && <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: c.rose }]}>⚠</Text>}
+      <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: waiting ? '#FFF8ECB8' : c.accent }]} numberOfLines={1}>{label}</Text>
+      <Text maxFontSizeMultiplier={scale} style={[s.hudVal, { color: c.secondaryForeground }]}>{value}</Text>
       <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#FFF8EC22', overflow: 'hidden' }}>
         <View style={{ width: `${frac * 100}%`, height: 6, backgroundColor: waiting ? c.accent : c.primary, borderRadius: 3 }} />
       </View>
@@ -149,12 +158,13 @@ function Hud() {
   const game = useGameSelector((g) => g);
   const eco = economy(game);
   const sug = suggestions(game);
+  const scale = useHudFontScale();
   return (
     <View style={{ gap: 8, marginTop: 10 }}>
       <View style={s.row}>
         <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${hudMoney(eco.net)} per minute`}>
-          <Text style={[s.hudLabel, { color: c.accent }]}>NET</Text>
-          <Text style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{hudMoney(eco.net)}/min</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: c.accent }]}>NET</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{hudMoney(eco.net)}/min</Text>
         </View>
         <MatchdayPill />
       </View>
@@ -166,8 +176,8 @@ function Hud() {
               <Pressable key={q.id} testID={`quick-${q.id}`} accessibilityRole="button" accessibilityLabel={`${q.label}, ${q.cost ? hudMoney(q.cost) : q.sub}`}
                 onPress={() => { tap(); dispatch(q.action); }}
                 style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
-                <Text style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
-                <Text style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
+                <Text maxFontSizeMultiplier={scale} style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
+                <Text maxFontSizeMultiplier={scale} style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
               </Pressable>
             );
           })}
@@ -181,8 +191,9 @@ function Hud() {
 function NetLine() {
   const c = useColors();
   const net = useGameSelector((g) => economy(g).net);
+  const scale = useHudFontScale();
   return (
-    <Text testID="hud-net" accessibilityLabel={`Net income ${hudMoney(net)} per minute`}
+    <Text maxFontSizeMultiplier={scale} testID="hud-net" accessibilityLabel={`Net income ${hudMoney(net)} per minute`}
       style={{ fontFamily: F.b, fontSize: fs(11), color: net >= 0 ? c.mint : c.rose, fontVariant: ['tabular-nums'] }}>
       {net >= 0 ? '+' : ''}{hudMoney(net)}/min
     </Text>
@@ -193,6 +204,7 @@ function MatchdayRingHud() {
   const c = useColors();
   const { value, frac, warn, waiting, a11y } = useGameSelector(hudMatchday, shallowEqual);
   const R = 18;
+  const scale = useHudFontScale();
   return (
     <Pressable testID="hud-league" onPress={() => { tap(); router.push('/league'); }} accessibilityRole="button"
       accessibilityLabel={a11y} accessibilityHint="Opens the matchday results"
@@ -202,7 +214,7 @@ function MatchdayRingHud() {
         <Circle cx={22} cy={22} r={R} stroke={warn ? c.rose : waiting ? c.accent : c.primary} strokeWidth={4} fill="none"
           strokeDasharray={`${2 * Math.PI * R}`} strokeDashoffset={ringOffset(frac, R)} strokeLinecap="round" transform="rotate(-90 22 22)" />
       </Svg>
-      <Text style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>
+      <Text maxFontSizeMultiplier={scale} style={{ fontFamily: F.b, fontSize: fs(10), color: c.secondaryForeground, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{value}</Text>
     </Pressable>
   );
 }
@@ -216,16 +228,18 @@ export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number
  *  Senior income only. Tap opens League › Matchday; swipe/timeout dismisses. */
 function MatchdayBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const c = useColors();
+  const reduce = useReduceMotion();
   const { dismissBanner } = useGameActions();
   const m = banner.summary!;
   const pop = useSharedValue(0.6);
-  useEffect(() => { pop.value = 0.6; pop.value = withSpring(1, { damping: 7, stiffness: 160 }); }, [banner.key, pop]);
+  // A-DS-40: no pop with reduced motion (fade only).
+  useEffect(() => { if (reduce) { pop.value = 1; return; } pop.value = 0.6; pop.value = withSpring(1, { damping: 7, stiffness: 160 }); }, [banner.key, pop, reduce]);
   const popSt = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   useAnnounce('banner', m.a11y, String(banner.key));
   const open = () => { tap(); dismissBanner(); router.push({ pathname: '/league', params: { view: 'matchday', md: String(m.md) } }); };
   const single = m.single;
   return (
-    <Animated.View key={banner.key} entering={FadeInDown.springify().damping(14)} exiting={FadeOutDown.duration(220)}
+    <Animated.View key={banner.key} entering={reduce ? FadeIn.duration(REDUCED_FADE_MS) : FadeInDown.springify().damping(14)} exiting={reduce ? FadeOut.duration(REDUCED_FADE_MS) : FadeOutDown.duration(220)}
       style={[s.banner, { bottom, backgroundColor: c.secondary, borderColor: c.navySoft }]}>
       <Pressable testID="banner-matchday" onPress={open} accessibilityRole="button" accessibilityLabel={m.a11y} accessibilityHint="Opens all results"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -262,6 +276,7 @@ function MatchdayBanner({ banner, bottom }: { banner: Banner; bottom: number }) 
 
 function SingleBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const c = useColors();
+  const reduce = useReduceMotion();
   const { dismissBanner } = useGameActions();
   const e = banner.event;
   const big = banner.kind !== 'match';
@@ -271,7 +286,8 @@ function SingleBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const bg = banner.kind === 'promoted' ? c.accent : banner.kind === 'relegated' ? c.chalk : c.secondary;
   const fg = banner.kind === 'match' ? c.secondaryForeground : c.secondary;
   const pop = useSharedValue(0.6);
-  useEffect(() => { pop.value = 0.6; pop.value = withSpring(1, { damping: 7, stiffness: 160 }); }, [banner.key, pop]);
+  // A-DS-40: no pop with reduced motion (fade only).
+  useEffect(() => { if (reduce) { pop.value = 1; return; } pop.value = 0.6; pop.value = withSpring(1, { damping: 7, stiffness: 160 }); }, [banner.key, pop, reduce]);
   const popSt = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   const heading = banner.kind === 'promoted' ? 'Promoted' : banner.kind === 'relegated' ? 'Season over' : big ? 'Season complete' : 'Full time';
   const a11y = big
@@ -279,7 +295,7 @@ function SingleBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
     : `${heading}. ${m?.title ?? ''}${m?.amount !== undefined ? `, ${m.amount >= 0 ? '+' : ''}${money(m.amount)}` : ''}`;
   useAnnounce('banner', a11y, String(banner.key));
   return (
-    <Animated.View key={banner.key} entering={FadeInDown.springify().damping(14)} exiting={FadeOutDown.duration(220)}
+    <Animated.View key={banner.key} entering={reduce ? FadeIn.duration(REDUCED_FADE_MS) : FadeInDown.springify().damping(14)} exiting={reduce ? FadeOut.duration(REDUCED_FADE_MS) : FadeOutDown.duration(220)}
       style={[s.banner, { bottom, backgroundColor: bg, borderColor: banner.kind === 'promoted' ? c.primary : c.navySoft }]}>
       <Pressable testID="banner-dismiss" onPress={dismissBanner} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint="Dismisses this result" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {score && (
@@ -318,6 +334,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
   const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
   useAnnounce('toast', message);
   const tabsV2 = useFeatureFlag('nav.tabsV2');
+  const scale = useHudFontScale();
   // A-DS-01 (ui.hudV2): Club keeps the full HUD; every other screen gets the compact one. OFF = RC.
   const variant = hudVariantFor(useFeatureFlag('ui.hudV2'), usePathname());
   const header = variant === 'compact' ? (
@@ -325,8 +342,8 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
       <View style={s.row}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={32} />
         <View style={{ flex: 1, marginLeft: 4, minWidth: 0 }}>
-          <Text style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
-          <Text style={[s.clubCompact, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.clubCompact, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
         </View>
         <MatchdayRingHud />
         {tabsV2 && <SettingsGear />}
@@ -341,8 +358,8 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true }:
       <View style={s.row}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={40} />
         <View style={{ flex: 1, marginLeft: 6 }}>
-          <Text style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
-          <Text style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
         </View>
         {tabsV2 && <SettingsGear />}
         <HeaderCash />
