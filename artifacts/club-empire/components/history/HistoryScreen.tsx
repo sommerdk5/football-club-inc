@@ -104,9 +104,11 @@ function Records({ view }: { view: RecordsView }) {
         ))}
         <Muted>{view.note}</Muted>
       </Card>
-      {view.scorers.length > 0 && (
-        <Card kicker="Top Scorer of the Season" title="Winners">
-          {view.scorers.map((s) => <Row key={s.key} title={s.name} sub={`${s.dept} · Season ${s.season}`} a11y={s.a11y} right={<Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{s.text}</Text>} />)}
+      {(view.races.length > 0 || view.scorers.length > 0) && (
+        <Card kicker="Top Scorer of the Season" title="Goals decide it">
+          {view.races.map((s) => <Row key={s.key} title={s.name} sub={`${s.dept} · leading Season ${s.season} so far`} a11y={s.a11y} right={<Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{s.text}</Text>} />)}
+          {view.scorers.map((s) => <Row key={s.key} title={`★ ${s.name}`} sub={`${s.dept} · Season ${s.season}`} a11y={s.a11y} right={<Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{s.text}</Text>} />)}
+          {view.rule ? <Muted>{view.rule}</Muted> : null}
         </Card>
       )}
       <Muted>{view.youthSeasons} youth {view.youthSeasons === 1 ? 'season' : 'seasons'} completed.</Muted>

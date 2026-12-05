@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { MILESTONES, act, type Game } from './engine';
+import { MILESTONES, act, createGame, type Game } from './engine';
 import { isFeatureEnabled } from './contracts';
 import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import { topScorers, trophyCabinet } from './league/views';
@@ -28,6 +28,16 @@ const freeze = <T>(o: T): T => { if (o && typeof o === 'object') { Object.freeze
   assert.ok(h.records.empty);
   assert.deepEqual(h.trophies.milestones.map(m => m.id), MILESTONES.map(m => m.id), 'every existing milestone, in order');
   for (const m of h.trophies.milestones) assert.equal(m.reward, MILESTONES.find(x => x.id === m.id)!.reward, 'reward read from MILESTONES');
+  for (const m of h.trophies.milestones) {
+    const def = MILESTONES.find(x => x.id === m.id)!;
+    assert.equal(m.state, g.claimed.includes(m.id) ? 'claimed' : def.eligible(g) ? 'ready' : 'locked', `${m.id} state`);
+  }
+  assert.deepEqual(h.records.races, []); assert.deepEqual(h.records.scorers, []);
+  // Review low: a brand-new club (createGame) has claimed nothing and has nothing to claim yet.
+  const nu = freeze(createGame(1));
+  const nh = historyHub(nu);
+  for (const m of nh.trophies.milestones) assert.equal(m.state, 'locked', `new club: ${m.id} locked`);
+  assert.equal(nh.trophies.ready, 0);
 }
 
 // 2. Played club: Trophy Room / Records equal the existing cabinet and record book exactly.
@@ -42,7 +52,17 @@ const freeze = <T>(o: T): T => { if (o && typeof o === 'object') { Object.freeze
   assert.deepEqual(h.trophies.cabinet, { titles: t.titles, promotions: t.promotions, matches: t.matches, latest: t.latest, shelves: t.shelves, empty: t.empty });
   assert.deepEqual(h.trophies.goals, t.goals); assert.deepEqual(h.trophies.badges, t.badges);
   assert.deepEqual(h.records.items, t.records);
-  assert.deepEqual(h.records.scorers, topScorers(g)?.winners ?? []);
+  // Review R1: Records carries exactly the Top Scorer races, winners and rule of topScorers(g).
+  const ts = topScorers(g)!;
+  assert.deepEqual({ races: h.records.races, winners: h.records.scorers, rule: h.records.rule }, ts);
+  assert.ok(ts.winners.length > 0, 'the run has season winners');
+  assert.ok(h.records.rule && h.records.rule.length > 0);
+  // Mid-season: the current races are there too (same equality).
+  const mid = freeze(playActive(clubWith(3, [40, 45, 45, 45, 0]), 275));
+  const mts = topScorers(mid)!;
+  const mr = historyHub(mid).records;
+  assert.ok(mts.races.length > 0, 'mid-season run has a current-season race');
+  assert.deepEqual({ races: mr.races, winners: mr.scorers, rule: mr.rule }, mts);
   assert.equal(h.records.youthSeasons, t.seasons);
   assert.ok(h.trophies.firsts.length > 0 && h.trophies.firsts.length <= Object.keys(g.ls!.ms).length, 'club firsts from ls.ms');
   assert.ok(h.trophies.firsts.every(f => Object.prototype.hasOwnProperty.call(g.ls!.ms, f.key)));
@@ -55,13 +75,18 @@ const freeze = <T>(o: T): T => { if (o && typeof o === 'object') { Object.freeze
 {
   const base = clubWith(4, [10, 0, 0, 0, 0]);
   const rec = (season: number, position: number, promoted = false, relegated = false) => ({ season, division: 20 - Math.min(season, 19), position, promoted, relegated, prize: 0 });
-  const few = { ...base, league: { ...base.league, history: [rec(1, 3), rec(2, 1, true), rec(3, 14, false, true)] } } as Game;
+  // Review low: frozen inputs + JSON compare, so sorting the ring in place would throw or show.
+  const few = freeze({ ...base, league: { ...base.league, history: [rec(3, 14, false, true), rec(1, 3), rec(2, 1, true)] } } as Game);
+  const fewBefore = json(few);
   const a = seasonArchive(few);
+  assert.equal(json(few), fewBefore, 'season history not reordered');
   assert.deepEqual(a.rows.map(r => [r.season, r.tag, r.tone]), [[3, 'Relegated', 'down'], [2, 'Champions', 'gold'], [1, null, null]]);
   assert.equal(a.rows[1].detail, 'Division 18 · 1st · promoted');
   assert.equal(a.coverage, null, 'all seasons kept: no coverage note');
-  const ring = { ...base, league: { ...base.league, history: Array.from({ length: 120 }, (_, i) => rec(i + 11, 5)) } } as Game;
+  const ring = freeze({ ...base, league: { ...base.league, history: Array.from({ length: 120 }, (_, i) => rec(i + 11, 5)) } } as Game);
+  const ringBefore = json(ring);
   const b = seasonArchive(ring);
+  assert.equal(json(ring), ringBefore);
   assert.equal(b.rows.length, 120);
   assert.equal(b.coverage, 'Showing the latest 120 seasons (Season 11–130). Older seasons are no longer kept.');
 }
@@ -99,7 +124,7 @@ const freeze = <T>(o: T): T => { if (o && typeof o === 'object') { Object.freeze
   assert.ok(/if \(!on\) return <Redirect href="\/" \/>/.test(route), 'route redirects with the flag off');
   // Existing data only: the model never writes (no assignment into g / ls, no new section).
   const src = readFileSync('game/history/hub.ts', 'utf8');
-  assert.ok(!/\bg\.[\w.]+\s*=[^=]|\bls\.[\w.]+\s*=[^=]|\.push\(|\.splice\(/.test(src.replace(/\[\.\.\.g\.league\.history\]/, '')), 'hub.ts never mutates');
+  assert.ok(!/\bg\.[\w.]+\s*=[^=]|\bls\.[\w.]+\s*=[^=]|\.push\(|\.splice\(|\b(?:g|ls)\.[\w.]+\.(?:sort|reverse)\(/.test(src.replace(/\[\.\.\.g\.league\.history\]/, '')), 'hub.ts never mutates (incl. in-place sort/reverse)');
   assert.ok(!/\balu\b|\balg\b/.test(src), 'former players are Part B');
   for (const file of walk(join('components', 'history'))) assert.ok(!/position:\s*'absolute'/.test(readFileSync(file, 'utf8')), `${file}: no absolute overlays`);
 }

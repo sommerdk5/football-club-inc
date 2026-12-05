@@ -2,7 +2,8 @@
 //  - Trophy Room: trophy lines (ls.arc.tro, incl. Senior), club goals and badges (trophyCabinet),
 //    club firsts (ls.ms) and the claimable milestones (MILESTONES + g.claimed; claiming uses the
 //    existing 'claim' action, nothing new is stored).
-//  - Records: the record book (ls.rec, ls.arc.best) and Top Scorer of the Season winners (ls.tsc).
+//  - Records: the record book (ls.rec, ls.arc.best), the current Top Scorer races with the rule
+//    text, and Top Scorer of the Season winners (ls.tsc) - exactly topScorers(g) (review R1).
 //  - Season Archive: Senior seasons from g.league.history (a ring: the view says honestly which
 //    seasons are still kept).
 // Nothing here writes, caches into or extends the save. Former players / legends are Part B.
@@ -32,7 +33,16 @@ export type TrophyRoom = {
   ready: number;
   empty: string | null;
 };
-export type RecordsView = { items: RecordItem[]; scorers: TopScorerLine[]; youthSeasons: number; empty: string | null; note: string };
+export type RecordsView = {
+  items: RecordItem[];
+  /** Current-season leaders per department (topScorers(g).races). */
+  races: TopScorerLine[];
+  /** Finished-season winners (topScorers(g).winners). */
+  scorers: TopScorerLine[];
+  /** How the award is decided (topScorers(g).rule); null without league data. */
+  rule: string | null;
+  youthSeasons: number; empty: string | null; note: string;
+};
 export type SeasonRow = { key: string; season: number; title: string; detail: string; tag: 'Champions' | 'Promoted' | 'Relegated' | null; tone: 'gold' | 'up' | 'down' | null };
 export type SeasonArchive = { rows: SeasonRow[]; coverage: string | null; empty: string | null };
 export type HistoryHub = { trophies: TrophyRoom; records: RecordsView; seasons: SeasonArchive };
@@ -60,10 +70,12 @@ export function trophyRoom(g: Game): TrophyRoom {
 export function recordsView(g: Game): RecordsView {
   const t = trophyCabinet(g);
   const items = t?.records ?? [];
-  const scorers = topScorers(g)?.winners ?? [];
+  const ts = topScorers(g);
+  const races = ts?.races ?? [];
+  const scorers = ts?.winners ?? [];
   return {
-    items, scorers, youthSeasons: t?.seasons ?? 0,
-    empty: items.length === 0 && scorers.length === 0 ? 'Records are set as your teams play.' : null,
+    items, races, scorers, rule: ts?.rule ?? null, youthSeasons: t?.seasons ?? 0,
+    empty: items.length === 0 && races.length === 0 && scorers.length === 0 ? 'Records are set as your teams play.' : null,
     note: 'League matches only: walkovers and friendlies never count.',
   };
 }
