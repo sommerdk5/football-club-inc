@@ -75,4 +75,12 @@ ok(club.includes('{card ? <ClubScreenV2 /> : <ClubScreen />}') && /const \{ card
   ok(!src('app/(tabs)/_layout.tsx').includes('history') && !readdirSync('app/(tabs)').includes('history.tsx'), 'no history tab file: flag-OFF tab bar stays RC');
 }
 
+// Shop "≈ N min of income" (shop-income-entry.md): display only, RC text with the flag OFF.
+{
+  const shop = src('components/CashShop.tsx');
+  ok(shop.includes("const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier) : null;") && shop.includes("const minutesOn = useFeatureFlag('shop.minutesOfIncome');"), 'estimate only with shop.minutesOfIncome');
+  ok(/\) : \(\n\s*<Muted>\n\s*Income-based cash · exact reward shown before purchase\n\s*<\/Muted>\n\s*\)\}/.test(shop), 'flag OFF: the RC pack line');
+  ok((shop.match(/\best\b/g) ?? []).length === 5 && !/\best\.(cashAmount|rewardMinutes|referenceRate)/.test(shop), 'estimate is shown, never fed into a purchase path');
+}
+
 console.log(`wp06-hooks checks passed (${n} assertions)`);
