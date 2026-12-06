@@ -16,14 +16,14 @@
 //
 // Fixtures: game/fixtures/upgrade-saves.json (fixtures/generate-upgrade-saves.mjs: RC 1.2.0 at
 // 390eac2 and TF-A at 77794eb with its flags, run in temporary worktrees) and the five Build A
-// test saves (testtools/fixtures, RC 1.2.0, pinned by tests/save/corpus.ts).
+// test saves (RC 1.2.0; loaded and sha256-pinned by tests/save/corpus.ts).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import upgradeSaves from './fixtures/upgrade-saves.json';
-import { BUILD_A_FIXTURES } from '../../../tests/save/corpus';
-import { sha256, FakeStorage } from '../../../tests/save/harness';
+import { buildASaves } from '../../../tests/save/corpus';
+import { FakeStorage } from '../../../tests/save/harness';
 import { advance, matchSeconds, parseSave, type Game } from './engine';
 import { BACKUP_KEY, loadSave, SAVE_KEY } from './savePersistence';
 import { PRE_SCHEMA_PREFIX } from './save/copies';
@@ -60,11 +60,9 @@ if (!mode) {
 // ---- child -------------------------------------------------------------------------------------
 const fixtures: Fixture[] = [
   ...(upgradeSaves as unknown as Fixture[]),
-  ...Object.entries(BUILD_A_FIXTURES).map(([id, pinned]) => {
-    const text = readFileSync(join(process.cwd(), 'testtools/fixtures', `${id}.json`), 'utf8');
-    assert.equal(sha256(text), pinned, `Build A fixture ${id} changed`);
-    return { id: `buildA-${id}`, writer: 'buildA' as const, raw: JSON.stringify(JSON.parse(text)), expect: null };
-  }),
+  // The Build A saves via tests/save/corpus.ts (sha256-pinned to 390eac2); read there, so the app
+  // tree keeps exactly the importers testSave.check.ts allows.
+  ...buildASaves().map(b => ({ id: b.id.replace('/', '-'), writer: 'buildA' as const, raw: b.raw, expect: null })),
 ];
 assert.ok(fixtures.filter(f => f.writer === 'rc120').length >= 2 && fixtures.filter(f => f.writer === 'tfa').length >= 3, 'fixture set incomplete');
 
