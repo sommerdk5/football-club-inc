@@ -304,3 +304,7 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - **"Ja til rettelse af kampdag"**: rettelse efter `claude/wp03-ci-tests:CLAUDE_REVIEW/impl/analyse-cal-next.md` §4 med de 5 tests i §5. Offlineprincippet uændret.
 - Prioritet 1: færdiggør pakke 2 (rettelser, kampdag, review af saldo, samlet test, merge). Prioritet 2: forslag til mindre forbedringer (oplevelse, økonomi, historik, UX, langtidsmotivation) med effekt/tid/risiko – **forelægges før implementering**. Prioritet 3: lanceringskvalitet (saves, køb/reklamer/privatliv, stabilitet/performance), TF-A, iPhone-testvejledning, App Store-indsendelse.
 - Parallelle agenter tilladt, hvor det reelt fremskynder; undgå dobbeltarbejde og unødigt forbrug.
+
+## Parallelt efter pakke 2 (ejeren, 6. dec 2026)
+- Når pakke 2 er grøn og samlet: (1) TF-A klargøres og bygges; parallelt (2) uafhængig gennemgang af samlet kvalitet og underholdningsværdi, (3) vurdering af UX, progression og økonomi på kort og lang sigt, (4) visuel gennemgang (fremstår det som et professionelt, kommercielt produkt?), (5) prioriteret liste over mindre forbedringer før lancering.
+- Punkt 2–5 må ikke forsinke TF-A. Ingen nye forbedringer implementeres uden ejerens godkendelse. Mål: lancering hurtigst muligt, gerne før 10. dec.
