@@ -315,3 +315,11 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - **A4 godkendt med justering:** mindre præmiebeløb må nedtones visuelt, men **ikke skjules** – spilleren skal fortsat kunne se, hvad klubben har modtaget.
 - Mesterskaber og oprykninger må gerne præsenteres visuelt stort, tilfredsstillende og motiverende (kun præsentation; respekter Reduce Motion).
 - **Ny analyse (spildesign):** årsager til plateau efter ~2 uger; mekanikker der mister betydning; hvornår penge, investeringer og sportslige resultater mister værdi; meningsfulde mål efter sæson 25/50/100/200; fastholdelse uden kunstige begrænsninger, overdreven grind eller købskrav. Ambition: underholdning i flere måneder. Konkrete forslag med effekt/tid/risiko. **Ingen ændringer i spilmotor eller økonomi uden ejerens godkendelse.** Må ikke forsinke TF-A eller lancering.
+
+## Ejerens svar på udestående punkter (6. dec 2026)
+1. Flagoversigt med anbefalet lanceringsstatus udarbejdes (launch-agent, claude/launch-prep flag-oversigt.md). **Endelig godkendelse først efter TF-A-test.**
+2. Privatlivspolitik leveret som uploadklar HTML (privacy.html, "Last updated: 6 December 2026") til udgivelse på AS Studio af ejeren.
+3. Migrationer 0001/0002: undersøges read-only. **Ingen ændringer i produktionsdatabasen uden ejerens godkendelse**; ingen forbindelse til produktion fra agenter.
+4. Option B: ejeren er positiv. Trinvis vejledning udarbejdes (mindst mulige rettigheder; hemmeligheder aldrig i GitHub/kildekode; ingen certifikater slettes/tilbagekaldes). Opsætning foretages af ejeren.
+5. Ejeren accepterer, at 10. dec er ambitiøs, og at en Apple-afvisning kan forsinke. **Kvaliteten må ikke tilsidesættes for datoen.**
+Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
