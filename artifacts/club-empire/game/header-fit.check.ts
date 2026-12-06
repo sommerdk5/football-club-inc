@@ -60,6 +60,18 @@ const ui = readFileSync('components/ui.tsx', 'utf8');
   ok(/shopPlus: \{ width: 22,/.test(ui) && /style=\{\(\{ pressed \}\) => \[s\.row, \{ gap: 6, opacity/.test(ui) && /plus: shopPlus \? 28 : 0/.test(ui), 'shop "+" (22) and its gap (6) = 28 pt in the column estimate');
 }
 
+// Review I4: the room formula itself (a stacked room overstated by 60 pt used to pass).
+{
+  const G = H.HEADER_GEOMETRY;
+  for (const variant of ['club', 'compact'] as const) for (const gear of [true, false]) for (const width of [320, 390]) {
+    const v = variant === 'compact' ? G.compact : G.club;
+    const stacked = width - 2 * G.padX - v.crest - G.gap - v.margin;
+    const controls = (variant === 'compact' ? G.ring + G.gap : 0) + (gear ? G.gear + G.gap : 0) + 90 + G.gap;
+    ok(H.identityRoom({ width, variant, gear, column: 90 }, true) === stacked && H.identityRoom({ width, variant, gear, column: 90 }, false) === stacked - controls,
+      `identityRoom ${variant}/${gear ? 'gear' : 'no gear'}/${width}: stacked ${stacked}, beside the controls ${stacked - controls}`);
+  }
+}
+
 // --- 3. Layout math at 320 and 390 pt. ------------------------------------------------------------
 const names = [
   'Testbridge Rovers', // the review's save (17)
