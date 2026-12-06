@@ -9,6 +9,7 @@ import {
   TEST_AD_CREDIT_ID,
 } from '@workspace/api-zod';
 import { Btn, Card, F, Muted } from '@/components/ui';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { SponsorMessage } from '@/components/SponsorMessage';
 import { rememberAdFree, setAdState } from '@/components/adState';
 import {
@@ -655,6 +656,7 @@ export function CashShop() {
         animationType="fade"
         onRequestClose={() => { void closePurchaseReview(); }}
       >
+        <SurfaceStatusBar surface="dimmedModal" />
         <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#101B2BCC' }}>
           <View style={{ backgroundColor: c.card, borderRadius: c.radius + 4, padding: 18, gap: 12 }}>
             <Text style={{ fontFamily: F.b, fontSize: 20, color: c.foreground }}>
