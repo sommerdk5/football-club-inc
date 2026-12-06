@@ -358,3 +358,11 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Supportadresse: **kontakt@as-studio.dk** (eksisterende adresse). Der oprettes **ikke** en support@as-studio.dk.
 - Knappen hedder fortsat "Contact Support". Emnefelt sættes automatisk til "Football Club Inc. – Support".
 - Ejeren bekræfter, at adressen findes og er i brug → markeres som verificeret; produktionsspærren kræver præcis denne adresse.
+
+## Godkendelser og rammer (ejeren, 6. dec 2026, aften) – status: Beslutning godkendt
+- **Godkendt design/funktion:** ensartet topområde på alle fem faner; NET under saldoen; optimeret plads over bundmenuen; nyt butiksdesign; Best value ud fra faktiske priser; Contact Support; synligt og redigerbart versionsnummer i supportmailen; ny vej-/parkeringsgeometri; stadionmål med tilbagebetalingstid; introduktion med næste mål; direkte handlinger fra målknappen; kompakt kampresultatbanner.
+- **Krav:** tilbagebetalingstid medregner alle reelle ekstra indtægter og relevante ekstra omkostninger; ingen falsk præcision. "Make room" må aldrig sælge/fjerne en spiller ved et utilsigtet enkelttryk. Pris skal fremgå tydeligt før direkte køb og investeringer.
+- **Privatliv/support:** kontakt@as-studio.dk fastholdes; supportside i HTML udarbejdes; **Apples standard-EULA** anvendes, ingen egne vilkår før lancering medmindre krav opstår. Kontrol af Googles samtykkeflow, mindreårige, SDK'er og App Store Privacy bestilt.
+- **LærerLab-dump = sikkerhedsopgave:** kortlæg uden at åbne/sprede; sikr at FC Inc. ikke kan uploade dump eller historik; fremlæg oprydningsplan; LærerLab-projekt, database og repo må ikke ændres. Webhook-testhemmeligheder kontrolleres uden at vise værdier.
+- Overlap mellem meget store stadioner og parkering: **senere forbedring**, forsinker ikke lancering medmindre funktionel fejl.
+- Ingen nye funktioner eller unødvendige analyser. **Mål: offentlig lancering 20. december 2026.**
