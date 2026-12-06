@@ -31,7 +31,7 @@ function StadiumGoalBody() {
   const goal = v.next
     ? `${STAND_NAMES[v.next.key]} level ${v.next.level}: +${n(v.next.seats)} seats for ${money(v.next.price)}`
     : `Build the stadium for ${money(v.stadiumPrice)}`;
-  const payback = v.payback.kind === 'minutes' ? `pays back ${formatPlayTime(v.payback.minutes)} of play` : PAYBACK_REASON[v.payback.reason];
+  const payback = v.payback.kind === 'minutes' ? `pays back in ${formatPlayTime(v.payback.minutes)} of play` : PAYBACK_REASON[v.payback.reason];
   const headline = v.built ? `${n(v.attendance)} / ${n(v.capacity)} seats` : 'No stadium yet';
   const label = `Stadium goal. ${headline}. ${soldOutLine(v)}. Next: ${goal}. ${payback}. ${saved}% saved.`;
 
@@ -66,10 +66,10 @@ function StadiumGoalBody() {
           <Row k="Next expansion" v={v.next ? `${STAND_NAMES[v.next.key]} level ${v.next.level} · +${n(v.next.seats)} seats · ${money(v.next.price)}` : `Stadium · ${money(v.stadiumPrice)}`} />
           <Row k="Extra fans seated" v={v.next ? `${n(v.extraFans)} of ${n(v.next.seats)} new seats` : '—'} />
           <Row k="Extra income" v={v.perMatchday !== null && v.perMinute !== null && v.extraFans > 0
-            ? `+${money(v.perMatchday)} per matchday (≈ +${money(v.perMinute)}/min)` : '—'} />
+            ? `${v.perMatchday >= 0 ? '+' : ''}${money(v.perMatchday)} per matchday (≈ ${v.perMinute >= 0 ? '+' : ''}${money(v.perMinute)}/min)` : '—'} />
           <Row k="Payback" v={v.payback.kind === 'minutes' ? `${formatPlayTime(v.payback.minutes)} of play` : `— (${PAYBACK_REASON[v.payback.reason]})`} />
           <Text style={{ fontFamily: F.r, fontSize: fs(12), color: c.mutedForeground, lineHeight: 17 }}>
-            Ticket income after cleaning costs, at today's demand, from the game's own matchday figures. Food and merch are not counted. Matchdays are only played while you play.
+            Extra tickets plus food and merch margin, minus cleaning and any extra running costs, at today's demand, stock and stewards, from the game's own matchday figures. Fan growth from happier fans is not counted. Matchdays are only played while you play.
           </Text>
           <Btn small kind="dark" testID="stadium-goal-open" label="Open Stadium" onPress={() => router.push({ pathname: '/business', params: { tab: 'stadium' } })} />
         </View>
