@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { CASH_SHOP_PACKS, calculateCashShopReward } from '@workspace/api-zod';
 import { cashShopReferenceRate, createGame } from './engine';
 import { BEST_VALUE_MIN_LEAD, bestValuePackId, shownPriceValue, storePriceValues, type ValueCandidate } from './shop/bestValue';
-import { BEST_VALUE_NOTE, PACK_VISUALS } from '../components/shopCardsModel';
+import { BEST_VALUE_NOTE, PACK_CARD, PACK_VISUALS, packCardWidths, textWidth } from '../components/shopCardsModel';
 import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import { isFeatureEnabled } from './contracts/featureFlags';
 import { allStrings, bundleCashShop, findAll, runScenario, textOf, type ScenarioSetup, type Session, type Step, type StoreProduct } from '../../../tests/shop/cashShopHarness';
@@ -45,6 +45,7 @@ ok(shownPriceValue({ priceString: '$0.99', price: 1.99 }) === null && shownPrice
   && shownPriceValue({ priceString: '$0.99', price: 0 }) === null, 'shown string and numeric price must agree');
 ok(shownPriceValue({ priceString: '1.299' }) === null && shownPriceValue({ priceString: '$1.29' }) === 1.29, 'without a numeric price only an unambiguous string counts');
 
+// USD ladder: HYPOTHETICAL test prices (not the app's price tiers); it exercises a ladder where one pack leads.
 const USD: Record<string, StoreProduct> = {
   small_investment: { identifier: '', priceString: '$0.99', currencyCode: 'USD', price: 0.99 },
   club_investment: { identifier: '', priceString: '$1.99', currencyCode: 'USD', price: 1.99 },
@@ -53,6 +54,7 @@ const USD: Record<string, StoreProduct> = {
   empire_investment: { identifier: '', priceString: '$19.99', currencyCode: 'USD', price: 19.99 },
   ad_free: { identifier: '', priceString: '$6.99', currencyCode: 'USD', price: 6.99 },
 };
+// DKK: hypothetical locale-format case ("1.149,00 kr." has a thousands separator).
 const DKK: Record<string, StoreProduct> = {
   small_investment: { identifier: '', priceString: '7,00 kr.', currencyCode: 'DKK', price: 7 },
   club_investment: { identifier: '', priceString: '15,00 kr.', currencyCode: 'DKK', price: 15 },
@@ -60,6 +62,12 @@ const DKK: Record<string, StoreProduct> = {
   elite_investment: { identifier: '', priceString: '75,00 kr.', currencyCode: 'DKK', price: 75 },
   empire_investment: { identifier: '', priceString: '1.149,00 kr.', currencyCode: 'DKK', price: 1149 },
   ad_free: { identifier: '', priceString: '49,00 kr.', currencyCode: 'DKK', price: 49 },
+};
+// The real Danish price ladder (review R4): 9/19/39/79/179 kr.
+const dkkReal = (n: number): StoreProduct => ({ identifier: '', priceString: `${n},00 kr.`, currencyCode: 'DKK', price: n });
+const DKK_REAL: Record<string, StoreProduct> = {
+  small_investment: dkkReal(9), club_investment: dkkReal(19), major_investment: dkkReal(39),
+  elite_investment: dkkReal(79), empire_investment: dkkReal(179), ad_free: dkkReal(49),
 };
 const game = createGame(1_700_000_000_000);
 const rate = cashShopReferenceRate(game);
@@ -72,6 +80,9 @@ ok(bestValuePackId(candidates(USD)) === EMPIRE, `USD tiers: Empire is best value
   const r = candidates(USD).map(c => (c.cash as number) / (c.price as number)).sort((a, b) => b - a);
   ok(r[0] / r[1] - 1 > BEST_VALUE_MIN_LEAD, `Empire leads by ${((r[0] / r[1] - 1) * 100).toFixed(1)} %`);
 }
+// Real DKK ladder: Elite and Empire give the same cash per krone (8.456 vs 8.453 at the floor rate): no badge.
+for (const r of [rate, 37.3, 1234.5, 98765])
+  ok(bestValuePackId(candidates(DKK_REAL, id => calculateCashShopReward(id, r)?.cashAmount)) === null, `real DKK ladder 9/19/39/79/179 at rate ${r}: no badge (Elite and Empire tie)`);
 // Same ranking from the cash a richer club gets (cash scales with the rate, so the ranking does not move).
 ok(bestValuePackId(candidates(USD, id => calculateCashShopReward(id, 5000)?.cashAmount)) === EMPIRE, 'ranking independent of the club income');
 // A price list where Empire is expensive: the badge moves to the real leader, or disappears.
@@ -155,6 +166,15 @@ const SCENARIOS: Record<string, Scenario> = {
   existingEntitlement: { adFreeAtStart: true, steps: [s => s.press({ testID: 'restore-purchases' }), s => s.checkpoint('after')] },
   adRemoval: { steps: [s => s.press({ testID: 'review-ad-removal' }), s => s.checkpoint('review'), s => s.press({ testID: 'confirm-sandbox-purchase' }), s => s.checkpoint('after')] },
   initError: { behave: { getVerifiedShopSession: () => { throw new Error('The shop is temporarily unavailable.'); } }, steps: [] },
+  dkkReal: { products: DKK_REAL, steps: buy('club_investment') },
+  appleLive: { behave: { getAppleStoreEnvironment: () => 'production',
+    getShopPurchaseStatus: () => ({ schemaReady: true, webhookConfigured: true, appleProductionPurchasesEnabled: true, sandboxTestEconomy: true }) }, steps: buy('major_investment') },
+  appleLiveRestore: { behave: { getAppleStoreEnvironment: () => 'production',
+    getShopPurchaseStatus: () => ({ schemaReady: true, webhookConfigured: true, appleProductionPurchasesEnabled: true, sandboxTestEconomy: true }) },
+    steps: [s => s.press({ testID: 'restore-purchases' }), s => s.checkpoint('after')] },
+  appleReadOnly: { behave: { getAppleStoreEnvironment: () => 'production',
+    getShopPurchaseStatus: () => ({ schemaReady: true, webhookConfigured: true, appleProductionPurchasesEnabled: false, productionPurchasesBlockedReason: 'not_activated', sandboxTestEconomy: true }) },
+    steps: [s => s.press({ testID: 'buy-cash-small_investment' }), s => s.press({ testID: 'review-ad-removal' }), s => s.press({ testID: 'restore-purchases' }), s => s.checkpoint('after')] },
   pricesMissing: { products: { ad_free: USD.ad_free, small_investment: USD.small_investment }, steps: [s => s.press({ testID: 'buy-cash-club_investment' }), s => s.checkpoint('after')] },
 };
 
@@ -233,20 +253,90 @@ for (const [key, prices] of [['tfbShop/purchase', USD], ['tfbShop/purchaseDkk', 
   const income = findAll(init, h => h.props.testID === 'cash-pack-small_investment-income');
   ok(income.length === 1 && /^≈ 12 min .+ · ≈ \$\d+$/.test(textOf(income[0].children)), `pack contents keep the "≈ N min …" line (${textOf(income[0]?.children ?? [])})`);
 }
-// Terms: reachable (one toggle), collapsed by default, nothing removed.
-{
-  const s = on['tfbShop/restore'].sessions!;
+// Terms: reachable (one toggle), collapsed by default, nothing removed: in EVERY scenario and flag set
+// (review R3), every RC text of the final screen is on the ON screen with the terms open, and the
+// sponsor message is there with the same props.
+for (const key of Object.keys(on)) {
+  const s = on[key].sessions!;
+  const toggles = findAll(s.tree, h => h.props.testID === 'shop-terms-toggle');
   const before = allStrings(s.tree);
-  ok(findAll(s.tree, h => h.props.testID === 'shop-terms-toggle').length === 1 && findAll(s.tree, h => h.props.testID === 'shop-terms').length === 0, 'terms toggle present, collapsed');
-  await s.press({ testID: 'shop-terms-toggle' });
+  if (toggles.length) {
+    ok(findAll(s.tree, h => h.props.testID === 'shop-terms').length === 0, `${key}: terms collapsed by default`);
+    await s.press({ testID: 'shop-terms-toggle' });
+  }
   const after = allStrings(s.tree).join('\n');
-  const offText = allStrings(off['tfbShop/restore'].sessions!.tree);
-  const missing = offText.filter(t => t.length > 25 && !after.includes(t));
-  ok(missing.length === 0, `every RC shop text is still reachable with the terms open (${missing.join(' | ')})`);
-  ok(after.includes(BEST_VALUE_NOTE) && !before.join('\n').includes(BEST_VALUE_NOTE), 'the best-value rule is explained in the terms');
+  const afterLower = after.toLowerCase(); // Card kickers (OFF) are shown upper-case in the ON headers
+  const offTree = off[key].sessions!.tree;
+  const missing = allStrings(offTree).filter(t => t.trim().length > 8 && !afterLower.includes(t.toLowerCase()));
+  ok(missing.length === 0, `${key}: every RC shop text is reachable with the terms open (${missing.join(' | ')})`);
+  const sponsor = (t: typeof offTree) => JSON.stringify(findAll(t, h => h.type === 'SponsorMessage').map(h => h.props));
+  ok(sponsor(offTree) !== '[]' && sponsor(s.tree) === sponsor(offTree), `${key}: the sponsor message is shown, with the same props (${sponsor(s.tree)})`);
+  if (findAll(s.tree, h => h.props.testID === 'best-value-badge').length)
+    ok(after.includes(BEST_VALUE_NOTE) && !before.join('\n').includes(BEST_VALUE_NOTE), `${key}: the best-value rule is explained in the terms`);
+}
+{
+  const ro = allStrings(on['tfbShop/appleReadOnly'].sessions!.trees.init).join('\n');
+  ok(ro.includes('Live purchases are paused. Existing App Store purchases can still be restored.') && ro.includes('Live Apple purchases are paused; no purchase can be started from this build.'),
+    'App Store read-only: the paused texts are visible without opening the terms');
+  ok(allStrings(on['allOff/webhookPaused'].sessions!.trees.init).some(t => /Cash packs are available only in|locked quote service/.test(t)), 'paused cash packs: the reason is visible without opening the terms');
+  ok(calls('allOff/appleLive').includes('Purchases.purchasePackage') && same(argsOf('allOff/appleLive', 'getVerifiedShopSession'), [['production']]), 'App Store live: purchase runs on the production wallet');
+  ok(!calls('allOff/appleReadOnly').includes('createCashShopQuote') && !calls('allOff/appleReadOnly').includes('Purchases.purchasePackage') && calls('allOff/appleReadOnly').includes('Purchases.restorePurchases'),
+    'App Store read-only: nothing can be bought, restore works');
+  ok(textOf(on['tfbShop/appleLive'].sessions!.trees.review).includes('App Store price: $4.99') && textOf(on['tfbShop/appleLive'].sessions!.trees.review).includes('This Apple App Store purchase uses live billing.'), 'App Store live: confirm sheet shows the live price and billing text');
+  ok(findAll(on['tfbShop/dkkReal'].sessions!.trees.init, h => h.props.testID === 'best-value-badge').length === 0, 'real DKK ladder rendered: no badge');
   // No fake discount or urgency in anything rendered (all scenarios, ON).
   const rendered = Object.values(on).flatMap(v => Object.values(v.sessions!.trees).flatMap(t => allStrings(t)));
   ok(rendered.length > 100 && rendered.every(t => !FAKE.test(t)), 'no discount / urgency wording in any rendered shop');
+}
+
+// --- R2: one VoiceOver label per card with name, contents and price; "BEST VALUE" read once. --------
+for (const [key, prices] of [['tfbShop/purchase', USD], ['tfbShop/dkkReal', DKK_REAL], ['tfbShop/pricesMissing', { small_investment: USD.small_investment }]] as const) {
+  const init = on[key].sessions!.trees.init;
+  for (const p of CASH_SHOP_PACKS) {
+    const info = findAll(init, h => h.props.testID === `cash-pack-${p.key}-info`)[0];
+    const label = String(info?.props.accessibilityLabel ?? '');
+    const price = (prices as Record<string, StoreProduct | undefined>)[p.key]?.priceString;
+    const income = textOf(findAll(init, h => h.props.testID === `cash-pack-${p.key}-income`)[0]?.children ?? []);
+    ok(info?.props.accessible === true && label.startsWith(p.name) && label.includes(price ? `Price ${price}.` : 'Price unavailable.') && (label.includes(income) || label.includes('About ')),
+      `${key}: ${p.key} label has name, contents and price (${label})`);
+    ok((label.match(/best value/gi) ?? []).length <= 1, `${key}: ${p.key} says "best value" at most once`);
+    const priceText = findAll(init, h => h.props.testID === `cash-pack-${p.key}-price`)[0];
+    ok(priceText?.props.accessibilityElementsHidden === true && priceText.props.importantForAccessibility === 'no', `${key}: ${p.key} price is not read twice`);
+  }
+  for (const b of findAll(init, h => h.props.testID === 'best-value-badge'))
+    ok(b.props.accessibilityElementsHidden === true && b.props.importantForAccessibility === 'no-hide-descendants', `${key}: the BEST VALUE badge text is hidden from VoiceOver (the card label says it)`);
+}
+
+// --- R1: layout at 320/375/390 pt × Dynamic Type 1.0/1.3 (geometry from components/shopCardsModel). --
+{
+  const init = on['tfbShop/purchase'].sessions!.trees.init;
+  // Structure: name/contents row and price/button row are separate; the buy row wraps; names never truncate.
+  for (const p of CASH_SHOP_PACKS) {
+    const card = findAll(init, h => h.props.testID === `cash-pack-${p.key}`)[0];
+    const info = findAll(card.children, h => h.props.testID === `cash-pack-${p.key}-info`)[0];
+    const row = findAll(card.children, h => h.props.testID === `cash-pack-${p.key}-buy-row`)[0];
+    ok(info && row && findAll(info.children, h => h.props.testID === `cash-pack-${p.key}-price`).length === 0
+      && findAll(row.children, h => h.props.testID === `cash-pack-${p.key}-price`).length === 1 && findAll(row.children, h => h.props.testID === `buy-cash-${p.key}`).length === 1,
+      `${p.key}: price and button on their own row under the name`);
+    ok((row.props.style as { flexWrap?: string }).flexWrap === 'wrap', `${p.key}: the price/button row wraps when narrow`);
+    ok(findAll(info.children, h => h.type === 'Text').every(t => t.props.numberOfLines === undefined), `${p.key}: name and contents never truncate`);
+  }
+  const cards = readFileSync('components/ShopCards.tsx', 'utf8');
+  ok(/PACK_CARD\.padding/.test(cards) && /size=\{PACK_CARD\.icon\}/.test(cards) && /gap: PACK_CARD\.gap/.test(cards), 'ShopCards uses the geometry the layout check measures');
+  const names = CASH_SHOP_PACKS.map(p => p.name);
+  const contents = Object.values(on).flatMap(v => Object.values(v.sessions!.trees).flatMap(t => CASH_SHOP_PACKS.flatMap(p => findAll(t, h => h.props.testID === `cash-pack-${p.key}-income`).map(h => textOf(h.children)))));
+  const prices = [USD, DKK, DKK_REAL].flatMap(l => Object.values(l).map(p => p.priceString)).concat(['Price unavailable']);
+  const labels = ['Checking receipt…', 'Quoting…', 'Working…', 'Review', 'Paused'];
+  ok(contents.length > 20, `contents lines collected (${contents.length})`);
+  for (const w of [320, 375, 390]) for (const sc of [1, 1.3]) {
+    const { inner, text } = packCardWidths(w);
+    const word = (t: string, size: number, bold: boolean) => Math.max(...t.split(/\s+/).map(x => textWidth(x, size, sc, bold)));
+    ok(names.every(t => word(t, 15, true) <= text && textWidth(t, 15, sc, true) <= 2 * text), `${w} pt × ${sc}: every pack name fits in ≤ 2 lines without breaking a word (${text.toFixed(0)} pt)`);
+    ok(contents.every(t => word(t, 13, false) <= text && textWidth(t, 13, sc, false) <= 3 * text), `${w} pt × ${sc}: contents fit in ≤ 3 lines without breaking a word`);
+    ok(prices.every(t => textWidth(t, 17, sc, true) <= inner), `${w} pt × ${sc}: every price fits on one line (${inner.toFixed(0)} pt)`);
+    ok(labels.every(t => textWidth(t, 13, sc, true) + 24 <= inner), `${w} pt × ${sc}: every button label fits on one line`);
+    ok(text >= 120, `${w} pt × ${sc}: the name column keeps ≥ 120 pt`);
+  }
 }
 
 console.log(`shop-cards checks passed (${n} assertions)`);
