@@ -8,7 +8,10 @@
 /** Developer terms a player must never see in a Shop message. */
 export const DEVELOPER_TERMS: readonly string[] = Object.freeze([
   'RevenueCat', 'webhook', 'quote service', 'locked quote', 'locked cash quote', 'locked reward quote',
+  // Review R2: the Review button's disabled reasons.
+  'locked reward service', 'Test Store',
 ]);
+const NOT_NOW = 'Cash packs are not available right now.';
 
 const GENERIC = 'The shop is temporarily unavailable. Please try again later.';
 
@@ -19,6 +22,10 @@ export const PLAYER_TEXT: Readonly<Record<string, string>> = Object.freeze({
   'The cash quote service is not available.': GENERIC,
   'The locked cash quote could not be verified.': 'The cash reward could not be confirmed. Please try again.',
   'A locked reward quote could not be prepared.': 'The cash reward could not be prepared. Please try again.',
+  // Disabled-button reasons and the paused-packs line (review R2).
+  'The locked reward service is not ready': NOT_NOW,
+  'Cash packs are limited to Test Store and Apple sandbox': NOT_NOW,
+  'Cash packs are available only in Test Store, Apple sandbox, or separately approved App Store mode.': NOT_NOW,
 });
 
 const TERMS_RE = new RegExp(DEVELOPER_TERMS.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');

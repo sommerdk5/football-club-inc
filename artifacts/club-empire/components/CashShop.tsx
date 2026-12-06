@@ -521,7 +521,7 @@ export function CashShop() {
                     kind="ghost"
                     label={quotePending ? 'Checking receipt…' : quotingPackId === pack.identifier ? 'Quoting…' : isPurchasing ? 'Working…' : canBuyCashPacks ? 'Review' : 'Paused'}
                     disabled={status !== 'ready' || !available || !price || isPurchasing || !!quotingPackId || pendingVerification || quotePending || !canBuyCashPacks}
-                    reason={
+                    reason={shown(
                       !cashQuoteApiReady
                         ? 'The locked reward service is not ready'
                         : pendingVerification || quotePending
@@ -530,8 +530,8 @@ export function CashShop() {
                         ? 'Cash packs are limited to Test Store and Apple sandbox'
                         : status !== 'ready'
                           ? `${storeName} is loading`
-                          : 'This pack is not available in the store'
-                    }
+                          : 'This pack is not available in the store',
+                    )}
                     onPress={() => {
                       if (available && price) void reviewCashPack(pack.identifier, price, pack.name);
                     }}
