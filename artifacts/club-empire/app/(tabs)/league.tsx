@@ -127,6 +127,21 @@ function MatchdayHub() {
     lines.push(first.friendly ? `${first.name} plays friendlies until next season starts`
       : first.pos ? `${first.name} ${first.news === 'final' ? 'finished' : 'sits'} ${ordinal(first.pos)} in Division ${first.div}` : first.name);
   }
+  // Hero kicker (E's D5 season kicker): the same matchday + season/round text, visually and for
+  // VoiceOver, in the RC hero and the F4 (league.simplified) hero.
+  const heroKicker = (
+    <>
+      {ls && cal ? (
+        <Text onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y(`Matchday ${nextMd} · `, hubSeasonLabels(game))} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+          {kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game))}
+        </Text>
+      ) : (
+        <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+          MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}
+        </Text>
+      )}
+    </>
+  );
   const toggle = (d: number) => setExpanded((cur) => { const n = new Set(cur); if (n.has(d)) n.delete(d); else n.add(d); return n; });
   const grouped = !view.early && (view.groups.length > 1 || filter !== 'all');
 
@@ -141,9 +156,7 @@ function MatchdayHub() {
             return (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <View style={{ flex: 1, gap: 4 }}>
-                  {ls && cal
-                    ? <Text testID="hub-kicker" onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y('', hubSeasonLabels(game))} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>{kicker.text('', hubSeasonLabels(game))}</Text>
-                    : <Text testID="hub-kicker" style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>MATCHDAY {nextMd}{ls ? ` · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}</Text>}
+                  <View testID="hub-kicker">{heroKicker}</View>
                   <Text testID="hub-headline" accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 18, lineHeight: 23, color: c.secondaryForeground }}>
                     {h.headline ?? 'Sign Children players to enter the Local League'}
                   </Text>
@@ -157,15 +170,7 @@ function MatchdayHub() {
           })() : (<>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <View style={{ flex: 1, gap: 3 }}>
-                {ls && cal ? (
-                  <Text onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y(`Matchday ${nextMd} · `, hubSeasonLabels(game))} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
-                    {kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game))}
-                  </Text>
-                ) : (
-                  <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
-                    MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}
-                  </Text>
-                )}
+                {heroKicker}
                 <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, lineHeight: 25, color: c.secondaryForeground }}>
                   {lines[0] ?? 'Sign Children players to enter the Local League'}
                 </Text>
