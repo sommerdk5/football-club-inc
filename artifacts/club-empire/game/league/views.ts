@@ -10,7 +10,7 @@
 //  - Nothing here writes the game or `ls`.
 
 import { DEPARTMENTS } from '../config';
-import { clubClock, clubHistorySeasons, clubSeasonOfYouthAt, countersHaveClk, legacyHistorySeasons, legacyMatchesValue, seasonLabel, seasonShort, seniorMatchesPlayed, youthMatchesPlayed, youthSeasonAmbiguous, youthRoundLabel } from '../calendar';
+import { clubClock, clubHistorySeasons, clubSeasonOfYouthAt, countersHaveClk, legacyHistorySeasons, legacyMatchesValue, seasonLabel, seasonShort, seniorMatchesPlayed, youthMatchesPlayed, youthSeasonAmbiguous, youthPartLabel } from '../calendar';
 import { clubCalendarOn, matchCountersOn } from '../calendarFlags';
 import { isFeatureEnabled } from '../contracts/featureFlags';
 import { teamPlayed } from '../save/clk';
@@ -94,6 +94,10 @@ export function seasonDisplay(g: Game): SeasonDisplay {
   };
 }
 
+/** Round 3 D5 (calendar.youthSeasonLabel): the youth part of a League label. With the flag the
+ *  youth key is shown on purpose, as "Youth season N" next to the senior season (A-FIX-02 wording),
+ *  never as "Season N"; without it "Youth round x/10" as before. */
+const youthProgressLabel = (ls: LeagueState, short = false) => youthPartLabel(ls.cal.season, ls.cal.round, rounds(CFG), undefined, short);
 /** A-FIX-04 helper (plan/12 R1): public season of youth season `ys`. */
 export const clubSeasonOfYouth = (g: Game, ys: number, at: 'end' | 'start' = 'end') => seasonDisplay(g).youth(ys, at);
 /** The team's slot/role label of this season, e.g. "Youth A" (letters follow the standing). */
@@ -850,8 +854,12 @@ function nextMatchOf(g: Game, ls: LeagueState, D: DivState, id: number, strength
 
 export type DeptLeagueView = {
   d: number; league: string; format: string; season: number; round: number; rounds: number; players: number;
-  /** WP05 (calendar.clubCalendar on only): "Season 8 · Youth round 4/10" / "Pre-season · Youth round 4/10". */
+  /** WP05 (calendar.clubCalendar on only): "Season 8 · Youth round 4/10" / "Pre-season · Youth round 4/10";
+   *  with calendar.youthSeasonLabel (round 3 D5): "Season 8 · Youth season 13 · Round 4/10". */
   seasonText?: string;
+  /** Short form of seasonText for narrow screens: "Season 8 · Y13 · Round 4/10" (= seasonText
+   *  without calendar.youthSeasonLabel). Set together with seasonText. */
+  seasonTextShort?: string;
   teams: TeamSummary[]; warnings: WalkoverRisk[];
   tables: { teamId: number; label: string; rows: TableRow[]; legend: { up: string; down: string }; next: NextMatch | null }[];
   /** Development League teams of the department, as one compact section. */
@@ -912,7 +920,10 @@ export function departmentLeague(g: Game, d: number): DeptLeagueView | null {
   const devForm = devTeams.map(t => t.form.slice(-1)).join('');
   const dev = devTeams.length ? { teams: devTeams, w: (devForm.match(/[WX]/g) ?? []).length, d: (devForm.match(/D/g) ?? []).length, l: (devForm.match(/[LF]/g) ?? []).length } : null;
   const view: DeptLeagueView = { d, league: leagueName(d), format: formatLabel(d), season: sd.current, round: ls.cal.round, rounds: rounds(CFG), players: players.length, teams, warnings, tables, dev, playoff: ladderPlayoffView(g, d) };
-  if (sd.on) view.seasonText = `${sd.label(sd.current)} · ${youthRoundLabel(ls.cal.round, rounds(CFG))}`;
+  if (sd.on) {
+    view.seasonText = `${sd.label(sd.current)} · ${youthProgressLabel(ls)}`;
+    view.seasonTextShort = `${sd.label(sd.current)} · ${youthProgressLabel(ls, true)}`;
+  }
   return view;
 }
 

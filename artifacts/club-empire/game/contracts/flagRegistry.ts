@@ -11,6 +11,9 @@
 //
 // Adding a flag: append an entry, add the name to flagBuildPolicy.js, and record it in
 // CLAUDE_REVIEW/impl/kontrakter/wp04-config-api.md. Names never change once merged.
+// Launch lists (round 3): a new flag is REQUIRED last in both eas.json lists (tf-a, production)
+// unless flagBuildPolicy.js LAUNCH_EXCLUDED/PROFILE_EXCLUDED names it with a reason, and it needs
+// an isFeatureEnabled/useFeatureFlag consumer in app code (game/flag-consumers.check.ts).
 
 import type { TuningKey } from './tuningSchema';
 
@@ -178,21 +181,39 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
+  // --- Round 3 (2.0.0, owner master order 6.12.2026). Owner = track (R3-<track>), reqIds = the
+  //     decision (R3-D5, R3-F1, R3-L2, R3-TFA-01, ...). Append below, in integration order. -----
+  'calendar.youthSeasonLabel': def({
+    owner: 'R3-E', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['calendar.clubCalendar'],
+    reqIds: ['R3-D5'],
+    description: 'D5: "Season N" stays the senior season; the League hub header and the youth department league card add the youth season compactly ("Season 8 · Youth season 13 · Round 4/10", A-FIX-02 wording). Display only: reads ls.cal.season, nothing stored or renumbered.',
+  }),
+  // --- Round 3, track D (owner master order 6.12.2026: L1, TF-A-02): display only ------------------
+  'club.stadiumGoal': def({
+    owner: 'R3-D', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-L1'],
+    description: 'Stadium goal card on Club: capacity, demand, sold-out run, next stand, its matchday gain and payback (honest "—" when it cannot be computed). Engine formulas only; economy unchanged.',
+  }),
+  'grounds.layoutV2': def({
+    owner: 'R3-D', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-02'],
+    description: 'Club Grounds: access road, paths and parking drawn inside the land, with a gated entrance; arriving cars follow the road. Display only; plots, builds, costs and capacity unchanged.',
+  }),
   // --- Round 3, track C2 (owner master order 6.12.2026: F6, L2, L4): display only ----------------
   'history.trophyRoomV2': def({
-    owner: 'WP14', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
-    reqIds: ['A-HIS-10', 'A-HIS-11'],
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-F6'],
     description: 'Visual Trophy Room (F6): vector trophies, Senior honours first, automatic youth honours grouped per department, visual badges. Reads the permanent archive only; nothing stored.',
   }),
   'history.div1Records': def({
-    owner: 'WP14', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
-    reqIds: ['A-HIS-20', 'A-HIS-21'],
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-L2'],
     description: 'Division 1 records (L2): seasons in Division 1, longest and current stay, best finish, fastest return; derived from the kept season history, "since Season X" when it no longer reaches back. No new save fields.',
   }),
   'badges.extended': def({
-    owner: 'WP14', serverMayDisable: true, enableInTF: 'TF2',
-    reqIds: ['A-HIS-30', 'A-HIS-31'],
-    description: 'Longer badge ladders (L4): tiers appended to the existing ladders plus Senior-only ladders from the permanent archive. Pride only: no cash, no stored state, no tier is ever lost.',
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-L4'],
+    description: 'Longer badge ladders (L4, History hub only): tiers appended to the existing ladders plus Senior-only ladders from the permanent archive. Pride only: no cash, no stored state, no tier is ever lost.',
   }),
 } satisfies Record<string, FlagDef>);
 
