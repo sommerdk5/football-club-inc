@@ -46,7 +46,10 @@ function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }
 
 /** Kick-off ring: the only part of the hub that follows the tick. */
 function MatchdayRing() {
+  // Round 3 C3 (ui.hudUnified, track A1): the HUD matchday strip already shows this clock; OFF = unchanged.
+  const unified = useFeatureFlag('ui.hudUnified');
   const { frac, value, waiting, a11y } = useGameSelector(hudMatchday, shallowEqual);
+  if (unified) return null;
   return (
     <View accessible accessibilityLabel={a11y}>
       <Ring frac={frac} label={value} sub={waiting ? 'PLAYERS' : 'KICK-OFF'} />

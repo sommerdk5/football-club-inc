@@ -44,6 +44,30 @@ for (const hudV2 of [false, true]) for (const stackedRow of [0, 22]) {
 ok(!same(slotsFor(true, false, '/').matchday, slotsFor(true, false, '/squad').matchday), 'baseline ui.hudV2: Club pill vs compact ring differ (product review issue 4)');
 ok(same(slotsFor(false, false, '/').matchday, slotsFor(false, false, '/squad').matchday), 'baseline RC (all OFF): already the same everywhere');
 
+// Review C2: with ui.nameFit at 1.3× a quick chip wraps to 2 lines (~56 pt at 1.0×). The model follows the
+// chip geometry in ui.tsx, the shared rows do not move, and the taller row only pushes content down.
+{
+  const ui0 = src('components/ui.tsx');
+  ok(/chip: \{ borderRadius: 14, paddingHorizontal: 12, paddingVertical: (\d+), minWidth: 74, minHeight: (\d+),/.exec(ui0)?.slice(1).map(Number).join() === `${H.HUD_V.chipPad},${H.HUD_V.quick}`
+    && /chipT: \{ fontFamily: F\.b, fontSize: 12,/.test(ui0) && /chipS: \{ fontFamily: F\.m, fontSize: fs\(11\),/.test(ui0), 'chip model = ui.tsx chip geometry (padding 6, minHeight 44, title 12, price fs(11) ≤ 12)');
+  ok(H.quickRowHeight(1, 1) === 44 && H.quickRowHeight(2, 1) === 56 && H.quickRowHeight(2, 1.3) > 56 && H.quickRowHeight(2, 2) === H.quickRowHeight(2, 1.3), '2-line chip: 56 pt at 1.0×, taller at the 1.3× cap, never beyond it');
+  for (const [lines, scale] of [[1, 1], [2, 1], [1, 1.3], [2, 1.3]] as const) {
+    const q = H.quickRowHeight(lines, scale);
+    const rows = H.hudRows('rc', true, '/');
+    const a = H.hudSlots(rows, 0, q), b = H.hudSlots(rows, 0);
+    ok(same(a.economy, b.economy) && same(a.matchday, b.matchday) && a.quick!.top === b.quick!.top && a.quick!.height === q && a.height === b.height + (q - H.HUD_V.quick),
+      `quick row ${lines} line(s) ×${scale}: ${q} pt, shared rows fixed, header grows by ${q - H.HUD_V.quick} pt`);
+  }
+  ok(/<CashFit\.Provider value=\{cashFit\}>\{header\}<\/CashFit\.Provider>\n\s+\{scroll \? \(/.test(ui0) && !/header: \{[^}]*position/.test(ui0) && !/hud-quick[^\n]*position: 'absolute'/.test(ui0),
+    'header (with the quick row) is in normal flow above the content: a taller chip cannot overlap it');
+}
+// Review C3: with ui.hudUnified the League hero ring (same clock as the HUD strip) is hidden; OFF unchanged.
+{
+  const lg = src('app/(tabs)/league.tsx');
+  const fn = lg.slice(lg.indexOf('function MatchdayRing() {'), lg.indexOf('function ClockText()'));
+  ok(/const unified = useFeatureFlag\('ui\.hudUnified'\);\n\s+const \{ frac, value, waiting, a11y \} = useGameSelector\(hudMatchday, shallowEqual\);\n\s+if \(unified\) return null;\n\s+return \(\n\s+<View accessible accessibilityLabel=\{a11y\}>\n\s+<Ring frac=\{frac\} label=\{value\} sub=\{waiting \? 'PLAYERS' : 'KICK-OFF'\} \/>/.test(fn), 'League ring: hidden only with ui.hudUnified, RC ring otherwise');
+}
+
 // Header identity fit: identical on every tab at one width (stacking does not depend on the tab title).
 const NAMES = ['Testbridge Rovers', 'FC United', 'Felipe Rodríguez Medina Athletic', 'Real Sociedad de Futbol Ciudad Grande'];
 const TITLES = ['Club grounds', 'Squad', 'League', 'Business', 'History'];
