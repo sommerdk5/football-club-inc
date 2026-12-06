@@ -103,3 +103,7 @@ Kørt på `afa832c`; `f8a3bd9` adskiller sig kun ved review-dokumenter.
 | `league-ui-data` | `game/league-ui-data.check.ts:446` | Forventer RC-teksten "2 seasons". Med `clubCalendar` ON er teksten "2 youth seasons" (`views.ts:1375`), hvilket er tilsigtet | Forvent `youth season` når `clubCalendarOn()` (WP05) |
 | `club-dock`, `contracts-flags`, `wp06-hooks`, `wp06-nav`, `wp06b-design`, `wp18-a11y` | – | Afviser bevidst at køre ("unset EXPO_PUBLIC_FCI_FLAGS before running checks") | Kører kun med flag OFF i CI |
 | `tfa-profile` | – | Fejlede på grund af `brand.shortName` | Løst |
+
+**T1 `--require-db` (flag OFF, inkl. shop-integration) på `cd2c5c5`:** 73 bestået / 0 fejlet / 1 sprunget over, 255 s. `check-migrations` PASS.
+- Kørslen indeholder `3d1137b`, og allowlist-posten for `wp06b-design` er fjernet.
+- T2 er ikke kørt igen efter `afa832c`. Ændringerne siden da er `eas.json`, `app.config.js`, én linje i en check-fil og allowlisten.
