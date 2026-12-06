@@ -95,3 +95,8 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 - Grundlag: REVIEW-batch2-candidate-31c5796 GODKEND; T1 72/0/1; T2 (`--require-db --with-bundle-export`) 73/0/1 inkl. test-save-build-guard export. Ikke kørt lokalt: nattens 20-seed sweep (kendt seed 15838 fejler indtil fix-cal-next).
 - TF-A-commit = 77794eb (udfyldt i testflight/30-tf-a-hjemme.md). Bygges af ejeren (ejerens forhåndsgodkendelse).
 - Næste: fix-cal-next (review i gang), wp-season-banner (review i gang), review-defect-fixes (dev i gang), production-profile c24eb17 GODKEND (merges efter banner, så flaglisten kan afstemmes).
+
+## Sæsonbanner + produktionsprofil samlet (6. dec 2026)
+- Merget: `claude/wp-season-banner` d0639c8 (REVIEW d32824d + d0639c8 GODKEND) og `claude/production-profile` c24eb17 (REVIEW GODKEND); R3: begge nye flag tilføjet produktionslisten.
+- T1 efter merge (`--skip-shop`): 74/0/1. T2 køres før TF-B.
+- Åbent: TF-B skal have build 9 → produktionsprofilen skal op på build ≥ 10 (ejerens krav om iPhone-test af alle ændringer). Ejerbeslutninger: D2 (4 flag uden UI fjernes fra lister?), D5 (sæsontal 13→8: What's New-linje?).
