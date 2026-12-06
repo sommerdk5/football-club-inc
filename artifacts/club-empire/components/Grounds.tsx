@@ -10,10 +10,12 @@ import {
   SENIOR_ORIGIN, SERVICE_PLOTS, visiblePitchPlots, worldBounds, FIELD_COLUMNS, FIELD_STEP_X, FIELD_STEP_Y, FIELD_WIDTH,
   facilityGeometry, standGeometry, prismOutline, pointInPolygon, visualStages, academyLevel, pitchPlot,
   OFFICE_PLOTS, DISTRICT_TOP, type Bounds, type PitchPlot, type Point, type PitchGroup, trainingOrder, groupLabel, DEPT_SHORT,
+  groundsLayoutV2, type Rect as WorldRect,
 } from '@/game/grounds';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { money } from '@/context/GameContext';
 import { Arriver, Beacon, Ball, BuildPulse, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from '@/components/GroundsMotion';
-import { clubhouseRise, AcademyArt, ServiceBlock, SocialArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
+import { clubhouseRise, Entrance, AcademyArt, ServiceBlock, SocialArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
 import { OFFICES, ownsOffice, officeReason, type OfficeKey } from '@/game/offices';
 import { OfficeBuilding, OfficeLot, officeHeight } from '@/components/OfficeArt';
 import { GARDEN_ACCENTS, IsometricSprite } from '@/components/IsometricSprite';
@@ -148,6 +150,9 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const { W, H } = mapSize(width, height);
   const state = groundsState(game);
   const count = state.pitchCount;
+  // TF-A-02 (grounds.layoutV2): roads and parking inside the land. OFF = the RC geometry below.
+  const layoutV2 = useFeatureFlag('grounds.layoutV2');
+  const lay = layoutV2 ? groundsLayoutV2(count, game.stadium.parking) : null;
   const extent = Math.max(0, Math.log2(1 + Math.max(...Object.values(game.stadium), ...Object.values(game.facilities))) - 8) * 2;
   const bounds = useMemo(() => worldBounds(count, false, extent), [count, extent]);
   const homeCam = useMemo(() => fitCamera(coreBounds(count, extent), W, H), [count, W, H, extent]);
@@ -497,7 +502,10 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   for (const base of SERVICE_PLOTS) {
     const sp = { ...base };
     const lv = st[sp.key];
-    if (sp.key === 'parking' && lv > 0) sp.d += Math.log2(lv + 1) * 0.8;
+    if (sp.key === 'parking' && lv > 0) {
+      if (lay) Object.assign(sp, lay.parking);
+      else sp.d += Math.log2(lv + 1) * 0.8;
+    }
     const top = project(sp.x + sp.w / 2, sp.y + sp.d / 2);
     if (sp.key === 'parking') {
       hit(sp.x, sp.y, sp.w, sp.d, stages.parking >= 4 ? 14 : 8, () => cb.current.onStadium?.('parking'));
@@ -540,7 +548,9 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   if (state.phase !== 'quiet' && state.stadiumBuilt) {
     if (state.phase === 'arriving' && state.cars > 0) {
       const n = Math.min(3, state.cars);
-      for (let i = 0; i < n; i++) moving.push(<Arriver key={`a${i}`} clk={clk} i={i} n={n} color={CAR_COLORS[(i + 1) % CAR_COLORS.length]} x0={-26} x1={-10} y={19.2 + (i % 2) * 0.6} />);
+      for (let i = 0; i < n; i++) moving.push(lay
+        ? <Arriver key={`a${i}`} clk={clk} i={i} n={n} color={CAR_COLORS[(i + 1) % CAR_COLORS.length]} x0={lay.cars.x0} x1={lay.cars.x1} y={lay.cars.lanes[i % 2]} />
+        : <Arriver key={`a${i}`} clk={clk} i={i} n={n} color={CAR_COLORS[(i + 1) % CAR_COLORS.length]} x0={-26} x1={-10} y={19.2 + (i % 2) * 0.6} />);
     }
     const walkers = Math.min(8, Math.ceil(state.attendance / 60));
     const a = project(-10, 15), b = project(O.x + 3, O.y + 9);
@@ -579,7 +589,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const officesOwned = OFFICE_PLOTS.filter(o => ownsOffice(game, o.key)).length;
   const cols = Math.min(FIELD_COLUMNS, Math.max(1, count)), rows = Math.max(1, Math.ceil(count / FIELD_COLUMNS));
   const landW = 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3, landD = -DISTRICT_TOP + Math.max(20, (rows - 1) * FIELD_STEP_Y + 11);
-  const trees: [number, number][] = [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [11, -8], [-19.4, 13], [-19.6, 19], [-1.8, 20], [-3, 6]];
+  const trees: [number, number][] = lay ? lay.trees : [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [11, -8], [-19.4, 13], [-19.6, 19], [-1.8, 20], [-3, 6]];
 
   const remaining = Math.max(0, Math.ceil(matchSeconds(game) - game.league.matchTimer));
   const status = state.phase === 'arriving' ? `Kick-off in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
@@ -605,17 +615,19 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -W / 2, top: -H / 2, width: W * 2, height: H * 2 }, camera.style]}>
           <Svg width={W * 2} height={H * 2} viewBox={`${vp.x} ${vp.y} ${vp.width} ${vp.height}`}>
             <MapLabels.Provider value={labels}>
-            <Polygon points={quad(-20, DISTRICT_TOP, landW, landD)} fill="#CFE3B4" />
-            <Polygon points={[P(-20, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20, DISTRICT_TOP + landD, -12)].join(' ')} fill="#8FB070" />
-            <Polygon points={[P(-20 + landW, DISTRICT_TOP), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20 + landW, DISTRICT_TOP, -12)].join(' ')} fill="#6E9156" />
-            {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
-            {officesOwned > 0 && <Polygon points={quad(-19, -17.4, 30, 7.6)} fill="#DCD3BC" opacity={0.55} />}
-            {officesOwned > 0 ? <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#C7BDA3" /> : <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#B9D59F" />}
-            <Polygon points={quad(2.9, -17.2, 0.9, 8.2)} fill="#C7BDA3" />
-            <Polygon points={quad(-2.6, -9.6, 1.4, 7.4)} fill="#E8DDBF" />
-            <Polygon points={quad(-20, -2.2, landW, 1.2)} fill="#E8DDBF" />
-            <Polygon points={quad(-2.6, -1, 1.4, landD - 8)} fill="#E8DDBF" />
-            <Polygon points={quad(-27, 19, 26, 1.6)} fill="#4A5163" />
+            {lay ? <GroundPlaneV2 lay={lay} officesOwned={officesOwned} primary={game.club.primary} secondary={game.club.secondary} detail={detail} /> : <>
+              <Polygon points={quad(-20, DISTRICT_TOP, landW, landD)} fill="#CFE3B4" />
+              <Polygon points={[P(-20, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20, DISTRICT_TOP + landD, -12)].join(' ')} fill="#8FB070" />
+              <Polygon points={[P(-20 + landW, DISTRICT_TOP), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20 + landW, DISTRICT_TOP, -12)].join(' ')} fill="#6E9156" />
+              {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
+              {officesOwned > 0 && <Polygon points={quad(-19, -17.4, 30, 7.6)} fill="#DCD3BC" opacity={0.55} />}
+              {officesOwned > 0 ? <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#C7BDA3" /> : <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#B9D59F" />}
+              <Polygon points={quad(2.9, -17.2, 0.9, 8.2)} fill="#C7BDA3" />
+              <Polygon points={quad(-2.6, -9.6, 1.4, 7.4)} fill="#E8DDBF" />
+              <Polygon points={quad(-20, -2.2, landW, 1.2)} fill="#E8DDBF" />
+              <Polygon points={quad(-2.6, -1, 1.4, landD - 8)} fill="#E8DDBF" />
+              <Polygon points={quad(-27, 19, 26, 1.6)} fill="#4A5163" />
+            </>}
             {pitchNodes}
             {s0 > 0.3 && trees.map(([x, y], i) => {
               const p = project(x, y);
@@ -684,4 +696,27 @@ function districtTitle(groups: PitchGroup[]) {
   if (!d.length) return 'Open training fields';
   if (d.length === 1) return `${DEPT_SHORT[d[0]]} training ground`;
   return d.length === 2 ? `${DEPT_SHORT[d[0]]} & ${DEPT_SHORT[d[1]]} fields` : `${DEPT_SHORT[d[0]]} – ${DEPT_SHORT[d[d.length - 1]]} fields`;
+}
+
+const rq = (r: WorldRect) => quad(r.x, r.y, r.w, r.d);
+/** TF-A-02 (grounds.layoutV2): the same ground plane, with every road, path and lot inside the land. */
+function GroundPlaneV2({ lay, officesOwned, primary, secondary, detail }: { lay: ReturnType<typeof groundsLayoutV2>; officesOwned: number; primary: string; secondary: string; detail: boolean }) {
+  const { land, road } = lay;
+  const x1 = land.x + land.w, y1 = land.y + land.d;
+  return (
+    <G>
+      <Polygon points={rq(land)} fill="#CFE3B4" />
+      <Polygon points={[P(land.x, y1), P(x1, y1), P(x1, y1, -12), P(land.x, y1, -12)].join(' ')} fill="#8FB070" />
+      <Polygon points={[P(x1, land.y), P(x1, y1), P(x1, y1, -12), P(x1, land.y, -12)].join(' ')} fill="#6E9156" />
+      {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
+      {officesOwned > 0 && <Polygon points={rq(lay.plaza)} fill="#DCD3BC" opacity={0.55} />}
+      <Polygon points={rq(lay.officeStreet)} fill={officesOwned > 0 ? '#C7BDA3' : '#B9D59F'} />
+      <Polygon points={rq(lay.officeLink)} fill="#C7BDA3" />
+      {lay.paths.map((r, i) => <Polygon key={i} points={rq(r)} fill="#E8DDBF" />)}
+      {/* Access road: a driveway from the gate at the land's west edge to the promenade. */}
+      <Polygon points={rq(road)} fill="#4A5163" />
+      {detail && <Polygon points={quad(road.x + 0.6, road.y + road.d / 2 - 0.04, road.w - 1.2, 0.08)} fill="#E8DDBF" opacity={0.55} />}
+      <Entrance x={lay.entrance.x} y0={lay.entrance.y0} y1={lay.entrance.y1} primary={primary} secondary={secondary} detail={detail} />
+    </G>
+  );
 }
