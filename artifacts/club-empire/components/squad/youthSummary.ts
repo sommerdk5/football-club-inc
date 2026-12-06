@@ -5,7 +5,7 @@ import { ordinal } from '@/game/engine';
 import type { DeptLeagueView } from '@/game/league/views';
 
 export type YouthSummary = {
-  /** "LOCAL LEAGUE · 5v5 · SEASON 8" (same kicker as the expanded box). */
+  /** "LOCAL LEAGUE · 5v5 · SEASON 8" (the expanded kicker without the round, which is on `next`). */
   kicker: string;
   /** Division and position per ladder team: "A 5th in Div 3 · B 2nd in Div 5". */
   standing: string;
@@ -18,7 +18,7 @@ export type YouthSummary = {
 };
 
 export function youthKicker(v: DeptLeagueView): string {
-  return `${v.league.toUpperCase()} · ${v.format} · ${v.seasonText !== undefined ? v.seasonText.toUpperCase() : `SEASON ${v.season}`}`;
+  return `${v.league.toUpperCase()} · ${v.format} · ${v.seasonText !== undefined ? v.seasonText.split(' · ')[0].toUpperCase() : `SEASON ${v.season}`}`;
 }
 
 export function youthSummary(v: DeptLeagueView): YouthSummary {

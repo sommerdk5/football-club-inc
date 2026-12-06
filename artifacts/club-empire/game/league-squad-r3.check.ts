@@ -135,7 +135,7 @@ for (const { label, g } of snapshots) {
     let w = 0, dr = 0, l = 0;
     for (const tb of v.tables) { const team = ladder.find((t) => t.id === tb.teamId); const own = tb.rows.find((r) => r.own && (!team || r.name === team.display)); if (own) { w += own.w; dr += own.d; l += own.l; } }
     ok(s.record === (w + dr + l ? `Season ${w}W ${dr}D ${l}L` : 'No league matches yet'), `dept ${d}: record ${s.record}`);
-    ok(s.kicker === YS.youthKicker(v), `dept ${d}: same kicker as the open box`);
+    ok(s.kicker === YS.youthKicker(v) && !/ROUND/.test(s.kicker), `dept ${d}: one-line kicker without the round (the round is on the next line)`);
     // Compact: kicker + 3 short lines (the RC box is a header + one card per ladder team).
     ok([s.standing, s.next, s.record].every((x) => x.length <= 90), `dept ${d}: compact lines`);
     checked++;

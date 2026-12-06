@@ -5,7 +5,8 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { Game } from '@/game/engine';
 import { useColors } from '@/hooks/useColors';
-import { Card, F, Muted, tap } from '@/components/ui';
+import { Card, F, tap } from '@/components/ui';
+import { InfoNote } from '@/components/league';
 import { ageProfile, ageSummary, horizonLabel, rowA11y, rowText, ruleText } from '@/components/squad/ageProfile';
 
 /** Session memory only (no save field). */
@@ -43,7 +44,7 @@ export function AgeProfileCard({ game }: { game: Game }) {
           <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground, paddingTop: 6 }}>
             Ages: {a.under} under {a.fromAge} · {a.veterans} aged {a.fromAge}+{a.oldest !== null ? ` · oldest ${a.oldest}` : ''}
           </Text>
-          <Muted>{ruleText(a)}</Muted>
+          <InfoNote testID="age-profile-info" label="How retirement works" text={ruleText(a)} />
         </View>
       )}
     </Card>

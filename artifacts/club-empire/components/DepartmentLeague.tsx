@@ -99,7 +99,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
             <Pressable key={t.id} testID={`dept-team-${t.id}`} accessibilityRole="button" accessibilityHint="Opens team details"
               accessibilityLabel={`${t.name}. ${t.status}.${t.form ? '' : ' No matches yet.'}`}
               onPress={() => openTeam(t.id)}
-              style={({ pressed }) => ({ flexGrow: 1, minWidth: 140, minHeight: 56, backgroundColor: c.navySoft, borderRadius: 12, padding: 8, gap: 4, opacity: pressed ? 0.8 : 1 })}>
+              style={({ pressed }) => ({ flexGrow: 1, minWidth: 140, minHeight: 56, backgroundColor: c.navySoft, borderRadius: 12, padding: 8, gap: 4, opacity: pressed ? 0.8 : 1, ...(collapse ? { flexShrink: 1, maxWidth: '100%' as const } : null) })}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <RoleChip role={t.role} onDark />
                 <Text style={{ fontFamily: F.b, fontSize: fs(10), letterSpacing: 1.2, color: c.accent }}>{t.registered ? `DIV ${t.div}` : 'NOT REGISTERED'}</Text>
