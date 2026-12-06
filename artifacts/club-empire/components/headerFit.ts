@@ -71,9 +71,9 @@ export const NAME_SHRINK_ON_ONE_LINE = 4;
 export type HeaderFitInput = {
   /** Window width in pt. */
   width: number;
-  /** 'compact' = ui.hudV2 compact HUD (crest, identity, ring, gear, cash column); otherwise the
-   *  Club/RC row (crest, identity, gear, cash). */
-  variant: 'club' | 'compact';
+  /** 'compact' = ui.hudV2 compact HUD (crest, identity, ring, gear, cash column); 'unified' =
+   *  ui.hudUnified (the compact row without the ring); otherwise the Club/RC row (crest, identity, gear, cash). */
+  variant: 'club' | 'compact' | 'unified';
   gear: boolean;
   /** Width of the cash column (cash line, and net/min under it on compact). */
   column: number;
@@ -106,7 +106,7 @@ export const fullKicker = (title: string, kicker: string) => `${title.toUpperCas
 /** Identity width beside the controls, or alone on its row when stacked. */
 export function identityRoom(i: Pick<HeaderFitInput, 'width' | 'variant' | 'gear' | 'column'>, stacked: boolean): number {
   const g = HEADER_GEOMETRY;
-  const v = i.variant === 'compact' ? g.compact : g.club;
+  const v = i.variant === 'club' ? g.club : g.compact;
   const inner = i.width - 2 * g.padX - v.crest - g.gap - v.margin;
   if (stacked) return Math.max(0, inner);
   const controls = (i.variant === 'compact' ? g.ring + g.gap : 0) + (i.gear ? g.gear + g.gap : 0) + i.column + g.gap;
@@ -114,7 +114,7 @@ export function identityRoom(i: Pick<HeaderFitInput, 'width' | 'variant' | 'gear
 }
 
 function fitIn(i: HeaderFitInput, room: number): Omit<HeaderFit, 'stacked'> {
-  const base = i.variant === 'compact' ? HEADER_GEOMETRY.compact.name : HEADER_GEOMETRY.club.name;
+  const base = i.variant === 'club' ? HEADER_GEOMETRY.club.name : HEADER_GEOMETRY.compact.name;
   const k = i.kickerSize * i.scale;
   const full = fullKicker(i.title, i.kicker);
   const kicker = !i.kicker || fits(textWidth(full, k, KICKER_LETTER_SPACING), room) ? full : i.kicker;

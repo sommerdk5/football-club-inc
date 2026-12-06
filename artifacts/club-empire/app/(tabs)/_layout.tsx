@@ -9,6 +9,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { tabsFor } from '@/components/navShell';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { TabBarKindContext } from '@/components/ui';
 
 // Tab bar definitions live in components/navShell.ts: RC_TABS (flag OFF, unchanged RC 1.2.0) and
 // PART_A_TABS (nav.tabsV2 ON: League table icon, History in the fifth slot; A-NAV-01/02, WP06).
@@ -69,7 +70,9 @@ function ClassicTabLayout() {
   );
 }
 
+// Round 3 (ui.hudUnified): Screen reads which tab bar covers it to size its bottom space
+// (components/dockLayout.ts). The provider renders nothing; with the flag OFF nothing reads it.
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) return <NativeTabLayout />;
-  return <ClassicTabLayout />;
+  if (isLiquidGlassAvailable()) return <TabBarKindContext.Provider value="native"><NativeTabLayout /></TabBarKindContext.Provider>;
+  return <TabBarKindContext.Provider value="classic"><ClassicTabLayout /></TabBarKindContext.Provider>;
 }
