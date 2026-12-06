@@ -187,7 +187,7 @@ export const FLAG_REGISTRY = Object.freeze({
   'settings.support': def({
     owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
     reqIds: ['A-SUPPORT-07'],
-    description: 'F7: Settings shows "Contact Support" (mailto to the owner-approved address in supportContact.js, subject "Football Club Inc. – Support", empty body, no data attached) and the app version and build read from the binary. Production builds are refused unless the address is the owner-approved, verified one (supportContact.js).',
+    description: 'F7: Settings shows "Contact Support" (mailto to the owner-approved address in supportContact.js, subject "Football Club Inc. – Support", an editable body line "App version X (build)" and nothing else, no attachment) and the app version and build read from the binary. Production builds are refused unless the address is the owner-approved, verified one (supportContact.js).',
   }),
 } satisfies Record<string, FlagDef>);
 

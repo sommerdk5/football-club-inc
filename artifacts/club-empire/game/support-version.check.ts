@@ -1,6 +1,7 @@
 // Round 3 F7 (flag settings.support): "Contact support" and the version/build in Settings. Headless.
 //  - ONE support address (supportContact.js) = kontakt@as-studio.dk (owner decision 6 Dec 2026), mailto with the
-//    subject "Football Club Inc. – Support" (en dash) and an empty body, no data attached;
+//    subject "Football Club Inc. – Support" (en dash) and at most one editable body line "App version 2.0.0 (10)"
+//    from expo-constants; no other data, no attachment;
 //  - the production EAS profile is refused if the address is not the owner-approved one or not verified (app.config.js);
 //  - version and build come from expo-constants (the binary), never a hardcoded value;
 //  - flag OFF: Settings unchanged.
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { appVersionInfo } from '../components/appVersion';
+import { appVersionInfo, supportBodyLine } from '../components/appVersion';
 import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import { isFeatureEnabled } from './contracts/featureFlags';
 
@@ -19,7 +20,7 @@ const appDir = process.cwd();
 const req = createRequire(join(appDir, 'package.json'));
 const S = req('./supportContact.js') as {
   SUPPORT_EMAIL: string; OWNER_APPROVED_SUPPORT_EMAIL: string; SUPPORT_EMAIL_VERIFIED: boolean; SUPPORT_SUBJECT: string; SUPPORT_FLAG: string;
-  supportMailto(email?: string, subject?: string): string;
+  supportMailto(email?: string, subject?: string, bodyLine?: string | null): string;
   supportBuildDecision(env: Record<string, string | undefined>, verified?: boolean, email?: string): { refusal: string | null; fatal: boolean };
 };
 const src = (p: string) => readFileSync(join(appDir, p), 'utf8');
@@ -45,15 +46,28 @@ const files = ['app', 'components', 'context', 'hooks', 'constants', 'game'].fla
 const hits = files.flatMap(f => (src(f).match(EMAIL) ?? []).filter(e => !/^[\w.-]+@(?:\d|[a-z]+\.(?:tsx?|js)$)/.test(e)).map(e => `${f}: ${e}`)).filter((h, i, all) => all.indexOf(h) === i);
 ok(hits.length === 1 && hits[0] === `supportContact.js: ${APPROVED}`, `the only e-mail address in the app is the support constant (${hits.join('; ')})`);
 
-// mailto: subject only (en dash, URL-encoded), empty body.
+// mailto: subject (en dash, URL-encoded) and an optional version line as the body.
 const url = S.supportMailto();
 ok(S.SUPPORT_SUBJECT === 'Football Club Inc. \u2013 Support' && S.SUPPORT_SUBJECT.includes('\u2013') && !S.SUPPORT_SUBJECT.includes(' - '), 'subject uses an en dash');
 ok(url === 'mailto:kontakt@as-studio.dk?subject=Football%20Club%20Inc.%20%E2%80%93%20Support', `mailto is address + encoded subject only (${url})`);
 ok(decodeURIComponent(url.split('?subject=')[1]) === S.SUPPORT_SUBJECT && new URL(url).searchParams.get('subject') === S.SUPPORT_SUBJECT, 'the subject round-trips through URL decoding');
-ok(!/body=|attach|cc=|bcc=|&/i.test(url), 'no body, attachment or extra recipient');
+ok(!/body=|attach|cc=|bcc=|&/i.test(url), 'without a version line: no body, attachment or extra recipient');
+{
+  const withBody = S.supportMailto(S.SUPPORT_EMAIL, S.SUPPORT_SUBJECT, 'App version 2.0.0 (10)');
+  ok(withBody === 'mailto:kontakt@as-studio.dk?subject=Football%20Club%20Inc.%20%E2%80%93%20Support&body=App%20version%202.0.0%20(10)', `mailto with the version body line (${withBody})`);
+  const q = new URL(withBody).searchParams;
+  ok([...q.keys()].join(',') === 'subject,body' && q.get('subject') === S.SUPPORT_SUBJECT && q.get('body') === 'App version 2.0.0 (10)', 'only subject and body; both decode exactly');
+  ok(S.supportMailto(S.SUPPORT_EMAIL, S.SUPPORT_SUBJECT, null) === url && S.supportMailto(S.SUPPORT_EMAIL, S.SUPPORT_SUBJECT, '  ') === url, 'unknown version: no body at all');
+  ok(new URL(S.supportMailto(S.SUPPORT_EMAIL, S.SUPPORT_SUBJECT, 'a&b=c#d')).searchParams.get('body') === 'a&b=c#d', 'the body line is encoded, it cannot add parameters');
+  ok(supportBodyLine(appVersionInfo({ expoConfig: { version: '2.0.0' }, platform: { ios: { buildNumber: '10' } } })) === 'App version 2.0.0 (10)'
+    && supportBodyLine(appVersionInfo({ expoConfig: { version: '2.0.0' } })) === 'App version 2.0.0' && supportBodyLine(appVersionInfo(null)) === null,
+    'body line = "App version <version> (<build>)" from expo-constants, nothing when unknown');
+}
 const settings = src('app/settings.tsx');
-ok(/Linking\.openURL\(supportMailto\(\)\)/.test(settings) && !/useGame|useGameSelector|AsyncStorage|SAVE_KEY|exportSave|Share|Clipboard|body=/.test(settings),
-  'Settings opens supportMailto() and reads no club, save or device data');
+ok(/Linking\.openURL\(supportMailto\(SUPPORT_EMAIL, SUPPORT_SUBJECT, supportBodyLine\(version\)\)\)/.test(settings) && /const version = appVersionInfo\(Constants\);/.test(settings)
+  && !/useGame|useGameSelector|AsyncStorage|SAVE_KEY|exportSave|Share|Clipboard|body=|Device|Platform\.|deviceName|osVersion/.test(settings),
+  'Settings opens supportMailto() with only the version line and reads no club, save or device data');
+ok(/which you can edit or delete/.test(settings), 'Settings tells the player the version line is editable');
 ok(!/as-studio\.dk/.test(settings), 'Settings uses the constant, never its own copy of the address');
 
 // Production guard: the EAS production profile with the support link is refused for an unapproved or unverified address.

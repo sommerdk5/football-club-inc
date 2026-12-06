@@ -23,12 +23,23 @@ const SUPPORT_EMAIL = 'kontakt@as-studio.dk';
 const OWNER_APPROVED_SUPPORT_EMAIL = 'kontakt@as-studio.dk';
 const SUPPORT_EMAIL_VERIFIED = true;
 const SUPPORT_EMAIL_VERIFIED_NOTE = 'verified by the owner on 6 Dec 2026 (existing address, in use)';
-/** Subject only (en dash); the body stays empty: no save, club or device data (owner decision F7). */
+/**
+ * Subject (en dash). The body holds at most one line with the app version and build ("App version 2.0.0 (10)",
+ * from expo-constants), which the player sees and can edit or delete in the mail app before sending.
+ * Nothing else: no save, club, device or user data, and no attachment (owner decision F7).
+ */
 const SUPPORT_SUBJECT = 'Football Club Inc. – Support';
 const SUPPORT_FLAG = 'settings.support';
 
-function supportMailto(email = SUPPORT_EMAIL, subject = SUPPORT_SUBJECT) {
-  return `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+/**
+ * @param {string} [email]
+ * @param {string} [subject]
+ * @param {string | null} [bodyLine] the optional, editable version line
+ * @returns {string}
+ */
+function supportMailto(email = SUPPORT_EMAIL, subject = SUPPORT_SUBJECT, bodyLine = null) {
+  const body = typeof bodyLine === 'string' && bodyLine.trim() ? `&body=${encodeURIComponent(bodyLine.trim())}` : '';
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}${body}`;
 }
 
 /** EAS production + settings.support + (an unapproved or unverified address) = refused. Everything else builds. */

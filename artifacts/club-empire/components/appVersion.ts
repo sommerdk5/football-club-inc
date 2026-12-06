@@ -20,3 +20,8 @@ export function appVersionInfo(k: ConstantsLike | null | undefined): { version: 
   const text = version ? (build ? `Version ${version} (build ${build})` : `Version ${version}`) : 'Version unavailable';
   return { version, build, text };
 }
+
+/** Round 3 F7: the optional, editable support-mail body line ("App version 2.0.0 (10)"); null when unknown. */
+export function supportBodyLine(info: { version: string | null; build: string | null }): string | null {
+  return info.version ? `App version ${info.version}${info.build ? ` (${info.build})` : ''}` : null;
+}

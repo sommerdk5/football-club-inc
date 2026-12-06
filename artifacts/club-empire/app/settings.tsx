@@ -10,20 +10,23 @@ import { PauseWhenBlurred } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { Btn, Card, F, Muted } from '@/components/ui';
-import { appVersionInfo } from '@/components/appVersion';
-import { SUPPORT_EMAIL, supportMailto } from '@/supportContact';
+import { appVersionInfo, supportBodyLine } from '@/components/appVersion';
+import { SUPPORT_EMAIL, SUPPORT_SUBJECT, supportMailto } from '@/supportContact';
 import { MoreScreen } from './(tabs)/more';
 
-/** Opens the mail app with the support address and a subject only: nothing is attached or sent by the app. */
+/**
+ * Opens the mail app with the support address, the subject and one editable line with the app version and
+ * build. The player sees and can change everything before sending; nothing is attached or sent by the app.
+ */
 function SupportCard() {
   const c = useColors();
   const [noMailApp, setNoMailApp] = useState(false);
   const version = appVersionInfo(Constants);
   return (
     <Card title="Support">
-      <Muted>Questions, problems or ideas? Write to us. Nothing from your club or device is added to the mail.</Muted>
+      <Muted>Questions, problems or ideas? Write to us. The mail starts with the app version, which you can edit or delete. Nothing from your club or device is added.</Muted>
       <Btn testID="contact-support" kind="ghost" label="Contact Support" onPress={() => {
-        Linking.openURL(supportMailto()).then(() => setNoMailApp(false), () => setNoMailApp(true));
+        Linking.openURL(supportMailto(SUPPORT_EMAIL, SUPPORT_SUBJECT, supportBodyLine(version))).then(() => setNoMailApp(false), () => setNoMailApp(true));
       }} />
       {noMailApp && <Muted>No mail app could be opened. Write to {SUPPORT_EMAIL}.</Muted>}
       <Text testID="app-version" selectable maxFontSizeMultiplier={1.3} style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>
