@@ -15,7 +15,7 @@ export function useSeasonKicker(size: number, inset: number) {
   const available = room > 0 ? room : Math.max(0, width - inset);
   return {
     onLayout,
-    text: (prefix: string, labels: SeasonLabels) => pickSeasonKicker(prefix, labels, available, size * (fontScale || 1)),
+    text: (prefix: string, labels: SeasonLabels, fallbackPrefixes: readonly string[] = []) => pickSeasonKicker(prefix, labels, available, size * (fontScale || 1), undefined, fallbackPrefixes),
     a11y: seasonKickerA11y,
   };
 }

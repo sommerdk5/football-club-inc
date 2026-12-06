@@ -63,7 +63,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
       <View style={{ flex: 1, gap: 2 }}>
         {v.seasonText !== undefined ? (
           <Text onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y(`${v.league} · ${v.format} · `, { full: v.seasonText, short: v.seasonTextShort ?? v.seasonText })} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
-            {kicker.text(`${v.league.toUpperCase()} · ${v.format} · `, { full: v.seasonText, short: v.seasonTextShort ?? v.seasonText })}
+            {kicker.text(`${v.league.toUpperCase()} · ${v.format} · `, { full: v.seasonText, short: v.seasonTextShort ?? v.seasonText }, [`${v.league.toUpperCase()} · `, ''])}
           </Text>
         ) : <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>{v.league.toUpperCase()} · {v.format} · <>SEASON {v.season}</></Text>}
         <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, color: c.secondaryForeground }}>

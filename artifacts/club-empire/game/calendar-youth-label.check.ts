@@ -104,34 +104,59 @@ ok(rcWithLeague >= 3 && tfaWithLeague >= 3, `league saves covered (rc120 ${rcWit
   ok(withWp05Flags(TFA_ON, () => withYouthSeasonLabel(true, () => hubSeasonLabel(big))) === 'Season 999 · Youth season 1234 · Round 10/10', 'big numbers');
 }
 
-// 4. Review R2: the kicker never takes a 3rd line because of the youth season. Header-fit width
-//    estimate, Inter Bold 12 pt (fs(11) with the 12 pt floor), letter-spacing 1.6; text rooms for
-//    320 / 375 / 430 pt windows (hub: card text column beside the ring; department card).
+// 4. Review R2 + visual finding I-2 (71ff7f0): the season kicker stays within 2 lines with the
+//    youth season label ON. Header-fit width estimate, Inter Bold 12 pt (fs(11) with the 12 pt
+//    floor) and 1.3× (Dynamic Type cap), letter-spacing 1.6; text rooms for 320 / 375 / 430 pt
+//    windows (hub: card text column beside the kick-off ring; department card). Order of fallbacks:
+//    prefix + full, prefix + short ("Y13"), then (hub only) the short label without "MATCHDAY n · ".
 {
-  const worst = { senior: 44, youth: 613, round: 9 };
-  const full = `Season ${worst.senior} · Youth season ${worst.youth} · Round 10/10`;
-  const short = `Season ${worst.senior} · Y${worst.youth} · Round 10/10`;
-  const labels = { full, short };
-  const prefixes = ['MATCHDAY 1234 · ', ...LEAGUE_NAMES.slice(0, 4).map((l, d) => `${l.toUpperCase()} · ${formatLabel(d)} · `)];
+  const lines = (t: string, size: number, room: number) => linesNeeded(t, size, room, KICKER_LETTER_SPACING);
+  const cases = [
+    { senior: 8, youth: 13, round: 0 }, { senior: 0, youth: 1, round: 0 }, { senior: 44, youth: 61, round: 3 }, { senior: 44, youth: 613, round: 9 },
+  ].map(w => {
+    const head = w.senior > 0 ? `Season ${w.senior}` : 'Pre-season', r = `Round ${w.round + 1}/10`;
+    return { full: `${head} · Youth season ${w.youth} · ${r}`, short: `${head} · Y${w.youth} · ${r}`, off: `${head} · Youth round ${w.round + 1}/10` };
+  });
+  const hub = ['MATCHDAY 1 · ', 'MATCHDAY 121 · ', 'MATCHDAY 1234 · '];
+  const depts = LEAGUE_NAMES.slice(0, 4).map((l, d) => `${l.toUpperCase()} · ${formatLabel(d)} · `);
+  let dropped = 0;
   for (const width of [320, 375, 430]) {
-    for (const [i, prefix] of prefixes.entries()) {
-      const room = width - (i === 0 ? 126 : 74);
-      for (const scale of [1, 1.3]) {
-        const size = 12 * scale;
-        const text = pickSeasonKicker(prefix, labels, room, size);
-        const fullText = `${prefix}${full.toUpperCase()}`, shortText = `${prefix}${short.toUpperCase()}`;
-        const fullLines = linesNeeded(fullText, size, room, KICKER_LETTER_SPACING), shortLines = linesNeeded(shortText, size, room, KICKER_LETTER_SPACING);
-        if (fullLines <= KICKER_MAX_LINES) ok(text === fullText, `${width} pt ×${scale} "${prefix}": full form kept when it fits in 2 lines`);
-        else ok(text === shortText, `${width} pt ×${scale} "${prefix}": short form when the full one needs ${fullLines} lines`);
-        // The short form is never longer than the RC/OFF kicker ("Youth round x/10") by more than "Y613 ·".
-        const offText = `${prefix}${`Season ${worst.senior} · Youth round 10/10`.toUpperCase()}`;
-        ok(shortLines <= linesNeeded(offText, size, room, KICKER_LETTER_SPACING), `${width} pt ×${scale} "${prefix}": short form needs no more lines than the OFF text`);
-        if (width === 320 && scale === 1) ok(text === shortText, `320 pt "${prefix}": the long form would take a 3rd line, short form shown`);
+    for (const scale of [1, 1.3]) {
+      const size = 12 * scale;
+      for (const labels of cases) {
+        for (const [isHub, prefixes] of [[true, hub], [false, depts]] as const) {
+          const room = width - (isHub ? 156 : 74); // hub: scroll 2×14 + card 2×14 + border 2 + ring 84 + gap 14
+          for (const prefix of prefixes) {
+            const fallbacks = isHub ? [''] : [`${prefix.split(' · ')[0]} · `, ''];
+            const text = pickSeasonKicker(prefix, labels, room, size, KICKER_LETTER_SPACING, fallbacks);
+            const full = `${prefix}${labels.full.toUpperCase()}`, short = `${prefix}${labels.short.toUpperCase()}`;
+            const tries = [full, short, ...fallbacks.map(f => `${f}${labels.short.toUpperCase()}`), `${fallbacks[fallbacks.length - 1]}${labels.short.toUpperCase().replace(/ · ROUND \d+\/\d+$/, '')}`];
+            const at = `${width} pt ×${scale} "${prefix}${labels.full}"`;
+            const want = tries.find(t => lines(t, size, room) <= KICKER_MAX_LINES) ?? tries[tries.length - 1];
+            const bare = tries[2];
+            ok(text === want, `${at}: first form that fits in 2 lines (got "${text}")`);
+            ok(lines(text, size, room) <= KICKER_MAX_LINES, `${at}: at most ${KICKER_MAX_LINES} lines ("${text}" needs ${lines(text, size, room)})`);
+            if (isHub && !text.startsWith('MATCHDAY')) dropped++;
+          }
+        }
       }
     }
   }
+  ok(dropped > 0, 'the matchday prefix is dropped where needed (320 pt)');
+  // The finding itself: "MATCHDAY 121 · SEASON 8 · Y13 · ROUND 1/10" needs 3 lines at 320 pt.
+  {
+    const labels = { full: 'Season 8 · Youth season 13 · Round 1/10', short: 'Season 8 · Y13 · Round 1/10' };
+    for (const scale of [1, 1.3]) {
+      const t = pickSeasonKicker('MATCHDAY 121 · ', labels, 320 - 156, 12 * scale, KICKER_LETTER_SPACING, ['']);
+      ok(!t.startsWith('MATCHDAY') && t.startsWith('SEASON 8 · Y13') && lines(t, 12 * scale, 320 - 156) <= 2, `I-2 at 320 pt ×${scale}: "${t}"`);
+    }
+    ok(seasonKickerA11y('Matchday 121 · ', labels) === 'Matchday 121 · Season 8 · Youth season 13 · Round 1/10', 'I-2: VoiceOver still reads matchday and the full label');
+    ok(pickSeasonKicker('MATCHDAY 121 · ', labels, 430 - 156, 12, KICKER_LETTER_SPACING, ['']).startsWith('MATCHDAY 121 · '), 'wide screens keep the matchday');
+  }
+  const worstFull = 'Season 44 · Youth season 613 · Round 10/10';
+  const labels = { full: worstFull, short: 'Season 44 · Y613 · Round 10/10' };
   ok(pickSeasonKicker('MATCHDAY 3 · ', { full: 'Season 2 · Youth round 1/10', short: 'Season 2 · Youth round 1/10' }, 10, 12) === 'MATCHDAY 3 · SEASON 2 · YOUTH ROUND 1/10', 'no short form: the text as before, whatever the width');
-  ok(seasonKickerA11y('Matchday 3 · ', labels) === `Matchday 3 · ${full}`, 'VoiceOver reads the full label');
+  ok(seasonKickerA11y('Matchday 3 · ', labels) === `Matchday 3 · ${worstFull}`, 'VoiceOver reads the full label');
   ok(seasonKickerA11y('Matchday 3 · ', { full: 'x', short: 'x' }) === undefined, 'no a11y override without a short form (flag OFF = as before)');
 }
 
