@@ -92,17 +92,26 @@ export const youthRoundLabel = (round: number, total: number) => `Youth round ${
 export const youthSeasonRoundLabel = (youthSeason: number, round: number, total: number) =>
   `Youth season ${youthSeason} · Round ${Math.min(round + 1, total)}/${total}`;
 /** Youth part of the League labels: "Youth round 4/10", or with calendar.youthSeasonLabel
- *  "Youth season 13 · Round 4/10". */
-export const youthPartLabel = (youthSeason: number, round: number, total: number, withYouthSeason: boolean = youthSeasonLabelOn()) =>
-  (withYouthSeason ? youthSeasonRoundLabel(youthSeason, round, total) : youthRoundLabel(round, total));
+ *  "Youth season 13 · Round 4/10" (short: "Y13 · Round 4/10", owner decision 6 "Y31" form). */
+export const youthPartLabel = (youthSeason: number, round: number, total: number, withYouthSeason: boolean = youthSeasonLabelOn(), short = false) =>
+  (!withYouthSeason ? youthRoundLabel(round, total)
+    : short ? `Y${youthSeason} · Round ${Math.min(round + 1, total)}/${total}` : youthSeasonRoundLabel(youthSeason, round, total));
 
 /** Hub header (S1): "Season 8 · Youth round 4/10" / "Pre-season · Youth round 4/10"; with
  *  calendar.youthSeasonLabel (D5) "Season 8 · Youth season 13 · Round 4/10". "Season N" is always
  *  the senior season. */
 export function hubSeasonLabel(g: CalGame, cfg: LeagueConfig = LEAGUE_CONFIG, withYouthSeason: boolean = youthSeasonLabelOn()): string {
+  return hubSeasonLabels(g, cfg, withYouthSeason).full;
+}
+/** Both forms of the hub header; `short` = `full` unless the youth season is shown (D5 review R2). */
+export function hubSeasonLabels(g: CalGame, cfg: LeagueConfig = LEAGUE_CONFIG, withYouthSeason: boolean = youthSeasonLabelOn()): { full: string; short: string } {
   const ls = g.ls && g.ls.rev === LS_REV ? g.ls : null;
   const head = seasonLabel(currentClubSeason(g));
-  return ls ? `${head} · ${youthPartLabel(ls.cal.season, ls.cal.round, rounds(cfg), withYouthSeason)}` : head;
+  if (!ls) return { full: head, short: head };
+  return {
+    full: `${head} · ${youthPartLabel(ls.cal.season, ls.cal.round, rounds(cfg), withYouthSeason)}`,
+    short: `${head} · ${youthPartLabel(ls.cal.season, ls.cal.round, rounds(cfg), withYouthSeason, true)}`,
+  };
 }
 
 // ---------------------------------------------------------------------------
