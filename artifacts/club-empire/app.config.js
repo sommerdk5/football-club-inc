@@ -31,9 +31,10 @@ function releaseVersion(env, config) {
   return { ...config, version: String(version), ios: { ...config.ios, buildNumber: String(build) } };
 }
 
-module.exports = ({ config }) => {
+function guardedConfig({ config }) {
   assertTestSaveBuildAllowed(process.env, 'app.config.js');
   assertFeatureFlagBuildAllowed(process.env, 'app.config.js');
-  return applyAppDisplayName(releaseVersion(process.env, config), process.env);
-};
+  return releaseVersion(process.env, config);
+}
+module.exports = (ctx) => applyAppDisplayName(guardedConfig(ctx), process.env);
 module.exports.releaseVersion = releaseVersion;
