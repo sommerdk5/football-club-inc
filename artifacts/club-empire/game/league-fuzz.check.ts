@@ -52,9 +52,11 @@ function runSequence(seed: number, s: number) {
     assert.equal(json(reloaded.ls), json(g.ls), `${where}: loading a save written by this build is a no-op`);
     assert.ok(g.ls!.nextTeamId >= lastNext, `${where}: team ids monotonic`);
     lastNext = g.ls!.nextTeamId;
-    // ...or the deadline was more than one period stale (hook.ts staleDeadline, analyse-cal-next §4).
-    const stale = before.ls!.cal.next < g.activeSeconds - matchSeconds(g);
-    if (op === 'tick' || op === 'advance') assert.ok(before.ls === g.ls || before.ls!.cal.md < g.ls!.cal.md || before.ls!.teams.length < g.ls!.teams.length || stale, `${where}: ls only changes on matchdays, team changes or a stale deadline`);
+    // ...or the deadline was more than one period stale (hook.ts staleDeadline, analyse-cal-next §4):
+    // then ONLY cal.next may change, and only forwards (review R1: no free pass for other changes).
+    const strip = (l: NonNullable<Game['ls']>) => json({ ...l, cal: { ...l.cal, next: 0 } });
+    const staleOnly = before.ls!.cal.next < g.activeSeconds - matchSeconds(g) && strip(g.ls!) === strip(before.ls!) && g.ls!.cal.next > before.ls!.cal.next;
+    if (op === 'tick' || op === 'advance') assert.ok(before.ls === g.ls || before.ls!.cal.md < g.ls!.cal.md || before.ls!.teams.length < g.ls!.teams.length || staleOnly, `${where}: ls only changes on matchdays, team changes or a stale deadline moved forward`);
   }
 }
 // Regression fixture (analyse-cal-next): seed 15838, sequence 1300 (9f88976 5 seasons:
