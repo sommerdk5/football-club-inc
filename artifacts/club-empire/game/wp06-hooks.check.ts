@@ -78,7 +78,7 @@ ok(club.includes('{card ? <ClubScreenV2 /> : <ClubScreen />}') && /const \{ card
 // Shop "≈ N min of income" (shop-income-entry.md): display only, RC text with the flag OFF.
 {
   const shop = src('components/CashShop.tsx');
-  ok(shop.includes("const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier) : null;") && shop.includes("const minutesOn = useFeatureFlag('shop.minutesOfIncome');"), 'estimate only with shop.minutesOfIncome');
+  ok(shop.includes("const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier, { passive: passiveText }) : null;") && shop.includes("const minutesOn = useFeatureFlag('shop.minutesOfIncome');"), 'estimate only with shop.minutesOfIncome');
   ok(/\) : \(\n\s*<Muted>\n\s*Income-based cash · exact reward shown before purchase\n\s*<\/Muted>\n\s*\)\}/.test(shop), 'flag OFF: the RC pack line');
   ok((shop.match(/\best\b/g) ?? []).length === 5 && !/\best\.(cashAmount|rewardMinutes|referenceRate)/.test(shop), 'estimate is shown, never fed into a purchase path');
 }
