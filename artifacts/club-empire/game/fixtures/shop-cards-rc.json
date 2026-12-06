@@ -1,0 +1,4435 @@
+{
+ "source": "artifacts/club-empire/components/CashShop.tsx @ 86b2565 (RC shop before shop.cardsV2)",
+ "scenarios": {
+  "allOff/purchase": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-small_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_small_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_small_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "small_investment",
+       "product": "club_empire_cash_small_v1",
+       "priceString": "$0.99"
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "review": "faadeba2ec34fa87",
+    "after": "c905184a48d98aca"
+   }
+  },
+  "allOff/purchaseDkk": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-empire_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_empire_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_empire_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "empire_investment",
+       "product": "club_empire_cash_empire_v1",
+       "priceString": "1.149,00 kr."
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "dedd86bcdbf968ed",
+    "review": "aa23a06ee672b51e",
+    "after": "dedd86bcdbf968ed"
+   }
+  },
+  "allOff/cancelReview": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-major_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_major_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "Cancel"
+    ],
+    [
+     "cancelCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "after": "c905184a48d98aca"
+   }
+  },
+  "allOff/interrupted": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-club_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_club_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_club_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "club_investment",
+       "product": "club_empire_cash_club_v1",
+       "priceString": "$1.99"
+      }
+     ]
+    ],
+    [
+     "resetCashShopQuoteAttempt",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1"
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "review": "0eeebe985228800d",
+    "after": "c905184a48d98aca"
+   }
+  },
+  "allOff/storeError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-elite_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_elite_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_elite_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "elite_investment",
+       "product": "club_empire_cash_elite_v1",
+       "priceString": "$9.99"
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "review": "08afca26bdffa5a5",
+    "after": "97055c6b711de362"
+   }
+  },
+  "allOff/verifyLost": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-elite_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_elite_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_elite_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "review": "08afca26bdffa5a5",
+    "after": "771ba0f44eb15d45"
+   }
+  },
+  "allOff/quoteError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-small_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_small_v1",
+      4.45,
+      "sandbox"
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "after": "7ea9960eb197a12f"
+   }
+  },
+  "allOff/pendingReceipt": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-club_investment"
+    ],
+    [
+     "notify",
+     "A previous cash purchase is still being verified; check its receipt before retrying"
+    ],
+    [
+     "press",
+     "Check secure receipt"
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "65ccde65b2e60924",
+    "after": "65ccde65b2e60924"
+   }
+  },
+  "allOff/webhookPaused": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-small_investment"
+    ],
+    [
+     "notify",
+     "The locked reward service is not ready"
+    ]
+   ],
+   "checkpoints": {
+    "init": "75b4af3af0b0ec4f",
+    "after": "75b4af3af0b0ec4f"
+   }
+  },
+  "allOff/restore": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "restore-purchases"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.restorePurchases",
+     []
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "after": "a28e23582231c028"
+   }
+  },
+  "allOff/restoreError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "restore-purchases"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.restorePurchases",
+     []
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "after": "d8b6c3b1bdfde974"
+   }
+  },
+  "allOff/existingEntitlement": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      true
+     ]
+    ],
+    [
+     "press",
+     "restore-purchases"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.restorePurchases",
+     []
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "ddaaa52d3c32a7df",
+    "after": "f41e66067f509092"
+   }
+  },
+  "allOff/adRemoval": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "review-ad-removal"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "ad_free",
+       "product": "dk.asstudio.footballclubinc.remove_ads",
+       "priceString": "$6.99"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      true
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "c905184a48d98aca",
+    "review": "d28848cf94a032a3",
+    "after": "ddaaa52d3c32a7df"
+   }
+  },
+  "allOff/initError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "f29dff6d705b26cc"
+   }
+  },
+  "allOff/pricesMissing": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-club_investment"
+    ],
+    [
+     "notify",
+     "This pack is not available in the store"
+    ]
+   ],
+   "checkpoints": {
+    "init": "c8f2d6d1fa319c81",
+    "after": "c8f2d6d1fa319c81"
+   }
+  },
+  "tfbShop/purchase": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-small_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_small_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_small_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "small_investment",
+       "product": "club_empire_cash_small_v1",
+       "priceString": "$0.99"
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "review": "56757d730153203e",
+    "after": "9cc42070eb53497e"
+   }
+  },
+  "tfbShop/purchaseDkk": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-empire_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_empire_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_empire_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "empire_investment",
+       "product": "club_empire_cash_empire_v1",
+       "priceString": "1.149,00 kr."
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "cea036c909b74401",
+    "review": "242f0418e098a249",
+    "after": "cea036c909b74401"
+   }
+  },
+  "tfbShop/cancelReview": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-major_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_major_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "Cancel"
+    ],
+    [
+     "cancelCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "after": "9cc42070eb53497e"
+   }
+  },
+  "tfbShop/interrupted": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-club_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_club_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_club_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "club_investment",
+       "product": "club_empire_cash_club_v1",
+       "priceString": "$1.99"
+      }
+     ]
+    ],
+    [
+     "resetCashShopQuoteAttempt",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1"
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "review": "836396280438d671",
+    "after": "9cc42070eb53497e"
+   }
+  },
+  "tfbShop/storeError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-elite_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_elite_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_elite_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "elite_investment",
+       "product": "club_empire_cash_elite_v1",
+       "priceString": "$9.99"
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "review": "d99fa724d3493e7d",
+    "after": "0667526af5d3e79a"
+   }
+  },
+  "tfbShop/verifyLost": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-elite_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_elite_v1",
+      4.45,
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "verifyCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "q1",
+      "club_empire_cash_elite_v1",
+      "sandbox"
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "review": "d99fa724d3493e7d",
+    "after": "145433d8cb62371e"
+   }
+  },
+  "tfbShop/quoteError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-small_investment"
+    ],
+    [
+     "createCashShopQuote",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "club_empire_cash_small_v1",
+      4.45,
+      "sandbox"
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "after": "2b4484fc366189f3"
+   }
+  },
+  "tfbShop/pendingReceipt": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-club_investment"
+    ],
+    [
+     "notify",
+     "A previous cash purchase is still being verified; check its receipt before retrying"
+    ],
+    [
+     "press",
+     "Check secure receipt"
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "09c18bf66670ebed",
+    "after": "09c18bf66670ebed"
+   }
+  },
+  "tfbShop/webhookPaused": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-small_investment"
+    ],
+    [
+     "notify",
+     "Cash packs are not available right now."
+    ]
+   ],
+   "checkpoints": {
+    "init": "853efb61f3e2c00c",
+    "after": "853efb61f3e2c00c"
+   }
+  },
+  "tfbShop/restore": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "restore-purchases"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.restorePurchases",
+     []
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "after": "f3e0ff1bed0ed73f"
+   }
+  },
+  "tfbShop/restoreError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "restore-purchases"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.restorePurchases",
+     []
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "after": "21e214837116f624"
+   }
+  },
+  "tfbShop/existingEntitlement": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      true
+     ]
+    ],
+    [
+     "press",
+     "restore-purchases"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.restorePurchases",
+     []
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9f16e7c25ca6d7b8",
+    "after": "bf2984d138f80988"
+   }
+  },
+  "tfbShop/adRemoval": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "review-ad-removal"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "press",
+     "confirm-sandbox-purchase"
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": true
+      }
+     ]
+    ],
+    [
+     "Purchases.purchasePackage",
+     [
+      {
+       "identifier": "ad_free",
+       "product": "dk.asstudio.footballclubinc.remove_ads",
+       "priceString": "$6.99"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      true
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "9cc42070eb53497e",
+    "review": "c63d9727940d3d96",
+    "after": "9f16e7c25ca6d7b8"
+   }
+  },
+  "tfbShop/initError": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ]
+   ],
+   "checkpoints": {
+    "init": "3c32d33660485381"
+   }
+  },
+  "tfbShop/pricesMissing": {
+   "log": [
+    [
+     "setAdState",
+     [
+      {
+       "purchaseInProgress": false
+      }
+     ]
+    ],
+    [
+     "getAppleStoreEnvironment",
+     []
+    ],
+    [
+     "getShopPurchaseStatus",
+     []
+    ],
+    [
+     "getVerifiedShopSession",
+     [
+      "sandbox"
+     ]
+    ],
+    [
+     "Purchases.configure",
+     [
+      {
+       "apiKey": "appl_harness",
+       "appUserID": "ce_00000000-0000-4000-8000-000000000001"
+      }
+     ]
+    ],
+    [
+     "Purchases.getOfferings",
+     []
+    ],
+    [
+     "Purchases.getCustomerInfo",
+     []
+    ],
+    [
+     "syncVerifiedCredits",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]",
+      "[fn]"
+     ]
+    ],
+    [
+     "syncShopAdjustments",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      },
+      "[fn]"
+     ]
+    ],
+    [
+     "getPendingCashShopAttempts",
+     [
+      {
+       "appUserId": "ce_00000000-0000-4000-8000-000000000001",
+       "token": "t",
+       "environment": "sandbox"
+      }
+     ]
+    ],
+    [
+     "rememberAdFree",
+     [
+      false
+     ]
+    ],
+    [
+     "press",
+     "buy-cash-club_investment"
+    ],
+    [
+     "notify",
+     "This pack is not available in the store"
+    ]
+   ],
+   "checkpoints": {
+    "init": "e8b40dc0aaad9352",
+    "after": "e8b40dc0aaad9352"
+   }
+  }
+ }
+}
