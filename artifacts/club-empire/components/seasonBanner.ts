@@ -78,9 +78,9 @@ export type SeasonBannerView = {
   kicker: string;
   /** Large line. */
   headline: string;
-  /** Normal secondary line (title, a normal prize, relegation encouragement). */
+  /** Normal secondary line: a normal prize first, then the title (and relegation encouragement). */
   detail: string;
-  /** Muted line (A4 small prize, A1 retirements); null when empty. */
+  /** Muted line: a small prize first (A4), the last match (R5), retirements (A1); null when empty. */
   muted: string | null;
   /** Prize rendered on the muted line (A4) rather than on the detail line. */
   prizeMuted: boolean;
@@ -88,23 +88,31 @@ export type SeasonBannerView = {
   a11y: string;
 };
 
-/** View model of a season banner with the flag ON. `money` formats amounts (GameContext money()). */
+/** Final match line (review R5): RC showed the score box; ON keeps it on the muted line. */
+export const lastMatchText = (m: GameEvent | undefined): string | null => (m && m.kind === 'match' ? `Last match: ${m.title}` : null);
+
+/**
+ * View model of a season banner with the flag ON. `lastMatch` = banner.match (the season's final
+ * Senior match; its amount is the matchday net for A4). `money` formats amounts (GameContext money()).
+ * The prize always comes FIRST on whichever line carries it, so a line clamp can never cut it (review R1).
+ */
 export function seasonBannerView(
   pick: { event: GameEvent; kind: SeasonBannerKind; retired: readonly GameEvent[] },
-  lastMatchNet: number | undefined,
+  lastMatch: GameEvent | undefined,
   money: (n: number) => string,
 ): SeasonBannerView {
   const e = pick.event;
-  const prize = e.amount ? `prize ${money(e.amount)}` : null;
-  const prizeMuted = !!prize && prizeIsSmall(e.amount, lastMatchNet);
+  const prize = e.amount ? `Prize ${money(e.amount)}` : null;
+  const prizeMuted = !!prize && prizeIsSmall(e.amount, lastMatch?.amount);
   const kicker = pick.kind === 'champions' ? 'CHAMPIONS' : pick.kind === 'promoted' ? 'PROMOTED' : pick.kind === 'relegated' ? 'SEASON OVER' : 'SEASON COMPLETE';
   const headline = pick.kind === 'champions' ? 'Division 1 champions!' : e.text;
-  const detail = [e.title, !prizeMuted ? prize : null, pick.kind === 'relegated' ? 'regroup and bounce back' : null].filter(Boolean).join(' · ');
+  const detail = [!prizeMuted ? prize : null, e.title, pick.kind === 'relegated' ? 'regroup and bounce back' : null].filter(Boolean).join(' · ');
   const retiredLine = retiredText(pick.retired);
-  const mutedParts = [prizeMuted && prize ? `Prize ${money(e.amount!)}` : null, retiredLine].filter(Boolean);
+  const matchLine = lastMatchText(lastMatch);
+  const mutedParts = [prizeMuted ? prize : null, matchLine, retiredLine].filter(Boolean);
   const muted = mutedParts.length ? mutedParts.join(' · ') : null;
   const heading = pick.kind === 'champions' ? 'Champions' : pick.kind === 'promoted' ? 'Promoted' : pick.kind === 'relegated' ? 'Season over' : 'Season complete';
-  const a11y = `${heading}. ${headline}. ${e.title}${prize ? `, ${prize}` : ''}.${retiredLine ? ` ${retiredLine}.` : ''}`;
+  const a11y = `${heading}. ${headline}. ${e.title}${prize ? `, prize ${money(e.amount!)}` : ''}.${matchLine ? ` ${matchLine}.` : ''}${retiredLine ? ` ${retiredLine}.` : ''}`;
   const icon = pick.kind === 'champions' ? 'award' : pick.kind === 'promoted' ? 'trending-up' : pick.kind === 'relegated' ? 'trending-down' : 'flag';
   return { kicker, headline, detail, muted, prizeMuted, icon, a11y };
 }

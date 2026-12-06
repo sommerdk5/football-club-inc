@@ -78,7 +78,12 @@ for (const [name, s] of Object.entries(scenarios)) {
   assert.match(p.event.title, s.on.title, `${name}: the season-finished event is shown`);
   assert.equal(p.retired.length, s.on.retired, `${name}: every retirement kept`);
   assert.ok(p.retired.every(e => / retired$/.test(e.title)), `${name}: only retirements on the extra line`);
-  const v = seasonBannerView(p, s.fresh.find(e => e.kind === 'match')?.amount, money);
+  const last = s.fresh.find(e => e.kind === 'match');
+  const v = seasonBannerView(p, last, money);
+  // R5: the final match score stays on the banner (muted line), right after a muted prize.
+  assert.ok(v.muted!.includes(`Last match: ${last!.title}`) && v.a11y.includes(`Last match: ${last!.title}`), `${name}: last match shown and announced`);
+  // R1: the prize leads whichever line carries it, so a line clamp never cuts it.
+  if (p.event.amount) assert.ok((v.prizeMuted ? v.muted! : v.detail).startsWith(`Prize ${money(p.event.amount)}`), `${name}: prize first on its line`);
   if (s.on.retired) {
     assert.ok(v.muted && /retired/.test(v.muted), `${name}: retirements visible`);
     assert.ok(/retired/.test(v.a11y), `${name}: retirements announced`);
@@ -93,7 +98,7 @@ assert.equal(pickSeasonEvent(scenarios['promotion + retirement'].fresh, true)!.k
 // Champions view.
 {
   const p = pickSeasonEvent(scenarios['Division 1 title + three retirements'].fresh, true)!;
-  const v = seasonBannerView(p, 1_100_000, money);
+  const v = seasonBannerView(p, match(1_100_000), money);
   assert.equal(v.kicker, 'CHAMPIONS');
   assert.equal(v.headline, 'Division 1 champions!');
   assert.equal(v.icon, 'award');
@@ -166,6 +171,11 @@ assert.equal(pickSeasonEvent([match(1)], false), null);
   const ctx = readFileSync('context/GameContext.tsx', 'utf8');
   assert.ok(/const seasonV2 = isFeatureEnabled\('ui\.seasonBanner'\);\s*const pick = pickSeasonEvent\(fresh, seasonV2\);/.test(ctx), 'GameContext selects through pickSeasonEvent(fresh, flag)');
   assert.ok(/\.\.\.\(seasonV2 && pick\?\.retired\.length \? \{ retired: pick\.retired \} : \{\}\)/.test(ctx), 'retired is only attached with the flag ON');
+  // R2 (G): GameContext drives the haptic through seasonHaptic (CHAMPIONS = success), not the RC kind test.
+  assert.ok(ctx.includes('const seasonFeel = pick && !combined ? seasonHaptic(pick.kind) : null;'), 'haptic from seasonHaptic(pick.kind)');
+  assert.ok(/if \(seasonFeel === 'success' \|\| \(\(kind === 'match' \|\| kind === 'matchday'\) && won\)\) Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Success\)/.test(ctx), 'success haptic for seasonFeel success');
+  assert.ok(/else if \(seasonFeel === 'warning'\) Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Warning\)/.test(ctx), 'warning haptic for seasonFeel warning');
+  assert.ok(!/kind === 'promoted' \|\| \(\(kind === 'match'/.test(ctx), 'RC kind-based haptic is gone');
   assert.ok(ctx.includes("setTimeout(() => setBanner(null), season ? 7000 : combined ? 6000 : 4800)"), 'banner timer unchanged (ad pacing reads only the banner)');
   const ui = readFileSync('components/ui.tsx', 'utf8');
   const mb = ui.slice(ui.indexOf('export function MatchBanner('), ui.indexOf('function MatchdayBanner('));
@@ -186,22 +196,33 @@ assert.equal(pickSeasonEvent([match(1)], false), null);
   const p = pickSeasonEvent(scenarios['Division 1 title, nobody retires'].fresh, true)!; // $10,000 vs $1.1M net
   assert.ok(prizeIsSmall(10_000, 1_100_000) && !prizeIsSmall(20_000, 1_100_000) && !prizeIsSmall(10_000, undefined) && !prizeIsSmall(10_000, -5) && !prizeIsSmall(0, 1e9));
   assert.equal(SMALL_PRIZE_SHARE, 0.01);
-  const v = seasonBannerView(p, 1_100_000, money);
+  const final = match(1_100_000);
+  const v = seasonBannerView(p, final, money);
   assert.ok(v.prizeMuted, 'small prize muted');
-  assert.equal(v.muted, 'Prize $10,000', 'small prize still shown');
-  assert.ok(!v.detail.includes('prize'), 'not duplicated on the detail line');
+  assert.equal(v.muted, 'Prize $10,000 · Last match: Win 2–1 vs Rovers', 'small prize still shown, first');
+  assert.ok(!/prize/i.test(v.detail), 'not duplicated on the detail line');
   assert.ok(v.a11y.includes('prize $10,000'), 'small prize announced');
-  const normal = seasonBannerView(pickSeasonEvent(scenarios['nothing special'].fresh, true)!, 5_000, money);
-  assert.ok(!normal.prizeMuted && normal.detail.includes('prize $1,600') && normal.muted === null, 'normal prize on the detail line');
+  const normal = seasonBannerView(pickSeasonEvent(scenarios['nothing special'].fresh, true)!, match(5_000), money);
+  assert.ok(!normal.prizeMuted && normal.detail === 'Prize $1,600 · Season 13 finished: 4th' && normal.muted === 'Last match: Win 2–1 vs Rovers', 'normal prize first on the detail line');
+  const releg = seasonBannerView(pickSeasonEvent(scenarios['relegation + two retirements'].fresh, true)!, match(-2_000), money);
+  assert.equal(releg.detail, 'Prize $800 · Season 9 finished: 12th · regroup and bounce back', 'relegation: prize first (R1)');
+  assert.ok(!releg.prizeMuted, 'negative net: never muted');
   const unknownNet = seasonBannerView(p, undefined, money);
-  assert.ok(!unknownNet.prizeMuted && unknownNet.detail.includes('prize $10,000'), 'no matchday net: prize shown normally');
-  const both = seasonBannerView(pickSeasonEvent(scenarios['Division 1 title + three retirements'].fresh, true)!, 1_100_000, money);
-  assert.equal(both.muted, 'Prize $10,000 · 3 players retired');
+  assert.ok(!unknownNet.prizeMuted && unknownNet.detail.startsWith('Prize $10,000') && unknownNet.muted === null, 'no final match: prize shown normally');
+  const both = seasonBannerView(pickSeasonEvent(scenarios['Division 1 title + three retirements'].fresh, true)!, final, money);
+  assert.equal(both.muted, 'Prize $10,000 · Last match: Win 2–1 vs Rovers · 3 players retired');
   // Muted style exists only in SeasonBanner (flag ON): smaller/lower-opacity line; OFF prize sits in the RC line.
   const ui = readFileSync('components/ui.tsx', 'utf8');
   const sb = ui.slice(ui.indexOf('function SeasonBanner('), ui.indexOf('function MatchdayBanner('));
-  assert.ok(/testID="banner-season-muted" style=\{\{ fontFamily: F\.r, fontSize: fs\(12\), color: fg, opacity: 0\.7 \}\}/.test(sb), 'muted line style (ON only)');
-  assert.ok(/numberOfLines=\{2\}>\{v\.muted\}/.test(sb), 'muted line wraps to two lines, not one');
+  assert.ok(/testID="banner-season-muted" maxFontSizeMultiplier=\{cap\} style=\{\{ fontFamily: F\.r, fontSize: fs\(12\), color: fg, opacity: 0\.7 \}\}/.test(sb), 'muted line style (ON only)');
+  assert.ok(/numberOfLines=\{3\}>\{v\.muted\}/.test(sb) && /numberOfLines=\{3\}>\{v\.detail\}/.test(sb), 'prize lines wrap to three lines');
+  // R1: Dynamic Type capped at 1.3× (WP06b's HUD cap) on every banner text.
+  assert.ok(sb.includes('const cap = HUD_MAX_FONT_SCALE;'), 'cap = HUD_MAX_FONT_SCALE');
+  const texts = sb.match(/<Text\b[^>]*>/g) ?? [];
+  assert.equal(texts.length, 4, 'four banner texts');
+  assert.ok(texts.every(t => t.includes('maxFontSizeMultiplier={cap}')), 'every banner text capped');
+  // R2 (H): the app passes the final match (its net) into the view model; without it nothing is muted.
+  assert.ok(sb.includes('seasonBannerView({ event: banner.event, kind, retired: banner.retired ?? [] }, banner.match, money)'), 'ui passes banner.match to the view');
   assert.ok(/accessibilityLabel=\{v\.a11y\}/.test(sb) && /useAnnounce\('banner', v\.a11y, String\(banner\.key\)\)/.test(sb), 'VoiceOver label and announcement');
 }
 
@@ -221,4 +242,4 @@ assert.equal(pickSeasonEvent([match(1)], false), null);
   assert.equal((sb.match(/springify|withSpring|withSequence|withRepeat/g) ?? []).length, 2, 'exactly the two guarded springs');
 }
 
-console.log('season-banner: A1 selection (8 scenarios + engine), flag OFF = RC, A4 muted prize visible, Reduce Motion fade-only ok');
+console.log('season-banner: A1 selection (8 scenarios + engine), flag OFF = RC, A4 muted prize visible and first, last match kept, 1.3x cap, haptic/view wiring, Reduce Motion fade-only ok');

@@ -19,7 +19,7 @@ export type PackIncomeEstimate = {
   floored: boolean;
   /** "≈ 12 min of income"; at the floor "≈ 12 min at minimum rate" (the club's income is lower,
    *  so "of income" would overstate it; review R1). With `passive` (flag shop.passiveIncomeText,
-   *  plan/17 A3): "≈ 12 min of passive income" / "≈ 12 min of passive income at minimum rate". */
+   *  plan/17 A3, review R6): "≈ 12 min of passive income" / "≈ 12 min at min. passive rate". */
   minutesText: string;
   /** Short amount, at most 4 significant digits (A-DS-11): "≈ $1.234M". */
   amountText: string;
@@ -53,7 +53,7 @@ const grouped = (n: number) => `$${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',
 /** A3 wording (flag shop.passiveIncomeText). OFF = the RC 2.0 strings above, unchanged. */
 export function minutesWording(minutes: number, floored: boolean, passive: boolean): { text: string; a11y: string } {
   if (!passive) return { text: floored ? `≈ ${minutes} min at minimum rate` : `≈ ${minutes} min of income`, a11y: `About ${minutes} minutes of income` };
-  return { text: `≈ ${minutes} min of passive income${floored ? ' at minimum rate' : ''}`, a11y: `About ${minutes} minutes of passive income` };
+  return { text: floored ? `≈ ${minutes} min at min. passive rate` : `≈ ${minutes} min of passive income`, a11y: `About ${minutes} minutes of passive income` };
 }
 
 export function packIncomeEstimate(g: Game, identifier: string, opts: { passive?: boolean } = {}): PackIncomeEstimate | null {
