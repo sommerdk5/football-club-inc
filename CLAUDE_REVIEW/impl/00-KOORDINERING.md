@@ -100,3 +100,8 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 - Merget: `claude/wp-season-banner` d0639c8 (REVIEW d32824d + d0639c8 GODKEND) og `claude/production-profile` c24eb17 (REVIEW GODKEND); R3: begge nye flag tilføjet produktionslisten.
 - T1 efter merge (`--skip-shop`): 74/0/1. T2 køres før TF-B.
 - Åbent: TF-B skal have build 9 → produktionsprofilen skal op på build ≥ 10 (ejerens krav om iPhone-test af alle ændringer). Ejerbeslutninger: D2 (4 flag uden UI fjernes fra lister?), D5 (sæsontal 13→8: What's New-linje?).
+
+## Fejlrettelser + kampdagsfix samlet (6. dec 2026)
+- `claude/review-defect-fixes` 292dd64 merget (92078f6; T1 77/0/1). `claude/fix-cal-next` 82daba2 merget (bcd78e1; REVIEW 82daba2 GODKEND).
+- Efter bcd78e1: T1 `--skip-shop` 78/0/1; `LEAGUE_FUZZ=2000` seeds 1–20 (n×7919) alle grønne lokalt, inkl. seed 15838.
+- Næste: TF-B-forberedelse (build 9; produktion → build ≥ 10), T2 på TF-B-commit. Afventer ejer: D2, D5, F1–F7, L1–L4.
