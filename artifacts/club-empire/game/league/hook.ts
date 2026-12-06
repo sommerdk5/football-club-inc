@@ -21,7 +21,7 @@
 //    (syncCalendar), after every advance()/act() (leagueSyncSlots) and before the catch-up in
 //    leagueStep, so the state after each step is one that load leaves alone (analyse-cal-next).
 
-import type { Game } from '../engine';
+import type { Game, Player } from '../engine';
 import { LEAGUE_CONFIG, type LeagueConfig } from './config';
 import { activeTeam, cloneLeague, playMatchdayInPlace, syncSenior, syncTeams } from './core';
 import { LS_REV, type LeagueState } from './types';
@@ -50,17 +50,19 @@ export function staleDeadline(ls: LeagueState, now: number, period: number): Lea
   return out;
 }
 
-/** Returns the (possibly new) league state after `now` seconds of active time. `stepStart` is
- *  the active time at which this engine step began (default `now`): a deadline is "dead" only if
- *  it was already stale then; catch-up inside one long active step is ordinary play. */
-export function leagueStep(g: Game, now: number, period: number, seniorActive: boolean, seniorPlayed: boolean, cfg: LeagueConfig = LEAGUE_CONFIG, stepStart?: number): LeagueState | undefined {
+/** Returns the (possibly new) league state after `now` seconds of active time.
+ *  `xi`: the senior XI taken right before the senior match of this step (B1/B1b; only passed
+ *  while fix.lastMatchCredit is on, never saved).
+ *  `stepStart`: the active time at which this engine step began (default `now`): a deadline is
+ *  "dead" only if it was already stale then; catch-up inside one long active step is ordinary play. */
+export function leagueStep(g: Game, now: number, period: number, seniorActive: boolean, seniorPlayed: boolean, cfg: LeagueConfig = LEAGUE_CONFIG, xi?: readonly Player[], stepStart?: number): LeagueState | undefined {
   const ls = g.ls;
   if (!ls || ls.rev !== LS_REV || !(period > 0)) return ls;
   if (seniorActive) {
     if (!seniorPlayed) return ls;
     const out = cloneLeague(ls);
     const r = g.league.reports[g.league.reports.length - 1];
-    playMatchdayInPlace(g, out, cfg, r ? { id: r.id, gf: r.gf, season: r.season } : undefined);
+    playMatchdayInPlace(g, out, cfg, r ? (xi ? { id: r.id, gf: r.gf, season: r.season, xi } : { id: r.id, gf: r.gf, season: r.season }) : undefined);
     out.cal.next = now + period;
     return out;
   }

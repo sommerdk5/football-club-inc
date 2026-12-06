@@ -247,8 +247,16 @@ ok(throwsBuild({ EAS_BUILD_PROFILE: 'staging-a', EXPO_PUBLIC_FCI_FLAGS: 'save.ex
   const src = readFileSync(join(appDir, 'app.config.js'), 'utf8');
   ok(src.indexOf('assertTestSaveBuildAllowed(process.env') < src.indexOf('assertFeatureFlagBuildAllowed(process.env'), 'D7 guard runs first');
 }
-// eas.json carries no flag selection (owner decides per build).
-ok(!readFileSync(join(appDir, 'eas.json'), 'utf8').includes('EXPO_PUBLIC_FCI_FLAGS'), 'eas.json sets no Part A flags');
+// eas.json: only the TF-A profile carries a flag selection (owner decision 5.12.2026), and it is
+// exactly the register minus settings.privacyPolicy (OFF until the final policy is published).
+{
+  const eas = JSON.parse(readFileSync(join(appDir, 'eas.json'), 'utf8')) as { build: Record<string, { env?: Record<string, string> }> };
+  const withFlags = Object.keys(eas.build).filter(name => eas.build[name].env?.EXPO_PUBLIC_FCI_FLAGS !== undefined);
+  ok(JSON.stringify(withFlags) === JSON.stringify(['tf-a']), `only tf-a sets EXPO_PUBLIC_FCI_FLAGS (got ${withFlags.join(', ') || 'none'})`);
+  const tfa = policy.parseFlagList(eas.build['tf-a']?.env?.EXPO_PUBLIC_FCI_FLAGS) as string[];
+  const expected = (policy.KNOWN_FLAGS as readonly string[]).filter(f => f !== 'settings.privacyPolicy');
+  ok(JSON.stringify(tfa) === JSON.stringify(expected), 'tf-a flags = register minus settings.privacyPolicy, in register order');
+}
 
 // --- privacy (A-TEK-30..32) -----------------------------------------------------------------------
 ok(/^https:\/\/as-studio\.dk\//.test(PRIVACY_POLICY_URL), 'privacy policy URL is the owner-hosted https page');

@@ -81,6 +81,11 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-10', 'A-NAV-11', 'A-NAV-13'],
     description: 'Tapping the cash balance opens the Shop on every screen.',
   }),
+  'brand.shortName': def({
+    owner: 'WP06', serverMayDisable: false, enableInTF: 'TF1',
+    reqIds: ['A-NAV-20'],
+    description: 'Build-time only: short home-screen name "FC Inc." (iOS CFBundleDisplayName via app.config.js). The App Store name is unchanged. Not server-disableable: it is fixed when the app is built.',
+  }),
   'settings.privacyPolicy': def({
     owner: 'WP04', serverMayDisable: false, enableInTF: 'TF1',
     reqIds: ['A-TEK-30'],

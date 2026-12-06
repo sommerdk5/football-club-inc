@@ -19,6 +19,8 @@ import * as curPersist from './savePersistence';
 import { corpus, type CorpusSave } from '../../../tests/save/corpus';
 import { assert, canonical, FakeStorage, hashOf, isObject, START, Suite, utf8Bytes } from '../../../tests/save/harness';
 import { frameworkWrites, NOT_IN_BUILD, persist, save as api, watermark, WATERMARK_PRESENT, WP02_PRESENT } from '../../../tests/save/wp02';
+import { withWp05Flags } from './calendarFlags';
+import { clkCatchUp, clkFilled, type ClkFilled } from './save/clk';
 
 type Raw = Record<string, any>;
 const suite = new Suite('save-roundtrip');
@@ -177,8 +179,58 @@ async function main() {
         if (later.season !== stored.season || later.round !== stored.round) assert.equal(watermark.compareWatermark(later, stored), 'unknown', `${c.id}: backwards must be "unknown"`);
       }
     });
-  await suite.pending('A-SAV-07', 'clk stores the watermark and the new build recreates 1.2.0-played events only when exact (else marks them unknown)', 'WP05',
-    'WP05: watermark fields in clk rev 1 and the calendar that uses them');
+  // Activated with WP05 (batch 2). Truth is computed here from the RC 1.2.0 league types, not from
+  // clk.ts: a youth match PLAYED = a result (W/D/L in tot) that is not a walkover (fo), d < 4.
+  await suite.test('A-SAV-07', 'clk stores the watermark; matchdays played in 1.2.0 are recreated only when exact, otherwise nothing is invented', () => {
+    const fw = variants.find(v => v.mode === 'framework');
+    assert.ok(fw, 'the framework variant is needed for a clk frame');
+    const youthPlayed = (g: Raw) => {
+      const out = new Map<number, number>();
+      for (const t of (g.ls?.teams ?? []) as Raw[]) if (t.d < 4) out.set(t.id, Math.max(0, t.tot[0] + t.tot[1] + t.tot[2] - t.fo[0] - t.fo[1]));
+      return out;
+    };
+    let exact = 0, inexact = 0, played = 0;
+    withWp05Flags(['calendar.clubCalendar', 'fix.matchCounters'], () => {
+      for (const c of saves) {
+        const S = fw!.writes.get(c.id)!;
+        const g0 = cur.parseSave(S) as cur.Game & { clk?: unknown };
+        if (!g0.ls || !isObject(g0.clk)) continue;
+        // 1. The new build (flags ON) plays: clk is filled and carries the save's own watermark.
+        const g1 = cur.advance(g0, cur.matchSeconds(g0) * 2 + 1) as cur.Game & { clk?: unknown };
+        assert.ok(clkFilled(g1.clk), `${c.id}: clk not filled after playing with the WP05 flags on`);
+        const k1 = g1.clk as ClkFilled;
+        assert.deepEqual(k1.wm, watermark.currentWatermark(g1), `${c.id}: clk.wm is not the save's watermark`);
+        // 2. 1.2.0 loads, plays two matchdays, saves: clk is carried unchanged (1.2.0 does not know it).
+        const T = JSON.stringify(g1);
+        const p = playIn120(rc.parseSave(T)) as unknown as Raw;
+        assert.equal(JSON.stringify(p.clk), JSON.stringify(g1.clk), `${c.id}: 1.2.0 changed clk`);
+        // 3. The new build reads it back: the youth matches 1.2.0 played are added exactly when every
+        //    team that played is still there; the watermark moves to the save's current one.
+        const g2 = cur.parseSave(JSON.stringify(p)) as cur.Game & { clk?: unknown };
+        const before = youthPlayed(g1 as unknown as Raw), after = youthPlayed(g2 as unknown as Raw);
+        const truth = [...after].reduce((n, [id, v]) => n + Math.max(0, v - (before.get(id) ?? 0)), 0);
+        const pruned = [...before.keys()].some(id => !after.has(id));
+        const k2 = clkCatchUp(g2.clk as ClkFilled, g2);
+        assert.deepEqual(k2.wm, watermark.currentWatermark(g2), `${c.id}: watermark not moved to the save's current one`);
+        if (!pruned) {
+          exact++; if (truth > 0) played++;
+          assert.equal(k2.ym, k1.ym + truth, `${c.id}: ${truth} youth match(es) played in 1.2.0, counter grew by ${k2.ym - k1.ym}`);
+        } else {
+          inexact++;
+          assert.ok(k2.ym >= k1.ym && k2.ym <= k1.ym + truth, `${c.id}: teams were pruned in 1.2.0; the counter may only grow by what is known (0..${truth}), grew by ${k2.ym - k1.ym}`);
+        }
+        assert.equal(clkCatchUp(k2, g2), k2, `${c.id}: catch-up is not idempotent`);
+        // 4. Not exact: an invalid stored watermark or a save that went backwards is "unknown" and
+        //    adds nothing; the counter is never invented.
+        for (const wm of [{ md: -2, season: 1, round: 0 }, { ...k2.wm, md: k2.wm.md + 1000 }, { ...k2.wm, season: k2.wm.season + 1 }]) {
+          const k3 = clkCatchUp({ ...k2, wm, yb: k1.yb } as ClkFilled, g2); // stale yb: a wrong "ahead" would add
+          assert.equal(k3.ym, k2.ym, `${c.id}: watermark ${JSON.stringify(wm)} ("unknown"/backwards) changed the counter`);
+        }
+      }
+    });
+    assert.ok(exact >= 5 && played >= 3, `too few saves exercised (exact ${exact}, with 1.2.0 play ${played}, inexact ${inexact})`);
+    console.log(`          A-SAV-07: ${exact} exact (${played} with youth matches played in 1.2.0), ${inexact} with pruned teams`);
+  });
   await suite.pending('A-SAV-22', 'compat matrix with TF1 as a second frozen oracle ({1.2.0, TF1} x {load, play, save})', 'TF1',
     'a released TF1 build to vendor as a frozen oracle (after TF1 approval)');
 

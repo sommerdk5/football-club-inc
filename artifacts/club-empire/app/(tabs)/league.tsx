@@ -11,15 +11,20 @@ import { money, PauseWhenBlurred, useGameSelector } from '@/context/GameContext'
 import { sameIgnoringTick } from '@/game/gameViews';
 import { shallowEqual } from '@/game/gameStore';
 import { useColors } from '@/hooks/useColors';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { seasonWord } from '@/components/seasonText';
+import { leagueViewsFor } from '@/components/navShell';
+import { hubSeasonLabel } from '@/game/calendar';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { DeptChips, GroupHeader, LeagueTable, ResultRow, SummaryRow, WdlCounts } from '@/components/league';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { leagueHold } from '@/game/leagueStatus';
 import {
-  DEV_LABEL, departmentLeague, devKey, growTheMatchday, matchdayMoments, hubForGame, hudMatchday, tableWindow, teamIdOf, trophyCabinet, usableLeague, walkoverRisks,
+  DEV_LABEL, departmentLeague, devKey, growTheMatchday, ladderPlayoffView, matchdayMoments, hubForGame, hudMatchday, tableWindow, teamIdOf, trophyCabinet, usableLeague, walkoverRisks,
   topScorers,
 } from '@/game/league/views';
-import { LEAGUE_CONFIG, rounds } from '@/game/league/config';
+import { LEAGUE_CONFIG, rounds, YOUTH_DEPTS } from '@/game/league/config';
+import { fs } from '@/components/typography';
 
 function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }) {
   const c = useColors();
@@ -32,7 +37,7 @@ function Ring({ frac, label, sub }: { frac: number; label: string; sub: string }
           strokeDasharray={`${C}`} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 42 42)" />
       </Svg>
       <Text style={{ fontFamily: F.b, fontSize: 17, color: c.secondaryForeground, fontVariant: ['tabular-nums'] }}>{label}</Text>
-      <Text style={{ fontFamily: F.m, fontSize: 9, letterSpacing: 1, color: c.accent }}>{sub}</Text>
+      <Text style={{ fontFamily: F.m, fontSize: fs(9), letterSpacing: 1, color: c.accent }}>{sub}</Text>
     </View>
   );
 }
@@ -61,6 +66,9 @@ function LeagueScreen() {
   const [view, setView] = useState<HubTab>(params.view === 'trophies' ? 'trophies' : 'matchday');
   // The banner's "All results" opens this tab on Matchday.
   useEffect(() => { if (params.view === 'matchday' || params.view === 'trophies') setView(params.view); }, [params.view, params.md]);
+  // WP14a (history.hub ON): Trophies lives in History, League shows Matchday only (A-NAV-03).
+  const historyHub = useFeatureFlag('history.hub');
+  if (!leagueViewsFor(historyHub).includes('trophies')) return <Screen title="League"><MatchdayHub /></Screen>;
   // Ads: browsing the hub never touches ad pacing. Only the transient matchday banner defers
   // an interstitial (InterstitialPacer reads `banner`, exactly like the Senior match banner).
   return (
@@ -71,9 +79,19 @@ function LeagueScreen() {
   );
 }
 
+/** S2 (flag ON): the club season the latest Ladder Playoff ended in (WP05 ladderPlayoffView). */
+function playoffSeasonText(game: Parameters<typeof ladderPlayoffView>[0]): string | null {
+  for (let d = 0; d < YOUTH_DEPTS; d++) {
+    const last = ladderPlayoffView(game, d)?.last;
+    if (last) return seasonWord(true, last.season);
+  }
+  return null;
+}
+
 function MatchdayHub() {
   const c = useColors();
   const game = useGameSelector((g) => g, sameIgnoringTick);
+  const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S1/S2; OFF = RC text
   const [filter, setFilter] = useState<number | 'all'>('all');
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const ls = usableLeague(game);
@@ -114,8 +132,8 @@ function MatchdayHub() {
         <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.accent }}>
-                MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}
+              <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+                MATCHDAY {nextMd}{ls ? (cal ? ` · ${hubSeasonLabel(game).toUpperCase()}` : ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}`) : ''}
               </Text>
               <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, lineHeight: 25, color: c.secondaryForeground }}>
                 {lines[0] ?? 'Sign Children players to enter the Local League'}
@@ -164,7 +182,7 @@ function MatchdayHub() {
       </Card>
 
       {(moments.playoffs?.length ?? 0) > 0 && (
-        <Card kicker={`Season ${(ls?.cal.season ?? 1) - 1} · season end`} title="Ladder Playoff">
+        <Card kicker={`${(cal && playoffSeasonText(game)) || `Season ${(ls?.cal.season ?? 1) - 1}`} · season end`} title="Ladder Playoff">
           {moments.playoffs!.map((p, i) => (
             <View key={i} testID={`hub-playoff-${i}`} accessible accessibilityLabel={p} style={{ minHeight: 36, justifyContent: 'center', borderTopWidth: i ? 1 : 0, borderColor: c.border }}>
               <Text style={{ fontFamily: F.s, fontSize: 14, lineHeight: 19, color: c.foreground }}>{p.replace(/^Ladder Playoff: /, '')}</Text>
@@ -183,7 +201,7 @@ function MatchdayHub() {
 
       {view.early && grow.length > 0 && (
         <View style={{ backgroundColor: c.card, borderRadius: c.radius + 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.unavailableEdge, padding: 14, gap: 10 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.6, color: c.primary }}>GROW THE MATCHDAY</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.primary }}>GROW THE MATCHDAY</Text>
           {grow.map((s) => (
             <View key={s.key} accessible accessibilityLabel={`${s.title}. ${s.available ? s.detail : `Not available yet. ${s.detail}`}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: s.available ? DEPT_COLORS[0] : c.unavailable }} />
@@ -217,6 +235,7 @@ function SeniorHold() {
 /** Trophy cabinet + record book from the permanent archive (U8: no future tournaments). */
 function Trophies() {
   const c = useColors();
+  const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S5; OFF = RC text
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const t = trophyCabinet(game);
   const scorers = topScorers(game);
@@ -228,7 +247,7 @@ function Trophies() {
           {([['TITLES', t.titles], ['PROMOTIONS', t.promotions], ['MATCHES', t.matches]] as const).map(([k, v]) => (
             <View key={k} accessible accessibilityLabel={`${v} ${k.toLowerCase()}`} style={{ alignItems: 'center', flex: 1 }}>
               <Text style={{ fontFamily: F.b, fontSize: 24, color: c.accent, fontVariant: ['tabular-nums'] }}>{v}</Text>
-              <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 1.2, color: c.secondaryForeground }}>{k}</Text>
+              <Text style={{ fontFamily: F.b, fontSize: fs(10), letterSpacing: 1.2, color: c.secondaryForeground }}>{k}</Text>
             </View>
           ))}
         </View>
@@ -243,9 +262,9 @@ function Trophies() {
             {s.items.slice(0, 6).map((i) => (
               <View key={i.key} accessible accessibilityLabel={`${i.title}${i.reserve ? ', reserve title' : ''}. ${i.sub}`}
                 style={{ width: '31%', minWidth: 96, flexGrow: 1, backgroundColor: i.kind === 'title' ? c.goldSoft : c.muted, borderRadius: 12, padding: 8, gap: 2 }}>
-                <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 1, color: c.mutedForeground }}>{i.kind === 'title' ? 'TITLE' : 'PROMOTION'}</Text>
+                <Text style={{ fontFamily: F.b, fontSize: fs(10), letterSpacing: 1, color: c.mutedForeground }}>{i.kind === 'title' ? 'TITLE' : 'PROMOTION'}</Text>
                 <Text style={{ fontFamily: F.b, fontSize: 12, color: c.foreground }} numberOfLines={2}>{i.title}{i.reserve ? ' (reserve)' : ''}</Text>
-                <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }} numberOfLines={2}>{i.sub}</Text>
+                <Text style={{ fontFamily: F.m, fontSize: fs(11), color: c.mutedForeground }} numberOfLines={2}>{i.sub}</Text>
               </View>
             ))}
           </View>
@@ -277,7 +296,7 @@ function Trophies() {
                 style={{ width: '48%', flexGrow: 1, backgroundColor: b.tier > 0 ? c.goldSoft : c.muted, borderRadius: 12, padding: 10, gap: 4 }}>
                 <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{b.title}</Text>
                 <Text style={{ fontFamily: F.b, fontSize: 12, color: c.foreground }}>{'★'.repeat(b.tier)}<Text style={{ color: c.unavailableEdge }}>{'☆'.repeat(b.tiers - b.tier)}</Text></Text>
-                <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}>{b.next ? `Next: ${b.next}` : 'All levels reached'}</Text>
+                <Text style={{ fontFamily: F.m, fontSize: fs(11), color: c.mutedForeground }}>{b.next ? `Next: ${b.next}` : 'All levels reached'}</Text>
               </View>
             ))}
           </View>
@@ -291,7 +310,7 @@ function Trophies() {
               <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: DEPT_COLORS[r.d] }} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{r.name}</Text>
-                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · leading Season {r.season} so far</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · leading {seasonWord(cal, r.season)} so far</Text>
               </View>
               <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground, maxWidth: 140, textAlign: 'right' }}>{r.text}</Text>
             </View>
@@ -301,7 +320,7 @@ function Trophies() {
               <Text style={{ fontFamily: F.b, fontSize: 16, color: c.primaryEdge }}>★</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{r.name}</Text>
-                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · Season {r.season}</Text>
+                <Text style={{ fontFamily: F.r, fontSize: 12, color: c.mutedForeground }}>{r.dept} · {seasonWord(cal, r.season)}</Text>
               </View>
               <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground, maxWidth: 140, textAlign: 'right' }}>{r.text}</Text>
             </View>

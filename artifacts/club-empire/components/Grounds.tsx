@@ -1,3 +1,4 @@
+import { DEPT } from '@/constants/tokens';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Ellipse, G, Line, Polygon, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -19,7 +20,8 @@ import { GARDEN_ACCENTS, IsometricSprite } from '@/components/IsometricSprite';
 import { useGroundsCamera } from '@/components/GroundsCamera';
 import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows, StandFrontage } from '@/components/StadiumArt';
 
-export const DEPT_COLORS = ['#F4C430', '#FF8A3D', '#E4482F', '#4F7CFF', '#14213D'];
+// A-DS-22: department colours come from the token (one place to change Talent; values = RC).
+export const DEPT_COLORS: string[] = [...DEPT];
 
 type FacKey = keyof Game['facilities'];
 type StandKey = typeof STANDS[number];

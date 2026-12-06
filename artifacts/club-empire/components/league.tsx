@@ -5,11 +5,14 @@ import React, { memo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { seasonCaps } from '@/components/seasonText';
 import { F, Btn, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { useGameSelector } from '@/context/GameContext';
 import { hudMatchday, type PlayoffView, type Res, type ResultRow as ResultRowData, type TableRow, type WalkoverRisk } from '@/game/league/views';
 import { ordinal } from '@/game/engine';
+import { fs } from '@/components/typography';
 
 /** Chip text on W/D/L backgrounds; contrast measured in 12-l1b-ui-status.md (all >= 4.5:1). */
 export const CHIP_TEXT = '#FFF8EC';
@@ -58,7 +61,7 @@ function Tag({ text }: { text: string }) {
   const fg = down ? c.destructive : up ? c.primaryEdge : c.foreground; // primaryEdge on turfSoft 6.94:1
   return (
     <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 }}>
-      <Text style={{ fontFamily: F.b, fontSize: 10, letterSpacing: 0.6, color: fg }}>{down ? '▼ ' : up ? '▲ ' : ''}{text}</Text>
+      <Text style={{ fontFamily: F.b, fontSize: fs(10), letterSpacing: 0.6, color: fg }}>{down ? '▼ ' : up ? '▲ ' : ''}{text}</Text>
     </View>
   );
 }
@@ -71,7 +74,7 @@ export function RoleChip({ role, onDark }: { role: string | null; onDark?: boole
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ backgroundColor: onDark ? c.card : dev ? c.muted : c.secondary, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-      <Text style={{ fontFamily: F.b, fontSize: 11, color: onDark ? c.foreground : dev ? c.foreground : c.accent }}>{role}</Text>
+      <Text style={{ fontFamily: F.b, fontSize: fs(11), color: onDark ? c.foreground : dev ? c.foreground : c.accent }}>{role}</Text>
     </View>
   );
 }
@@ -80,9 +83,10 @@ export function RoleChip({ role, onDark }: { role: string | null; onDark?: boole
  *  latest result with the score, cooldowns. One accessibility element per line. */
 export function PlayoffLines({ fixture, last, cooldowns, testID }: { fixture: PlayoffView['fixture'] | string | null; last: { text: string; season: number } | null; cooldowns: { key: string; text: string }[]; testID?: string }) {
   const c = useColors();
+  const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S6; OFF = RC text
   const line = (key: string, label: string, text: string, a11y: string) => (
     <View key={key} accessible accessibilityLabel={a11y} style={{ flexDirection: 'row', gap: 8, minHeight: 36, alignItems: 'center', borderTopWidth: 1, borderColor: c.border, paddingVertical: 4 }}>
-      <Text style={{ width: 72, fontFamily: F.b, fontSize: 10, letterSpacing: 1, color: c.mutedForeground }}>{label}</Text>
+      <Text style={{ width: 72, fontFamily: F.b, fontSize: fs(10), letterSpacing: 1, color: c.mutedForeground }}>{label}</Text>
       <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, lineHeight: 18, color: c.foreground }}>{text}</Text>
     </View>
   );
@@ -90,7 +94,7 @@ export function PlayoffLines({ fixture, last, cooldowns, testID }: { fixture: Pl
   return (
     <View testID={testID}>
       {fx && line('fx', 'FIXTURE', `${fx} · if the season ended now`, `Ladder Playoff fixture if the season ended now: ${fx}. One match at season end on neutral ground.`)}
-      {last && line('last', `SEASON ${last.season}`, last.text.replace(/^Ladder Playoff: /, ''), last.text)}
+      {last && line('last', seasonCaps(cal, last.season), last.text.replace(/^Ladder Playoff: /, ''), last.text)}
       {cooldowns.map((cd) => line(`cd-${cd.key}`, 'COOLDOWN', cd.text, cd.text))}
     </View>
   );
@@ -119,7 +123,7 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
       </View>
       <View style={{ alignItems: 'center', minWidth: 36 }}>
         {r.scored && <Text style={{ fontFamily: F.b, fontSize: 17, color: c.foreground, fontVariant: ['tabular-nums'] }}>{r.gf}–{r.ga}</Text>}
-        {r.walkover && <Text style={{ fontFamily: F.b, fontSize: 9, letterSpacing: 1, color: r.walkover === 'conceded' ? c.destructive : c.mutedForeground }}>W/O</Text>}
+        {r.walkover && <Text style={{ fontFamily: F.b, fontSize: fs(9), letterSpacing: 1, color: r.walkover === 'conceded' ? c.destructive : c.mutedForeground }}>W/O</Text>}
       </View>
       <ResChip res={r.res} />
       <View style={{ width: 38, alignItems: 'flex-end' }}>
@@ -153,7 +157,7 @@ export function GroupHeader({ d, label }: { d: number; label: string }) {
   return (
     <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 8, paddingBottom: 4 }}>
       <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: DEPT_COLORS[d], borderWidth: d === 4 ? 0 : 1, borderColor: '#14213D33' }} />
-      <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.mutedForeground }}>{label.toUpperCase()}</Text>
+      <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.4, color: c.mutedForeground }}>{label.toUpperCase()}</Text>
     </View>
   );
 }
@@ -201,9 +205,9 @@ export function LeagueTable({ rows, legend, compact }: { rows: TableRow[]; legen
   return (
     <View style={{ gap: 2 }}>
       <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', paddingHorizontal: 8 }}>
-        <Text style={{ width: 34, fontFamily: F.b, fontSize: 10, color: c.mutedForeground }}>#</Text>
-        <Text style={{ flex: 1, fontFamily: F.b, fontSize: 10, color: c.mutedForeground }}>Club</Text>
-        {cols.map((h) => <Text key={h} style={{ width: h === 'GD' || h === 'Pts' ? 30 : 24, textAlign: 'center', fontFamily: F.b, fontSize: 10, color: c.mutedForeground }}>{h}</Text>)}
+        <Text style={{ width: 34, fontFamily: F.b, fontSize: fs(10), color: c.mutedForeground }}>#</Text>
+        <Text style={{ flex: 1, fontFamily: F.b, fontSize: fs(10), color: c.mutedForeground }}>Club</Text>
+        {cols.map((h) => <Text key={h} style={{ width: h === 'GD' || h === 'Pts' ? 30 : 24, textAlign: 'center', fontFamily: F.b, fontSize: fs(10), color: c.mutedForeground }}>{h}</Text>)}
       </View>
       {rows.map((r) => {
         const vals: Record<string, number | string> = { P: r.p, W: r.w, D: r.d, L: r.l, GD: r.gf - r.ga > 0 ? `+${r.gf - r.ga}` : r.gf - r.ga, Pts: r.pts };
@@ -212,7 +216,7 @@ export function LeagueTable({ rows, legend, compact }: { rows: TableRow[]; legen
             style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8, borderRadius: 10, backgroundColor: r.own ? c.goldSoft : 'transparent', borderLeftWidth: 3, borderLeftColor: r.zone === 'up' ? c.turfDark : r.zone === 'down' ? c.destructive : 'transparent' }}>
             <View style={{ width: 34, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
               <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{r.pos}</Text>
-              {r.zone && <Text style={{ fontFamily: F.b, fontSize: 10, color: r.zone === 'up' ? c.primaryEdge : c.destructive }}>{r.zone === 'up' ? '▲' : '▼'}</Text>}
+              {r.zone && <Text style={{ fontFamily: F.b, fontSize: fs(10), color: r.zone === 'up' ? c.primaryEdge : c.destructive }}>{r.zone === 'up' ? '▲' : '▼'}</Text>}
             </View>
             <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: r.color }} />
@@ -226,8 +230,8 @@ export function LeagueTable({ rows, legend, compact }: { rows: TableRow[]; legen
       })}
       {legend && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 4 }}>
-          <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}><Text style={{ color: c.turfDark }}>▲</Text> {legend.up}</Text>
-          <Text style={{ fontFamily: F.m, fontSize: 11, color: c.mutedForeground }}><Text style={{ color: c.destructive }}>▼</Text> {legend.down}</Text>
+          <Text style={{ fontFamily: F.m, fontSize: fs(11), color: c.mutedForeground }}><Text style={{ color: c.turfDark }}>▲</Text> {legend.up}</Text>
+          <Text style={{ fontFamily: F.m, fontSize: fs(11), color: c.mutedForeground }}><Text style={{ color: c.destructive }}>▼</Text> {legend.down}</Text>
         </View>
       )}
     </View>
@@ -241,7 +245,7 @@ export function WalkoverWarning({ risk, onPromote, promoteLabel }: { risk: Walko
     <View accessible={false} style={{ backgroundColor: c.coralSoft, borderRadius: 18, borderWidth: 1.5, borderColor: c.destructive, borderBottomWidth: 3, padding: 14, gap: 8 }}>
       <View accessible accessibilityRole="alert" accessibilityLabel={`Walkover risk. ${risk.name} has only ${risk.have} of ${risk.need} players. If still short at kick-off it loses 0 to 3 by walkover.`} style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.4, color: c.destructive }}>⚠ WALKOVER RISK · {risk.name.toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.4, color: c.destructive }}>⚠ WALKOVER RISK · {risk.name.toUpperCase()}</Text>
           <Text style={{ fontFamily: F.b, fontSize: 20, color: c.destructive }}>{risk.have}/{risk.need}</Text>
         </View>
         <Text style={{ fontFamily: F.b, fontSize: 16, color: c.foreground }}>Only {risk.have} of {risk.need} players</Text>

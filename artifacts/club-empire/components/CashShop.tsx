@@ -37,6 +37,8 @@ import type { ShopStoreEnvironment } from '@/game/shopSessionCore';
 import { useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { cashShopReferenceRate } from '@/game/engine';
+import { packIncomeEstimate } from '@/game/shop/incomeEstimate';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 
 type ShopStatus = 'loading' | 'ready' | 'unavailable' | 'error';
 type CurrentOffering = { identifier: string; availablePackages: PurchasesPackage[] };
@@ -64,6 +66,8 @@ const appleSandboxEnabled = process.env.EXPO_PUBLIC_ENABLE_APPLE_SANDBOX !== 'fa
 export function CashShop() {
   const c = useColors();
   const { game, applyVerifiedShopCredit } = useGame();
+  // Display only (A-NAV-12, shop-income-entry.md): the confirmed quote before purchase stays binding.
+  const minutesOn = useFeatureFlag('shop.minutesOfIncome');
   const [status, setStatus] = useState<ShopStatus>('loading');
   const [storeMode, setStoreMode] = useState<RevenueCatStoreMode | 'loading'>('loading');
   const [storeModeReason, setStoreModeReason] = useState<string | null>(null);
@@ -477,6 +481,7 @@ export function CashShop() {
             const available = findCashShopPackage(packages, pack.key, useAppleStore);
             const price = localizedStorePrice(available?.product);
             const quotePending = pendingQuoteProductIds.includes(pack.identifier);
+            const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier) : null;
             return (
               <View
                 key={pack.identifier}
@@ -492,15 +497,22 @@ export function CashShop() {
               >
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{pack.name}</Text>
+                  {est ? (
+                    <View accessible accessibilityLabel={est.a11y} testID={`cash-pack-${pack.key}-income`}>
+                      <Muted>{`${est.minutesText} · ${est.amountText}`}</Muted>
+                    </View>
+                  ) : (
                   <Muted>
                     Income-based cash · exact reward shown before purchase
                   </Muted>
+                  )}
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
                   <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>
                     {price ?? 'Price unavailable'}
                   </Text>
                   <Btn
+                    raw
                     small
                     testID={`buy-cash-${pack.key}`}
                     kind="ghost"
@@ -569,6 +581,7 @@ export function CashShop() {
           <View style={{ gap: 6 }}>
             <Muted>The purchase receipt is still being checked. Do not start another cash purchase until it resolves.</Muted>
             <Btn
+              raw
               small
               kind="ghost"
               label={syncing ? 'Checking…' : 'Check secure receipt'}
@@ -592,6 +605,7 @@ export function CashShop() {
                 {adRemovalPrice ?? 'Price unavailable'}
               </Text>
               <Btn
+                raw
                 small
                 testID="review-ad-removal"
                 kind="ghost"
@@ -608,6 +622,7 @@ export function CashShop() {
           </>
         )}
         <Btn
+          raw
           small
           testID="restore-purchases"
           kind="ghost"
@@ -657,6 +672,7 @@ export function CashShop() {
                   : 'Simulated Test Store transaction. It will not charge real money.'}
             </Muted>
             <Btn
+              raw
               testID="confirm-sandbox-purchase"
               kind="primary"
               label={isPurchasing ? 'Processing…' : `${storeMode === 'apple_live' ? 'Confirm purchase' : 'Confirm test purchase'} · ${pendingPurchase?.price ?? ''}`}
@@ -664,6 +680,7 @@ export function CashShop() {
               onPress={() => { void purchase(); }}
             />
             <Btn
+              raw
               kind="ghost"
               label="Cancel"
               disabled={isPurchasing}

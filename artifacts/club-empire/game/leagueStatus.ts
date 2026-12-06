@@ -1,4 +1,6 @@
 import { canPromote, leagueEligibility, type Game } from './engine';
+import { PRE_SEASON_DETAIL, seniorStarted } from './calendar';
+import { clubCalendarOn } from './calendarFlags';
 
 /**
  * Copy for the League screen while no matches can be played. A club that has
@@ -38,12 +40,16 @@ export function leagueHold(g: Game): LeagueHold {
           ? `Train ${el.shortfall} Academy player${el.shortfall === 1 ? '' : 's'} to level ${entry} and promote them to Senior in Squad.`
           : `Develop players up to the Academy, train them to level ${entry} and promote them to Senior in Squad.`
     : el.reason;
-  const detail = el.shortfall > 0
+  // WP05 S3 (calendar.clubCalendar): before the first senior match there is no season 1 round 1 yet.
+  const preSeason = clubCalendarOn() && !seniorStarted(g);
+  const detail = preSeason
+    ? `${PRE_SEASON_DETAIL}: ${el.shortfall > 0 ? `${el.minimum} Senior players (${el.seniorCount}/${el.minimum} now).` : el.reason}`
+    : el.shortfall > 0
     ? `Matches are paused until you have ${el.minimum} Senior players (${el.seniorCount}/${el.minimum} now). Retirements can take the squad below ${el.minimum}. Your season and standings are kept and resume from round ${L.round + 1} as soon as ${el.minimum} seniors are available.`
     : `Matches are paused: ${el.reason} Your season and standings are kept and resume from round ${L.round + 1} once this is fixed.`;
   return {
     paused,
-    kicker: `LEAGUE PAUSED · DIV ${L.division} · SEASON ${L.season} · ROUND ${L.round + 1}/${g.config.matchesPerSeason}`,
+    kicker: preSeason ? 'LEAGUE PAUSED · PRE-SEASON' : `LEAGUE PAUSED · DIV ${L.division} · SEASON ${L.season} · ROUND ${L.round + 1}/${g.config.matchesPerSeason}`,
     title: el.shortfall > 0 ? `Matches paused: ${el.shortfall} Senior player${el.shortfall === 1 ? '' : 's'} short` : 'Matches paused',
     detail, fix,
     action: el.shortfall > 0 ? 'Promote players in Squad' : 'Open Squad',

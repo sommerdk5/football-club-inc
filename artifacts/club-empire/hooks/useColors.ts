@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
 import colors from '@/constants/colors';
+import { SEMANTIC } from '@/constants/tokens';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 
 /**
  * Returns the design tokens for the current color scheme.
@@ -19,5 +21,8 @@ export function useColors() {
     scheme === 'dark' && 'dark' in colors
       ? (colors as Record<string, typeof colors.light>).dark
       : colors.light;
-  return { ...palette, radius: colors.radius };
+  // WP06b (A-DS-21, ui.designTokensV2): +income text on light = turf #1B7A43 (CHANGED in tokens v1.1).
+  // OFF: the RC palette object unchanged.
+  const tokensV2 = useFeatureFlag('ui.designTokensV2');
+  return tokensV2 ? { ...palette, positive: SEMANTIC.positive, radius: colors.radius } : { ...palette, radius: colors.radius };
 }

@@ -112,3 +112,5 @@ Nye checks, tildelt WP02: `game/save-framework.check.ts`, `game/save-persistence
 1. **A-SAV-04:** godkendelse af `sch` og `clk` går via godkendelsespakken.
 2. **Nyere-save-politik:** hvert senere skema skal fastsætte `min`.
 3. Eksport-UI kræver nye Expo-afhængigheder og derfor ejergodkendelse.
+
+**GameContext-integration** (gren `claude/wp02-gamecontext` fra `a425c92`): load/ny klub via `context/clubLoad.ts` med `save.partASections` (adapter, OFF), første start `newClub`, `NewerSaveError`-skærm uden "Start new club", import-ledning med base-storage som `deviceStorage` (kun testbuilds), WP16-kald før tik og ved baggrund (identitet indtil kombineret). Check `save-gamecontext`: flag OFF = RC-skrivninger byte for byte (6 lagertilstande × load/ny klub), nyere save afvises uden skrivninger, første start. Adapterne skal byttes ved kombination (se `wp02-integration.md`).
