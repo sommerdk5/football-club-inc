@@ -319,7 +319,7 @@ function SeasonBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const kind = banner.kind as SeasonBannerKind;
   const v = seasonBannerView({ event: banner.event, kind, retired: banner.retired ?? [] }, banner.match, money);
   // Review R1: Dynamic Type capped at 1.3× (as WP06b's HUD), so the prize line is never clamped away.
-  const cap = HUD_MAX_FONT_SCALE;
+  const textCap = HUD_MAX_FONT_SCALE;
   const champ = kind === 'champions', promo = kind === 'promoted', releg = kind === 'relegated';
   const big = champ || promo;
   const bg = promo ? c.accent : releg ? c.chalk : c.secondary;
@@ -341,10 +341,10 @@ function SeasonBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
           <Feather name={v.icon} size={big ? 30 : 22} color={iconFg} />
         </Animated.View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text maxFontSizeMultiplier={cap} style={{ fontFamily: F.b, fontSize: fs(big ? 13 : 11), letterSpacing: big ? 2 : 1.4, color: kickerColor }}>{v.kicker}</Text>
-          <Text maxFontSizeMultiplier={cap} style={{ fontFamily: F.b, fontSize: big ? 21 : 18, color: champ ? c.accent : fg }} numberOfLines={2}>{v.headline}</Text>
-          <Text maxFontSizeMultiplier={cap} style={{ fontFamily: F.m, fontSize: fs(12), color: fg, opacity: 0.85 }} numberOfLines={3}>{v.detail}</Text>
-          {v.muted && <Text testID="banner-season-muted" maxFontSizeMultiplier={cap} style={{ fontFamily: F.r, fontSize: fs(12), color: fg, opacity: 0.7 }} numberOfLines={3}>{v.muted}</Text>}
+          <Text maxFontSizeMultiplier={textCap} style={{ fontFamily: F.b, fontSize: fs(big ? 13 : 11), letterSpacing: big ? 2 : 1.4, color: kickerColor }}>{v.kicker}</Text>
+          <Text maxFontSizeMultiplier={textCap} style={{ fontFamily: F.b, fontSize: big ? 21 : 18, color: champ ? c.accent : fg }} numberOfLines={2}>{v.headline}</Text>
+          <Text maxFontSizeMultiplier={textCap} style={{ fontFamily: F.m, fontSize: fs(12), color: fg, opacity: 0.85 }} numberOfLines={3}>{v.detail}</Text>
+          {v.muted && <Text testID="banner-season-muted" maxFontSizeMultiplier={textCap} style={{ fontFamily: F.r, fontSize: fs(12), color: fg, opacity: 0.7 }} numberOfLines={3}>{v.muted}</Text>}
         </View>
       </Pressable>
     </Animated.View>

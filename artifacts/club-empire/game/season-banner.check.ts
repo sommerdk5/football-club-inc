@@ -214,13 +214,13 @@ assert.equal(pickSeasonEvent([match(1)], false), null);
   // Muted style exists only in SeasonBanner (flag ON): smaller/lower-opacity line; OFF prize sits in the RC line.
   const ui = readFileSync('components/ui.tsx', 'utf8');
   const sb = ui.slice(ui.indexOf('function SeasonBanner('), ui.indexOf('function MatchdayBanner('));
-  assert.ok(/testID="banner-season-muted" maxFontSizeMultiplier=\{cap\} style=\{\{ fontFamily: F\.r, fontSize: fs\(12\), color: fg, opacity: 0\.7 \}\}/.test(sb), 'muted line style (ON only)');
+  assert.ok(/testID="banner-season-muted" maxFontSizeMultiplier=\{textCap\} style=\{\{ fontFamily: F\.r, fontSize: fs\(12\), color: fg, opacity: 0\.7 \}\}/.test(sb), 'muted line style (ON only)');
   assert.ok(/numberOfLines=\{3\}>\{v\.muted\}/.test(sb) && /numberOfLines=\{3\}>\{v\.detail\}/.test(sb), 'prize lines wrap to three lines');
   // R1: Dynamic Type capped at 1.3× (WP06b's HUD cap) on every banner text.
-  assert.ok(sb.includes('const cap = HUD_MAX_FONT_SCALE;'), 'cap = HUD_MAX_FONT_SCALE');
+  assert.ok(sb.includes('const textCap = HUD_MAX_FONT_SCALE;'), 'textCap = HUD_MAX_FONT_SCALE');
   const texts = sb.match(/<Text\b[^>]*>/g) ?? [];
   assert.equal(texts.length, 4, 'four banner texts');
-  assert.ok(texts.every(t => t.includes('maxFontSizeMultiplier={cap}')), 'every banner text capped');
+  assert.ok(texts.every(t => t.includes('maxFontSizeMultiplier={textCap}')), 'every banner text capped');
   // R2 (H): the app passes the final match (its net) into the view model; without it nothing is muted.
   assert.ok(sb.includes('seasonBannerView({ event: banner.event, kind, retired: banner.retired ?? [] }, banner.match, money)'), 'ui passes banner.match to the view');
   assert.ok(/accessibilityLabel=\{v\.a11y\}/.test(sb) && /useAnnounce\('banner', v\.a11y, String\(banner\.key\)\)/.test(sb), 'VoiceOver label and announcement');
