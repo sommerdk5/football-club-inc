@@ -28,11 +28,13 @@ for (const name of FLAG_NAMES) {
   const d: FlagDef = FLAG_REGISTRY[name];
   ok(/^[a-z0-9]+\.[a-zA-Z0-9]+$/.test(name), `${name}: name is area.camelCase`);
   ok(d.defaultValue === false, `${name}: compiled default is OFF (A-TEK-21/22)`);
-  ok(/^WP\d\d$/.test(d.owner), `${name}: owner is a WP`);
+  // Part A: a WP. Round 3 (6.12.2026): the track, "R3-<track>" (R3-A1, R3-B, R3-C2, R3-E, ...).
+  ok(/^(WP\d\d|R3-[A-F]\d?)$/.test(d.owner), `${name}: owner is a WP or a round-3 track`);
   ok(typeof d.serverMayDisable === 'boolean', `${name}: serverMayDisable stated`);
   ok(['TF1', 'TF2', 'TF3', 'TF4', 'TF5'].includes(d.enableInTF), `${name}: TF stated`);
   ok(['TF1', 'TF2'].includes(d.enableInTF), `${name}: Part A features are planned for TF1/TF2 (§9)`);
-  ok(d.reqIds.length > 0 && d.reqIds.every(r => /^A-[A-Z]+-\d\d$/.test(r)), `${name}: requirement IDs`);
+  // Part A: MASTER-del-A IDs. Round 3: the owner's decision, "R3-D5", "R3-F1", "R3-L2", "R3-TFA-01".
+  ok(d.reqIds.length > 0 && d.reqIds.every(r => /^A-[A-Z]+-\d\d$/.test(r) || /^R3-(?:[DFL]\d+|TFA-0[1-6])$/.test(r)), `${name}: requirement IDs`);
   ok(d.requiresTuning.every(isTuningKey), `${name}: requiresTuning lists only known TUNING keys`);
   ok(Object.isFrozen(d) && Object.isFrozen(FLAG_REGISTRY) && Object.isFrozen(d.reqIds) && Object.isFrozen(d.requiresTuning) && Object.isFrozen(d.requiresFlags), `${name}: frozen, incl. arrays`);
   ok(d.requiresFlags.every(p => isFlagName(p) && p !== name), `${name}: requiresFlags lists other known flags`);
@@ -247,18 +249,61 @@ ok(throwsBuild({ EAS_BUILD_PROFILE: 'staging-a', EXPO_PUBLIC_FCI_FLAGS: 'save.ex
   const src = readFileSync(join(appDir, 'app.config.js'), 'utf8');
   ok(src.indexOf('assertTestSaveBuildAllowed(process.env') < src.indexOf('assertFeatureFlagBuildAllowed(process.env'), 'D7 guard runs first');
 }
-// eas.json: only the TF-A (and App Store production) profile carries a flag selection (owner decision 5.12.2026), and it is
-// exactly the register minus settings.privacyPolicy (OFF until the final policy is published).
+// eas.json: only the launch profiles tf-a (TF-B) and production carry a flag selection, and each is
+// EXACTLY policy.launchFlags(profile) = register minus LAUNCH_EXCLUDED minus PROFILE_EXCLUDED[profile],
+// in register order (round 3, owner decision D2 6.12.2026; semantics in flagBuildPolicy.js). A flag
+// appended to the register is therefore required in both lists unless it is excluded with a reason.
 {
   const eas = JSON.parse(readFileSync(join(appDir, 'eas.json'), 'utf8')) as { build: Record<string, { env?: Record<string, string> }> };
   const withFlags = Object.keys(eas.build).filter(name => eas.build[name].env?.EXPO_PUBLIC_FCI_FLAGS !== undefined);
-  // The App Store profile `production` also carries a list (owner approves it; game/production-profile.check.ts).
-  ok(JSON.stringify(withFlags) === JSON.stringify(['tf-a', 'production']), `only tf-a and production set EXPO_PUBLIC_FCI_FLAGS (got ${withFlags.join(', ') || 'none'})`);
-  const prodFlags = policy.parseFlagList(eas.build.production?.env?.EXPO_PUBLIC_FCI_FLAGS) as string[];
-  ok(JSON.stringify(prodFlags) === JSON.stringify((policy.KNOWN_FLAGS as readonly string[]).filter(f => f !== 'save.exportInternal')), 'production flags = register minus save.exportInternal, in register order');
-  const tfa = policy.parseFlagList(eas.build['tf-a']?.env?.EXPO_PUBLIC_FCI_FLAGS) as string[];
-  const expected = (policy.KNOWN_FLAGS as readonly string[]).filter(f => f !== 'settings.privacyPolicy');
-  ok(JSON.stringify(tfa) === JSON.stringify(expected), 'tf-a flags = register minus settings.privacyPolicy, in register order');
+  ok(JSON.stringify(withFlags) === JSON.stringify([...policy.LAUNCH_PROFILES]), `only the launch profiles (tf-a, production) set EXPO_PUBLIC_FCI_FLAGS (got ${withFlags.join(', ') || 'none'})`);
+  const known = policy.KNOWN_FLAGS as readonly string[];
+  const excluded = policy.LAUNCH_EXCLUDED as Record<string, string>;
+  const perProfile = policy.PROFILE_EXCLUDED as Record<string, Record<string, string>>;
+  // The exclusion lists themselves: known flags, a written reason, frozen, no overlap.
+  ok(Object.isFrozen(excluded) && Object.isFrozen(perProfile), 'exclusion lists are frozen');
+  ok(JSON.stringify(Object.keys(perProfile).sort()) === JSON.stringify([...policy.LAUNCH_PROFILES].sort()), 'PROFILE_EXCLUDED has exactly the launch profiles');
+  for (const [where, list] of [['LAUNCH_EXCLUDED', excluded], ...Object.entries(perProfile).map(([p, l]) => [`PROFILE_EXCLUDED.${p}`, l] as const)] as const) {
+    for (const [f, why] of Object.entries(list)) {
+      ok(known.includes(f), `${where}: ${f} is a registered flag`);
+      ok(typeof why === 'string' && why.trim().length >= 20, `${where}: ${f} has a written reason`);
+      ok(where === 'LAUNCH_EXCLUDED' || !(f in excluded), `${where}: ${f} is already in LAUNCH_EXCLUDED`);
+    }
+  }
+  // D2 (6.12.2026): these four stay registered (code kept) but are in no launch list.
+  for (const f of ['squad.directActions', 'squad.multiSelectUndo', 'ui.consequences', 'save.exportInternal']) {
+    ok(known.includes(f) && f in excluded, `D2: ${f} registered and launch-excluded`);
+  }
+  // Internal-only flags never reach a launch list (production must exclude save.exportInternal).
+  for (const f of policy.INTERNAL_ONLY_FLAGS as readonly string[]) ok(f in excluded, `internal-only ${f} is launch-excluded`);
+  // A flag whose required flag is excluded is excluded too (otherwise the EAS guard refuses the list).
+  for (const profile of policy.LAUNCH_PROFILES as readonly string[]) {
+    const expected = policy.launchFlags(profile) as string[];
+    const listed = policy.parseFlagList(eas.build[profile]?.env?.EXPO_PUBLIC_FCI_FLAGS) as string[];
+    ok(new Set(listed).size === listed.length, `${profile}: no duplicate flags`);
+    const unknown = listed.filter(f => !known.includes(f));
+    ok(unknown.length === 0, `${profile}: unknown flag(s) ${unknown.join(', ')}`);
+    const extra = listed.filter(f => !expected.includes(f)), missing = expected.filter(f => !listed.includes(f));
+    ok(extra.length === 0, `${profile}: excluded flag(s) listed: ${extra.join(', ')} (remove them, or take them out of the exclusion list with an owner decision)`);
+    ok(missing.length === 0, `${profile}: missing flag(s) ${missing.join(', ')} (append them last, or exclude them with a reason in flagBuildPolicy.js)`);
+    ok(JSON.stringify(listed) === JSON.stringify(expected), `${profile}: flags in register order`);
+    for (const f of expected) for (const p of (policy.FLAG_DEPENDENCIES as Record<string, readonly string[]>)[f] ?? []) ok(expected.includes(p), `${profile}: ${f} needs ${p}, which is excluded`);
+    ok(policy.featureFlagBuildDecision({ EXPO_PUBLIC_FCI_FLAGS: listed.join(','), EAS_BUILD_PROFILE: profile }).refusal === null, `${profile}: the EAS flag guard accepts the list without a test-save build`);
+  }
+  ok(!(policy.launchFlags('production') as string[]).includes('save.exportInternal'), 'production excludes save.exportInternal');
+  ok((policy.launchFlags('production') as string[]).includes('settings.privacyPolicy') && !(policy.launchFlags('tf-a') as string[]).includes('settings.privacyPolicy'), 'privacy link: production ON, tf-a OFF');
+  // The rule is strict in both directions: a simulated new flag is required, an excluded one refused.
+  {
+    const sim = (extraKnown: string[], extraExcluded: Record<string, string>, profile: string) => {
+      const k = [...known, ...extraKnown];
+      return k.filter(f => !(f in excluded) && !(f in extraExcluded) && !(f in perProfile[profile]));
+    };
+    ok(sim(['x.newFeature'], {}, 'production').at(-1) === 'x.newFeature' && sim(['x.newFeature'], {}, 'tf-a').at(-1) === 'x.newFeature', 'a newly appended flag is required last in both lists');
+    ok(!sim(['x.newFeature'], { 'x.newFeature': 'why' }, 'production').includes('x.newFeature'), 'an excluded new flag is not expected');
+    ok(JSON.stringify(sim([], {}, 'production')) === JSON.stringify(policy.launchFlags('production')), 'launchFlags = register minus exclusions');
+  }
+  let threw = false; try { policy.launchFlags('staging-a'); } catch { threw = true; }
+  ok(threw, 'launchFlags refuses a non-launch profile');
 }
 
 // --- privacy (A-TEK-30..32) -----------------------------------------------------------------------

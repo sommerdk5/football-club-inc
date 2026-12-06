@@ -11,6 +11,9 @@
 //
 // Adding a flag: append an entry, add the name to flagBuildPolicy.js, and record it in
 // CLAUDE_REVIEW/impl/kontrakter/wp04-config-api.md. Names never change once merged.
+// Launch lists (round 3): a new flag is REQUIRED last in both eas.json lists (tf-a, production)
+// unless flagBuildPolicy.js LAUNCH_EXCLUDED/PROFILE_EXCLUDED names it with a reason, and it needs
+// an isFeatureEnabled/useFeatureFlag consumer in app code (game/flag-consumers.check.ts).
 
 import type { TuningKey } from './tuningSchema';
 
@@ -177,6 +180,13 @@ export const FLAG_REGISTRY = Object.freeze({
     owner: 'WP17', serverMayDisable: true, enableInTF: 'TF2',
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
+  }),
+  // --- Round 3 (2.0.0, owner master order 6.12.2026). Owner = track (R3-<track>), reqIds = the
+  //     decision (R3-D5, R3-F1, R3-L2, R3-TFA-01, ...). Append below, in integration order. -----
+  'calendar.youthSeasonLabel': def({
+    owner: 'R3-E', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['calendar.clubCalendar'],
+    reqIds: ['R3-D5'],
+    description: 'D5: "Season N" stays the senior season; the League hub header and the youth department league card add the youth season compactly ("Season 8 · Youth season 13 · Round 4/10", A-FIX-02 wording). Display only: reads ls.cal.season, nothing stored or renumbered.',
   }),
 } satisfies Record<string, FlagDef>);
 
