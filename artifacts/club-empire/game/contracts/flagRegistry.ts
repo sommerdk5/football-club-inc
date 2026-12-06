@@ -208,6 +208,20 @@ export const FLAG_REGISTRY = Object.freeze({
     owner: 'R3-C1', serverMayDisable: true, enableInTF: 'TF2',
     reqIds: ['R3-F7'],
     description: 'F7: Settings shows "Contact Support" (mailto to the owner-approved address in supportContact.js, subject "Football Club Inc. – Support", an editable body line "App version X (build)" and nothing else, no attachment) and the app version and build read from the binary. Production builds are refused unless the address is the owner-approved, verified one (supportContact.js).',
+  'history.trophyRoomV2': def({
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-F6'],
+    description: 'Visual Trophy Room (F6): vector trophies, Senior honours first, automatic youth honours grouped per department, visual badges. Reads the permanent archive only; nothing stored.',
+  }),
+  'history.div1Records': def({
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-L2'],
+    description: 'Division 1 records (L2): seasons in Division 1, longest and current stay, best finish, fastest return; derived from the kept season history, "since Season X" when it no longer reaches back. No new save fields.',
+  }),
+  'badges.extended': def({
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-L4'],
+    description: 'Longer badge ladders (L4, History hub only): tiers appended to the existing ladders plus Senior-only ladders from the permanent archive. Pride only: no cash, no stored state, no tier is ever lost.',
   }),
 } satisfies Record<string, FlagDef>);
 
