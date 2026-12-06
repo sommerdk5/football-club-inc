@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
@@ -22,6 +22,7 @@ import { digitCell, fitScale, splitDigits } from '@/components/tabularDigits';
 import { HUD_MAX_FONT_SCALE, REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
 import { TEXT_FLOOR } from '@/constants/tokens';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
+import { seasonBannerMotion, seasonBannerView, type SeasonBannerKind } from '@/components/seasonBanner';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -299,8 +300,53 @@ function MatchdayRingHud() {
 }
 
 export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
+  const seasonV2 = useFeatureFlag('ui.seasonBanner');
   if (banner.kind === 'matchday' && banner.summary) return <MatchdayBanner banner={banner} bottom={bottom} />;
+  if (seasonV2 && banner.kind !== 'match') return <SeasonBanner banner={banner} bottom={bottom} />;
   return <SingleBanner banner={banner} bottom={bottom} />;
+}
+
+/**
+ * Season-end banner with ui.seasonBanner ON (plan/17 A1, A2, A4; components/seasonBanner.ts).
+ * CHAMPIONS / PROMOTED get a bigger, gold-led treatment with a trophy or arrow motif; retirements
+ * and a small prize sit on a muted line (never hidden; always in the VoiceOver text). With the
+ * user's Reduce Motion setting: a 120 ms fade only, no spring, no pop. Same dismiss and timer as RC.
+ */
+function SeasonBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
+  const c = useColors();
+  const { dismissBanner } = useGameActions();
+  const motion = seasonBannerMotion(useReducedMotion(), REDUCED_FADE_MS);
+  const kind = banner.kind as SeasonBannerKind;
+  const v = seasonBannerView({ event: banner.event, kind, retired: banner.retired ?? [] }, banner.match?.amount, money);
+  const champ = kind === 'champions', promo = kind === 'promoted', releg = kind === 'relegated';
+  const big = champ || promo;
+  const bg = promo ? c.accent : releg ? c.chalk : c.secondary;
+  const fg = promo || releg ? c.secondary : c.secondaryForeground;
+  const kickerColor = champ ? c.accent : promo ? c.secondary : releg ? c.mutedForeground : c.accent;
+  const iconBg = champ ? c.accent : promo ? c.primary : releg ? c.navySoft : c.navySoft;
+  const iconFg = champ ? c.secondary : c.primaryForeground;
+  const pop = useSharedValue(motion.pop === 'spring' ? 0.6 : 1);
+  useEffect(() => { if (motion.pop === 'none') { pop.value = 1; return; } pop.value = 0.6; pop.value = withSpring(1, { damping: 9, stiffness: 160 }); }, [banner.key, pop, motion.pop]);
+  const popSt = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  useAnnounce('banner', v.a11y, String(banner.key));
+  return (
+    <Animated.View key={banner.key} testID={`banner-season-${kind}`}
+      entering={motion.entering === 'fade' ? FadeIn.duration(motion.fadeMs) : FadeInDown.springify().damping(14)}
+      exiting={motion.entering === 'fade' ? FadeOut.duration(motion.fadeMs) : FadeOutDown.duration(220)}
+      style={[s.banner, { bottom, backgroundColor: bg, borderColor: champ ? c.accent : promo ? c.primary : c.navySoft }, big && { borderWidth: 3, borderBottomWidth: 6 }]}>
+      <Pressable testID="banner-dismiss" onPress={dismissBanner} accessibilityRole="button" accessibilityLabel={v.a11y} accessibilityHint="Dismisses this result" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Animated.View style={[popSt, { width: big ? 56 : 46, height: big ? 56 : 46, borderRadius: big ? 28 : 23, alignItems: 'center', justifyContent: 'center', backgroundColor: iconBg }]}>
+          <Feather name={v.icon} size={big ? 30 : 22} color={iconFg} />
+        </Animated.View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontFamily: F.b, fontSize: fs(big ? 13 : 11), letterSpacing: big ? 2 : 1.4, color: kickerColor }}>{v.kicker}</Text>
+          <Text style={{ fontFamily: F.b, fontSize: big ? 21 : 18, color: champ ? c.accent : fg }} numberOfLines={2}>{v.headline}</Text>
+          <Text style={{ fontFamily: F.m, fontSize: fs(12), color: fg, opacity: 0.85 }} numberOfLines={2}>{v.detail}</Text>
+          {v.muted && <Text testID="banner-season-muted" style={{ fontFamily: F.r, fontSize: fs(12), color: fg, opacity: 0.7 }} numberOfLines={2}>{v.muted}</Text>}
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
 }
 
 /** One banner per shared matchday (U2/U7): W/D/L counts, one headline, one consequence line,
