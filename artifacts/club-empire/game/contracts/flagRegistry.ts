@@ -242,7 +242,7 @@ export const FLAG_REGISTRY = Object.freeze({
   'ui.matchdayBanner': def({
     owner: 'R3-B', serverMayDisable: true, enableInTF: 'TF2',
     reqIds: ['R3-F2'],
-    description: 'F2: compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour and text); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is dropped: no banner, timer or haptic for it); never shown for a stale result. Same events and ad rules.',
+    description: 'F2: compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour and text); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is not shown and has no haptic, but the banner timer restarts exactly as before, so ad pacing is unchanged); never shown for a stale result. Same events and ad rules.',
   }),
   // --- Round 3, track A2 (owner master order 6.12.2026: F4, TF-A-01, TF-A-06, L3): display only ---
   'league.simplified': def({

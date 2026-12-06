@@ -236,7 +236,7 @@ export function nextGoal(game: Game, stage: StageHint = null): NextGoal {
   }
   if (stage?.next?.reachable) {
     return { id: 'stage', step: null, kicker: `Stadium · stage ${stage.stage} of 6`, title: `Next: ${stage.next.name}`, detail: stage.next.hint, progress: null,
-      cta: { kind: 'route', label: 'Open stadium', route: { pathname: '/business', params: { tab: 'stadium' } } }, blocked: null };
+      cta: { kind: 'route', label: 'Open Stadium', route: { pathname: '/business', params: { tab: 'stadium' } } }, blocked: null };
   }
   const div = game.league.division;
   return { id: 'league', step: null, kicker: `Senior league · Division ${div}`, title: div <= 1 ? 'Win Division 1' : `Finish 1st to reach Division ${div - 1}`,
@@ -256,6 +256,21 @@ export const liveCta = (cta: GoalCta, game: Game): GoalCta => withRecruitPrice(c
  *  ignored for this long after a change, so a fast double tap cannot buy a facility unseen. */
 export const DOCK_SWITCH_GUARD_MS = 1000;
 export const dockTapAllowed = (changedAt: number, now: number): boolean => !(now - changedAt < DOCK_SWITCH_GUARD_MS);
+/** What a button does now; the guard restarts whenever it changes (final review M1). */
+export type TapGuard = { key: string; at: number };
+export function guardSeen(prev: TapGuard | null, key: string, now: number): TapGuard {
+  if (!prev) return { key, at: -Infinity }; // first render: nothing changed under the finger
+  return prev.key === key ? prev : { key, at: now };
+}
+/** Identity of the goal button's action: goal and engine action type (route = navigation). */
+export const goalKey = (n: Pick<NextGoal, 'id' | 'cta'>): string => `${n.id}:${n.cta.kind === 'action' ? n.cta.action.type : 'route'}`;
+
+/**
+ * Visual review I-6: with the stadium goal card on Club (flag club.stadiumGoal), stadium guidance is
+ * that card's alone. The next-goal card then never suggests a stadium stage (it could say "raise the
+ * stands" while the stadium card says "Not needed yet"); after the road it shows the league goal.
+ */
+export const goalStageHint = (stage: StageHint, stadiumGoalCard: boolean): StageHint => (stadiumGoalCard ? null : stage);
 
 /** Net income per minute (for cashLock), from the engine. */
 export const netPerMinute = (game: Game): number => economy(game).net;

@@ -98,7 +98,7 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `ui.hudUnified` | R3-A1 | ja | TF2 | – | – | R3-F3, R3-TFA-04, R3-TFA-05 (runde 3: ensartet HUD, Club-dock, bundafstand) |
 | `ui.statusBarLight` | R3-A1 | ja | TF2 | – | – | R3-TFA-03 (runde 3: statuslinje-kontrast) |
 | `onboarding.roadFirst` | R3-B | ja | TF2 | – | – | R3-F1 (næste mål over kortet, låste handlinger forklaret, Make room) |
-| `ui.matchdayBanner` | R3-B | ja | TF2 | – | – | R3-F2 (kompakt resultatstribe). ON: et resultat inden for 7 s efter et sæsonbanner droppes (intet banner, ingen timer, ingen haptic) |
+| `ui.matchdayBanner` | R3-B | ja | TF2 | – | – | R3-F2 (kompakt resultatstribe). ON: et resultat inden for 7 s efter et sæsonbanner vises ikke og giver ingen haptic, men banner-timeren genstartes som før (annonce-pacing uændret) |
 | `league.simplified` | R3-A2 | ja | TF2 | – | – | R3-F4 (runde 3: League/Squad/hold-tekster forenklet, info-tap, ingen ordbrud) |
 | `squad.youthCollapse` | R3-A2 | ja | TF2 | – | – | R3-TFA-01 (runde 3: Youth League-boks foldet sammen som standard, kun session-hukommelse) |
 | `ui.nameFit` | R3-A2 | ja | TF2 | – | – | R3-TFA-06 (runde 3: lange spiller-/holdnavne læsbare, fuldt navn til VoiceOver) |

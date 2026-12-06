@@ -7,7 +7,7 @@ import { formatMoney } from './money';
 import { CAPACITY_KEYS } from './engine';
 import { clubSteps } from '../components/club/clubModel';
 import {
-  actionBlock, bottleneck, makeRoomAction, dockTapAllowed, DOCK_SWITCH_GUARD_MS, liveCta, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
+  actionBlock, bottleneck, goalStageHint, makeRoomAction, dockTapAllowed, goalKey, guardSeen, DOCK_SWITCH_GUARD_MS, liveCta, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
 } from '../components/onboardingGoal';
 
 // F1 (round 3, flag onboarding.roadFirst): next goal, locked reasons, no dead ends, and scripted
@@ -255,7 +255,7 @@ for (const on of [false, true]) {
   eq(DOCK_SWITCH_GUARD_MS, 1000, 'guard ≈ 1 s');
   const fsrc = readFileSync('components/FirstSteps.tsx', 'utf8');
   const dock = fsrc.slice(fsrc.indexOf('export function DockSignButton'));
-  ok(dock.includes('if (seen.current.mode !== mode) seen.current = { mode, at: Date.now() };') && dock.includes('if (dockTapAllowed(seen.current.at, Date.now())) fn();')
+  ok(dock.includes('seen.current = guardSeen(seen.current, mode, Date.now());') && dock.includes('if (dockTapAllowed(seen.current!.at, Date.now())) fn();')
     && dock.includes("onPress={guarded(() => dispatch({ type: 'recruit' }))}"), 'both dock actions go through the guard');
   // R2: in debt with room the card prices the signing as the engine charges it (free rescue).
   const base = act(act(act(createGame(START), { type: 'buy', key: 'coaches' }).game, { type: 'buy', key: 'balls' }).game, { type: 'buy', key: 'equipment' }).game;
@@ -270,6 +270,61 @@ for (const on of [false, true]) {
   const paidSign = liveCta(n.cta, { ...debt, cash: 10 });
   ok(paidSign.kind === 'action' && paidSign.cost === 2 && paidSign.label === 'Sign a player · $2.00', 'with cash the normal price');
   ok(fsrc.includes('const cta = signPrice >= 0 ? withRecruitPrice(goal.cta, signPrice) : goal.cta;') && fsrc.includes('const lock = useCashLock(cta);'), 'card uses the live price for button and lock');
+}
+
+// 4d. Final review M1: the next-goal card has the same tap guard as the dock.
+{
+  // Squad 9/10: "Sign a player" fills the squad; the same button then becomes "+ Coaches".
+  const base = clubWith(31, [9, 0, 0, 0, 0], { level: (_d, i) => (i === 0 ? 2 : 1) });
+  base.facilities = { ...base.facilities, coaches: 2, balls: 10, equipment: 10, lockers: 1, pitch: 1, clubhouse: 1 };
+  base.cash = 100;
+  /** Double tap on the card: tap 1 at t, re-render, tap 2 at t + gap. `guard` false = the mutation (no guard). */
+  const doubleTap = (gap: number, guard: boolean) => {
+    let g = base, seen: ReturnType<typeof guardSeen> | null = null;
+    const t = 10_000;
+    const render = (now: number) => { const n = nextGoal(g); seen = guardSeen(seen, goalKey(n), now); return n; };
+    const tap = (now: number) => {
+      const n = render(now);
+      if (guard && !dockTapAllowed(seen!.at, now)) return null;
+      if (n.cta.kind === 'action') g = act(g, n.cta.action).game;
+      return n.cta.label;
+    };
+    render(t - 5000);
+    const first = tap(t);
+    render(t + 16); // the store update re-renders the card
+    const second = tap(t + gap);
+    return { first, second, g };
+  };
+  const shown = nextGoal(base);
+  eq([shown.id, shown.cta.label], ['grow-sign', 'Sign a player · $2.00'], '9/10: the card offers a signing');
+  const guarded = doubleTap(150, true);
+  ok(guarded.first === 'Sign a player · $2.00' && guarded.second === null, 'double tap: the second tap is ignored');
+  eq(guarded.g.facilities, base.facilities, 'no facility bought by the double tap');
+  eq(count(guarded.g), 10, 'only the signing happened');
+  const mutant = doubleTap(150, false);
+  ok(/^\+ Coaches · /.test(mutant.second ?? '') && mutant.g.facilities.coaches === 3, `without the guard the second tap buys a coach (${mutant.second}): the guard is what prevents it`);
+  const later = doubleTap(DOCK_SWITCH_GUARD_MS + 20, true);
+  ok(/^\+ Coaches · /.test(later.second ?? ''), 'a deliberate tap after the guard works');
+  eq(guardSeen(null, 'a', 5), { key: 'a', at: -Infinity }, 'first render does not arm the guard');
+  const src = readFileSync('components/FirstSteps.tsx', 'utf8');
+  const card = src.slice(src.indexOf('export function NextGoalCard'), src.indexOf('export function DockSignButton'));
+  ok(card.includes('seen.current = guardSeen(seen.current, goalKey(goal), Date.now());') && card.includes('if (!dockTapAllowed(seen.current!.at, Date.now())) return;')
+    && /onPress=\{run\}/.test(card) && (card.match(/dispatch\(/g) ?? []).length === 1, 'card: every press goes through the guard');
+}
+
+// 4e. Visual review I-6: the next-goal card and the stadium goal card never contradict each other.
+{
+  const built = advance(clubWith(5, [0, 0, 0, 0, 12], { level: () => 20, senior: true }), 6 * 60);
+  const stage = { stage: 2, next: { name: 'Enclosed stadium', hint: 'Raise the average stand level to 3 (now 1).', reachable: true } };
+  for (const g of [built, advance(built, 3600)]) {
+    const n = nextGoal(g, goalStageHint(stage, true));
+    ok(n.id !== 'stage' && !/stand|stadium stage/i.test(`${n.kicker} ${n.title} ${n.detail}`), `stadium goal card on: no stadium-stage advice on the next-goal card (${n.title})`);
+    eq(nextGoal(g, goalStageHint(stage, false)).id, 'stage', 'stadium goal card off: the WP15 stage goal as before');
+  }
+  ok(nextGoal(built, stage).cta.label === 'Open Stadium', 'same casing as the stadium goal card');
+  const card = readFileSync('components/club/StadiumGoalCard.tsx', 'utf8');
+  ok(card.includes('label="Open Stadium"'), 'stadium goal card button: "Open Stadium"');
+  ok(readFileSync('components/FirstSteps.tsx', 'utf8').includes("nextGoal(game, goalStageHint(stage, stadiumCard))") && readFileSync('components/FirstSteps.tsx', 'utf8').includes("useFeatureFlag('club.stadiumGoal')"), 'card reads club.stadiumGoal');
 }
 
 // 5. Wiring (source scans): flag OFF renders the RC screens unchanged.
