@@ -13,12 +13,12 @@ import { WinChanceTier, winChanceTierText } from '@/components/WinChanceTier';
 import { Btn, Card, F, Muted, Seg, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { DeptChips, FormChips, InfoNote, LeagueTable, PlayoffLines, ResChip, RoleChip, WalkoverWarning } from '@/components/league';
-import { DEV_LABEL, departmentLeague, tableWindow, UI_EXTRAS } from '@/game/league/views';
+import { DEV_LABEL, departmentLeague, slotName, tableWindow, UI_EXTRAS } from '@/game/league/views';
 import { ordinal } from '@/game/engine';
 import { LEAGUE_CONFIG } from '@/game/league/config';
 import { fs } from '@/components/typography';
 import { INFO, PLAYOFF_TITLE, plainLeague, waitText } from '@/components/leagueCopy';
-import { teamTabLabel } from '@/components/nameFit';
+import { teamA11yName, teamTabLabel } from '@/components/nameFit';
 import { FitSeg } from '@/components/squadView/FitSeg';
 import { setYouthBoxOpen, youthBoxOpen, youthOpenA11y, youthSummary } from '@/components/squadView/youthSummary';
 import { useSeasonKicker } from '@/hooks/useSeasonKicker';
@@ -106,11 +106,11 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
         {open && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ladder.map((t) => (
             <Pressable key={t.id} testID={`dept-team-${t.id}`} accessibilityRole="button" accessibilityHint="Opens team details"
-              accessibilityLabel={`${t.name}. ${t.status}.${t.form ? '' : ' No matches yet.'}`}
+              accessibilityLabel={`${nameFit ? teamA11yName(t.name, slotName(t), false) : t.name}. ${t.status}.${t.form ? '' : ' No matches yet.'}`}
               onPress={() => openTeam(t.id)}
               style={({ pressed }) => ({ flexGrow: 1, minWidth: 140, minHeight: 56, backgroundColor: c.navySoft, borderRadius: 12, padding: 8, gap: 4, opacity: pressed ? 0.8 : 1, ...(collapse ? { flexShrink: 1, maxWidth: '100%' as const } : null) })}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <RoleChip role={t.role} onDark />
+                <RoleChip role={t.role} slot={slotName(t)} onDark />
                 <Text style={{ fontFamily: F.b, fontSize: fs(10), letterSpacing: 1.2, color: c.accent }}>{t.registered ? `DIV ${t.div}` : 'NOT REGISTERED'}</Text>
               </View>
               <Text style={{ fontFamily: F.b, fontSize: 14, color: c.secondaryForeground }} numberOfLines={2}>{t.display}</Text>
@@ -191,12 +191,12 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
           </Pressable>
           {devOpen && v.dev.teams.map((t) => (
             <Pressable key={t.id} testID={`dept-dev-team-${t.id}`} accessibilityRole="button"
-              accessibilityLabel={`${t.name}. ${t.status}.${t.latest ? ` Latest: ${t.latest.text}.` : ''}${t.cooldown ? ` ${t.cooldown}.` : ''}`} onPress={() => openTeam(t.id)}
+              accessibilityLabel={`${nameFit ? teamA11yName(t.name, slotName(t), true) : t.name}. ${t.status}.${t.latest ? ` Latest: ${t.latest.text}.` : ''}${t.cooldown ? ` ${t.cooldown}.` : ''}`} onPress={() => openTeam(t.id)}
               style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 8, borderTopWidth: 1, borderColor: c.border, paddingVertical: 4 }}>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Text style={{ flexShrink: 1, fontFamily: F.s, fontSize: 14, color: c.foreground }} numberOfLines={nameFit ? 2 : 1}>{t.display}</Text>
-                  <RoleChip role={t.role} />
+                  <RoleChip role={t.role} slot={slotName(t)} />
                 </View>
                 <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }} numberOfLines={nameFit ? 2 : 1}>{t.status.replace(`${DEV_LABEL} · `, '')}{t.latest ? ` · ${t.latest.res === 'W' ? 'beat' : t.latest.res === 'D' ? 'drew with' : 'lost to'} ${t.latest.opponent}` : ''}</Text>
                 {t.cooldown && <Text style={{ fontFamily: F.s, fontSize: 12, color: c.destructive }}>⏳ {simple ? `Playoff: ${t.cooldown.charAt(0).toLowerCase()}${t.cooldown.slice(1).replace('challenge again', 'try again')}` : t.cooldown}</Text>}

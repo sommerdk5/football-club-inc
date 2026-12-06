@@ -1,7 +1,7 @@
 // Team page (L1-b, 04-ux-ui.md §4.4): one stack screen for every club team, opened from the
 // hub, the department page and the banner. Thin: everything comes from teamDetail().
 import React, { useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ordinal } from '@/game/engine';
@@ -15,7 +15,7 @@ import { Btn, Card, F, Muted, Seg } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { FormChips, InfoNote, LeagueTable, PlayoffLines, ResChip, RoleChip } from '@/components/league';
 import { INFO, PLAYOFF_TITLE, SEASON_COL, plainLeague } from '@/components/leagueCopy';
-import { teamStackTitle } from '@/components/nameFit';
+import { teamA11yName, teamShortTitle } from '@/components/nameFit';
 import { DEPARTMENTS } from '@/game/config';
 import { teamDetail } from '@/game/league/views';
 import { fs } from '@/components/typography';
@@ -36,10 +36,9 @@ function TeamScreen() {
   const simple = useFeatureFlag('league.simplified'); // F4: plain words, no clipped season column; OFF = RC
   const nameFit = useFeatureFlag('ui.nameFit'); // TF-A-06: short stack title, full name in the card; OFF = RC
   const t = teamDetail(game, Number(id));
-  // TF-A-06: the stack header truncates long names, so it shows "Youth A" (Development teams keep
-  // their own name or "Youth · Kestrels"); the card below names the team in full.
-  const { width: winW, fontScale } = useWindowDimensions();
-  const shortTitle = t ? teamStackTitle(DEPARTMENTS[t.d], t.role, t.display, winW, fontScale) : 'Team';
+  // TF-A-06: the stack header truncates long names, so it shows the short title ("Youth A", a
+  // Development team "Youth D"); the card below names the team in full.
+  const shortTitle = t ? teamShortTitle(t.slot) : 'Team';
   // F4: a 54 pt season column with one line ("S120" no longer breaks); RC 34 pt.
   const seasonCol = simple ? { width: SEASON_COL } : { width: 34 };
   const header = { title: nameFit ? shortTitle : t?.display ?? 'Team', headerStyle: { backgroundColor: c.secondary }, headerTintColor: c.secondaryForeground, headerTitleStyle: { fontFamily: F.b } };
@@ -68,14 +67,14 @@ function TeamScreen() {
                 {t.league.toUpperCase()} · {t.format}{t.div ? ` · DIVISION ${t.div}` : ''} · {seasonCaps(cal, t.season)}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                <Text testID="team-name" accessibilityRole="header" accessibilityLabel={t.role ? `${t.name}, ${t.role === 'Dev' ? 'Development League team' : `role ${t.slot}`}` : t.name}
+                <Text testID="team-name" accessibilityRole="header" accessibilityLabel={nameFit && t.role ? teamA11yName(t.name, t.slot, t.role === 'Dev') : t.role ? `${t.name}, ${t.role === 'Dev' ? 'Development League team' : `role ${t.slot}`}` : t.name}
                   style={{ flex: 1, fontFamily: F.b, fontSize: 24, lineHeight: 29, color: c.secondaryForeground }}>{t.name}</Text>
                 {t.pos && <Text style={{ fontFamily: F.b, fontSize: 22, color: c.accent }}>{ordinal(t.pos)}</Text>}
               </View>
               {t.role && (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <RoleChip role={t.role} onDark />
-                  <Text style={{ fontFamily: F.s, fontSize: 12, color: c.secondaryForeground, opacity: 0.85 }}>{t.role === 'Dev' ? 'Development League this season' : `Plays as ${t.slot} this season`}</Text>
+                  <RoleChip role={t.role} slot={t.slot} onDark />
+                  <Text style={{ fontFamily: F.s, fontSize: 12, color: c.secondaryForeground, opacity: 0.85 }}>{t.role === 'Dev' ? (nameFit ? `Plays as ${t.slot} in the Development League this season` : 'Development League this season') : `Plays as ${t.slot} this season`}</Text>
                 </View>
               )}
               {t.playoff?.cooldown && (

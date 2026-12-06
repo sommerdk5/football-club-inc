@@ -25,6 +25,7 @@ const NF = await import('../components/nameFit');
 const SF = await import('../components/squadView/segFit');
 const { linesNeeded } = await import('../components/headerFit');
 const V = await import('./league/views');
+const { DEPARTMENTS } = await import('./config');
 const { NAME_POOLS } = await import('./playerNames');
 const { teamIdentityFullName, teamIdentityName } = await import('./league/names');
 const { poolClubLabel } = await import('./league/clubs');
@@ -217,16 +218,25 @@ for (const { label, g } of snapshots) {
 
 // --- 5. TF-A-06: names at 320 and 390 pt ----------------------------------------------------------
 {
-  // Review A2 #7: stack titles. Ladder teams "Youth A"; Development teams keep a distinguishing name.
-  ok(NF.teamStackTitle('Youth', 'A', 'Frostwick Beacons', 320) === 'Youth A', 'stack title: ladder team "Youth A"');
-  ok(NF.teamStackTitle('Senior', null, 'Senior', 320) === 'Senior', 'stack title: Senior');
-  ok(NF.teamStackTitle('Youth', 'Dev', 'Oak Owls', 390) === 'Oak Owls', 'stack title: Development team keeps its name when it fits');
-  const longDev = NF.teamStackTitle('Youth', 'Dev', 'Harbourside-upon-Wexley Kestrels', 320, 1.3);
-  ok(longDev === 'Youth · Kestrels', `stack title: long Development name falls back to "Youth · Kestrels" (${longDev})`);
-  for (const w of WIDTHS) for (const sc of SCALES) {
-    const t = NF.teamStackTitle('Children', 'Dev', 'Harbourside-upon-Wexley Kestrels', w, sc);
-    ok(t !== 'Children' && t.includes('Kestrels'), `stack title at ${w} pt ×${sc} distinguishes Development teams (${t})`);
+  // Review A2 #7 + owner: ONE short-title scheme for every club team (stack title, role chip,
+  // VoiceOver): department + this season's letter, Development teams included ("Youth D").
+  ok(NF.teamShortTitle('Youth A') === 'Youth A' && NF.slotLetter('Youth D') === 'D' && NF.devChipText('Youth D') === 'D · Dev', 'scheme: "Youth A", Development chip "D · Dev"');
+  ok(NF.teamA11yName('Oldwharf Youth Oaks', 'Youth D', true) === 'Oldwharf Youth Oaks, Youth D, Development League' && NF.teamA11yName('Oldwharf Youth Oaks', 'Youth A', false) === 'Oldwharf Youth Oaks, Youth A', 'scheme: VoiceOver = full name, short title (, Development League)');
+  let devSeen = 0;
+  for (const { label, g } of snapshots) {
+    for (const dept of V.teamOverview(g)) {
+      const teams = [...dept.ladder, ...(dept.dev?.teams ?? [])].filter((t) => t.id > 0 && t.slot !== 'Senior');
+      const titles = teams.map((t) => NF.teamShortTitle(V.teamDetail(g, t.id)!.slot));
+      for (const [i, t] of teams.entries()) {
+        const word = DEPARTMENTS[V.teamDetail(g, t.id)!.d];
+        ok(titles[i] !== word && titles[i].startsWith(`${word} `) && /^[A-Z]+$/.test(NF.slotLetter(titles[i])), `${label}: "${titles[i]}" = department + letter, never "${word}" alone`);
+        if (t.role === 'Dev') { devSeen++; ok(NF.devChipText(t.slot) === `${NF.slotLetter(t.slot)} · Dev`, `${label}: Development chip ${NF.devChipText(t.slot)}`); }
+        else ok(t.role === NF.slotLetter(t.slot), `${label}: ladder chip letter ${t.role} matches title ${titles[i]}`);
+      }
+      ok(new Set(titles).size === titles.length, `${label}: short titles unique within the department (${titles.join(', ')})`);
+    }
   }
+  ok(devSeen > 0, `Development teams covered by the scheme (${devSeen})`);
   // Longest player names per pool (given × family, two families for Spanish), as the engine builds them.
   const longest = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).slice(0, 3);
   const players: { name: string; nationality: string }[] = [];
@@ -255,10 +265,10 @@ for (const { label, g } of snapshots) {
       const bad = [...full].filter((nm) => !NF.fitName(nm, 13, room, sc).fits);
       ok(bad.length === 0, `${compact ? 'compact' : 'full'} table at ${w} ×${sc} (${layout}): every name whole in <= 2 lines at >= 12 pt${bad.length ? `; not: ${bad.slice(0, 3).join(', ')}` : ''}`);
     }
-    const badR = [...short].filter((nm) => !NF.fitName(nm, 15, NF.NAME_ROOM.result(w), sc, 3).fits && !NF.fitName(nm, 15, NF.NAME_ROOM.resultAbove(w), sc).fits);
+    const badR = [...short].filter((nm) => [false, true].some((dev) => !NF.fitName(nm, 15, NF.NAME_ROOM.result(w, dev), sc, 3).fits && !NF.fitName(nm, 15, NF.NAME_ROOM.resultAbove(w), sc).fits));
     ok(badR.length === 0, `result rows at ${w} ×${sc}: every team name whole (beside the score in <= 3 lines, or above it)${badR.length ? `; not: ${badR.slice(0, 3).join(', ')}` : ''}`);
-    const badO = [...short].filter((nm) => !NF.fitName(nm, 15, NF.NAME_ROOM.overview(w, true), sc).fits);
-    ok(badO.length === 0, `Team view rows at ${w} ×${sc}: every team name whole`);
+    const badO = [...short].filter((nm) => !NF.fitName(nm, 15, NF.NAME_ROOM.overview(w, true), sc, 3).fits || !NF.fitName(nm, 15, NF.NAME_ROOM.overview(w, false), sc, 2).fits);
+    ok(badO.length === 0, `Team view rows at ${w} ×${sc}: every team name whole${badO.length ? `; not: ${badO.slice(0, 3).join(", ")} (room ${NF.NAME_ROOM.overview(w, true)}, extra ${NF.DEV_CHIP_EXTRA})` : ""}`);
   }
   ok(NF.tableLayout([...full], 390, 1, true) === 'inline', 'compact tables keep names beside the numbers on a 390 pt phone');
   ok(NF.teamTabLabel('A', 3, 'Frostwick Beacons · Div 3') === 'A · Div 3' && NF.teamTabLabel(null, 3, 'X · Div 3') === 'X · Div 3', 'short table tabs');
@@ -276,7 +286,7 @@ for (const { label, g } of snapshots) {
   ok(team.includes("title: nameFit ? shortTitle : t?.display ?? 'Team'") && team.includes("'W/O · walkover'") && team.includes('{ width: 34 }'), 'Team page: RC title, W/O and 34 pt season column when OFF');
   ok(squad.includes("labels={[...DEPARTMENTS]} />}") && squad.includes('{isLast && view === \'department\' && agesOn && <AgeProfileCard'), 'Squad: RC Seg when OFF, age card only with its flag');
   ok(ui.includes("numberOfLines={fit ? fit.lines : 1}>{fit ? fit.text : q.label}</Text>") && ui.includes('const fit = nameFit ? chipTitleFit('), 'HUD chip: RC label when OFF (only the label part of ui.tsx changed)');
-  ok(ov.includes('numberOfLines={fit ? 2 : 1}') && ov.includes('fontSize: fit ? fit.size : 15'), 'Team view: RC name when OFF');
+  ok(ov.includes('numberOfLines={fit ? fit.lines : 1}') && ov.includes('fontSize: fit ? fit.size : 15'), 'Team view: RC name when OFF');
 
   // Review A2 #1: each branch is selected by its flag. Every A2 flag variable in these files is
   // declared exactly as `const <var> = useFeatureFlag('<flag>')`, never assigned again, with the
@@ -284,7 +294,7 @@ for (const { label, g } of snapshots) {
   const FLAG_OF = { simple: 'league.simplified', collapse: 'squad.youthCollapse', nameFit: 'ui.nameFit', agesOn: 'squad.ageProfile' } as const;
   const READS: Record<string, Partial<Record<keyof typeof FLAG_OF, number>>> = {
     'app/(tabs)/league.tsx': { simple: 2 },
-    'components/league.tsx': { simple: 2, nameFit: 2 },
+    'components/league.tsx': { simple: 2, nameFit: 3 },
     'components/DepartmentLeague.tsx': { collapse: 1, simple: 1, nameFit: 1 },
     'app/team/[id].tsx': { simple: 1, nameFit: 1 },
     'app/(tabs)/squad.tsx': { simple: 1, nameFit: 1, agesOn: 1 },
@@ -304,11 +314,17 @@ for (const { label, g } of snapshots) {
   ok(dept.includes('labels={tabs.map((t) => t.short)} a11yLabels={tabs.map((t) => t.full)}') && dept.includes('a11y: tabs[i].full'), 'table tabs: short label shown, full name read (FitSeg and DeptChips)');
   ok(read('components/squadView/FitSeg.tsx').includes('accessibilityLabel={a11yLabels?.[i] ?? labels[i]}'), 'FitSeg: tabs read their a11y label');
   ok(ui.includes('accessibilityLabel={`${q.label}, ${q.cost ? moneyA11y(q.cost) : q.sub}`}'), 'HUD chip: VoiceOver reads the full RC label, not the short name');
-  ok(ov.includes('accessibilityLabel={`${t.full}'), 'Team view: VoiceOver reads the full team name');
+  ok(ov.includes('accessibilityLabel={`${nameFit && t.role ? teamA11yName(t.full, t.slot, t.role === \'Dev\') : `${t.full}${t.role ?'), 'Team view: VoiceOver reads the full team name (RC text when OFF)');
   ok(/accessible accessibilityLabel=\{r\.a11y\}/.test(league) && (league.match(/accessibilityLabel=\{r\.a11y\}/g) ?? []).length >= 3, 'LeagueTable rows (inline, stacked, RC): full-row a11y label');
   // Review A2 #3: both heroes show the same matchday + season/round kicker (E's wording), visually and for VoiceOver.
   ok(hub.includes('<View testID="hub-kicker">{heroKicker}</View>') && (hub.match(/\{heroKicker\}/g) ?? []).length === 2
     && hub.includes('accessibilityLabel={kicker.a11y(`Matchday ${nextMd} · `, hubSeasonLabels(game))}'), 'F4 hero keeps MATCHDAY N and the season/round (shared kicker)');
+  // Owner: the short-title scheme is wired everywhere a club team is titled.
+  ok(team.includes('const shortTitle = t ? teamShortTitle(t.slot) : \'Team\';') && team.includes('teamA11yName(t.name, t.slot, t.role === \'Dev\')') && team.includes('<RoleChip role={t.role} slot={t.slot} onDark />'), 'Team page: short title, chip and VoiceOver use the scheme');
+  ok(ov.includes('<RoleChip role={t.role} slot={t.slot} />') && ov.includes('teamA11yName(t.full, t.slot, t.role === \'Dev\')'), 'Team view: chip and VoiceOver use the scheme');
+  ok((dept.match(/<RoleChip role=\{t\.role\} slot=\{slotName\(t\)\}/g) ?? []).length === 2 && (dept.match(/teamA11yName\(t\.name, slotName\(t\), (true|false)\)/g) ?? []).length === 2, 'Department card: ladder and Development rows use the scheme');
+  ok(league.includes('<RoleChip role={r.role} slot={slotName(r)} />') && league.includes('const text = nameFit && dev && slot ? devChipText(slot) : role;') && league.includes('}}>{text}</Text>'), 'Result rows: Development chip "D · Dev" with the flag, RC "Dev" without');
+  ok(!/<RoleChip role=\{[^}]+\}( onDark)? \/>/.test([team, ov, dept, league].join('\n')), 'every RoleChip gets the slot');
   // Review A2 #6: scrolling tabs reveal the selected tab.
   const seg = read('components/squadView/FitSeg.tsx');
   ok(seg.includes('useEffect(reveal, [value, mode])') && seg.includes('scroller.current?.scrollTo('), 'FitSeg: the selected tab is scrolled into view');

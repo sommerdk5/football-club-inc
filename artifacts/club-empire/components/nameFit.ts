@@ -78,20 +78,25 @@ export function fitName(name: string, base: number, room: number, scale = 1, max
   return { size: TEXT_FLOOR, lines: maxLines, fits: false };
 }
 
+/** Extra width of the Development role chip "W · Dev" over the RC "Dev" (Inter Bold 11 pt at 1.3×). */
+export const DEV_CHIP_EXTRA = Math.ceil(textWidth('W · Dev', 11 * 1.3) - textWidth('Dev', 11 * 1.3));
+
 /** Screen (14) + card (14 + 1) padding per side. */
 const CARD = 2 * 14 + 2 * 15;
 /** Name room in pt per layout at window width `w` (geometry mirrored from the components). */
 export const NAME_ROOM = Object.freeze({
-  /** components/league.tsx ResultRow: stripe 4 + gaps 5×10 + score 36 + chip 28 + position 38 + chevron 8. */
-  result: (w: number) => w - CARD - 164,
+  /** components/league.tsx ResultRow: stripe 4 + gaps 5×10 + score 36 + chip 28 + position 38 + chevron 8;
+   *  a Development team's chip ("D · Dev") is DEV_CHIP_EXTRA wider. */
+  result: (w: number, dev = false) => w - CARD - 164 - (dev ? DEV_CHIP_EXTRA : 0),
   /** ResultRow with the name on its own line above the result (full row). */
   resultAbove: (w: number) => w - CARD,
   /** LeagueTable: row padding 16, "#" 34, colour dot 9 + gap 6, then the number columns. */
   table: (w: number, compact: boolean) => w - CARD - 16 - 34 - 15 - (compact ? TABLE_COLS.compact : TABLE_COLS.full),
   /** LeagueTable with the name on its own line above the numbers. */
   tableStacked: (w: number) => w - CARD - 16 - 34 - 15,
-  /** TeamOverview TeamRow: chevron 44 + gap 8, role chip ~24 + gap 6; Development rows are indented 24. */
-  overview: (w: number, dev: boolean) => w - CARD - 44 - 8 - 30 - (dev ? 24 : 0),
+  /** TeamOverview TeamRow: chevron 44 + gap 8, role chip ~24 + gap 6; Development rows are indented 24
+   *  and their chip ("D · Dev") is DEV_CHIP_EXTRA wider. */
+  overview: (w: number, dev: boolean) => w - CARD - 44 - 8 - 30 - (dev ? 24 + DEV_CHIP_EXTRA : 0),
 });
 /** P (24) + Pts (30) compact; P W D L (4×24) + GD (30) + Pts (30) full. */
 export const TABLE_COLS = Object.freeze({ compact: 54, full: 156 });
@@ -103,18 +108,16 @@ export function tableLayout(names: readonly string[], w: number, scale: number, 
   return names.every((n) => fitName(n, 13, room, scale).fits) ? 'inline' : 'stacked';
 }
 
-/** Stack header title room in pt: back button and right slot take ~72 pt each side. */
-export const STACK_TITLE = Object.freeze({ size: 17, side: 72 });
 /**
- * Team page stack title with ui.nameFit. A/B/C ladder teams: "Youth A". Development and other
- * letterless teams keep their own name so several of them stay distinguishable: the short team
- * name when it fits ("Harbourside Kestrels"), else department + nickname ("Youth · Kestrels").
+ * One short-title scheme for every club team with ui.nameFit (stack title, role chip, VoiceOver):
+ * the department plus the team's letter this season, as the engine's slot name has it: "Youth A",
+ * "Youth B", "Children C"; Development League teams continue the letters ("Youth D", "Youth E"),
+ * so two teams never share a title and a title is never the department alone. Senior: "Senior".
  */
-export function teamStackTitle(dept: string, role: string | null, display: string, width: number, scale = 1): string {
-  if (role && role !== 'Dev') return `${dept} ${role}`;
-  if (display === dept) return dept;
-  const room = width - 2 * STACK_TITLE.side;
-  if (fitsLine(display, STACK_TITLE.size * nameScale(scale), room)) return display;
-  const nick = display.trim().split(/\s+/).slice(-1)[0];
-  return `${dept} · ${nick}`;
-}
+export const teamShortTitle = (slot: string) => slot;
+/** The letter part of a slot ("Youth D" → "D"). */
+export const slotLetter = (slot: string) => slot.split(' ').slice(1).join(' ') || slot;
+/** Role chip of a Development League team: its letter plus the league marker ("D · Dev"). */
+export const devChipText = (slot: string) => `${slotLetter(slot)} · Dev`;
+/** VoiceOver: full name, then the short title (and the Development League when it applies). */
+export const teamA11yName = (name: string, slot: string, dev: boolean) => `${name}, ${slot}${dev ? ', Development League' : ''}`;

@@ -10,11 +10,11 @@ import { seasonCaps } from '@/components/seasonText';
 import { F, Btn, tap } from '@/components/ui';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { useGameSelector } from '@/context/GameContext';
-import { hudMatchday, type PlayoffView, type Res, type ResultRow as ResultRowData, type TableRow, type WalkoverRisk } from '@/game/league/views';
+import { hudMatchday, slotName, type PlayoffView, type Res, type ResultRow as ResultRowData, type TableRow, type WalkoverRisk } from '@/game/league/views';
 import { ordinal } from '@/game/engine';
 import { fs } from '@/components/typography';
 import { PLAYOFF_LABELS, plainLeague } from '@/components/leagueCopy';
-import { fitName, NAME_ROOM, NAME_SCALE_CAP, nameScale, tableLayout } from '@/components/nameFit';
+import { devChipText, fitName, NAME_ROOM, NAME_SCALE_CAP, nameScale, tableLayout } from '@/components/nameFit';
 
 /** Chip text on W/D/L backgrounds; contrast measured in 12-l1b-ui-status.md (all >= 4.5:1). */
 export const CHIP_TEXT = '#FFF8EC';
@@ -69,14 +69,16 @@ function Tag({ text }: { text: string }) {
 }
 
 /** The team's role this season next to its permanent name: A / B / C (ladder letter) or Dev. */
-export function RoleChip({ role, onDark }: { role: string | null; onDark?: boolean }) {
+export function RoleChip({ role, onDark, slot }: { role: string | null; onDark?: boolean; slot?: string }) {
   const c = useColors();
+  const nameFit = useFeatureFlag('ui.nameFit'); // TF-A-06: Development teams show their letter ("D · Dev"); OFF = RC "Dev"
   if (!role) return null;
   const dev = role === 'Dev';
+  const text = nameFit && dev && slot ? devChipText(slot) : role;
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ backgroundColor: onDark ? c.card : dev ? c.muted : c.secondary, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-      <Text style={{ fontFamily: F.b, fontSize: fs(11), color: onDark ? c.foreground : dev ? c.foreground : c.accent }}>{role}</Text>
+      <Text style={{ fontFamily: F.b, fontSize: fs(11), color: onDark ? c.foreground : dev ? c.foreground : c.accent }}>{text}</Text>
     </View>
   );
 }
@@ -151,7 +153,7 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
   const win = useWindowDimensions();
   // Beside the score in up to 3 lines; where a single word cannot fit there (iPhone SE with large
   // text) the name gets its own line above the result.
-  const inline = nameFit ? fitName(r.display, 15, NAME_ROOM.result(win.width), nameScale(win.fontScale), 3) : null;
+  const inline = nameFit ? fitName(r.display, 15, NAME_ROOM.result(win.width, r.role === 'Dev'), nameScale(win.fontScale), 3) : null;
   const above = inline && !inline.fits;
   const fit = above ? fitName(r.display, 15, NAME_ROOM.resultAbove(win.width), nameScale(win.fontScale)) : inline;
   const open = () => { tap(); if (r.teamId > 0) router.push({ pathname: '/team/[id]', params: { id: String(r.teamId) } }); };
@@ -165,7 +167,7 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           {!above && nameText}
-          <RoleChip role={r.role} />
+          <RoleChip role={r.role} slot={slotName(r)} />
           {r.tag && <Tag text={r.tag} />}
         </View>
         <Text style={{ fontFamily: F.r, fontSize: 13, color: c.mutedForeground }} numberOfLines={nameFit ? 2 : 1}>
@@ -191,7 +193,7 @@ export const ResultRow = memo(function ResultRow({ r, showStripe = true }: { r: 
     </>
   );
   return (
-    <Pressable testID={`result-${r.key}`} accessibilityRole="button" accessibilityLabel={r.a11y} accessibilityHint="Opens team details" onPress={open}
+    <Pressable testID={`result-${r.key}`} accessibilityRole="button" accessibilityLabel={nameFit && r.role === 'Dev' ? `${slotName(r)}, Development League. ${r.a11y}` : r.a11y} accessibilityHint="Opens team details" onPress={open}
       style={({ pressed }) => row(pressed)}>
       {above ? <>{nameText}<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{body}</View></> : body}
     </Pressable>
