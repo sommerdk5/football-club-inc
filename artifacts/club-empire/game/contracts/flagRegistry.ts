@@ -178,6 +178,17 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
+  // --- Round 3, track D (owner master order 6.12.2026: L1, TF-A-02): display only ------------------
+  'club.stadiumGoal': def({
+    owner: 'WP15', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-STD-01', 'A-STD-02'],
+    description: 'Stadium goal card on Club: capacity, demand, sold-out run, next stand, its matchday gain and payback (honest "—" when it cannot be computed). Engine formulas only; economy unchanged.',
+  }),
+  'grounds.layoutV2': def({
+    owner: 'WP15', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-GRD-01'],
+    description: 'Club Grounds: access road, paths and parking drawn inside the land, with a gated entrance; arriving cars follow the road. Display only; plots, builds, costs and capacity unchanged.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
