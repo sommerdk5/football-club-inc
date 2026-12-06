@@ -17,6 +17,7 @@ import { GroundUpgrade, type UpgradeTarget } from '@/components/GroundUpgrade';
 import { fs } from '@/components/typography';
 import { ClubScreenV2 } from '@/components/club/ClubScreenV2';
 import { useClubFlags } from '@/components/club/useClubFlags';
+import { StadiumGoalCard } from '@/components/club/StadiumGoalCard';
 
 // WP15 entry (kontrakter/wp15-entry.md): club.stadiumCard OFF (default) = the RC ClubScreen unchanged.
 export default function ClubRoute() {
@@ -141,6 +142,7 @@ function ClubScreen() {
       </View>
 
       {onboarded && <FirstSteps game={game} />}
+      <StadiumGoalCard />
 
       <Pressable testID="toggle-details" accessibilityRole="button" accessibilityState={{ expanded: more }}
         onPress={() => { tap(); setMore(!more); }}
