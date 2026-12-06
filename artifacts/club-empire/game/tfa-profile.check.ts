@@ -31,9 +31,11 @@ assert.equal(policy.isProductionDomain(host), false, 'tf-a must never point at t
 assert.equal(policy.isPlaceholderDomain(host), false);
 assert.equal(host, 'fci-staging.replit.app');
 assert.equal(tfa.credentialsSource, 'local', 'tf-a uses local credentials only');
+// Only the App Store profile `production` may point at the production API (game/production-profile.check.ts
+// requires exactly club-empire.replit.app there).
 for (const [name, p] of Object.entries(eas.build)) {
   const h = policy.normalizeDomain(p.env?.EXPO_PUBLIC_DOMAIN);
-  if (h) assert.equal(policy.isProductionDomain(h), false, `${name}: production host`);
+  if (h && name !== 'production') assert.equal(policy.isProductionDomain(h), false, `${name}: production host`);
 }
 
 // 2. Modelled exactly on staging-a: same keys and values, env = staging-a env + three additions.
@@ -69,7 +71,7 @@ assert.equal(flagPolicy.featureFlagBuildDecision({ ...tfaEnv, EAS_BUILD_PROFILE:
   assert.ok(at('assertTestSaveBuildAllowed(process.env') > 0 && at('assertTestSaveBuildAllowed(process.env') < at('assertFeatureFlagBuildAllowed(process.env')
     && at('assertFeatureFlagBuildAllowed(process.env') < at('return releaseVersion(process.env, config)'), 'app.config.js: D7 -> flags -> releaseVersion');
 }
-assert.ok(!Object.keys(eas.build).filter(n => n !== 'tf-a').some(n => eas.build[n].env.EXPO_PUBLIC_FCI_FLAGS), 'only tf-a turns flags on');
+assert.ok(!Object.keys(eas.build).filter(n => n !== 'tf-a' && n !== 'production').some(n => eas.build[n].env.EXPO_PUBLIC_FCI_FLAGS), 'only tf-a (and the App Store production profile) turn flags on');
 
 // 4. D7: tf-a is a test-save profile and passes the guard with its own env; production fails.
 assert.ok(policy.TEST_SAVE_PROFILES.includes('tf-a'));
