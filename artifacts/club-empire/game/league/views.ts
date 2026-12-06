@@ -12,6 +12,7 @@
 import { DEPARTMENTS } from '../config';
 import { clubClock, clubHistorySeasons, clubSeasonOfYouthAt, countersHaveClk, legacyHistorySeasons, legacyMatchesValue, seasonLabel, seasonShort, seniorMatchesPlayed, youthMatchesPlayed, youthSeasonAmbiguous, youthRoundLabel } from '../calendar';
 import { clubCalendarOn, matchCountersOn } from '../calendarFlags';
+import { isFeatureEnabled } from '../contracts/featureFlags';
 import { teamPlayed } from '../save/clk';
 import { canPromote, clubStrength, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type Game, type Player } from '../engine';
 import { poolClubColor, poolClubLabel } from './clubs';
@@ -1061,7 +1062,7 @@ export function growTheMatchday(g: Game): GrowStep[] {
 export type TrophyItem = { key: string; kind: 'title' | 'promotion'; title: string; sub: string; count: number; reserve: boolean; team: string };
 export type RecordItem = { key: string; label: string; value: string; sub: string };
 export type GoalItem = { key: string; title: string; detail: string; done: boolean; progress: string };
-export type BadgeItem = { key: string; title: string; tier: number; tiers: number; next: string | null; value: number };
+export type BadgeItem = { key: string; title: string; tier: number; tiers: number; next: string | null; value: number; /** badges.extended only: Senior-only ladder. */ group?: 'senior' };
 export type TrophyView = {
   titles: number; promotions: number; matches: number; seasons: number;
   /** C5: locked club goals (Junior Double / Treble / Crown) with best progress so far. */
@@ -1074,7 +1075,25 @@ export type TrophyView = {
   empty: boolean;
 };
 
-export function trophyCabinet(g: Game): TrophyView | null {
+/** L4 (round 3, flag badges.extended): longer badge ladders. Tiers are only APPENDED to the existing
+ *  ladders, so a tier reached before can never be lost; the Senior-only ladders count the
+ *  permanent archive (ls.arc.tro), which only ever grows. Pride only: nothing is paid or stored. */
+export const BADGE_TIERS = {
+  titles: [1, 5, 25, 100], promotions: [1, 10, 50, 200], matches: [100, 1000, 10000, 50000], seasons: [5, 25, 100, 500],
+} as const;
+export const BADGE_TIERS_EXTENDED = {
+  titles: [...BADGE_TIERS.titles, 250, 500, 1000],
+  promotions: [...BADGE_TIERS.promotions, 500, 1000],
+  matches: [...BADGE_TIERS.matches, 100000, 250000],
+  seasons: [...BADGE_TIERS.seasons, 1000],
+  seniorTitles: [1, 5, 10, 20, 30, 50, 100],
+  div1Titles: [1, 2, 3, 5, 10, 25],
+  div1Arrivals: [1, 3, 5, 10, 25, 50],
+} as const;
+export const badgesExtendedOn = () => isFeatureEnabled('badges.extended');
+
+export function trophyCabinet(g: Game, opts: { extendedBadges?: boolean } = {}): TrophyView | null {
+  const extended = opts.extendedBadges ?? badgesExtendedOn();
   const ls = usableLeague(g);
   if (!ls) return null;
   const nameOf = (id: number) => { const t = id > 0 ? findTeam(ls, id) : undefined; return t ? teamName(ls, t) : 'Former team'; };
@@ -1150,13 +1169,24 @@ export function trophyCabinet(g: Game): TrophyView | null {
     const tier = Math.max(tiers.filter(x => value >= x).length, tiers.filter(x => kept >= x).length);
     return { key, title, tier, tiers: tiers.length, value, next: tier < tiers.length ? `${value}/${tiers[tier]} ${unit}` : null };
   };
+  const T = extended ? BADGE_TIERS_EXTENDED : BADGE_TIERS;
   const badges: BadgeItem[] = UI_EXTRAS.badges ? [
-    ladderOf('titles', 'Title collector', titles, [1, 5, 25, 100], 'titles'),
-    ladderOf('promotions', 'Climber', promotions, [1, 10, 50, 200], 'promotions'),
+    ladderOf('titles', 'Title collector', titles, [...T.titles], 'titles'),
+    ladderOf('promotions', 'Climber', promotions, [...T.promotions], 'promotions'),
     // Review R3: a tier reached while walkovers still counted is kept (no payout: badges pay nothing).
-    ladderOf('matches', 'Matchday regular', youthMatches + seniorMatches, [100, 1000, 10000, 50000], 'matches', counters ? legacyMatchesValue(g) : 0),
-    ladderOf('seasons', 'Club history', historySeasons, [5, 25, 100, 500], 'seasons', historyKept),
+    ladderOf('matches', 'Matchday regular', youthMatches + seniorMatches, [...T.matches], 'matches', counters ? legacyMatchesValue(g) : 0),
+    ladderOf('seasons', 'Club history', historySeasons, [...T.seasons], 'seasons', historyKept),
   ] : [];
+  if (UI_EXTRAS.badges && extended) {
+    // Senior-only ladders (permanent archive; youth trophies are automatic and do not count here).
+    const sen = ls.arc.tro.filter(c => c[2] === YOUTH_DEPTS);
+    const n = (kind: number, div?: number) => sen.filter(c => c[1] === kind && (div === undefined || c[3] === div)).reduce((x, c) => x + c[4], 0);
+    for (const b of [
+      ladderOf('seniorTitles', 'Senior champions', n(TROPHY_KIND.title), [...BADGE_TIERS_EXTENDED.seniorTitles], 'Senior titles'),
+      ladderOf('div1Titles', 'Top-flight champions', n(TROPHY_KIND.title, 1), [...BADGE_TIERS_EXTENDED.div1Titles], 'Division 1 titles'),
+      ladderOf('div1Arrivals', 'Top-flight arrivals', n(TROPHY_KIND.promotion, 2), [...BADGE_TIERS_EXTENDED.div1Arrivals], 'promotions to Division 1'),
+    ]) badges.push({ ...b, group: 'senior' });
+  }
   return {
     goals, badges,
     titles, promotions, matches: youthMatches + seniorMatches, seasons: historySeasons,
