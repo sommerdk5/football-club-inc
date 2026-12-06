@@ -91,6 +91,10 @@ export function capacityAfter(game: Game, key: CapKey): number {
   return capacities({ ...game, facilities: { ...game.facilities, [key]: game.facilities[key] + step } }).total;
 }
 
+/** Owner rule (round 3): "Make room" only ever BUYS capacity; it never sells, releases or downsizes
+ *  anyone, so it needs no confirmation. The action it returns is always { type: 'buy', key: <capacity facility> }. */
+export const makeRoomAction = (game: Game): Action => ({ type: 'buy', key: makeRoom(game).key });
+
 export type RoomInfo = { key: CapKey; label: string; cost: number; now: number; after: number; limits: string[] };
 /** "Make room": the bottleneck purchase, the places it unlocks and every facility at the limit. */
 export function makeRoom(game: Game): RoomInfo {
@@ -188,7 +192,7 @@ export function nextGoal(game: Game, stage: StageHint = null): NextGoal {
       const ready = game.players.filter(p => canPromote(game, p));
       if (ready.length) {
         const to = deptName(Math.min(4, Math.min(...ready.map(p => p.department)) + 1));
-        return goal('promote', `Promote ${ready.length} player${ready.length === 1 ? '' : 's'}`, `They reached their department's top level. Promotion moves them up${ready.length === 1 ? '' : ', starting'} to ${to}. Free.`, doIt(`Promote ${ready.length}`, { type: 'promote', ids: ready.map(p => p.id) }));
+        return goal('promote', `Promote ${ready.length} player${ready.length === 1 ? '' : 's'}`, `They reached their department's top level. Promotion moves them up${ready.length === 1 ? '' : ', starting'} to ${to}. Free.`, doIt(`Promote ${ready.length} · Free`, { type: 'promote', ids: ready.map(p => p.id) }));
       }
       // A Senior XI needs at least 11 players in the club: grow the squad first.
       if (used < SENIOR_MIN) {

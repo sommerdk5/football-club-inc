@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs';
 import { act, advance, capacities, count, createGame, economy, suggestions, unlockPrice, type Action, type Game } from './engine';
 import { isFeatureEnabled } from './contracts';
 import { clubWith } from './league/testSupport';
+import { formatMoney } from './money';
+import { CAPACITY_KEYS } from './engine';
 import { clubSteps } from '../components/club/clubModel';
 import {
-  actionBlock, bottleneck, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
+  actionBlock, bottleneck, makeRoomAction, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
 } from '../components/onboardingGoal';
 
 // F1 (round 3, flag onboarding.roadFirst): next goal, locked reasons, no dead ends, and scripted
@@ -201,6 +203,36 @@ for (const on of [false, true]) {
     const q = suggestions(g).find((x) => g.cash >= x.cost);
     if (q) g = act(g, q.action).game;
   }
+}
+
+// 4b. Owner rules (round 3): Make room never removes a player; every action button shows its price.
+{
+  const priced = (n: NextGoal) => n.cta.kind !== 'action' || (n.cta.cost === 0 ? /· Free$/.test(n.cta.label) : n.cta.label.includes(formatMoney(n.cta.cost)));
+  const states: Game[] = [];
+  for (const on of [false, true]) {
+    let g = createGame(START + 21);
+    for (let s = 30; s <= 3600; s += 30) {
+      g = advance(g, 30);
+      states.push(g);
+      const n = nextGoal(g);
+      if (n.cta.kind === 'action' && g.cash >= n.cta.cost) g = act(g, n.cta.action).game;
+      if (on) g = act(g, count(g) >= capacities(g).total ? makeRoomAction(g) : { type: 'recruit' }).game;
+    }
+  }
+  states.push(clubWith(1, [0, 12, 4, 0, 0], { level: (d) => (d === 2 ? 10 : 7) }), clubWith(4, [0, 0, 0, 0, 12], { level: () => 20 }));
+  for (const g of states) {
+    const a = makeRoomAction(g);
+    ok(a.type === 'buy' && (CAPACITY_KEYS as readonly string[]).includes(a.key), 'Make room is always a capacity purchase');
+    const r = act({ ...g, cash: 1e9 }, a).game;
+    ok(r.players.length === g.players.length && r.players.every((p, i) => p.id === g.players[i].id), 'Make room never sells, releases or moves a player');
+    const n = nextGoal(g);
+    ok(priced(n), `goal button shows its price before the action ("${n.cta.label}")`);
+    ok(n.cta.kind !== 'action' || !['sell', 'downsize'].includes(n.cta.action.type), 'the goal button never sells or downsizes');
+  }
+  const fsrc = readFileSync('components/FirstSteps.tsx', 'utf8');
+  const dock = fsrc.slice(fsrc.indexOf('export function DockSignButton'));
+  ok(!/'sell'|'downsize'|confirm/.test(dock) && dock.includes('dispatch(makeRoomAction(game))'), 'dock Make room dispatches only the capacity purchase');
+  ok(dock.includes('sub={`${r.label} ${money(r.cost)} · ${total}/${cap} full`}') && dock.includes("sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap}`}"), 'dock buttons show their price on the button');
 }
 
 // 5. Wiring (source scans): flag OFF renders the RC screens unchanged.

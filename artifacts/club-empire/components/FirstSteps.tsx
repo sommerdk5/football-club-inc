@@ -8,7 +8,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { Bar, Btn, Card, CostBtn, F, Muted, tap } from '@/components/ui';
 import { fs } from '@/components/typography';
-import { cashLock, makeRoom, nextGoal, type GoalCta, type StageHint } from '@/components/onboardingGoal';
+import { cashLock, makeRoom, makeRoomAction, nextGoal, type GoalCta, type StageHint } from '@/components/onboardingGoal';
 
 type Step = { id: string; title: string; detail: string; done: boolean; action: string; onPress: () => void };
 
@@ -156,5 +156,5 @@ export function DockSignButton({ game, cost, total, cap }: { game: Game; cost: n
   const r = makeRoom(game);
   return <CostBtn testID="make-room" kind="primary" label="Make room" sub={`${r.label} ${money(r.cost)} · ${total}/${cap} full`} cost={r.cost}
     short={(shortfall) => cashLock(r.cost, r.cost - shortfall, net) ?? ''}
-    onPress={() => dispatch({ type: 'buy', key: r.key })} />;
+    onPress={() => dispatch(makeRoomAction(game))} />;
 }

@@ -77,3 +77,9 @@ Afdelinger: C Children, Y Youth, T Talent, A Academy, S Senior (· = låst). "Ro
 
 - Visuel kontrol (web eller iPhone): tekstlængde i dockens "Make room", Dynamic Type 1,3×, VoiceOver-rækkefølge og striben over docken. Ikke gjort, fordi Expo-kommandoer er forbudt i runde 3.
 - **Spørgsmål til ejeren:** må knappen i kortet med næste mål udføre handlingen direkte (som HUD-chippen gør i dag)? Alternativet er kun at navigere til skærmen. Valgt nu: direkte handling, fordi det er det, der fjerner blindgyderne.
+
+## Ejerens regler (godkendelse af F1/F2)
+
+- **"Make room" fjerner aldrig en spiller.** Knappen køber kun kapacitet (`makeRoomAction` = `buy` af en kapacitetsfacilitet). Den sælger, frigiver og nedskalerer ikke, og den flytter ingen spillere. Derfor er der ingen bekræftelsesdialog. Check: `onboarding-road` 4b, på ≈ 240 tilstande.
+- **Prisen står på knappen før handlingen.** Knappen ved næste mål viser altid sin pris ("Train · $2.00", "Open Youth · $25.00") eller "· Free" ved forfremmelse. Docken viser prisen i knappens anden linje. Check: `onboarding-road` 4b.
+- **HUD-chipsene** (ui.tsx, spor A1) er ikke ændret af spor B. De viser allerede pris eller "+$" under etiketten.
