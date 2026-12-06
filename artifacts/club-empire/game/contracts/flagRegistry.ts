@@ -199,6 +199,16 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R3-TFA-02'],
     description: 'Club Grounds: access road, paths and parking drawn inside the land, with a gated entrance; arriving cars follow the road. Display only; plots, builds, costs and capacity unchanged.',
   }),
+  'shop.cardsV2': def({
+    owner: 'R3-C1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F5'],
+    description: 'F5: shop as product cards with icons, clear store prices and pack contents, a "Best value" badge only when the actual cash per shown price clearly leads, terms in one expandable section. Prices, packs, purchase flow unchanged.',
+  }),
+  'settings.support': def({
+    owner: 'R3-C1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F7'],
+    description: 'F7: Settings shows "Contact Support" (mailto to the owner-approved address in supportContact.js, subject "Football Club Inc. – Support", an editable body line "App version X (build)" and nothing else, no attachment) and the app version and build read from the binary. Production builds are refused unless the address is the owner-approved, verified one (supportContact.js).',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

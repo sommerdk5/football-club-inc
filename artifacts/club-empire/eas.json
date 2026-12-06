@@ -25,7 +25,7 @@
         "EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT": "true",
         "EXPO_PUBLIC_ENABLE_APPLE_SANDBOX": "true",
         "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_SigxahlExZHirqRPJPOTgWBfNck",
-        "EXPO_PUBLIC_FCI_FLAGS": "save.partASections,calendar.clubCalendar,fix.matchCounters,fix.lastMatchCredit,nav.shopFromBalance,brand.shortName,nav.tabsV2,ui.hudV2,ui.typographyV2,ui.designTokensV2,ui.winChanceTiers,shop.minutesOfIncome,a11y.reduceMotion,a11y.dynamicType,club.stadiumCard,club.stadiumStages,history.hub,ui.seasonBanner,shop.passiveIncomeText,shop.playerMessages,calendar.youthSeasonLabel,club.stadiumGoal,grounds.layoutV2",
+        "EXPO_PUBLIC_FCI_FLAGS": "save.partASections,calendar.clubCalendar,fix.matchCounters,fix.lastMatchCredit,nav.shopFromBalance,brand.shortName,nav.tabsV2,ui.hudV2,ui.typographyV2,ui.designTokensV2,ui.winChanceTiers,shop.minutesOfIncome,a11y.reduceMotion,a11y.dynamicType,club.stadiumCard,club.stadiumStages,history.hub,ui.seasonBanner,shop.passiveIncomeText,shop.playerMessages,calendar.youthSeasonLabel,club.stadiumGoal,grounds.layoutV2,shop.cardsV2,settings.support",
         "FCI_APP_VERSION": "2.0.0",
         "FCI_IOS_BUILD_NUMBER": "9"
       }
@@ -40,7 +40,7 @@
         "EXPO_PUBLIC_ENABLE_APPLE_SANDBOX": "true",
         "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_SigxahlExZHirqRPJPOTgWBfNck",
         "EXPO_PUBLIC_ADMOB_LIVE_ADS": "true",
-        "EXPO_PUBLIC_FCI_FLAGS": "save.partASections,calendar.clubCalendar,fix.matchCounters,fix.lastMatchCredit,nav.shopFromBalance,brand.shortName,settings.privacyPolicy,nav.tabsV2,ui.hudV2,ui.typographyV2,ui.designTokensV2,ui.winChanceTiers,shop.minutesOfIncome,a11y.reduceMotion,a11y.dynamicType,club.stadiumCard,club.stadiumStages,history.hub,ui.seasonBanner,shop.passiveIncomeText,shop.playerMessages,calendar.youthSeasonLabel,club.stadiumGoal,grounds.layoutV2",
+        "EXPO_PUBLIC_FCI_FLAGS": "save.partASections,calendar.clubCalendar,fix.matchCounters,fix.lastMatchCredit,nav.shopFromBalance,brand.shortName,settings.privacyPolicy,nav.tabsV2,ui.hudV2,ui.typographyV2,ui.designTokensV2,ui.winChanceTiers,shop.minutesOfIncome,a11y.reduceMotion,a11y.dynamicType,club.stadiumCard,club.stadiumStages,history.hub,ui.seasonBanner,shop.passiveIncomeText,shop.playerMessages,calendar.youthSeasonLabel,club.stadiumGoal,grounds.layoutV2,shop.cardsV2,settings.support",
         "FCI_APP_VERSION": "2.0.0",
         "FCI_IOS_BUILD_NUMBER": "10"
       }

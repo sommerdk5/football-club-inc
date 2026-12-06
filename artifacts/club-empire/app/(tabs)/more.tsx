@@ -172,7 +172,8 @@ function SettingsBody({ children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function MoreScreen({ screen = 'rcMore' }: { screen?: 'rcMore' | 'settings' | 'history' }) {
+// `beforeDanger`: round 3 F7 (app/settings.tsx) places the Support card here; undefined = RC.
+export function MoreScreen({ screen = 'rcMore', beforeDanger }: { screen?: 'rcMore' | 'settings' | 'history'; beforeDanger?: React.ReactNode }) {
   const c = useColors();
   const { dispatch, setSpeed, devAdvance, reset } = useGameActions();
   const { speed } = useGameUi();
@@ -238,6 +239,8 @@ export function MoreScreen({ screen = 'rcMore' }: { screen?: 'rcMore' | 'setting
         <Muted>How Football Club Inc. handles data, ads and purchases.</Muted>
         <Btn testID="privacy-policy" kind="ghost" label="Privacy policy" onPress={() => { Linking.openURL(PRIVACY_POLICY_URL).catch(() => {}); }} />
       </Card>}
+
+      {beforeDanger}
 
       {sections.includes('danger') && <Card title="Danger zone">
         <Muted>Wipes your club and starts over. This cannot be undone.</Muted>

@@ -90,6 +90,8 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `calendar.youthSeasonLabel` | R3-E | ja | TF2 | `calendar.clubCalendar` | – | R3-D5 (runde 3: ungdomssæson vist separat i League-etiketter) |
 | `club.stadiumGoal` | R3-D | ja | TF2 | – | – | R3-L1 (runde 3: stadionmål-kort på Club) |
 | `grounds.layoutV2` | R3-D | ja | TF2 | – | – | R3-TFA-02 (runde 3: veje/parkering inden for grunden) |
+| `shop.cardsV2` | R3-C1 | ja | TF2 | – | – | R3-F5 (runde 3: butikskort, bedste værdi, vilkår sammenfoldet; kun visning) |
+| `settings.support` | R3-C1 | ja | TF2 | – | – | R3-F7 (runde 3: Contact Support til kontakt@as-studio.dk (emne "Football Club Inc. – Support", én redigerbar bodylinje "App version 2.0.0 (10)", intet andet) + version/build; production-build afvises, hvis adressen ikke er den ejergodkendte eller ikke er verificeret, se `supportContact.js`) |
 
 ¹ **`save.partASections`** er WP02's save-flag (koordinator 5.12.2026; der oprettes intet separat `save.framework`). Når et save er migreret, må kill-switchen ikke forsøge at "rulle tilbage". Er flaget OFF, læser den gamle loader stadig migrerede saves, fordi `sch`/`clk` blot er ekstra top-level-nøgler. WP02's integrationsønske (`wp02-integration.md` pkt. 1) foreslog `saveFramework` og "server må slå fra". Koordinatorens beslutning gælder: WP02 bruger `save.partASections`, som serveren ikke må slukke.
 
