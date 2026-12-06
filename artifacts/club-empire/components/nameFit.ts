@@ -102,3 +102,19 @@ export function tableLayout(names: readonly string[], w: number, scale: number, 
   const room = NAME_ROOM.table(w, compact);
   return names.every((n) => fitName(n, 13, room, scale).fits) ? 'inline' : 'stacked';
 }
+
+/** Stack header title room in pt: back button and right slot take ~72 pt each side. */
+export const STACK_TITLE = Object.freeze({ size: 17, side: 72 });
+/**
+ * Team page stack title with ui.nameFit. A/B/C ladder teams: "Youth A". Development and other
+ * letterless teams keep their own name so several of them stay distinguishable: the short team
+ * name when it fits ("Harbourside Kestrels"), else department + nickname ("Youth · Kestrels").
+ */
+export function teamStackTitle(dept: string, role: string | null, display: string, width: number, scale = 1): string {
+  if (role && role !== 'Dev') return `${dept} ${role}`;
+  if (display === dept) return dept;
+  const room = width - 2 * STACK_TITLE.side;
+  if (fitsLine(display, STACK_TITLE.size * nameScale(scale), room)) return display;
+  const nick = display.trim().split(/\s+/).slice(-1)[0];
+  return `${dept} · ${nick}`;
+}
