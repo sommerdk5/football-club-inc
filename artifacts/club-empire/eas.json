@@ -29,6 +29,21 @@
         "FCI_APP_VERSION": "2.0.0",
         "FCI_IOS_BUILD_NUMBER": "8"
       }
+    },
+    "production": {
+      "distribution": "store",
+      "credentialsSource": "local",
+      "autoIncrement": false,
+      "pnpm": "10.26.1",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "club-empire.replit.app",
+        "EXPO_PUBLIC_ENABLE_APPLE_SANDBOX": "true",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_SigxahlExZHirqRPJPOTgWBfNck",
+        "EXPO_PUBLIC_ADMOB_LIVE_ADS": "true",
+        "EXPO_PUBLIC_FCI_FLAGS": "save.partASections,calendar.clubCalendar,fix.matchCounters,fix.lastMatchCredit,nav.shopFromBalance,brand.shortName,settings.privacyPolicy,nav.tabsV2,ui.hudV2,ui.typographyV2,ui.designTokensV2,ui.winChanceTiers,shop.minutesOfIncome,a11y.reduceMotion,a11y.dynamicType,club.stadiumCard,club.stadiumStages,history.hub,squad.directActions,squad.multiSelectUndo,ui.consequences",
+        "FCI_APP_VERSION": "2.0.0",
+        "FCI_IOS_BUILD_NUMBER": "9"
+      }
     }
   },
   "submit": {
@@ -38,6 +53,11 @@
       }
     },
     "tf-a": {
+      "ios": {
+        "ascAppId": "6840331126"
+      }
+    },
+    "production": {
       "ios": {
         "ascAppId": "6840331126"
       }
