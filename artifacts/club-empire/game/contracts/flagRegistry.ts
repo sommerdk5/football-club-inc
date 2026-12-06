@@ -173,6 +173,11 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-14'],
     description: 'Cash-pack line reads "≈ N min of passive income" (floor: "… at minimum rate"). Wording only; amounts unchanged.',
   }),
+  'shop.playerMessages': def({
+    owner: 'WP17', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-NAV-15'],
+    description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

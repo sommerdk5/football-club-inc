@@ -92,6 +92,7 @@ Står der advarsler fra Expo før linjen (evt. med farvekoder/mærkelige tegn so
 | `squad.directActions`, `squad.multiSelectUndo`, `ui.consequences` | WP16-lite: direkte handlinger, flervalg, Undo, konsekvenser |
 | `ui.seasonBanner` | plan/17 A1/A2/A4: sæsonresultat før "retired", CHAMPIONS-variant, lille præmie nedtonet (aldrig skjult) |
 | `shop.passiveIncomeText` | plan/17 A3: "≈ N min of passive income" (kræver `shop.minutesOfIncome`) |
+| `shop.playerMessages` | Shop-beskeder og knap-begrundelser uden udviklerord (produktreview D4) |
 | ~~`settings.privacyPolicy`~~ | **OFF** (beslutning 5.12.2026: indtil den endelige politik er publiceret) |
 
 ## 5. Byg (nyt vindue)

@@ -18,6 +18,7 @@ import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { fs, numFont, sig4Text, typographyOn } from '@/components/typography';
 import { cashRoom, hudVariantFor, ringOffset } from '@/components/hudShell';
+import { cashColumnEstimate, fullKicker, headerFit } from '@/components/headerFit';
 import { digitCell, fitScale, splitDigits } from '@/components/tabularDigits';
 import { HUD_MAX_FONT_SCALE, REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
 import { TEXT_FLOOR } from '@/constants/tokens';
@@ -450,6 +451,12 @@ function SingleBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   );
 }
 
+/** D1: crest + title block as one group that can take a full line (stacked). OFF: no wrapper (RC tree). */
+function IdentityGroup({ on, stacked, children }: { on: boolean; stacked: boolean; children: React.ReactNode }) {
+  if (!on) return <>{children}</>;
+  return <View style={[s.row, stacked ? s.identityStacked : s.identity]}>{children}</View>;
+}
+
 /**
  * `dock` (A-DS-03, WP15b): fixed action row under the content, above the tab bar; the match banner and
  * toasts move above its top edge. Only the Club screen V2 passes one; without it the layout is RC.
@@ -485,14 +492,43 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
   const scale = useHudFontScale();
   // A-DS-01 (ui.hudV2): Club keeps the full HUD; every other screen gets the compact one. OFF = RC.
   const variant = hudVariantFor(useFeatureFlag('ui.hudV2'), usePathname());
+  // Review 2.0.0 D1: with any Part A header flag ON, the club name is not cut (components/headerFit.ts):
+  // short kicker, shrink/wrap to 2 lines at >= 12 pt, or the identity on its own row. All OFF = RC.
+  const shopPlus = useFeatureFlag('nav.shopFromBalance');
+  const fitOn = variant !== 'rc' || tabsV2 || shopPlus || cashFitOn;
+  const { width: winW, fontScale } = useWindowDimensions();
+  const cashChars = useGameSelector((g) => (fitOn ? [...hudMoney(g.cash)].length : 0));
+  const netText = useGameSelector((g) => {
+    if (!fitOn || variant !== 'compact') return '';
+    const net = economy(g).net;
+    return `${net >= 0 ? '+' : ''}${hudMoney(net)}/min`;
+  });
+  const fit = React.useMemo(() => {
+    if (!fitOn) return null;
+    const textScale = Math.min(fontScale, scale ?? fontScale);
+    const cashScale = Math.min(fontScale, scale ?? (cashFitOn ? HUD_MAX_FONT_SCALE : fontScale));
+    const column = cashColumnEstimate({
+      cashChars, cashCell: digitCell(cashFitOn ? s.cash.fontFamily as string : F.b, 24, cashScale) ?? 24 * cashScale, plus: shopPlus ? 28 : 0,
+      ...(variant === 'compact' ? { net: netText, netSize: fs(11) * textScale } : {}),
+    });
+    return headerFit({ width: winW, variant: variant === 'compact' ? 'compact' : 'club', gear: tabsV2, column, scale: textScale, kickerSize: fs(11), title, kicker, name: club.name });
+  }, [fitOn, fontScale, scale, cashFitOn, cashChars, shopPlus, variant, netText, winW, tabsV2, title, kicker, club.name]);
+  const stacked = fit?.stacked === true;
+  // Stacked: the identity is a full-width first line; the spacer before the controls measures the
+  // title room for the cash fit instead (same cashRoom rule as beside the identity).
+  const onIdentity = stacked ? undefined : onTitle;
+  const kickerText = fit ? fit.kicker : fullKicker(title, kicker);
   const header = variant === 'compact' ? (
     <View testID="hud-compact" style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
-      <View style={s.row}>
+      <View style={stacked ? [s.row, s.rowStacked] : s.row}>
+        <IdentityGroup on={fitOn} stacked={stacked}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={32} />
-        <View style={{ flex: 1, marginLeft: 4, minWidth: 0 }} onLayout={onTitle}>
-          <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
-          <Text maxFontSizeMultiplier={scale} style={[s.clubCompact, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
+        <View style={{ flex: 1, marginLeft: 4, minWidth: 0 }} onLayout={onIdentity}>
+          <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{kickerText}</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.clubCompact, { color: c.secondaryForeground }, fit && { fontSize: fit.nameSize }]} numberOfLines={fit ? fit.nameLines : 1}>{club.name}</Text>
         </View>
+        </IdentityGroup>
+        {stacked && <View style={{ flex: 1 }} onLayout={onTitle} />}
         <MatchdayRingHud />
         {tabsV2 && <SettingsGear />}
         <View style={{ alignItems: 'flex-end' }} onLayout={onColumn}>
@@ -503,12 +539,15 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
     </View>
   ) : (
     <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
-      <View style={s.row}>
+      <View style={stacked ? [s.row, s.rowStacked] : s.row}>
+        <IdentityGroup on={fitOn} stacked={stacked}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={40} />
-        <View style={{ flex: 1, marginLeft: 6 }} onLayout={onTitle}>
-          <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{title.toUpperCase()}{kicker ? `  ·  ${kicker}` : ''}</Text>
-          <Text maxFontSizeMultiplier={scale} style={[s.club, { color: c.secondaryForeground }]} numberOfLines={1}>{club.name}</Text>
+        <View style={{ flex: 1, marginLeft: 6 }} onLayout={onIdentity}>
+          <Text maxFontSizeMultiplier={scale} style={[s.kicker, { color: c.accent }]} numberOfLines={1}>{kickerText}</Text>
+          <Text maxFontSizeMultiplier={scale} style={[s.club, { color: c.secondaryForeground }, fit && { fontSize: fit.nameSize }]} numberOfLines={fit ? fit.nameLines : 1}>{club.name}</Text>
         </View>
+        </IdentityGroup>
+        {stacked && <View style={{ flex: 1 }} onLayout={onTitle} />}
         {tabsV2 && <SettingsGear />}
         <HeaderCash />
       </View>
@@ -706,6 +745,10 @@ export function Gate({ children }: { children: React.ReactNode }) {
 const s = StyleSheet.create({
   header: { paddingHorizontal: 14, paddingBottom: 12, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // D1: the identity group (crest + title block) shares the row, or takes a full line when stacked.
+  identity: { flex: 1, minWidth: 0 },
+  identityStacked: { flexBasis: '100%' },
+  rowStacked: { flexWrap: 'wrap', rowGap: 6 },
   kicker: { fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6 },
   club: { fontFamily: F.b, fontSize: 19 },
   clubCompact: { fontFamily: F.b, fontSize: 15 },

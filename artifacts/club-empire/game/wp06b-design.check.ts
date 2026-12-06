@@ -138,8 +138,9 @@ ok(/Inter_400Regular,\n  Inter_500Medium,\n  Inter_600SemiBold,\n  Inter_700Bold
 
 // 12 pt floor ratchet: raw sizes < 12 remain only in exempt or not-owned files.
 const raw = [...walk('app'), ...walk('components')].filter(f => /fontSize: (9|10|11)\b/.test(src(f))).sort();
-// Permanent exemptions: the native tab bar (A-DS-13) and Grounds*.tsx (A-UX-36: unchanged).
-const EXEMPT = ['app/(tabs)/_layout.tsx', 'components/Grounds.tsx'];
+// Permanent exemption: the native tab bar (A-DS-13). Grounds.tsx left the list with review 2.0.0 D3
+// (its overlay text is on fs(); map labels: game/map-labels.check.ts).
+const EXEMPT = ['app/(tabs)/_layout.tsx'];
 // Club/stadium files (WP15b, combined here) are on fs(): no pending list any more.
 const outside = raw.filter(f => !EXEMPT.includes(f));
 assert.deepEqual(outside, [], `text below 12 pt outside the exempt list: ${outside.join(', ')}`); n++;
@@ -150,7 +151,7 @@ ok(hud.hudVariantFor(false, '/') === 'rc' && hud.hudVariantFor(false, '/squad') 
 ok(hud.hudVariantFor(true, '/') === 'club' && ['/squad', '/league', '/business', '/more', '/settings', '/team/3'].every(p => hud.hudVariantFor(true, p) === 'compact'), 'ON: Club full, everything else compact');
 ok(hud.ringOffset(0, 18) === 2 * Math.PI * 18 && hud.ringOffset(1, 18) === 0 && hud.ringOffset(Number.NaN, 18) === 2 * Math.PI * 18 && hud.ringOffset(2, 18) === 0, 'ring offset bounds');
 const ui = src('components/ui.tsx');
-ok(/const variant = hudVariantFor\(useFeatureFlag\('ui\.hudV2'\), usePathname\(\)\);\n  const header = variant === 'compact' \?/.test(ui), 'Screen picks the variant from the flag');
+ok(/const variant = hudVariantFor\(useFeatureFlag\('ui\.hudV2'\), usePathname\(\)\);\n[\s\S]*?\n  const header = variant === 'compact' \?/.test(ui), 'Screen picks the variant from the flag');
 ok(/\) : \(\n    <View style=\{\[s\.header, \{ paddingTop: top \+ 6, backgroundColor: c\.secondary \}\]\}>[\s\S]*?<Hud \/>\n    <\/View>\n  \);/.test(ui), 'RC header (with the full HUD) is the non-compact branch');
 ok(/testID="hud-league"[\s\S]*accessibilityLabel=\{a11y\}[\s\S]*s\.ring/.test(ui) && /ring: \{ width: 44, height: 44/.test(ui), 'compact ring: 44 pt, labelled');
 ok(/const hudMoney = \(n: number\): string => \(typographyOn\(\) \? sig4Text\(money\(n\), true\) : money\(n\)\);/.test(ui), 'HUD money: RC money() when OFF, else the button formatter');
@@ -228,7 +229,7 @@ ok(/accessibilityLabel=\{`\$\{sub \? `\$\{label\}, \$\{sub\}` : label\}\$\{exact
     const ring = num(/ring: \{ width: (\d+)/); const gear = num(/gear: \{ width: (\d+)/); const plus = num(/shopPlus: \{ width: (\d+)/);
     const plusGap = num(/style=\{\(\{ pressed \}\) => \[s\.row, \{ gap: (\d+), opacity/);
     const crest = num(/label=\{club\.shortName\} size=\{(\d+)\} \/>\n\s+<View style=\{\{ flex: 1, marginLeft: \d+, minWidth: 0 \}\}/);
-    const titleMargin = num(/<View style=\{\{ flex: 1, marginLeft: (\d+), minWidth: 0 \}\} onLayout=\{onTitle\}>/);
+    const titleMargin = num(/<View style=\{\{ flex: 1, marginLeft: (\d+), minWidth: 0 \}\} onLayout=\{onIdentity\}>/);
     const children = 5; // crest, title, ring, gear, cash column
     const amounts = [999.9e15, -999.9e15, 999.9e12, 9_999, -9_999, 99.99, 1.235e6].map(v => typo.sig4Text(formatMoney(v), true));
     const widest = amounts.reduce((w, t) => ([...t].length > [...w].length ? t : w));
@@ -257,7 +258,7 @@ ok(/accessibilityLabel=\{`\$\{sub \? `\$\{label\}, \$\{sub\}` : label\}\$\{exact
       && hud.cashRoom({ title: 100, cash: 50, line: 78, column: 90 }) === 100 + 90 - 44 - 28, 'cashRoom: title gives up width down to 44 pt; slot width counts, the shop "+" does not');
     // Floor: the cash never renders below 12 pt; if the room is smaller still, the title gives up the rest.
     ok(/const floor = Math\.min\(1, TEXT_FLOOR \/ \(size \* scaled\)\);/.test(ui) && /fitText === undefined \? 1 : Math\.max\(floor, fitScale\(raw, \[\.\.\.text\]\.length, fitText\)\)/.test(ui), 'cash: 12 pt floor on the fit');
-    ok(/maxScale=\{scale\} fitText=\{fit\.room\}/.test(ui) && (ui.match(/onLayout=\{onTitle\}/g) ?? []).length === 2
+    ok(/maxScale=\{scale\} fitText=\{fit\.room\}/.test(ui) && (ui.match(/onLayout=\{onIdentity\}/g) ?? []).length === 2 && (ui.match(/\{stacked && <View style=\{\{ flex: 1 \}\} onLayout=\{onTitle\} \/>\}/g) ?? []).length === 2 && /const onIdentity = stacked \? undefined : onTitle;/.test(ui)
       && /<View style=\{\{ alignItems: 'flex-end' \}\} onLayout=\{onColumn\}>\n\s+<HeaderCash \/>\n\s+<NetLine \/>/.test(ui)
       && /onLayout=\{fit\.onCash && \(\(e\) => fit\.onCash\?\.\(e\.nativeEvent\.layout\.width\)\)\}/.test(ui)
       && /onLayout=\{fit\.onLine && \(\(e\) => fit\.onLine\?\.\(e\.nativeEvent\.layout\.width\)\)\}/.test(ui)
