@@ -178,6 +178,22 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
+  // --- Round 3, track C2 (owner master order 6.12.2026: F6, L2, L4): display only ----------------
+  'history.trophyRoomV2': def({
+    owner: 'WP14', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['A-HIS-10', 'A-HIS-11'],
+    description: 'Visual Trophy Room (F6): vector trophies, Senior honours first, automatic youth honours grouped per department, visual badges. Reads the permanent archive only; nothing stored.',
+  }),
+  'history.div1Records': def({
+    owner: 'WP14', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['A-HIS-20', 'A-HIS-21'],
+    description: 'Division 1 records (L2): seasons in Division 1, longest and current stay, best finish, fastest return; derived from the kept season history, "since Season X" when it no longer reaches back. No new save fields.',
+  }),
+  'badges.extended': def({
+    owner: 'WP14', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-HIS-30', 'A-HIS-31'],
+    description: 'Longer badge ladders (L4): tiers appended to the existing ladders plus Senior-only ladders from the permanent archive. Pride only: no cash, no stored state, no tier is ever lost.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
