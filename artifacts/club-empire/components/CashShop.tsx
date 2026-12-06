@@ -39,6 +39,7 @@ import { useColors } from '@/hooks/useColors';
 import { cashShopReferenceRate } from '@/game/engine';
 import { packIncomeEstimate } from '@/game/shop/incomeEstimate';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { playerShopText } from '@/components/shopErrorText';
 
 type ShopStatus = 'loading' | 'ready' | 'unavailable' | 'error';
 type CurrentOffering = { identifier: string; availablePackages: PurchasesPackage[] };
@@ -68,6 +69,8 @@ export function CashShop() {
   const { game, applyVerifiedShopCredit } = useGame();
   // Display only (A-NAV-12, shop-income-entry.md): the confirmed quote before purchase stays binding.
   const minutesOn = useFeatureFlag('shop.minutesOfIncome');
+  // Review 2.0.0 D4 (same Part A Shop display flag): messages without developer terms. OFF = RC text.
+  const shown = (text: string) => playerShopText(text, minutesOn);
   const [status, setStatus] = useState<ShopStatus>('loading');
   const [storeMode, setStoreMode] = useState<RevenueCatStoreMode | 'loading'>('loading');
   const [storeModeReason, setStoreModeReason] = useState<string | null>(null);
@@ -540,11 +543,11 @@ export function CashShop() {
         </View>
         {!canBuyCashPacks && (
           <Muted>
-            {storeMode === 'apple_read_only'
+            {shown(storeMode === 'apple_read_only'
               ? 'Live Apple purchases are paused; no purchase can be started from this build.'
               : cashQuoteApiReady
                 ? 'Cash packs are available only in Test Store, Apple sandbox, or separately approved App Store mode.'
-              : 'The locked quote service is unavailable; cash purchases stay paused.'}
+              : 'The locked quote service is unavailable; cash purchases stay paused.')}
           </Muted>
         )}
         <Muted>
@@ -576,7 +579,7 @@ export function CashShop() {
             <Muted>Connecting to {storeName}…</Muted>
           </View>
         )}
-        {status === 'error' && error && <Muted>{error}</Muted>}
+        {status === 'error' && error && <Muted>{shown(error)}</Muted>}
         {pendingVerification && (
           <View style={{ gap: 6 }}>
             <Muted>The purchase receipt is still being checked. Do not start another cash purchase until it resolves.</Muted>
@@ -590,7 +593,7 @@ export function CashShop() {
             />
           </View>
         )}
-        {error && status === 'ready' && <Muted>{error}</Muted>}
+        {error && status === 'ready' && <Muted>{shown(error)}</Muted>}
       </Card>
 
       <Card title="Remove optional ads" kicker="One-time · optional">
@@ -663,7 +666,7 @@ export function CashShop() {
             <Text style={{ fontFamily: F.s, fontSize: 17, color: c.primary }}>
               {storeName} price: {pendingPurchase?.price}
             </Text>
-            {error && <Muted>{error}</Muted>}
+            {error && <Muted>{shown(error)}</Muted>}
             <Muted>
               {storeMode === 'apple_live'
                 ? 'This Apple App Store purchase uses live billing.'
