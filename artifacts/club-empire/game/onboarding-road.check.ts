@@ -217,6 +217,24 @@ for (const on of [false, true]) {
   ok(fs.includes("export function FirstSteps({ game }: { game: Game }) {") && fs.includes("title: 'Build your Senior stadium'"), 'RC FirstSteps list untouched');
 }
 
+// Optional (F1_LONG=1): the goal follower (B, flag ON) until league football, goal changes only.
+if (process.env.F1_LONG) {
+  let g = createGame(START);
+  let last = '';
+  for (let s = 1; s <= 6 * 3600; s++) {
+    g = advance(g, 1);
+    if (s % 30 === 0) {
+      const n = nextGoal(g);
+      if (n.cta.kind === 'action' && g.cash >= n.cta.cost) g = act(g, n.cta.action).game;
+      const full = count(g) >= capacities(g).total;
+      g = act(g, full ? { type: 'buy', key: makeRoom(g).key } : { type: 'recruit' }).game;
+    }
+    const n = nextGoal(g);
+    if (n.title !== last) { console.log(`| ${(s / 60).toFixed(1)} | ${n.kicker} | ${n.title} |`); last = n.title; }
+    if (n.id === 'league') break;
+  }
+}
+
 const fmt = (k: string) => results[k].rows.map((r) => `| ${k} | ${r.min} | ${r.players} | ${r.depts} | ${r.seniors} | ${r.road} | ${r.goal} | ${r.lock} | ${r.idle} | ${r.dead} |`).join('\n');
 if (process.env.F1_TABLE) console.log(['| Kørsel | Min | Spillere | Afd. | Senior | Road | Næste mål (synligt) | Låst / hvorfor | Længste stop (min) | Døde tryk |', '|---|---|---|---|---|---|---|---|---|---|', ...Object.keys(results).map(fmt)].join('\n'));
 console.log(`onboarding-road: OFF = RC list, ${Object.keys(results).length} scripted runs × 60 min (A-OFF stuck at ${results['A-OFF'].stuckAt} min; ON never stuck), locked reasons, no dead ends — ${passed} assertions ok`);

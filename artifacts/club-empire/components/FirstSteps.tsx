@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -111,7 +111,8 @@ function useCashLock(cta: GoalCta): string | null {
 export function NextGoalCard({ game, stage = null }: { game: Game; stage?: StageHint }) {
   const c = useColors();
   const { dispatch } = useGameActions();
-  const goal = nextGoal(game, stage);
+  // The goal ignores cash (no flicker); only the lock line below follows the tick.
+  const goal = useMemo(() => nextGoal(game, stage), [game, stage]);
   const lock = useCashLock(goal.cta);
   const locked = goal.blocked ?? lock;
   const cta = goal.cta;
