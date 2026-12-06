@@ -43,7 +43,7 @@ ok(/gear: \{ width: 44, height: 44/.test(ui) && /ring: \{ width: 44, height: 44/
 ok(/testID="hud-shop"[^\n]*accessibilityRole="button"\n\s+accessibilityLabel=\{shopFromBalanceLabel\([^\n]*hitSlop=\{\{ top: 8, bottom: 8, left: 8, right: 8 \}\}/.test(ui), 'balance: button, labelled, enlarged hit area (24 pt text + 16 pt slop)');
 ok(/testID="hud-settings"[^\n]*accessibilityRole="button" accessibilityLabel="Settings" accessibilityHint="Opens club settings"/.test(ui), 'gear: labelled with a hint');
 ok(/testID="hud-league" onPress=\{\(\) => \{ tap\(\); router\.push\('\/league'\); \}\} accessibilityRole="button"\n\s+accessibilityLabel=\{a11y\} accessibilityHint="Opens the matchday results"/.test(ui), 'ring: labelled with a hint');
-ok(/testID="hud-net" accessibilityLabel=\{`Net income \$\{(?:hudMoney|moneyA11y)\(net\)\} per minute`\}/.test(ui), 'net/min line read as a sentence');
+ok(/testID="hud-net" accessibilityLabel=\{`Net income \$\{moneyA11y\(net\)\} per minute`\}/.test(ui), 'net/min line read as a sentence');
 const tier = src('components/WinChanceTier.tsx');
 ok(/accessible=\{!grouped\} accessibilityLabel=\{grouped \? undefined : t\.a11y\}/.test(tier), 'win tier: one VoiceOver element with the tier word');
 

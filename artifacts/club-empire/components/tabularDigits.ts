@@ -32,3 +32,9 @@ export function splitDigits(text: string): DigitSegment[] {
   }
   return out;
 }
+
+/** Factor (≤ 1) that makes `digits` cells of width `cell` fit in `maxWidth` pt; 1 when they already fit. */
+export function fitScale(cell: number, digits: number, maxWidth: number): number {
+  const total = cell * digits;
+  return total > maxWidth && maxWidth > 0 ? maxWidth / total : 1;
+}

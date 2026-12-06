@@ -8,6 +8,10 @@ import { advance, createGame } from './engine';
 import { formatMoney } from './money';
 
 const src = (p: string) => readFileSync(p, 'utf8');
+const walk = (dir: string): string[] => readdirSync(dir).flatMap(f => {
+  const p = join(dir, f);
+  return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [];
+});
 let n = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); n++; };
 assert.ok(!process.env.EXPO_PUBLIC_FCI_FLAGS, 'unset EXPO_PUBLIC_FCI_FLAGS before running checks');
@@ -54,7 +58,7 @@ ok(typo.numFont(14, 'I', true) === 'I' && typo.numFont(15, 'I', true) === typo.D
 const sig = (t: string) => (t.replace(/[^0-9]/g, '').replace(/^0+/, '').length);
 const parse = (t: string) => {
   const m = t.match(/^(-?)\$([\d.]+)(Qa|[KMBT])?$/); if (!m) return NaN;
-  return (m[1] ? -1 : 1) * Number(m[2]) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, Qa: 1e15 } as Record<string, number>)[m[3] ?? ''] ?? 1;
+  return (m[1] ? -1 : 1) * Number(m[2]) * (({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, Qa: 1e15 } as Record<string, number>)[m[3] ?? ''] ?? 1);
 };
 let sigOk = true; let closeOk = true; let bad = '';
 let seed = 7;
@@ -96,7 +100,33 @@ ok(decOk, `R2 decimal fuzz: ≤ 4 significant digits, one well-formed amount ${d
 // HUD and buttons: the same amount is the same text (both go through sig4Text over the RC text).
 let sameOk = true;
 for (let i = 0; i < 5_000; i++) { const v = 10 ** (rnd() * 17.9); if (typo.sig4Text(`Buy ${formatMoney(v)}`, true) !== `Buy ${typo.sig4Text(formatMoney(v), true)}`) sameOk = false; }
-ok(sameOk && typo.sig4Text('$9999.5 · $10000 · $4.35e+21', true) === '$10.00K · $10.00K · $4.35e+21', 'R2: one formatter for HUD and buttons; scientific text untouched');
+ok(sameOk && typo.sig4Text('$9999 · $10000 · $4.35e+21', true) === '$9999 · $10.00K · $4.35e+21', 'R2: one formatter for HUD and buttons; scientific text untouched');
+// Review-2 N2: only the exact formatMoney shapes are reformatted; store prices (any locale) pass through.
+const STORE = ['$0.99', '$149.99', '$1,299.00', '$4.900', '9,00 kr.', '€1.234,56', '¥1,200', 'US$149.99', '$1.299,00', 'CA$12.50', '£4.99', '$12.345', '1.234,56 $'];
+const storeBad = STORE.flatMap(p => [p, `Confirm purchase · ${p}`, `Confirm test purchase · ${p}`, `${p}.`]).filter(t => typo.sig4Text(t, true) !== t);
+ok(storeBad.length === 0, `N2: store prices unchanged with ui.typographyV2 ${storeBad.join(' | ')}`);
+// N3: an amount at the end of a sentence keeps its unit.
+ok(typo.sig4Text('Raises $123.45M.', true) === 'Raises $123.5M.' && typo.sig4Text('$12.35K, then $1.24M; ok', true) === '$12.35K, then $1.240M; ok' && typo.sig4Text('($123.45M)', true) === '($123.5M)', 'N3: punctuation after an amount');
+// Every formatMoney output shape is still recognised (else the 4-digit rule silently stops working).
+let shapeOk = true;
+for (let i = 0; i < 5_000; i++) { const v = 10 ** (rnd() * 17.9) * (i % 3 ? 1 : -1); const t = formatMoney(v); if (typo.sig4Text(`x ${t} y`, true) !== `x ${typo.moneySig4(parse(t))} y`) shapeOk = false; }
+ok(shapeOk, 'every formatMoney shape is matched');
+// Review M3: left-hand guard. A formatMoney-like amount glued to a letter, digit, "$", "." or "," is not ours.
+const LEFT = ['US$123.45M', 'A$12.3K', '1$123.45M', '.$123.45M', ',$123.45M', '$$123.45M', 'x-$123.45M', 'NZ$4560.5'];
+ok(LEFT.every(t => typo.sig4Text(t, true) === t) && typo.sig4Text(' $123.45M', true) === ' $123.5M' && typo.sig4Text('·$123.45M', true) === '·$123.5M'
+  && typo.sig4Text('(-$123.45M)', true) === '(-$123.5M)', 'left-hand guard: only free-standing amounts are reformatted');
+{
+  // Every Btn in the shop shows its caption raw (store prices come from RevenueCat/App Store).
+  // Review M3: every screen file that shows a store price: *Shop*.tsx, files importing revenueCatProducts
+  // and files using RevenueCat price fields (priceString / product.price).
+  const shopFiles = [...walk('app'), ...walk('components')].filter(f => /\.tsx$/.test(f)
+    && (/Shop[^/]*\.tsx$/.test(f) || /from '@\/components\/revenueCatProducts'|from '\.\/revenueCatProducts'|priceString|product\.price\b/.test(src(f)))).sort();
+  ok(shopFiles.includes('components/CashShop.tsx') && shopFiles.every(f => !/business\.tsx$/.test(f)), `store-price files found: ${shopFiles.join(', ')}`);
+  const btns = shopFiles.flatMap(f => src(f).match(/<Btn\b[\s\S]*?\/>/g) ?? []);
+  ok(btns.length >= 6 && btns.every(b => /\braw\b/.test(b)) && !shopFiles.some(f => /<CostBtn\b/.test(src(f))), `shop: all ${btns.length} buttons use raw (no A-DS-11 rounding of store prices)`);
+  const uiSrc = src('components/ui.tsx');
+  ok(/const shown = \(t: string\) => \(raw \? t : sig4Text\(t\)\);/.test(uiSrc) && /\{shown\(label\)\}<\/Text>/.test(uiSrc) && /\{shown\(sub\)\}<\/Text>/.test(uiSrc) && !/\{sig4Text\((label|sub)\)\}/.test(uiSrc), 'Btn: raw opts out of sig4Text');
+}
 
 // Font file and licence (A-DS-10: SIL OFL 1.1, bundled, no network).
 const font = 'assets/fonts/BigShoulders-Bold.ttf';
@@ -107,19 +137,13 @@ ok(/\.\.\.\(typographyOn\(\) \? \{ \[DISPLAY_FONT\]: require\('\.\.\/assets\/fon
 ok(/Inter_400Regular,\n  Inter_500Medium,\n  Inter_600SemiBold,\n  Inter_700Bold,/.test(layout), 'RC fonts unchanged');
 
 // 12 pt floor ratchet: raw sizes < 12 remain only in exempt or not-owned files.
-const walk = (dir: string): string[] => readdirSync(dir).flatMap(f => {
-  const p = join(dir, f);
-  return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : [];
-});
 const raw = [...walk('app'), ...walk('components')].filter(f => /fontSize: (9|10|11)\b/.test(src(f))).sort();
 // Permanent exemptions: the native tab bar (A-DS-13) and Grounds*.tsx (A-UX-36: unchanged).
 const EXEMPT = ['app/(tabs)/_layout.tsx', 'components/Grounds.tsx'];
-// Club/stadium files get fs() on claude/wp15b-dock; until that branch is combined they may still be raw.
-// A file in this list that already uses fs() must have no raw size left (ratchet).
-const PENDING_WP15B = ['app/(tabs)/index.tsx', 'components/FirstSteps.tsx', 'components/GroundUpgrade.tsx', 'components/Stadium.tsx', 'components/StockCard.tsx'];
-const outside = raw.filter(f => !EXEMPT.includes(f) && !PENDING_WP15B.includes(f));
+// Club/stadium files (WP15b, combined here) are on fs(): no pending list any more.
+const outside = raw.filter(f => !EXEMPT.includes(f));
 assert.deepEqual(outside, [], `text below 12 pt outside the exempt list: ${outside.join(', ')}`); n++;
-ok(raw.filter(f => PENDING_WP15B.includes(f)).every(f => !src(f).includes("from '@/components/typography'")), 'Club/stadium files: either untouched (pending WP15b) or fully on fs()');
+ok(['app/(tabs)/index.tsx', 'components/FirstSteps.tsx', 'components/GroundUpgrade.tsx', 'components/Stadium.tsx', 'components/StockCard.tsx'].every(f => src(f).includes("from '@/components/typography'")), 'Club/stadium files use fs() (WP15b)');
 
 // --- HUD v2 (A-DS-01) -------------------------------------------------------------------------------
 ok(hud.hudVariantFor(false, '/') === 'rc' && hud.hudVariantFor(false, '/squad') === 'rc', 'OFF: RC HUD everywhere');
@@ -188,8 +212,61 @@ ok(/accessibilityLabel=\{`\$\{sub \? `\$\{label\}, \$\{sub\}` : label\}\$\{exact
   ok((ui.match(/\{typographyOn\(\)\n\s+\? <TabNum /g) ?? []).length === 4 && /if \(typographyOn\(\)\) \{\n\s+return <TabNum testID="hud-net" label=/.test(ui), 'cash, NET pill, matchday clock, ring and net/min use cells only with the flag');
   ok(/<TabNum testID="cash"[^>]*\n\s+label=\{`Cash \$\{moneyA11y\(cash\)\}`\} \/>/.test(ui), 'cash: one label with the exact amount (N1: ", exactly" locked via moneyA11y)');
   ok(/accessible: true, accessibilityLabel: label \}\n\s+: \{ accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const \}/.test(ui), 'digit cells are never read one by one');
-  // Batch 2: WP18 adds the Dynamic Type cap (maxFontSizeMultiplier={scale}) to the same element.
-  ok(/: <Text (?:maxFontSizeMultiplier=\{scale\} (?:[^\n]*\n\s+)?)?style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
+  ok(/: <Text [^\n]*\n?\s*style=\{\[s\.cash, \{ color: c\.secondaryForeground \}\]\} testID="cash" accessibilityLabel=\{`Cash \$\{money\(cash\)\}`\}>\{money\(cash\)\}<\/Text>\}/.test(ui), 'flag OFF: the RC cash text');
+  // Combined with WP18: digit cells and their text follow the 1.3× HUD cap (cells measured at the capped scale).
+  // Review M2: digit cells only exist with ui.typographyV2, and then the cap applies even with a11y.dynamicType OFF.
+  ok(/const cap = maxScale \?\? HUD_MAX_FONT_SCALE;\n\s+const scaled = Math\.min\(fontScale, cap\);\n\s+const raw = digitCell\(font, size, scaled\);/.test(ui)
+    && (ui.match(/<Text (key=\{i\} |testID=\{testID\} )?maxFontSizeMultiplier=\{cap\}/g) ?? []).length === 3, 'TabNum: cell width and text use the HUD cap, also with a11y.dynamicType OFF');
+  ok((ui.match(/<TabNum /g) ?? []).length === 5 && (ui.match(/ maxScale=\{scale\}/g) ?? []).length === 4 && / maxScale=\{ringTextScale\(scale \?\? HUD_MAX_FONT_SCALE\)\} fit=\{RING_DIGITS_FIT\} \/>/.test(ui), 'every TabNum in the HUD carries the cap; the ring also fits');
+  // HUD cash on one line with digit cells (TF-A, ui.typographyV2), review M1: on 320 pt (SE 2/3 and mini
+  // with Display Zoom) and 375 pt, compact header (crest, title ≥ HEADER_TITLE_MIN, ring, gear, cash + shop
+  // "+", net/min under the cash), the widest 4-significant-digit amount stays ≥ 12 pt at every font scale.
+  // Layout numbers are read from ui.tsx so they cannot drift.
+  {
+    const num = (re: RegExp) => { const m = ui.match(re); assert.ok(m, `layout value ${re}`); return Number(m![1]); };
+    const padX = num(/header: \{ paddingHorizontal: (\d+)/); const gap = num(/row: \{ flexDirection: 'row', alignItems: 'center', gap: (\d+) \}/);
+    const ring = num(/ring: \{ width: (\d+)/); const gear = num(/gear: \{ width: (\d+)/); const plus = num(/shopPlus: \{ width: (\d+)/);
+    const plusGap = num(/style=\{\(\{ pressed \}\) => \[s\.row, \{ gap: (\d+), opacity/);
+    const crest = num(/label=\{club\.shortName\} size=\{(\d+)\} \/>\n\s+<View style=\{\{ flex: 1, marginLeft: \d+, minWidth: 0 \}\}/);
+    const titleMargin = num(/<View style=\{\{ flex: 1, marginLeft: (\d+), minWidth: 0 \}\} onLayout=\{onTitle\}>/);
+    const children = 5; // crest, title, ring, gear, cash column
+    const amounts = [999.9e15, -999.9e15, 999.9e12, 9_999, -9_999, 99.99, 1.235e6].map(v => typo.sig4Text(formatMoney(v), true));
+    const widest = amounts.reduce((w, t) => ([...t].length > [...w].length ? t : w));
+    ok(widest === '-$999.9Qa', 'widest 4-significant-digit amount');
+    const lines: string[] = []; let fitOk = true;
+    for (const W of [320, 375]) {
+      const titlePlusColumn = W - 2 * padX - crest - titleMargin - ring - gear - (children - 1) * gap;
+      // The room must not depend on what makes the column wide (cash line or the net/min line).
+      const rooms = [40, 120].map(net => {
+        const cashNow = 60; const line = cashNow + plusGap + plus; const column = Math.max(line, net);
+        return hud.cashRoom({ title: titlePlusColumn - column, cash: cashNow, line, column });
+      });
+      const room = rooms[0];
+      if (rooms[0] !== rooms[1]) fitOk = false;
+      for (const fontScale of [0.82, 1, 1.3, 2, 3.1]) {
+        const scaled = Math.min(fontScale, 1.3);
+        const cell = TD.digitCell('BigShoulders_700Bold', 24, scaled)!;
+        const k = TD.fitScale(cell, [...widest].length, room);
+        const pt = 24 * scaled * k;
+        if (!(pt >= 12 && [...widest].length * cell * k <= room + 1e-9)) fitOk = false;
+        if (fontScale === 1.3) lines.push(`${W} pt: room ${room} pt, ${pt.toFixed(1)} pt`);
+      }
+    }
+    ok(fitOk, `M1: "${widest}" on one line and ≥ 12 pt at 320 and 375 pt, font scale 0.82–3.1 (${lines.join('; ')})`);
+    ok(hud.HEADER_TITLE_MIN === 44 && hud.cashRoom({ title: 100, cash: 50 }) === 100 - 44 + 50 && hud.cashRoom({ title: 10, cash: 10 }) === 0
+      && hud.cashRoom({ title: 100, cash: 50, line: 78, column: 90 }) === 100 + 90 - 44 - 28, 'cashRoom: title gives up width down to 44 pt; slot width counts, the shop "+" does not');
+    // Floor: the cash never renders below 12 pt; if the room is smaller still, the title gives up the rest.
+    ok(/const floor = Math\.min\(1, TEXT_FLOOR \/ \(size \* scaled\)\);/.test(ui) && /fitText === undefined \? 1 : Math\.max\(floor, fitScale\(raw, \[\.\.\.text\]\.length, fitText\)\)/.test(ui), 'cash: 12 pt floor on the fit');
+    ok(/maxScale=\{scale\} fitText=\{fit\.room\}/.test(ui) && (ui.match(/onLayout=\{onTitle\}/g) ?? []).length === 2
+      && /<View style=\{\{ alignItems: 'flex-end' \}\} onLayout=\{onColumn\}>\n\s+<HeaderCash \/>\n\s+<NetLine \/>/.test(ui)
+      && /onLayout=\{fit\.onCash && \(\(e\) => fit\.onCash\?\.\(e\.nativeEvent\.layout\.width\)\)\}/.test(ui)
+      && /onLayout=\{fit\.onLine && \(\(e\) => fit\.onLine\?\.\(e\.nativeEvent\.layout\.width\)\)\}/.test(ui)
+      && /room: titleW !== null && cashW !== null \? cashRoom\(\{ title: titleW, cash: cashW, line: lineW \?\? undefined, column: columnW \?\? undefined \}\) : undefined,/.test(ui)
+      && /const cashFit = React\.useMemo\(\(\) => \(cashFitOn\n/.test(ui) && /\n\s+: \{\}\), \[cashFitOn, /.test(ui)
+      && /const cashFitOn = typographyOn\(\);/.test(ui) && /const onTitle = cashFitOn \?/.test(ui) && /const onColumn = cashFitOn \?/.test(ui),
+      'cash fit wired: measured by onLayout, only with ui.typographyV2');
+  }
+  ok(TD.fitScale(10, 4, 36) === 0.9 && TD.fitScale(8, 4, 36) === 1 && TD.fitScale(10, 0, 36) === 1, 'fitScale shrinks only when needed');
 }
 
 console.log(`wp06b-design checks passed (${n} assertions)`);

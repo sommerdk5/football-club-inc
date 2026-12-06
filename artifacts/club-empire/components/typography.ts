@@ -44,14 +44,27 @@ export function moneySig4(n: number): string {
 }
 
 /**
- * A-DS-11 for text holding formatMoney amounts (button captions). Every "$…" amount is parsed back and
- * shown again with moneySig4. The HUD goes through the same path (hudMoney in components/ui.tsx =
- * sig4Text(money(n))), so one amount always reads the same in the HUD and on a button. Display only:
- * the input is already rounded, so the result can be up to half a unit of the input's last digit
- * further off. Scientific amounts ("$4.35e+21") are left as they are. OFF: the text unchanged.
+ * Exactly the shapes game/money.ts formatMoney produces: "$12.34", "$4560", "$12.3K", "$1.23M" … "$1.23Qa"
+ * (optionally "-$"). Anything else is left alone: store prices ("$149.99", "$1,299.00", "$4.900"),
+ * other currencies and scientific amounts. The amount must not touch a letter, digit, "$", "." or "," on
+ * the left, and on the right neither a letter/digit nor a "." or "," that starts more digits, so sentence
+ * punctuation after an amount ("$123.45M.") is fine.
+ */
+const FORMAT_MONEY_RE = /(^|[^\w.,$-])(-?)\$(\d{1,2}\.\d{2}|\d{3,5}|\d{1,4}\.\dK|\d{1,4}\.\d{2}(?:M|B|T|Qa))(?!\w|[.,]\d)/g;
+
+/**
+ * A-DS-11 for text holding formatMoney amounts (button captions). Every formatMoney amount is parsed
+ * back and shown again with moneySig4. The HUD goes through the same path (hudMoney in
+ * components/ui.tsx = sig4Text(money(n))), so one amount always reads the same in the HUD and on a
+ * button. Display only: the input is already rounded, so the result can be up to half a unit of the
+ * input's last digit further off. Captions that are not from formatMoney (store prices) must also use
+ * Btn's `raw`. OFF: the text unchanged.
  */
 export function sig4Text(text: string, on: boolean = typographyOn()): string {
   if (!on) return text;
-  return text.replace(/(-?)\$(\d+(?:\.\d+)?)(Qa|[KMBT])?(?![\d.]|e[+-])/g, (_m, sign: string, num: string, unit: string | undefined) =>
-    moneySig4((sign ? -1 : 1) * Number(num) * (unit ? UNIT_VALUE[unit] : 1)));
+  return text.replace(FORMAT_MONEY_RE, (_m, pre: string, sign: string, body: string) => {
+    const unit = body.match(/(Qa|[KMBT])$/)?.[1];
+    const num = Number(unit ? body.slice(0, -unit.length) : body);
+    return pre + moneySig4((sign ? -1 : 1) * num * (unit ? UNIT_VALUE[unit] : 1));
+  });
 }

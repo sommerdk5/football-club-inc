@@ -30,3 +30,4 @@ Gren `claude/wp18-a11y` fra WP06b-commit'en `c7fa1ad`. Flagene `a11y.dynamicType
 
 - `node scripts/run-checks.mjs --skip-shop` (på `3763cf3`): 47 PASS, 0 FAIL, 1 SKIP (`capture-office-baseline`). Det dækker typecheck og den nye `wp18-a11y` med 25 assertions.
 - `node scripts/check-test-save-build.mjs --export` (separat trin): 200 assertions inkl. 9 expo-exports, alle PASS.
+- Efter review-rettelserne (på `02d6a48`): `run-checks --skip-shop` 47 PASS, 0 FAIL, 1 SKIP (`wp18-a11y` nu 45 assertions). `check-test-save-build --export` som separat trin: 200 assertions inkl. 9 expo-exports, PASS.
