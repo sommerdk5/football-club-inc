@@ -18,7 +18,7 @@ import { exactMoneyText, SETTINGS_ROUTE, SHOP_ROUTE, shopFromBalanceLabel } from
 import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { fs, numFont, sig4Text, typographyOn } from '@/components/typography';
-import { cashRoom, hudRows, hudVariantFor, ringOffset } from '@/components/hudShell';
+import { cashRoom, hudRows, hudVariantFor, quickChipLimit, ringOffset } from '@/components/hudShell';
 import { cashColumnEstimate, fullKicker, headerFit } from '@/components/headerFit';
 import { digitCell, fitScale, splitDigits } from '@/components/tabularDigits';
 import { HUD_MAX_FONT_SCALE, REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
@@ -244,21 +244,28 @@ function Hud() {
 }
 
 /** Quick-action chips (RC Hud; with ui.hudUnified the Club-only third row). Follows the tick (cash). */
-function QuickChips({ style }: { style?: ViewStyle }) {
+function QuickChips({ style, max }: { style?: ViewStyle; max?: number }) {
   const c = useColors();
   const { dispatch } = useGameActions();
   const game = useGameSelector((g) => g);
-  const sug = suggestions(game);
+  const all = suggestions(game);
+  const sug = max === undefined ? all : all.slice(0, max);
   const scale = useHudFontScale();
   // A-DS-23 (ui.designTokensV2): chip prices at full opacity; the RC 0.85 cream on turf is 4.15:1.
   const chipPriceOpacity = useFeatureFlag('ui.designTokensV2') ? 1 : undefined;
   // TF-A-06 (ui.nameFit, round 3 track A2): "Train V. Thomsen" or two lines, never "Train Valdemar Tho…".
   const nameFit = useFeatureFlag('ui.nameFit');
   const { fontScale } = useWindowDimensions();
+  // Visual check I-4: with a chip limit (narrow screens) the chips share one fixed row (flex), so none is cut
+  // at the screen edge; otherwise the RC horizontal scroller.
+  const Row: React.ComponentType<React.ComponentProps<typeof ScrollView>> = max === undefined ? ScrollView : View;
+  const rowProps = max === undefined
+    ? { horizontal: true, showsHorizontalScrollIndicator: false, style, contentContainerStyle: { gap: 6 } }
+    : { style: [style, { flexDirection: 'row' as const, gap: 6 }] };
   return (
     <>
       {sug.length > 0 && (
-        <ScrollView testID="hud-quick" horizontal showsHorizontalScrollIndicator={false} style={style} contentContainerStyle={{ gap: 6 }}>
+        <Row testID="hud-quick" {...rowProps}>
           {sug.map((q) => {
             const can = game.cash >= q.cost;
             const a = q.action;
@@ -266,13 +273,13 @@ function QuickChips({ style }: { style?: ViewStyle }) {
             return (
               <Pressable key={q.id} testID={`quick-${q.id}`} accessibilityRole="button" accessibilityLabel={`${q.label}, ${q.cost ? moneyA11y(q.cost) : q.sub}`}
                 onPress={() => { tap(); dispatch(q.action); }}
-                style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+                style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }, max !== undefined && { flex: 1, minWidth: 0 }]}>
                 <Text maxFontSizeMultiplier={scale} style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={fit ? fit.lines : 1}>{fit ? fit.text : q.label}</Text>
                 <Text maxFontSizeMultiplier={scale} style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }, chipPriceOpacity !== undefined && { opacity: chipPriceOpacity }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
               </Pressable>
             );
           })}
-        </ScrollView>
+        </Row>
       )}
     </>
   );
@@ -480,6 +487,9 @@ function IdentityGroup({ on, stacked, children }: { on: boolean; stacked: boolea
   return <View style={[s.row, stacked ? s.identityStacked : s.identity]}>{children}</View>;
 }
 
+/** Visual check I-3 (ui.hudUnified): button subtitles in the Club dock stay on one line (full text in VoiceOver). */
+const DockLine = React.createContext(false);
+
 /** Round 3 (ui.hudUnified): which tab bar covers the screens below; app/(tabs)/_layout.tsx provides it. */
 export const TabBarKindContext = React.createContext<TabBarKind>('none');
 
@@ -527,12 +537,12 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
   // Round 3 F3 (ui.hudUnified): one structure everywhere, Club adds quick actions below (hudRows).
   const pathname = usePathname();
   const variant = hudVariantFor(useFeatureFlag('ui.hudV2'), pathname);
-  const rows = hudRows(variant, unified, pathname);
+  const { width: winW, height: winH, fontScale } = useWindowDimensions();
+  const rows = hudRows(variant, unified, pathname, winH);
   // Review 2.0.0 D1: with any Part A header flag ON, the club name is not cut (components/headerFit.ts):
   // short kicker, shrink/wrap to 2 lines at >= 12 pt, or the identity on its own row. All OFF = RC.
   const shopPlus = useFeatureFlag('nav.shopFromBalance');
   const fitOn = variant !== 'rc' || unified || tabsV2 || shopPlus || cashFitOn;
-  const { width: winW, fontScale } = useWindowDimensions();
   const cashChars = useGameSelector((g) => (fitOn ? [...hudMoney(g.cash)].length : 0));
   const netText = useGameSelector((g) => {
     if (!fitOn || !rows.netUnderCash) return '';
@@ -547,8 +557,8 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
       cashChars, cashCell: digitCell(cashFitOn ? s.cash.fontFamily as string : F.b, 24, cashScale) ?? 24 * cashScale, plus: shopPlus ? 28 : 0,
       ...(rows.netUnderCash ? { net: netText, netSize: fs(11) * textScale } : {}),
     });
-    return headerFit({ width: winW, variant: rows.shell === 'rc' ? 'club' : rows.shell, gear: tabsV2, column, scale: textScale, kickerSize: fs(11), title, kicker, name: club.name });
-  }, [fitOn, fontScale, scale, cashFitOn, cashChars, shopPlus, rows.netUnderCash, rows.shell, netText, winW, tabsV2, title, kicker, club.name]);
+    return headerFit({ width: winW, variant: rows.shell === 'rc' ? 'club' : rows.shell, gear: tabsV2, column, scale: textScale, kickerSize: fs(11), title, kicker, name: club.name, shortKicker: unified });
+  }, [fitOn, fontScale, scale, cashFitOn, cashChars, shopPlus, rows.netUnderCash, rows.shell, netText, winW, tabsV2, title, kicker, club.name, unified]);
   const stacked = fit?.stacked === true;
   // Stacked: the identity is a full-width first line; the spacer before the controls measures the
   // title room for the cash fit instead (same cashRoom rule as beside the identity).
@@ -573,7 +583,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
         </View>
       </View>
       {rows.strip && <View style={[s.row, { marginTop: 8 }]}><MatchdayPill /></View>}
-      {rows.quick && <QuickChips style={{ marginTop: 8 }} />}
+      {rows.quick && <QuickChips style={{ marginTop: 8 }} max={quickChipLimit(winW)} />}
     </View>
   ) : (
     <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
@@ -603,7 +613,7 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
       {dock !== undefined && (
         <View testID="screen-dock" onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
           style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: space.dock, gap: 8, backgroundColor: c.background, borderTopWidth: 1, borderColor: c.border }}>
-          {dock}
+          <DockLine.Provider value={unified}>{dock}</DockLine.Provider>
         </View>
       )}
       {banner && <MatchBanner banner={banner} bottom={bannerAt} />}
@@ -645,6 +655,7 @@ type BtnProps = {
 
 export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 'primary', small, testID, exact, raw }: BtnProps) {
   const c = useColors();
+  const dockLine = React.useContext(DockLine);
   const { notify } = useGameActions();
   const reason = typeof reasonProp === 'function' ? reasonProp : () => reasonProp;
   // Unavailable actions are neutral grey (not faded red/green) so price and label stay readable.
@@ -670,7 +681,7 @@ export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 
       }]}
     >
       <Text style={{ color: fg, fontFamily: F.b, fontSize: small ? 13 : 15 }}>{shown(label)}</Text>
-      {sub ? <Text style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85 }}>{shown(sub)}</Text> : null}
+      {sub ? <Text numberOfLines={dockLine ? 1 : undefined} style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85 }}>{shown(sub)}</Text> : null}
     </Pressable>
   );
 }

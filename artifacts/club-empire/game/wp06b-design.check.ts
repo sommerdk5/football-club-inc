@@ -151,7 +151,7 @@ ok(hud.hudVariantFor(false, '/') === 'rc' && hud.hudVariantFor(false, '/squad') 
 ok(hud.hudVariantFor(true, '/') === 'club' && ['/squad', '/league', '/business', '/more', '/settings', '/team/3'].every(p => hud.hudVariantFor(true, p) === 'compact'), 'ON: Club full, everything else compact');
 ok(hud.ringOffset(0, 18) === 2 * Math.PI * 18 && hud.ringOffset(1, 18) === 0 && hud.ringOffset(Number.NaN, 18) === 2 * Math.PI * 18 && hud.ringOffset(2, 18) === 0, 'ring offset bounds');
 const ui = src('components/ui.tsx');
-ok(/const pathname = usePathname\(\);\n\s+const variant = hudVariantFor\(useFeatureFlag\('ui\.hudV2'\), pathname\);\n\s+const rows = hudRows\(variant, unified, pathname\);\n[\s\S]*?\n  const header = rows\.shell !== 'rc' \?/.test(ui), 'Screen picks the variant from the flag (round 3: rows from hudRows)');
+ok(/const pathname = usePathname\(\);\n\s+const variant = hudVariantFor\(useFeatureFlag\('ui\.hudV2'\), pathname\);\n\s+const \{ width: winW, height: winH, fontScale \} = useWindowDimensions\(\);\n\s+const rows = hudRows\(variant, unified, pathname, winH\);\n[\s\S]*?\n  const header = rows\.shell !== 'rc' \?/.test(ui), 'Screen picks the variant from the flag (round 3: rows from hudRows)');
 // Round 3 (ui.hudUnified OFF): hudRows gives exactly the ui.hudV2 / RC rows.
 ok(JSON.stringify(hud.hudRows('compact', false, '/squad')) === JSON.stringify({ shell: 'compact', ring: true, netUnderCash: true, pills: false, strip: false, quick: false })
   && ['rc', 'club'].every(v => JSON.stringify(hud.hudRows(v as 'rc' | 'club', false, '/squad')) === JSON.stringify({ shell: 'rc', ring: false, netUnderCash: false, pills: true, strip: false, quick: true })), 'unified OFF: RC and ui.hudV2 rows unchanged');
@@ -168,7 +168,7 @@ ok(/accessibilityLabel=\{`\$\{sub \? `\$\{label\}, \$\{sub\}` : label\}\$\{exact
 // Review N1: the HUD (RC and Club variant) renders the quick chips, labelled.
 {
   const hudFn = ui.slice(ui.indexOf('function Hud() {'), ui.indexOf('function NetLine() {'));
-  ok(/const sug = suggestions\(game\);/.test(hudFn) && /\{sug\.length > 0 && \([\s\S]*\{sug\.map\(\(q\) => \{[\s\S]*testID=\{`quick-\$\{q\.id\}`\}[\s\S]*\{q\.cost \? hudMoney\(q\.cost\) : q\.sub\}/.test(hudFn), 'N1: Hud renders the quick chips');
+  ok(/const all = suggestions\(game\);\n\s+const sug = max === undefined \? all : all\.slice\(0, max\);/.test(hudFn) && /\{sug\.length > 0 && \([\s\S]*\{sug\.map\(\(q\) => \{[\s\S]*testID=\{`quick-\$\{q\.id\}`\}[\s\S]*\{q\.cost \? hudMoney\(q\.cost\) : q\.sub\}/.test(hudFn), 'N1: Hud renders the quick chips');
 }
 
 // --- Tabular figures (A-DS-10, coordinator decision): fixed-width digit cells -----------------------

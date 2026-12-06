@@ -49,8 +49,16 @@ export type HudRows = {
   /** Quick-action chips. */
   quick: boolean;
 };
-export function hudRows(variant: HudVariant, unified: boolean, pathname: string): HudRows {
-  if (unified) return { shell: 'unified', ring: false, netUnderCash: true, pills: false, strip: true, quick: pathname === CLUB_PATH };
+/** Visual check I-3 (320×568): below this window height the Club HUD drops its quick-action row, so the
+ *  next-goal card and stadium card get room between the HUD and the dock (the dock and the next-goal card
+ *  carry the same main actions). iPhone SE 1st gen is 568 pt; SE 2/3 (667) keeps the row. */
+export const SHORT_SCREEN_HEIGHT = 600;
+/** Visual check I-4: below this width (320 pt, also Display Zoom on mini) at most 2 chips, so none is cut at the edge. */
+export const NARROW_SCREEN_WIDTH = 360;
+export const quickChipLimit = (width: number): number | undefined => (width < NARROW_SCREEN_WIDTH ? 2 : undefined);
+
+export function hudRows(variant: HudVariant, unified: boolean, pathname: string, windowHeight = Infinity): HudRows {
+  if (unified) return { shell: 'unified', ring: false, netUnderCash: true, pills: false, strip: true, quick: pathname === CLUB_PATH && !(windowHeight < SHORT_SCREEN_HEIGHT) };
   if (variant === 'compact') return { shell: 'compact', ring: true, netUnderCash: true, pills: false, strip: false, quick: false };
   return { shell: 'rc', ring: false, netUnderCash: false, pills: true, strip: false, quick: true };
 }

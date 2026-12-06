@@ -85,6 +85,9 @@ export type HeaderFitInput = {
   /** headerKicker(): "DIV 15" or "DIV 2 · TEAM NAME"; may be empty. */
   kicker: string;
   name: string;
+  /** ui.hudUnified (visual check I-1): when "DIV n · TEAM NAME" does not fit on one line, show "DIV n"
+   *  instead of cutting the team name. OFF/undefined = the earlier rule (team name may end in "…"). */
+  shortKicker?: boolean;
 };
 
 export type HeaderFit = {
@@ -117,9 +120,10 @@ function fitIn(i: HeaderFitInput, room: number): Omit<HeaderFit, 'stacked'> {
   const base = i.variant === 'club' ? HEADER_GEOMETRY.club.name : HEADER_GEOMETRY.compact.name;
   const k = i.kickerSize * i.scale;
   const full = fullKicker(i.title, i.kicker);
-  const kicker = !i.kicker || fits(textWidth(full, k, KICKER_LETTER_SPACING), room) ? full : i.kicker;
+  const kicker0 = !i.kicker || fits(textWidth(full, k, KICKER_LETTER_SPACING), room) ? full : i.kicker;
   // "DIV n" must always be readable; a long team name after it may truncate (by design, views.ts).
   const head = (i.kicker || full).split('  ·  ')[0].split(' · ')[0];
+  const kicker = i.shortKicker && kicker0 === i.kicker && !fits(textWidth(kicker0, k, KICKER_LETTER_SPACING), room) ? head : kicker0;
   const kickerOk = fits(textWidth(head, k, KICKER_LETTER_SPACING), room);
   const floor = TEXT_FLOOR;
   const oneLineMin = Math.max(floor, base - NAME_SHRINK_ON_ONE_LINE);
