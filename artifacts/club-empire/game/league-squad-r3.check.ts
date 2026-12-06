@@ -112,6 +112,7 @@ for (const { label, g } of snapshots) {
     const se = Math.sqrt(Math.max(r.expected - r.certain, 0.01) / TRIALS);
     ok(Math.abs(mean - r.expected) <= 4 * se + 0.25, `${label}, ${r.seasons}: mean ${mean.toFixed(2)} ≈ expected ${r.expected.toFixed(2)}`);
   }
+  ok(!AP.ageSummaryA11y(prof).includes('≈') && (AP.ageSummary(prof).includes('≈') ? AP.ageSummaryA11y(prof).includes('about ') : true), `${label}: VoiceOver summary says "about", not "≈"`);
   console.log(`L3 ${label}: ${prof.rows.map((r) => `${r.seasons}s ${r.certain}/${r.expected.toFixed(2)}/${r.possible}`).join(' · ')}; ages ${g.players.filter((p) => p.department === 4).map((p) => seniorAge(g, p)).join(',')}`);
 }
 
@@ -136,6 +137,11 @@ for (const { label, g } of snapshots) {
     for (const tb of v.tables) { const team = ladder.find((t) => t.id === tb.teamId); const own = tb.rows.find((r) => r.own && (!team || r.name === team.display)); if (own) { w += own.w; dr += own.d; l += own.l; } }
     ok(s.record === (w + dr + l ? `Season ${w}W ${dr}D ${l}L` : 'No league matches yet'), `dept ${d}: record ${s.record}`);
     ok(s.kicker === YS.youthKicker(v) && !/ROUND/.test(s.kicker), `dept ${d}: one-line kicker without the round (the round is on the next line)`);
+    // Review A2 #4: season and round for VoiceOver, collapsed and open.
+    const season = YS.youthSeasonA11y(v);
+    ok(season.includes(`Season ${v.season}`) || (v.seasonText !== undefined && season === v.seasonText.replace(/ · /g, ', ')), `dept ${d}: season in the VoiceOver text (${season})`);
+    ok(/Round \d+/.test(season), `dept ${d}: round in the VoiceOver season text`);
+    ok(s.a11y.includes(season) && YS.youthOpenA11y(v).includes(season) && YS.youthOpenA11y(v).startsWith(`${v.league}, ${v.format}, `), `dept ${d}: collapsed and open labels carry league, format, season and round`);
     // Compact: kicker + 3 short lines (the RC box is a header + one card per ladder team).
     ok([s.standing, s.next, s.record].every((x) => x.length <= 90), `dept ${d}: compact lines`);
     checked++;
@@ -151,6 +157,12 @@ for (const { label, g } of snapshots) {
   ok(src.includes("accessibilityState={{ expanded: false }}") && src.includes('accessibilityHint="Shows every team of this league"') && src.includes('▸') && src.includes('▾'),
     'chevron and VoiceOver hint/state on the box');
   ok(!/setItem|AsyncStorage|persist/.test(readFileSync('components/squadView/youthSummary.ts', 'utf8')), 'no save field for the open state');
+  // Review A2 #4: open box keeps the heading role on the team count; only the chevron is the button.
+  const head = src.slice(src.indexOf('const heroHead = '), src.indexOf('return (', src.indexOf('const heroHead = ')));
+  ok(/accessibilityRole="header"[^>]*>\s*\{v\.teams\.length\}/.test(head), 'heroHead: the team-count line is a header');
+  const openBranch = src.slice(src.indexOf(') : collapse ? ('), src.indexOf(') : heroHead()}'));
+  ok(/<View [^>]*>\s*\{heroHead\(true\)\}\s*<Pressable[^>]*accessibilityState=\{\{ expanded: true \}\}/.test(openBranch.replace(/\/\/[^\n]*\n/g, '')) && openBranch.includes('accessibilityLabel={youthOpenA11y(v)}') && openBranch.includes('minWidth: 44, minHeight: 44'),
+    'open box: heroHead outside the fold button (44 pt), label with season and round');
 }
 
 // --- 4. F4: labels never break inside a word -------------------------------------------------------
@@ -205,6 +217,16 @@ for (const { label, g } of snapshots) {
 
 // --- 5. TF-A-06: names at 320 and 390 pt ----------------------------------------------------------
 {
+  // Review A2 #7: stack titles. Ladder teams "Youth A"; Development teams keep a distinguishing name.
+  ok(NF.teamStackTitle('Youth', 'A', 'Frostwick Beacons', 320) === 'Youth A', 'stack title: ladder team "Youth A"');
+  ok(NF.teamStackTitle('Senior', null, 'Senior', 320) === 'Senior', 'stack title: Senior');
+  ok(NF.teamStackTitle('Youth', 'Dev', 'Oak Owls', 390) === 'Oak Owls', 'stack title: Development team keeps its name when it fits');
+  const longDev = NF.teamStackTitle('Youth', 'Dev', 'Harbourside-upon-Wexley Kestrels', 320, 1.3);
+  ok(longDev === 'Youth · Kestrels', `stack title: long Development name falls back to "Youth · Kestrels" (${longDev})`);
+  for (const w of WIDTHS) for (const sc of SCALES) {
+    const t = NF.teamStackTitle('Children', 'Dev', 'Harbourside-upon-Wexley Kestrels', w, sc);
+    ok(t !== 'Children' && t.includes('Kestrels'), `stack title at ${w} pt ×${sc} distinguishes Development teams (${t})`);
+  }
   // Longest player names per pool (given × family, two families for Spanish), as the engine builds them.
   const longest = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).slice(0, 3);
   const players: { name: string; nationality: string }[] = [];
@@ -255,6 +277,43 @@ for (const { label, g } of snapshots) {
   ok(squad.includes("labels={[...DEPARTMENTS]} />}") && squad.includes('{isLast && view === \'department\' && agesOn && <AgeProfileCard'), 'Squad: RC Seg when OFF, age card only with its flag');
   ok(ui.includes("numberOfLines={fit ? fit.lines : 1}>{fit ? fit.text : q.label}</Text>") && ui.includes('const fit = nameFit ? chipTitleFit('), 'HUD chip: RC label when OFF (only the label part of ui.tsx changed)');
   ok(ov.includes('numberOfLines={fit ? 2 : 1}') && ov.includes('fontSize: fit ? fit.size : 15'), 'Team view: RC name when OFF');
+
+  // Review A2 #1: each branch is selected by its flag. Every A2 flag variable in these files is
+  // declared exactly as `const <var> = useFeatureFlag('<flag>')`, never assigned again, with the
+  // expected number of reads per file (a hard-coded `true` or a dropped read fails here).
+  const FLAG_OF = { simple: 'league.simplified', collapse: 'squad.youthCollapse', nameFit: 'ui.nameFit', agesOn: 'squad.ageProfile' } as const;
+  const READS: Record<string, Partial<Record<keyof typeof FLAG_OF, number>>> = {
+    'app/(tabs)/league.tsx': { simple: 2 },
+    'components/league.tsx': { simple: 2, nameFit: 2 },
+    'components/DepartmentLeague.tsx': { collapse: 1, simple: 1, nameFit: 1 },
+    'app/team/[id].tsx': { simple: 1, nameFit: 1 },
+    'app/(tabs)/squad.tsx': { simple: 1, nameFit: 1, agesOn: 1 },
+    'components/TeamOverview.tsx': { nameFit: 1 },
+    'components/ui.tsx': { nameFit: 1 },
+  };
+  for (const [file, want] of Object.entries(READS)) {
+    const text = read(file);
+    for (const v of Object.keys(FLAG_OF) as (keyof typeof FLAG_OF)[]) {
+      const decls = [...text.matchAll(new RegExp(`\\b(?:const|let|var)\\s+${v}\\s*=\\s*([^;\\n]*)`, 'g'))].map((m) => m[1].trim());
+      ok(decls.length === (want[v] ?? 0), `${file}: ${want[v] ?? 0} declaration(s) of ${v} (found ${decls.length})`);
+      for (const d of decls) ok(d === `useFeatureFlag('${FLAG_OF[v]}')`, `${file}: ${v} = useFeatureFlag('${FLAG_OF[v]}') (found "${d}")`);
+      ok(!new RegExp(`(^|[^\\w.=!<>])${v}\\s*=[^=>{]`, 'm').test(text.replace(new RegExp(`\\b(?:const|let|var)\\s+${v}\\s*=`, 'g'), '')), `${file}: ${v} is never reassigned`);
+    }
+  }
+  // Review A2 #1: VoiceOver keeps the full names behind every shortened label.
+  ok(dept.includes('labels={tabs.map((t) => t.short)} a11yLabels={tabs.map((t) => t.full)}') && dept.includes('a11y: tabs[i].full'), 'table tabs: short label shown, full name read (FitSeg and DeptChips)');
+  ok(read('components/squadView/FitSeg.tsx').includes('accessibilityLabel={a11yLabels?.[i] ?? labels[i]}'), 'FitSeg: tabs read their a11y label');
+  ok(ui.includes('accessibilityLabel={`${q.label}, ${q.cost ? moneyA11y(q.cost) : q.sub}`}'), 'HUD chip: VoiceOver reads the full RC label, not the short name');
+  ok(ov.includes('accessibilityLabel={`${t.full}'), 'Team view: VoiceOver reads the full team name');
+  ok(/accessible accessibilityLabel=\{r\.a11y\}/.test(league) && (league.match(/accessibilityLabel=\{r\.a11y\}/g) ?? []).length >= 3, 'LeagueTable rows (inline, stacked, RC): full-row a11y label');
+  // Review A2 #3: both heroes show the same matchday + season/round kicker (E's wording), visually and for VoiceOver.
+  ok(hub.includes('<View testID="hub-kicker">{heroKicker}</View>') && (hub.match(/\{heroKicker\}/g) ?? []).length === 2
+    && hub.includes('accessibilityLabel={kicker.a11y(`Matchday ${nextMd} · `, hubSeasonLabels(game))}'), 'F4 hero keeps MATCHDAY N and the season/round (shared kicker)');
+  // Review A2 #6: scrolling tabs reveal the selected tab.
+  const seg = read('components/squadView/FitSeg.tsx');
+  ok(seg.includes('useEffect(reveal, [value, mode])') && seg.includes('scroller.current?.scrollTo('), 'FitSeg: the selected tab is scrolled into view');
+  // Review A2 #5: no "≈" in the age card's VoiceOver label.
+  ok(read('components/squadView/AgeProfileCard.tsx').includes('${ageSummaryA11y(a)}'), 'age card: a11y summary says "about"');
 }
 
 console.log(`league-squad-r3: ${n} checks ok`);
