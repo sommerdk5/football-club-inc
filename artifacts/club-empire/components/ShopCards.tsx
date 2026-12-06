@@ -9,7 +9,7 @@ import { F } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
 import { TAP_MIN, TYPE } from '@/constants/tokens';
 import { HUD_MAX_FONT_SCALE } from '@/components/a11yShell';
-import { PACK_VISUALS, SHOP_ICON, type ShopIconName } from '@/components/shopCardsModel';
+import { PACK_CARD, PACK_VISUALS, SHOP_ICON, packCardA11y, type ShopIconName } from '@/components/shopCardsModel';
 
 const cap = HUD_MAX_FONT_SCALE;
 
@@ -40,13 +40,19 @@ function SizeBars({ tier }: { tier: number }) {
 export function BestValueBadge() {
   const c = useColors();
   return (
-    <View testID="best-value-badge" style={{ alignSelf: 'flex-start', backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+    <View testID="best-value-badge" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ alignSelf: 'flex-start', backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
       <Text maxFontSizeMultiplier={cap} style={{ fontFamily: F.b, fontSize: TYPE.caption.size, lineHeight: TYPE.caption.line, letterSpacing: 0.6, color: c.accentForeground }}>BEST VALUE</Text>
     </View>
   );
 }
 
-/** One cash pack. `contents` is CashShop's income line, `action` its unchanged Review button. */
+/**
+ * One cash pack. `contents` is CashShop's income line, `action` its unchanged Review button.
+ * Two rows so the name keeps the full text width at 320 pt and 1.3× (review R1): the price and the
+ * button sit on their own row below and wrap onto two lines if they do not fit side by side.
+ * VoiceOver reads one label with name, best value, contents and price (R2); the badge and the price
+ * text are not read separately.
+ */
 export function ShopPackCard({ packKey, name, price, contents, contentsA11y, bestValue, action }: {
   packKey: string; name: string; price: string | undefined; contents: string; contentsA11y?: string; bestValue: boolean; action: React.ReactNode;
 }) {
@@ -56,23 +62,35 @@ export function ShopPackCard({ packKey, name, price, contents, contentsA11y, bes
     <View
       testID={`cash-pack-${packKey}`}
       style={{
-        flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: c.radius,
-        backgroundColor: c.card, borderWidth: bestValue ? 2 : 1, borderColor: bestValue ? c.accent : c.border,
+        gap: PACK_CARD.rowGap, padding: PACK_CARD.padding, borderRadius: c.radius,
+        backgroundColor: c.card, borderWidth: bestValue ? PACK_CARD.border : 1, borderColor: bestValue ? c.accent : c.border,
+        margin: bestValue ? 0 : PACK_CARD.border - 1,
       }}
     >
-      <ShopIcon name={v.icon} tone={bestValue ? 'gold' : 'turf'} />
-      <View style={{ flex: 1, gap: 3 }}>
-        {bestValue && <BestValueBadge />}
-        <View accessible accessibilityLabel={`${name}${bestValue ? ', best value: most club cash for the price' : ''}. ${contentsA11y ?? contents}`} style={{ gap: 3 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text maxFontSizeMultiplier={cap} style={{ flexShrink: 1, fontFamily: F.s, fontSize: TYPE.body.size, lineHeight: TYPE.body.line, color: c.foreground }}>{name}</Text>
-            <SizeBars tier={v.tier} />
-          </View>
+      <View
+        testID={`cash-pack-${packKey}-info`}
+        accessible
+        accessibilityLabel={packCardA11y(name, contentsA11y ?? contents, price, bestValue)}
+        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: PACK_CARD.gap }}
+      >
+        <View style={{ width: PACK_CARD.icon, alignItems: 'center', gap: 6 }}>
+          <ShopIcon name={v.icon} tone={bestValue ? 'gold' : 'turf'} size={PACK_CARD.icon} />
+          <SizeBars tier={v.tier} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          {bestValue && <BestValueBadge />}
+          <Text maxFontSizeMultiplier={cap} style={{ fontFamily: F.s, fontSize: TYPE.body.size, lineHeight: TYPE.body.line, color: c.foreground }}>{name}</Text>
           <Text testID={`cash-pack-${packKey}-income`} maxFontSizeMultiplier={cap} style={{ fontFamily: F.r, fontSize: TYPE.footnote.size, lineHeight: TYPE.footnote.line, color: c.mutedForeground }}>{contents}</Text>
         </View>
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 6, minWidth: 88 }}>
-        <Text testID={`cash-pack-${packKey}-price`} maxFontSizeMultiplier={cap} style={{ fontFamily: F.b, fontSize: TYPE.headline.size, lineHeight: TYPE.headline.line, color: c.foreground }}>
+      <View testID={`cash-pack-${packKey}-buy-row`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 6 }}>
+        <Text
+          testID={`cash-pack-${packKey}-price`}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+          maxFontSizeMultiplier={cap}
+          style={{ flexShrink: 1, fontFamily: F.b, fontSize: TYPE.headline.size, lineHeight: TYPE.headline.line, color: c.foreground }}
+        >
           {price ?? 'Price unavailable'}
         </Text>
         {action}
