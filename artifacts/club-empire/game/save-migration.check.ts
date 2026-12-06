@@ -20,6 +20,8 @@ import { assert, canonical, FakeStorage, hashOf, isObject, Killed, START, Suite,
 import { NOT_IN_BUILD, NOT_IN_BUILD_V2, NOT_IN_BUILD_V21, persist, save as api, WP02_PRESENT, WP02_V2_PRESENT, WP02_V21_PRESENT } from '../../../tests/save/wp02';
 import * as rc from './fixtures/rc120/game/engine';
 import { sha256 } from '../../../tests/save/harness';
+import { readFileSync } from 'node:fs';
+import { classifyLoadError, loadClub, saveOptions } from '../context/clubLoad';
 
 type Raw = Record<string, any>;
 const suite = new Suite('save-migration');
@@ -425,8 +427,34 @@ async function main() {
     }
   });
 
-  await suite.pending('A-SAV-05', '"save from a newer version" screen: UI shows the explanation instead of the error screen', 'WP06',
-    'WP06 UI on top of NewerSaveError (not a WP02/WP03 check)');
+  // Activated with the WP02 GameContext integration (batch 2): context/clubLoad.ts decides, GameProvider
+  // renders components/NewerSaveScreen.tsx. Headless: the decision is run, the two screens are read.
+  await suite.test('A-SAV-05', '"save from a newer version" screen: a newer save shows the explanation (no "Start new club", nothing written); a damaged save does not', async () => {
+    const base = JSON.parse(buildA[1].raw) as Raw;
+    const tooNew = JSON.stringify({ ...base, [api.SCHEMA_KEY]: { id: 'TF9', n: api.CURRENT_SCHEMA.n + 8, min: api.CURRENT_SCHEMA.n + 1 } });
+    for (const on of [false, true]) {
+      const disk = new FakeStorage([[SAVE_KEY, tooNew], [curPersist.BACKUP_KEY, buildA[0].raw]]);
+      let failure: ReturnType<typeof classifyLoadError> | null = null;
+      try { await loadClub(disk, false, START, () => {}, saveOptions(() => on)); } catch (e) { failure = classifyLoadError(e); }
+      assert.ok(failure, `flag ${on ? 'ON' : 'OFF'}: a newer save loaded`);
+      assert.equal(failure!.kind, 'newer', `flag ${on ? 'ON' : 'OFF'}: classified as ${failure!.kind}`);
+      assert.equal(failure!.canStartNewClub, false, 'a newer save must never offer "Start new club"');
+      assert.deepEqual(disk.writes, [], 'nothing may be written for a newer save');
+    }
+    // A damaged (not newer) save is not shown as "newer".
+    const damaged = new FakeStorage([[SAVE_KEY, '{"version":2,"cash":']]);
+    let other: ReturnType<typeof classifyLoadError> | null = null;
+    try { await loadClub(damaged, false, START, () => {}, saveOptions(() => true)); } catch (e) { other = classifyLoadError(e); }
+    assert.ok(other === null || other.kind !== 'newer', 'a damaged save was classified as "newer"');
+    // The provider shows the newer screen exactly for kind 'newer'; the screen explains and only retries.
+    const ctx = readFileSync('context/GameContext.tsx', 'utf8');
+    assert.match(ctx, /setNewerSave\(\s*failure\.kind === 'newer'\s*\)/, 'GameProvider does not derive newerSave from the load failure');
+    assert.match(ctx, /newerSave \? <NewerSaveScreen /, 'GameProvider does not render NewerSaveScreen for a newer save');
+    const screen = readFileSync('components/NewerSaveScreen.tsx', 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.match(screen, /newer version/i, 'the screen does not explain that the save is from a newer version');
+    assert.doesNotMatch(screen, /new club|startNewClub|reset\(|createClub/i, 'the newer-save screen offers a way to start over');
+    assert.match(screen, /Try again/, 'the screen has no retry');
+  });
 
   suite.finish();
 }

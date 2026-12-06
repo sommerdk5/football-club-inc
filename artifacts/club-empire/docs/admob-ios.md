@@ -24,7 +24,7 @@
 - **No banners.**
 - **Consent:** Google UMP (`gatherConsent`) runs before any ad request; requests are blocked when `canRequestAds` is false, consent setup fails, or a privacy form is open. When UMP requires it, "Ad privacy choices" is available in the Shop's sponsor section. UMP/setup errors are shown in English, and consent can be retried. A refusal does not request ads.
 - **ATT:** not requested. All requests are non-personalised and the app does not track, so no ATT prompt or `NSUserTrackingUsageDescription` is added. If personalised ads are wanted later, add ATT first.
-- **Age-appropriate:** max ad content rating PG; not child-directed. Confirm this matches the App Store age rating.
+- **Age-appropriate:** max ad content rating G (App Store age rating 4+, guideline 2.5.18); not child-directed.
 - **Privacy manifest:** app-level `NSPrivacyTracking=false` with required-reason APIs for React Native. The Google Mobile Ads SDK ships its own privacy manifest.
 - **SKAdNetwork:** Google's `cstr6suwn9.skadnetwork` is included.
 

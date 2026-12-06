@@ -1,0 +1,57 @@
+{
+  "seed 1": {
+    "game 0": "6978b721",
+    "views 0": "7945c601",
+    "game 1": "590584d6",
+    "views 1": "83333af5",
+    "game 2": "4155a2ce",
+    "views 2": "e72d8b29",
+    "game 3": "b0b8eea7",
+    "views 3": "6a206425",
+    "final": "b0b8eea7"
+  },
+  "seed 2": {
+    "game 0": "1ce0dc6d",
+    "views 0": "2f955a9d",
+    "game 1": "77b172e4",
+    "views 1": "30358c63",
+    "game 2": "92d26b97",
+    "views 2": "e506bdca",
+    "game 3": "c73eca23",
+    "views 3": "59a0c877",
+    "final": "c73eca23"
+  },
+  "seed 3": {
+    "game 0": "f6f8a86b",
+    "views 0": "78841d44",
+    "game 1": "28ab9b71",
+    "views 1": "959bc863",
+    "game 2": "7343cc28",
+    "views 2": "1b5c8c81",
+    "game 3": "08063eaf",
+    "views 3": "ebae54f9",
+    "final": "08063eaf"
+  },
+  "seed 4": {
+    "game 0": "8bd54db6",
+    "views 0": "daa3a53b",
+    "game 1": "f3a4f7bb",
+    "views 1": "24fc4751",
+    "game 2": "d20c56ed",
+    "views 2": "abcea6dd",
+    "game 3": "062df604",
+    "views 3": "a19c33d2",
+    "final": "062df604"
+  },
+  "seed 5": {
+    "game 0": "26c90200",
+    "views 0": "59332f6a",
+    "game 1": "cd1a8977",
+    "views 1": "2292344c",
+    "game 2": "f9c408ed",
+    "views 2": "7e664ca8",
+    "game 3": "a5e14070",
+    "views 3": "4023818a",
+    "final": "a5e14070"
+  }
+}

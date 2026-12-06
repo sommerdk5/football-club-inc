@@ -47,7 +47,7 @@ async function initializeAds() {
   initialization = (async () => {
     const ads = await loadAdsModule();
     await ads.default().setRequestConfiguration({
-      maxAdContentRating: ads.MaxAdContentRating.PG,
+      maxAdContentRating: ads.MaxAdContentRating.G,
       tagForChildDirectedTreatment: false,
       tagForUnderAgeOfConsent: false,
     });

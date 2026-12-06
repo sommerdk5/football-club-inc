@@ -9,6 +9,7 @@ import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, tap } from '@/components/ui';
+import { fs } from '@/components/typography';
 
 const officeOf = (key: OfficeKey) => OFFICES.find(o => o.key === key)!;
 
@@ -57,7 +58,7 @@ export function OfficeDetail({ office, onDone }: { office: OfficeKey; onDone?: (
       </Text>
       <Text style={{ fontFamily: F.m, fontSize: 14, color: c.foreground, lineHeight: 20 }}>{o.effect}</Text>
       <View style={{ backgroundColor: c.muted, borderRadius: 14, padding: 12, gap: 6 }}>
-        <Text style={{ fontFamily: F.b, fontSize: 11, letterSpacing: 1.3, color: c.mutedForeground }}>{owned ? 'ACTIVE EFFECT · WITHOUT → WITH' : 'PREVIEW · NOW → AFTER PURCHASE'}</Text>
+        <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.3, color: c.mutedForeground }}>{owned ? 'ACTIVE EFFECT · WITHOUT → WITH' : 'PREVIEW · NOW → AFTER PURCHASE'}</Text>
         {lines.map((l, i) => <Text key={i} style={{ fontFamily: F.m, fontSize: 13, color: c.foreground, fontVariant: ['tabular-nums'], lineHeight: 19 }}>{l}</Text>)}
       </View>
       {owned ? (

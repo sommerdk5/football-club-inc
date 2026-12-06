@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import type { Game } from '@/game/engine';
 import { Btn, Crest, F, tap } from '@/components/ui';
+import { fs } from '@/components/typography';
 
 const KIT = ['#E4482F', '#14213D', '#F4C430', '#3FA35B', '#4F7CFF', '#8C5CF0', '#FF8A3D', '#2BB3A8', '#FFFBF0', '#1B1B1F'];
 // Spoken names for the kit swatches (VoiceOver would otherwise read nothing).
@@ -21,7 +22,7 @@ export function ClubForm({ initial, submitLabel, onSubmit, onSkip }: { initial: 
   const [secondary, setSecondary] = useState(initial.secondary);
   const valid = name.trim().length >= 2 && shortName.trim().length >= 2;
   const input = { backgroundColor: c.background, borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 12, fontFamily: F.s, fontSize: 16, color: c.foreground };
-  const label = { fontFamily: F.b, fontSize: 11, letterSpacing: 1.2, color: c.mutedForeground };
+  const label = { fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.2, color: c.mutedForeground };
   const swatches = (val: string, set: (v: string) => void, id: string, group: string) => (
     <View accessibilityRole="radiogroup" accessibilityLabel={group} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {/* hitSlop 4 = half the 8pt gap: 38pt targets without neighbouring swatches overlapping. */}

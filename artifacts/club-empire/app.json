@@ -12,6 +12,9 @@
       "bundleIdentifier": "dk.asstudio.footballclubinc",
       "buildNumber": "7",
       "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyTrackingDomains": [],

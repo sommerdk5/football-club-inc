@@ -14,7 +14,7 @@ import {
 } from './archive';
 import { CURRENT_POOL_VERSION, poolClubFactor, poolClubName, poolSize } from './clubs';
 import { LEAGUE_NAMES, YOUTH_DEPTS, divisionCap, rounds, type LeagueConfig } from './config';
-import { closeScorerSeason, creditMatch, reconcileCareers, scorerKey, seniorScorerKey, teamOfPlayers } from './careers';
+import { closeScorerSeason, creditMatch, reconcileCareers, retireMissing, scorerKey, seniorScorerKey, syncCareers, teamOfPlayers } from './careers';
 import { hashInts, poisson, RNG, stream, unit } from './rng';
 import { expectedGoals, ladder, strengthInputs, teamStrength, type StrengthInputs } from './strength';
 import {
@@ -425,19 +425,34 @@ export function matchdayContext(g: Game, ls: LeagueState, cfg: LeagueConfig): Ma
 
 /** Plays one shared matchday for every youth group, plus friendlies, IN PLACE on `ls`.
  *  Reads `g`, never writes it. */
-export type SeniorMatch = { id: number; gf: number; season: number };
+/** `xi` (B1/B1b, A-FIX-22, flag fix.lastMatchCredit): the senior starting XI taken by the engine
+ *  right before the match was played. Volatile, never saved. Without it (RC behaviour) the XI is
+ *  read after the match, when retirements and departures have already happened. */
+export type SeniorMatch = { id: number; gf: number; season: number; xi?: readonly Player[] };
 
 export function playMatchdayInPlace(g: Game, ls: LeagueState, cfg: LeagueConfig, senior?: SeniorMatch) {
   syncTeams(g, ls, cfg);
   const ctx = matchdayContext(g, ls, cfg);
   const seniorTeam = activeTeam(ls, 4, 0);
-  reconcileCareers(g, ls, cfg, teamOfPlayers(ctx.rosters, seniorTeam, g));
+  const teamOf = teamOfPlayers(ctx.rosters, seniorTeam, g);
+  if (senior?.xi) {
+    // B1/B1b order: add careers -> credit the XI that played -> close the senior season (top
+    // scorer) -> only then move departed players to the alumni. Only ls.car/alu/tsc differ.
+    syncCareers(g, ls, cfg, teamOf);
+    const careers = new Map((ls.car ?? []).map(c => [c.id, c]));
+    if (seniorTeam) creditMatch(g, ls, careers, senior.xi, senior.gf, seniorScorerKey(ls.seed, senior.id), seniorTeam.id, true, senior.season);
+    syncSenior(g, ls, cfg);
+    retireMissing(g, ls, cfg);
+  } else {
+    reconcileCareers(g, ls, cfg, teamOf);
+    const careers = new Map((ls.car ?? []).map(c => [c.id, c]));
+    // Senior apps/goals from the Senior match just played (score from g.league; scorers drawn
+    // with the league RNG, so g.rng and the engine stay untouched). Before syncSenior, so a
+    // season-ending match counts for that season's top scorer.
+    if (senior && seniorTeam) creditMatch(g, ls, careers, deptPlayers(g, 4).slice(0, 11), senior.gf, seniorScorerKey(ls.seed, senior.id), seniorTeam.id, true, senior.season);
+    syncSenior(g, ls, cfg);
+  }
   const careers = new Map((ls.car ?? []).map(c => [c.id, c]));
-  // Senior apps/goals from the Senior match just played (score from g.league; scorers drawn
-  // with the league RNG, so g.rng and the engine stay untouched). Before syncSenior, so a
-  // season-ending match counts for that season's top scorer.
-  if (senior && seniorTeam) creditMatch(g, ls, careers, deptPlayers(g, 4).slice(0, 11), senior.gf, seniorScorerKey(ls.seed, senior.id), seniorTeam.id, true, senior.season);
-  syncSenior(g, ls, cfg);
   const teams = new Map(ls.teams.map(t => [t.id, t]));
   const { season, round } = ls.cal;
   const F = cfg.forfeitGoals;

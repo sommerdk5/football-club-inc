@@ -147,7 +147,7 @@ export function mergeDeviceShop(...states: (DeviceShopState | null)[]): DeviceSh
 export function buildExport(game: object, meta: { appVersion: string; bundleVariant: BundleVariant; now: number }): string;
 export function parseExport(text: string): { envelope: ExportEnvelope; save: string };
 export type ImportGate = { buildGuardPassed: boolean; importFlag: boolean; environmentOk: boolean };
-export function importGateFromEnv(env?: Record<string, string | undefined>, environmentOk?: boolean): ImportGate;
+export function importGateFromEnv(env?: Record<string, string | undefined>, environmentOk?: boolean): ImportGate;  // environmentOk: aktivt testslot (indebærer currentTestEnvironment().ok)
 export function importAllowed(gate: ImportGate | null | undefined): boolean;
 export function prepareImport(text: string, now: number, device: DeviceShopState): { raw: string; schema: SchemaMarker; stripped: string[] };
 export function importSave(slot: TestSlotStorage, text: string, opts: { now: number; gate: ImportGate; deviceStorage: SaveStorage }): Promise<{ backupKey: string | null; schema: SchemaMarker }>;

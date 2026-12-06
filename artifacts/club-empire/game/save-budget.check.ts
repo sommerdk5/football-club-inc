@@ -12,6 +12,9 @@ import { autopilot } from './sim';
 import { corpus, rc120Saves } from '../../../tests/save/corpus';
 import { assert, START, Suite, TIER, utf8Bytes } from '../../../tests/save/harness';
 import { frameworkWrites, WP02_PRESENT } from '../../../tests/save/wp02';
+import { withWp05Flags } from './calendarFlags';
+import { currentClubSeason } from './calendar';
+import { clkFilled } from './save/clk';
 
 const suite = new Suite('save-budget');
 const HARD_LIMIT = 400_000;
@@ -70,7 +73,6 @@ async function main() {
     const writeMs = median(Array.from({ length: 31 }, () => { const t = performance.now(); JSON.stringify(largest); return performance.now() - t; }));
     // Club-year change = the advance() step in which the senior season rolls over, on a 100 h club.
     let g = cur.parseSave(rc120Saves([100])[0].raw);
-    // TODO(WP05): measure on the club calendar (clk) once it exists; see the pending case below.
     const yearMs: number[] = [];
     for (let guard = 0; yearMs.length < 5 && guard < 5000; guard++) {
       const season = g.league.season;
@@ -89,8 +91,29 @@ async function main() {
     assert.ok(yearChange < PERF.yearChangeMs * factor, `club-year change ${yearChange.toFixed(2)} ms >= ${PERF.yearChangeMs * factor} ms`);
   });
 
-  await suite.pending('A-SAV-30', 'club-year change measured on the WP05 club calendar (clk) instead of the senior season rollover', 'WP05',
-    'WP05 club calendar in clk (the proxy uses the senior season rollover until then)');
+  // Activated with WP05 (batch 2): the same budget on the club calendar, i.e. with the WP05 flags ON
+  // and the clk section maintained on every step (catch-up + clkAfterStep inside advance()).
+  await suite.test('A-SAV-30', `club-year change on the WP05 club calendar (clk maintained) < ${PERF.yearChangeMs} ms (${enforcePerf ? 'enforced' : 'reported; fails only > 3x'})`, async () => {
+    let g = cur.parseSave(await frameworkWrites(rc120Saves([100])[0].raw, START)) as cur.Game & { clk?: unknown };
+    const yearMs: number[] = [];
+    withWp05Flags(['calendar.clubCalendar', 'fix.matchCounters'], () => {
+      for (let guard = 0; yearMs.length < 5 && guard < 5000; guard++) {
+        const season = currentClubSeason(g);
+        const step = cur.matchSeconds(g);
+        const t = performance.now();
+        const next = cur.advance(g, step) as typeof g;
+        const ms = performance.now() - t;
+        if (currentClubSeason(next) !== season) yearMs.push(ms);
+        g = guard % 10 === 0 ? autopilot(next, 5) as typeof g : next;
+      }
+    });
+    assert.ok(clkFilled(g.clk), 'clk was not maintained during the measurement (WP05 flags or framework frame missing)');
+    assert.ok(yearMs.length >= 3, 'could not observe 3 club-year changes');
+    const yearChange = median(yearMs);
+    console.log(`          club-year change (club calendar, clk) median ${yearChange.toFixed(2)} ms of [${yearMs.map(x => x.toFixed(1)).join(', ')}]`);
+    const factor = enforcePerf ? 1 : 3;
+    assert.ok(yearChange < PERF.yearChangeMs * factor, `club-year change ${yearChange.toFixed(2)} ms >= ${PERF.yearChangeMs * factor} ms`);
+  });
 
   suite.finish();
 }
