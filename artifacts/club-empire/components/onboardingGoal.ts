@@ -7,7 +7,7 @@
 // texts, order and routes as FirstSteps.tsx / clubModel.clubSteps); nothing else here is used.
 
 import {
-  act, atCap, canPromote, capacities, capacityBottlenecks, count, economy, facilityPrice, leagueEligibility, unlockPrice, upgradeCost,
+  act, atCap, canPromote, capacities, capacityBottlenecks, count, economy, facilityPrice, leagueEligibility, recruitPrice, unlockPrice, upgradeCost,
   type Action, type Game, type Player,
 } from '../game/engine';
 import { DEPARTMENTS } from '../game/config';
@@ -73,7 +73,7 @@ export type NextGoal = {
 export type StageHint = { stage: number; next: { name: string; hint: string; reachable: boolean } | null } | null;
 
 const FACILITY_LABEL: Record<keyof Game['facilities'], string> = {
-  coaches: 'Coach', balls: 'Balls', equipment: 'Kit', lockers: 'Lockers', pitch: 'Pitch', clubhouse: 'Clubhouse', recruitment: 'Recruitment', social: 'SoMe center',
+  coaches: 'Coaches', balls: 'Balls', equipment: 'Kit', lockers: 'Lockers', pitch: 'Pitch', clubhouse: 'Clubhouse', recruitment: 'Recruitment', social: 'SoMe center',
 };
 /** Same order and tie-break as the engine's capacity suggestion (engine.suggestions 'cap'). */
 const CAP_ORDER = ['coaches', 'balls', 'equipment', 'lockers', 'clubhouse', 'pitch'] as const;
@@ -125,6 +125,7 @@ export function signLock(game: Game): { why: string; unlock: string } | null {
  * current net income, roughly when it unlocks. Pure presentation of existing numbers.
  */
 export function cashLock(cost: number, cash: number, netPerMin: number): string | null {
+  if (cost <= 0) return null; // free actions (promotion, a rescue recruit) never wait for cash
   if (cash >= 0 && cash >= cost) return null;
   if (cash < 0) return 'Cash is below $0. Purchases unlock once income brings it back above zero.';
   const short = cost - cash;
@@ -242,6 +243,19 @@ export function nextGoal(game: Game, stage: StageHint = null): NextGoal {
     detail: 'Matches play while the app is open. A stronger squad and a fuller stadium help.', progress: null,
     cta: { kind: 'route', label: 'Open League', route: { pathname: '/league' } }, blocked: null };
 }
+
+/** Signing price shown on a goal button: the engine's live recruitPrice (a rescue recruit while
+ *  in debt is free), so the card never shows "$2.00" for a free signing (review R2). */
+export function withRecruitPrice(cta: GoalCta, price: number): GoalCta {
+  if (cta.kind !== 'action' || cta.action.type !== 'recruit') return cta;
+  return { ...cta, cost: price, label: `Sign a player · ${price === 0 ? 'Free rescue' : money(price)}` };
+}
+export const liveCta = (cta: GoalCta, game: Game): GoalCta => withRecruitPrice(cta, recruitPrice(game));
+
+/** Review R1: the dock button changes meaning in place (Sign a player ↔ Make room); taps are
+ *  ignored for this long after a change, so a fast double tap cannot buy a facility unseen. */
+export const DOCK_SWITCH_GUARD_MS = 1000;
+export const dockTapAllowed = (changedAt: number, now: number): boolean => !(now - changedAt < DOCK_SWITCH_GUARD_MS);
 
 /** Net income per minute (for cashLock), from the engine. */
 export const netPerMinute = (game: Game): number => economy(game).net;

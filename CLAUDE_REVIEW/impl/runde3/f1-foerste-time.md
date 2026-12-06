@@ -70,7 +70,8 @@ Afdelinger: C Children, Y Youth, T Talent, A Academy, S Senior (· = låst). "Ro
 - **Sæsonbanneret vinder.** Et resultat erstatter aldrig et synligt sæsonbanner.
 - **Ingen kø.** Ved et hop vises kun det nyeste resultat, og et resultat ældre end 8 s vises aldrig (også efter baggrund).
 - **Offline spiller ingen kampe,** så der vises intet ved tilbagekomst. Det er testet med `reconcile` efter 2 t.
-- **Uændret banner-state og timer:** 4,8/6/7 s. Annonce-pacing (InterstitialPacer) er derfor uændret. Striben skjuler sig blot tidligere.
+- **Banner-state og timer er uændrede (4,8/6/7 s)**, og striben skjuler sig blot tidligere. Annonce-pacing og antallet af annoncer er uændret.
+- **Præcisering (review R4):** med flaget ON bliver et resultat, der kommer inden for 7 s efter et sæsonbanner, droppet. Der sker ingen `setBanner`, ingen nulstilling af timeren og ingen haptic. Banner-state slutter derfor med sæson-timeren i stedet for 4,8 s efter resultatet. I det sjældne sammenfald kan en forfalden annonce komme op til ca. 4,8 s tidligere, men stadig først når banneret er lukket og spilleren er inaktiv.
 - **Valget er flyttet** ordret fra GameContext til `components/matchdayBanner.ts` og paritetstestet mod den gamle kode på motorstrømme (OFF og ON).
 
 ## Ikke verificeret / åbne punkter
@@ -83,3 +84,15 @@ Afdelinger: C Children, Y Youth, T Talent, A Academy, S Senior (· = låst). "Ro
 - **"Make room" fjerner aldrig en spiller.** Knappen køber kun kapacitet (`makeRoomAction` = `buy` af en kapacitetsfacilitet). Den sælger, frigiver og nedskalerer ikke, og den flytter ingen spillere. Derfor er der ingen bekræftelsesdialog. Check: `onboarding-road` 4b, på ≈ 240 tilstande.
 - **Prisen står på knappen før handlingen.** Knappen ved næste mål viser altid sin pris ("Train · $2.00", "Open Youth · $25.00") eller "· Free" ved forfremmelse. Docken viser prisen i knappens anden linje. Check: `onboarding-road` 4b.
 - **HUD-chipsene** (ui.tsx, spor A1) er ikke ændret af spor B. De viser allerede pris eller "+$" under etiketten.
+
+## Review-rettelser (REVIEW-r3-onboarding-5cc6e02)
+
+- **R1:** dockens knap ignorerer tryk i 1 s efter skift mellem "Sign a player" og "Make room" (`dockTapAllowed`). Der er ingen dialog. Tests: Make room sender `buy` af flaskehalsnøglen til samme pris og mærkat som HUD-chippen, plus test af tryk-spærren.
+- **R2:** når kassen er under $0 og der er plads, viser kortet signeringen med motorens live-pris, "Sign a player · Free rescue", som docken gør. Gratis handlinger får aldrig låselinjen "below $0". Test: kortets pris = motorens fradrag (0).
+- **R3:**
+  - Dockens undertekst er forkortet til "+ Coaches $8.00 · 5/5".
+  - Kortets detaljelinje er begrænset til 2 linjer.
+  - Mærkaten "+ Coaches" er nu ens i HUD, kort og dock.
+  - Ikke visuelt genverificeret ved 320 pt.
+- **R4:** præciseret ovenfor, i flagbeskrivelsen og i WP04-tabellen.
+- **R5:** iPhone-tjek i TF-B.

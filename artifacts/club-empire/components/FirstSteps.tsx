@@ -1,14 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { capacities, count, economy, leagueEligibility, type Game } from '@/game/engine';
+import { capacities, count, economy, leagueEligibility, recruitPrice, type Game } from '@/game/engine';
 import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { Bar, Btn, Card, CostBtn, F, Muted, tap } from '@/components/ui';
 import { fs } from '@/components/typography';
-import { cashLock, makeRoom, makeRoomAction, nextGoal, type GoalCta, type StageHint } from '@/components/onboardingGoal';
+import { cashLock, dockTapAllowed, makeRoom, makeRoomAction, nextGoal, withRecruitPrice, type GoalCta, type StageHint } from '@/components/onboardingGoal';
 
 type Step = { id: string; title: string; detail: string; done: boolean; action: string; onPress: () => void };
 
@@ -113,9 +113,11 @@ export function NextGoalCard({ game, stage = null }: { game: Game; stage?: Stage
   const { dispatch } = useGameActions();
   // The goal ignores cash (no flicker); only the lock line below follows the tick.
   const goal = useMemo(() => nextGoal(game, stage), [game, stage]);
-  const lock = useCashLock(goal.cta);
+  // A signing is priced live (rescue recruits are free while in debt), as the dock shows it.
+  const signPrice = useGameSelector((g) => (goal.cta.kind === 'action' && goal.cta.action.type === 'recruit' ? recruitPrice(g) : -1));
+  const cta = signPrice >= 0 ? withRecruitPrice(goal.cta, signPrice) : goal.cta;
+  const lock = useCashLock(cta);
   const locked = goal.blocked ?? lock;
-  const cta = goal.cta;
   const run = () => { if (cta.kind === 'action') dispatch(cta.action); else router.push(cta.route as never); };
   return (
     <View testID="next-goal" accessible={false}
@@ -126,7 +128,7 @@ export function NextGoalCard({ game, stage = null }: { game: Game; stage?: Stage
       </View>
       {goal.progress && <Bar value={goal.progress.done / goal.progress.total} color={c.turf} height={6} />}
       <Text testID="next-goal-title" accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 17, color: c.foreground }} numberOfLines={2}>{goal.title}</Text>
-      <Text style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }} numberOfLines={3}>{goal.detail}</Text>
+      <Text style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }} numberOfLines={2}>{goal.detail}</Text>
       {locked && (
         <View testID="next-goal-locked" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
           <Feather name="lock" size={13} color={c.foreground} style={{ marginTop: 2 }} />
@@ -149,12 +151,17 @@ export function NextGoalCard({ game, stage = null }: { game: Game; stage?: Stage
 export function DockSignButton({ game, cost, total, cap }: { game: Game; cost: number; total: number; cap: number }) {
   const { dispatch } = useGameActions();
   const net = useGameSelector((g) => economy(g).net);
-  if (total < cap) {
+  // Review R1: the button changes meaning in place; ignore taps for a moment after it does.
+  const mode = total < cap ? 'sign' : 'room';
+  const seen = useRef({ mode, at: -Infinity });
+  if (seen.current.mode !== mode) seen.current = { mode, at: Date.now() };
+  const guarded = (fn: () => void) => () => { if (dockTapAllowed(seen.current.at, Date.now())) fn(); };
+  if (mode === 'sign') {
     return <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap}`} cost={cost}
-      onPress={() => dispatch({ type: 'recruit' })} />;
+      onPress={guarded(() => dispatch({ type: 'recruit' }))} />;
   }
   const r = makeRoom(game);
-  return <CostBtn testID="make-room" kind="primary" label="Make room" sub={`${r.label} ${money(r.cost)} · ${total}/${cap} full`} cost={r.cost}
+  return <CostBtn testID="make-room" kind="primary" label="Make room" sub={`${r.label} ${money(r.cost)} · ${total}/${cap}`} cost={r.cost}
     short={(shortfall) => cashLock(r.cost, r.cost - shortfall, net) ?? ''}
-    onPress={() => dispatch(makeRoomAction(game))} />;
+    onPress={guarded(() => dispatch(makeRoomAction(game)))} />;
 }

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { act, advance, capacities, count, createGame, economy, suggestions, unlockPrice, type Action, type Game } from './engine';
+import { act, advance, capacities, count, createGame, economy, recruitPrice, suggestions, unlockPrice, type Action, type Game } from './engine';
 import { isFeatureEnabled } from './contracts';
 import { clubWith } from './league/testSupport';
 import { formatMoney } from './money';
 import { CAPACITY_KEYS } from './engine';
 import { clubSteps } from '../components/club/clubModel';
 import {
-  actionBlock, bottleneck, makeRoomAction, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
+  actionBlock, bottleneck, makeRoomAction, dockTapAllowed, DOCK_SWITCH_GUARD_MS, liveCta, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
 } from '../components/onboardingGoal';
 
 // F1 (round 3, flag onboarding.roadFirst): next goal, locked reasons, no dead ends, and scripted
@@ -104,7 +104,7 @@ eq(cashLock(5, -2, 3), 'Cash is below $0. Purchases unlock once income brings it
 eq(cashLock(2, 5, 1), null, 'affordable: no lock');
 {
   const g = createGame(START);
-  eq(signLock(g), { why: 'Squad full: 5/5 places.', unlock: 'Coach, balls and kit all limit the squad to 5: raise each one.' }, 'sign locked at start: why + which facilities');
+  eq(signLock(g), { why: 'Squad full: 5/5 places.', unlock: 'Coaches, balls and kit all limit the squad to 5: raise each one.' }, 'sign locked at start: why + which facilities');
   const g2 = act(act(g, { type: 'buy', key: 'coaches' }).game, { type: 'buy', key: 'balls' }).game;
   eq(bottleneck(g2), 'equipment', 'kit is the last limit');
   eq(capacityAfter(g2, 'equipment'), 10, 'kit +5 → 10 places');
@@ -207,7 +207,7 @@ for (const on of [false, true]) {
 
 // 4b. Owner rules (round 3): Make room never removes a player; every action button shows its price.
 {
-  const priced = (n: NextGoal) => n.cta.kind !== 'action' || (n.cta.cost === 0 ? /· Free$/.test(n.cta.label) : n.cta.label.includes(formatMoney(n.cta.cost)));
+  const priced = (n: NextGoal) => n.cta.kind !== 'action' || (n.cta.cost === 0 ? /· Free( rescue)?$/.test(n.cta.label) : n.cta.label.includes(formatMoney(n.cta.cost)));
   const states: Game[] = [];
   for (const on of [false, true]) {
     let g = createGame(START + 21);
@@ -231,8 +231,45 @@ for (const on of [false, true]) {
   }
   const fsrc = readFileSync('components/FirstSteps.tsx', 'utf8');
   const dock = fsrc.slice(fsrc.indexOf('export function DockSignButton'));
-  ok(!/'sell'|'downsize'|confirm/.test(dock) && dock.includes('dispatch(makeRoomAction(game))'), 'dock Make room dispatches only the capacity purchase');
-  ok(dock.includes('sub={`${r.label} ${money(r.cost)} · ${total}/${cap} full`}') && dock.includes("sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap}`}"), 'dock buttons show their price on the button');
+  ok(!/'sell'|'downsize'|confirm/.test(dock) && dock.includes('onPress={guarded(() => dispatch(makeRoomAction(game)))}'), 'dock Make room dispatches only the capacity purchase');
+  ok(dock.includes('sub={`${r.label} ${money(r.cost)} · ${total}/${cap}`}') && dock.includes("sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap}`}"), 'dock buttons show their price on the button');
+}
+
+// 4c. Review fixes R1/R2 (r3-onboarding @ 5cc6e02).
+{
+  // R1: Make room dispatches exactly the engine's capacity purchase (buy, bottleneck key, its price).
+  for (const g of [createGame(START), act(createGame(START), { type: 'buy', key: 'coaches' }).game, clubWith(8, [10, 0, 0, 0, 0], { level: () => 1 })]) {
+    const full = { ...g, facilities: { ...g.facilities } };
+    const r = makeRoom(full);
+    eq(makeRoomAction(full), { type: 'buy', key: r.key }, `Make room = buy ${r.key}`);
+    const hud = suggestions(full).find((q) => q.id === 'cap');
+    if (count(full) >= capacities(full).total) eq([hud?.action, hud?.cost, hud?.label], [{ type: 'buy', key: r.key }, r.cost, r.label], 'same purchase, price and label as the HUD chip');
+    const paid = act({ ...full, cash: 1000 }, makeRoomAction(full)).game;
+    eq(1000 - paid.cash, r.cost, 'engine charges the shown price');
+  }
+  // R1: tap guard after the dock button changes meaning.
+  const t0 = 50_000;
+  ok(dockTapAllowed(-Infinity, t0), 'no change seen: taps allowed');
+  ok(!dockTapAllowed(t0, t0) && !dockTapAllowed(t0, t0 + DOCK_SWITCH_GUARD_MS - 1), 'taps ignored right after Sign → Make room');
+  ok(dockTapAllowed(t0, t0 + DOCK_SWITCH_GUARD_MS), 'taps work again after the guard');
+  eq(DOCK_SWITCH_GUARD_MS, 1000, 'guard ≈ 1 s');
+  const fsrc = readFileSync('components/FirstSteps.tsx', 'utf8');
+  const dock = fsrc.slice(fsrc.indexOf('export function DockSignButton'));
+  ok(dock.includes('if (seen.current.mode !== mode) seen.current = { mode, at: Date.now() };') && dock.includes('if (dockTapAllowed(seen.current.at, Date.now())) fn();')
+    && dock.includes("onPress={guarded(() => dispatch({ type: 'recruit' }))}"), 'both dock actions go through the guard');
+  // R2: in debt with room the card prices the signing as the engine charges it (free rescue).
+  const base = act(act(act(createGame(START), { type: 'buy', key: 'coaches' }).game, { type: 'buy', key: 'balls' }).game, { type: 'buy', key: 'equipment' }).game;
+  const debt = { ...base, cash: -3, players: base.players.map((p, i) => (i === 0 ? { ...p, level: 2 } : p)) };
+  const n = nextGoal(debt);
+  ok(n.cta.kind === 'action' && n.cta.action.type === 'recruit', 'debt with room: goal is a signing');
+  const live = liveCta(n.cta, debt);
+  const charged = debt.cash - act(debt, { type: 'recruit' }).game.cash;
+  ok(live.kind === 'action' && live.cost === charged && live.cost === recruitPrice(debt) && live.cost === 0, `card price = engine charge (${charged})`);
+  eq(live.kind === 'action' ? live.label : '', 'Sign a player · Free rescue', 'shown as Free rescue, like the dock');
+  eq(cashLock(live.kind === 'action' ? live.cost : 1, debt.cash, 1), null, 'no "below $0" lock on a free signing');
+  const paidSign = liveCta(n.cta, { ...debt, cash: 10 });
+  ok(paidSign.kind === 'action' && paidSign.cost === 2 && paidSign.label === 'Sign a player · $2.00', 'with cash the normal price');
+  ok(fsrc.includes('const cta = signPrice >= 0 ? withRecruitPrice(goal.cta, signPrice) : goal.cta;') && fsrc.includes('const lock = useCashLock(cta);'), 'card uses the live price for button and lock');
 }
 
 // 5. Wiring (source scans): flag OFF renders the RC screens unchanged.

@@ -187,7 +187,7 @@ export const FLAG_REGISTRY = Object.freeze({
   'ui.matchdayBanner': def({
     owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
     reqIds: ['A-MDB-01', 'A-MDB-02', 'A-MDB-03'],
-    description: 'Compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour); fade only with Reduce Motion; the season banner wins; never shown for a stale result. Same events, banner timer and ads.',
+    description: 'Compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is dropped: no banner, timer or haptic for it); never shown for a stale result. Same events and ad rules.',
   }),
 } satisfies Record<string, FlagDef>);
 
