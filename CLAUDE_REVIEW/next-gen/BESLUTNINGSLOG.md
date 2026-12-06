@@ -323,3 +323,7 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 4. Option B: ejeren er positiv. Trinvis vejledning udarbejdes (mindst mulige rettigheder; hemmeligheder aldrig i GitHub/kildekode; ingen certifikater slettes/tilbagekaldes). Opsætning foretages af ejeren.
 5. Ejeren accepterer, at 10. dec er ambitiøs, og at en Apple-afvisning kan forsinke. **Kvaliteten må ikke tilsidesættes for datoen.**
 Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
+
+## TF-A og fysisk iPhone-test (ejeren, 6. dec 2026)
+- Ejeren beder om TF-A fra **77794eb**. Buildet startes fra ejerens PC (lokale signeringsfiler; Option B ikke sat op endnu) efter testflight/30-tf-a-hjemme.md.
+- **Krav:** alle efterfølgende ændringer (kampdagsfix, sæsonbanner, produktionsprofil, fejlrettelser fra produktgennemgangen m.m.) skal testes på en **fysisk iPhone** før endelig lancering. Konsekvens: mindst én TF-B-build (build ≥ 9) med alle ændringer før produktionsbuildet; produktionsbuildet får et build-nummer over TF-B.
