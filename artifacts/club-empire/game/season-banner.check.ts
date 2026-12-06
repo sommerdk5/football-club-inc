@@ -168,15 +168,21 @@ for (const [name, s] of Object.entries(scenarios)) {
 }
 assert.equal(pickSeasonEvent([match(1)], false), null);
 {
-  const ctx = readFileSync('context/GameContext.tsx', 'utf8');
-  assert.ok(/const seasonV2 = isFeatureEnabled\('ui\.seasonBanner'\);\s*const pick = pickSeasonEvent\(fresh, seasonV2\);/.test(ctx), 'GameContext selects through pickSeasonEvent(fresh, flag)');
+  // Round 3 (F2): the selection moved verbatim from GameContext into components/matchdayBanner.ts
+  // selectBanner() (OFF/ON parity with the previous inline code: game/matchday-banner.check.ts).
+  const ctx = readFileSync('components/matchdayBanner.ts', 'utf8');
+  const gc = readFileSync('context/GameContext.tsx', 'utf8');
+  assert.ok(/const seasonV2 = isFeatureEnabled\('ui\.seasonBanner'\);\s*const spec = selectBanner\(game, fresh, md, newMatchday, seasonV2\);/.test(gc), 'GameContext selects through selectBanner(…, ui.seasonBanner)');
+  assert.ok(/const pick = pickSeasonEvent\(fresh, seasonV2\);/.test(ctx), 'selectBanner selects through pickSeasonEvent(fresh, flag)');
   assert.ok(/\.\.\.\(seasonV2 && pick\?\.retired\.length \? \{ retired: pick\.retired \} : \{\}\)/.test(ctx), 'retired is only attached with the flag ON');
-  // R2 (G): GameContext drives the haptic through seasonHaptic (CHAMPIONS = success), not the RC kind test.
+  // R2 (G): the haptic comes from seasonHaptic (CHAMPIONS = success), not the RC kind test.
   assert.ok(ctx.includes('const seasonFeel = pick && !combined ? seasonHaptic(pick.kind) : null;'), 'haptic from seasonHaptic(pick.kind)');
-  assert.ok(/if \(seasonFeel === 'success' \|\| \(\(kind === 'match' \|\| kind === 'matchday'\) && won\)\) Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Success\)/.test(ctx), 'success haptic for seasonFeel success');
-  assert.ok(/else if \(seasonFeel === 'warning'\) Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Warning\)/.test(ctx), 'warning haptic for seasonFeel warning');
-  assert.ok(!/kind === 'promoted' \|\| \(\(kind === 'match'/.test(ctx), 'RC kind-based haptic is gone');
-  assert.ok(ctx.includes("setTimeout(() => setBanner(null), season ? 7000 : combined ? 6000 : 4800)"), 'banner timer unchanged (ad pacing reads only the banner)');
+  assert.ok(ctx.includes("seasonFeel === 'success' || ((kind === 'match' || kind === 'matchday') && won) ? 'success' : seasonFeel === 'warning' ? 'warning' : 'light'"), 'success / warning / light haptic mapping');
+  assert.ok(/if \(spec\.haptic === 'success'\) Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Success\)/.test(gc), 'success haptic');
+  assert.ok(/else if \(spec\.haptic === 'warning'\) Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Warning\)/.test(gc), 'warning haptic');
+  assert.ok(!/kind === 'promoted' \|\| \(\(kind === 'match'/.test(ctx + gc), 'RC kind-based haptic is gone');
+  assert.ok(ctx.includes('durationMs: season ? 7000 : combined ? 6000 : 4800'), 'banner timer unchanged (ad pacing reads only the banner)');
+  assert.ok(gc.includes('bannerTimer.current = setTimeout(() => { setBanner(null); bannerNow.current = null; }, spec.durationMs);'), 'GameContext uses the selected timer');
   const ui = readFileSync('components/ui.tsx', 'utf8');
   const mb = ui.slice(ui.indexOf('export function MatchBanner('), ui.indexOf('function MatchdayBanner('));
   assert.ok(/if \(seasonV2 && banner\.kind !== 'match'\) return <SeasonBanner/.test(mb), 'SeasonBanner only with the flag ON');

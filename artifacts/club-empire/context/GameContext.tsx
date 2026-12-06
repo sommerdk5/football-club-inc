@@ -20,9 +20,9 @@ import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/a
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
 import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
-import { matchdayMoments, matchdayResults, matchdaySummary, milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
+import { milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
 import { isFeatureEnabled } from '@/game/contracts/featureFlags';
-import { pickSeasonEvent, seasonHaptic } from '@/components/seasonBanner';
+import { mayReplace, selectBanner } from '@/components/matchdayBanner';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
@@ -30,7 +30,9 @@ type Action = Parameters<typeof act>[1];
 type Status = 'loading' | 'ready' | 'error';
 /** 'matchday' (L1-b, U2): ONE banner for a whole shared matchday (youth + Senior).
  *  'champions' and `retired` only with flag ui.seasonBanner (components/seasonBanner.ts, plan/17 A1/A2). */
-export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' | 'champions' | 'matchday'; summary?: MatchdaySummary; retired?: GameEvent[] };
+export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' | 'champions' | 'matchday'; summary?: MatchdaySummary; retired?: GameEvent[];
+  /** Flag ui.matchdayBanner only: wall-clock time the banner was raised (stale results are never shown). */
+  at?: number };
 
 /** Stable for the provider's lifetime: callbacks and the live game store. */
 interface GameActions {
@@ -143,7 +145,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const claimedRef = useRef<readonly string[] | null>(null);
   const warnShownFor = useRef<Game | null>(null);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dismissBanner = useCallback(() => { setBanner(null); if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
+  /** Banner showing now (kind + when), for the season-first rule of ui.matchdayBanner. */
+  const bannerNow = useRef<{ kind: Banner['kind']; at: number } | null>(null);
+  const dismissBanner = useCallback(() => { setBanner(null); bannerNow.current = null; if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
 
   const notify = useCallback((m: string) => {
     setMessage(m);
@@ -353,32 +357,25 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (game.eventId === seenRef.current && !newMatchday) return;
     const fresh = game.events.filter((e) => e.id > seenRef.current);
     seenRef.current = game.eventId;
-    const rev = [...fresh].reverse();
-    // ui.seasonBanner OFF: the newest season event (RC). ON: the season-finished event outranks
-    // "X retired"; retirements ride along on the banner (A1). Same events, same timer.
-    const seasonV2 = isFeatureEnabled('ui.seasonBanner');
-    const pick = pickSeasonEvent(fresh, seasonV2);
-    const season = pick?.event;
-    const match = rev.find((e) => e.kind === 'match');
     const warns = fresh.filter((e) => e.kind === 'warning');
-    // A finished Senior season keeps its own banner variants; otherwise a matchday with more
-    // than the Senior match alone becomes the combined matchday banner.
-    const summary = newMatchday && !season ? matchdaySummary(matchdayResults(game), md, matchdayMoments(game)) : null;
-    const combined = summary && (summary.results > 1 || !match) ? summary : null;
-    const main = season ?? match;
-    if (combined || main) {
-      const kind: Banner['kind'] = combined ? 'matchday' : !pick ? 'match' : pick.kind;
-      const event: GameEvent = combined ? (match ?? { id: -md, kind: 'match', title: combined.headline, text: combined.consequence ?? '' }) : main!;
-      setBanner({ key: combined ? 1e9 + md : main!.id, event, match: season ? match : undefined, kind, summary: combined ?? undefined, ...(seasonV2 && pick?.retired.length ? { retired: pick.retired } : {}) });
+    // Selection (components/matchdayBanner.ts, unchanged): ui.seasonBanner OFF = the newest season
+    // event (RC); ON = the season-finished event outranks "X retired" (A1). Same events, same timer.
+    const seasonV2 = isFeatureEnabled('ui.seasonBanner');
+    const spec = selectBanner(game, fresh, md, newMatchday, seasonV2);
+    // ui.matchdayBanner (F2): a result never replaces a season banner that is still showing, and
+    // the banner carries its wall-clock time so a stale result is never shown. OFF: as before.
+    const strip = isFeatureEnabled('ui.matchdayBanner');
+    const now = Date.now();
+    if (spec && (!strip || mayReplace(bannerNow.current, spec.banner, now))) {
+      setBanner(strip ? { ...spec.banner, at: now } : spec.banner);
+      bannerNow.current = { kind: spec.banner.kind, at: now };
       if (Platform.OS !== 'web') {
-        const won = combined ? combined.w > combined.l : match?.title.startsWith('Win');
-        const seasonFeel = pick && !combined ? seasonHaptic(pick.kind) : null;
-        if (seasonFeel === 'success' || ((kind === 'match' || kind === 'matchday') && won)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        else if (seasonFeel === 'warning') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        if (spec.haptic === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        else if (spec.haptic === 'warning') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       }
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
-      bannerTimer.current = setTimeout(() => setBanner(null), season ? 7000 : combined ? 6000 : 4800);
+      bannerTimer.current = setTimeout(() => { setBanner(null); bannerNow.current = null; }, spec.durationMs);
     }
     if (warns.length) {
       notify(warns[warns.length - 1].text + (warns.length > 1 ? ` (+${warns.length - 1} more)` : ''));
