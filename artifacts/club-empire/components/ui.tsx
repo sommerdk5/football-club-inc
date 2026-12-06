@@ -25,6 +25,8 @@ import { HUD_MAX_FONT_SCALE, REDUCED_FADE_MS, ringTextScale } from '@/components
 import { TEXT_FLOOR } from '@/constants/tokens';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
 import { seasonBannerMotion, seasonBannerView, type SeasonBannerKind } from '@/components/seasonBanner';
+import { isResultBanner } from '@/components/matchdayBanner';
+import { MatchdayStrip } from '@/components/MatchdayStrip';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -314,6 +316,9 @@ function MatchdayRingHud() {
 
 export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const seasonV2 = useFeatureFlag('ui.seasonBanner');
+  // F2 (round 3, ui.matchdayBanner, track B): results as a compact non-blocking strip. OFF: unchanged.
+  const strip = useFeatureFlag('ui.matchdayBanner');
+  if (strip && isResultBanner(banner.kind)) return <MatchdayStrip banner={banner} bottom={bottom} />;
   if (banner.kind === 'matchday' && banner.summary) return <MatchdayBanner banner={banner} bottom={bottom} />;
   if (seasonV2 && banner.kind !== 'match') return <SeasonBanner banner={banner} bottom={bottom} />;
   return <SingleBanner banner={banner} bottom={bottom} />;

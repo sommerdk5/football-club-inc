@@ -234,6 +234,16 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R3-TFA-03'],
     description: 'Status bar style per background: light over the navy headers, full navy pages and dimmed modals, dark over the cream error page and light system stack headers (TF-A-03).',
   }),
+  'onboarding.roadFirst': def({
+    owner: 'R3-B', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F1'],
+    description: 'F1: Club shows one "next goal" card above the map (Road to league football, Senior squad before stadium) whose button runs the existing action at its shown price; locked actions say why and what unlocks them; a full squad turns "Sign a player" into "Make room" (capacity purchase only). Existing actions and prices only.',
+  }),
+  'ui.matchdayBanner': def({
+    owner: 'R3-B', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F2'],
+    description: 'F2: compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour and text); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is dropped: no banner, timer or haptic for it); never shown for a stale result. Same events and ad rules.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
