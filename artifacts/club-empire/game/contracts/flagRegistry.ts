@@ -178,6 +178,17 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
+  // --- Round 3, track A1 (owner master order 6.12.2026): mobile HUD and safe areas, display only ----
+  'ui.hudUnified': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-DS-50'],
+    description: 'One HUD structure on every tab (identity, gear, cash with net/min; full-width matchday strip; Club adds quick actions below), and bottom spacing from the real tab bar for scroll content and the Club dock (F3, TF-A-04, TF-A-05).',
+  }),
+  'ui.statusBarLight': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-DS-51'],
+    description: 'Status bar style per background: light over the navy headers, full navy pages and dimmed modals, dark over the cream error page (TF-A-03).',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
