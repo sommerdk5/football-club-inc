@@ -1,22 +1,47 @@
 // Settings behind the gear (A-NAV-04, WP06). Holds everything from the RC More screen except
 // Milestones, which move to History (table 5.1.1, §15 nr. 8). Only reachable with nav.tabsV2 ON;
 // with the flag OFF the route sends the player back to the tabs (the RC More tab still exists).
-import React from 'react';
+// Round 3 F7 (settings.support): a Support card with "Contact support" and the version/build.
+import React, { useState } from 'react';
+import { Linking, Text } from 'react-native';
+import Constants from 'expo-constants';
 import { Redirect, Stack } from 'expo-router';
 import { PauseWhenBlurred } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
-import { F } from '@/components/ui';
+import { Btn, Card, F, Muted } from '@/components/ui';
+import { appVersionInfo } from '@/components/appVersion';
+import { SUPPORT_EMAIL, supportMailto } from '@/supportContact';
 import { MoreScreen } from './(tabs)/more';
+
+/** Opens the mail app with the support address and a subject only: nothing is attached or sent by the app. */
+function SupportCard() {
+  const c = useColors();
+  const [noMailApp, setNoMailApp] = useState(false);
+  const version = appVersionInfo(Constants);
+  return (
+    <Card title="Support">
+      <Muted>Questions, problems or ideas? Write to us. Nothing from your club or device is added to the mail.</Muted>
+      <Btn testID="contact-support" kind="ghost" label="Contact Support" onPress={() => {
+        Linking.openURL(supportMailto()).then(() => setNoMailApp(false), () => setNoMailApp(true));
+      }} />
+      {noMailApp && <Muted>No mail app could be opened. Write to {SUPPORT_EMAIL}.</Muted>}
+      <Text testID="app-version" selectable maxFontSizeMultiplier={1.3} style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>
+        {version.text}
+      </Text>
+    </Card>
+  );
+}
 
 export default function SettingsRoute() {
   const c = useColors();
   const tabsV2 = useFeatureFlag('nav.tabsV2');
+  const support = useFeatureFlag('settings.support');
   if (!tabsV2) return <Redirect href="/" />;
   return (
     <PauseWhenBlurred>
       <Stack.Screen options={{ title: 'Settings', headerStyle: { backgroundColor: c.secondary }, headerTintColor: c.secondaryForeground, headerTitleStyle: { fontFamily: F.b } }} />
-      <MoreScreen screen="settings" />
+      <MoreScreen screen="settings" beforeDanger={support ? <SupportCard /> : undefined} />
     </PauseWhenBlurred>
   );
 }
