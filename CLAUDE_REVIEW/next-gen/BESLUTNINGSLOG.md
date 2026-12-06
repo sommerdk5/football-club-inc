@@ -297,3 +297,10 @@ Estimatet 60–89 udviklerdage er omfattende. Opdel i: **A** nødvendige funktio
 - Natlig T2 (t2-seeds) rød på `3c64be2`: `league-fuzz` seed 15838 – `cal.next` ændres ved genindlæsning af save skrevet af gammel build 9f88976. **Reproduceret på frosset RC `390eac2`** → fejlen findes allerede i 1.2.0/Build A, ikke forårsaget af del A. Testen svækkes ikke.
 - Årsagsanalyse (uden kodeændring) sat i gang. En rettelse rører kampplanlægning (offline-kampafvikling) og kræver ejerens særskilte godkendelse.
 - Ejeren: "Ja til fejlsøgning af kampdag." Godkender årsagsanalysen. Selve rettelsen forelægges som konkret forslag til særskilt godkendelse; offlineprincippet røres ikke.
+
+## Ultra, fremrykket lancering, kampdagsrettelse godkendt (ejeren, 6. dec 2026)
+- Ejeren har opgraderet til Ultra; arbejdet genoptages fra hvor agenterne stoppede, uden gentagelse.
+- **Nyt mål: lancering 10. december eller tidligere, hvis kvaliteten tillader det.** Intet kompromis med kvalitet.
+- **"Ja til rettelse af kampdag"**: rettelse efter `claude/wp03-ci-tests:CLAUDE_REVIEW/impl/analyse-cal-next.md` §4 med de 5 tests i §5. Offlineprincippet uændret.
+- Prioritet 1: færdiggør pakke 2 (rettelser, kampdag, review af saldo, samlet test, merge). Prioritet 2: forslag til mindre forbedringer (oplevelse, økonomi, historik, UX, langtidsmotivation) med effekt/tid/risiko – **forelægges før implementering**. Prioritet 3: lanceringskvalitet (saves, køb/reklamer/privatliv, stabilitet/performance), TF-A, iPhone-testvejledning, App Store-indsendelse.
+- Parallelle agenter tilladt, hvor det reelt fremskynder; undgå dobbeltarbejde og unødigt forbrug.
