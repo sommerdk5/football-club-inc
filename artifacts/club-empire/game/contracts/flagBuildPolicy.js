@@ -17,12 +17,13 @@ const KNOWN_FLAGS = Object.freeze([
   'nav.shopFromBalance', 'brand.shortName', 'settings.privacyPolicy',
   'nav.tabsV2', 'ui.hudV2', 'ui.typographyV2', 'ui.designTokensV2', 'ui.winChanceTiers', 'shop.minutesOfIncome',
   'a11y.reduceMotion', 'a11y.dynamicType', 'club.stadiumCard', 'club.stadiumStages', 'history.hub',
-  'squad.directActions', 'squad.multiSelectUndo', 'ui.consequences',
+  'squad.directActions', 'squad.multiSelectUndo', 'ui.consequences', 'ui.seasonBanner', 'shop.passiveIncomeText',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
 const FLAG_DEPENDENCIES = Object.freeze({
   'club.stadiumStages': Object.freeze(['club.stadiumCard']),
   'squad.multiSelectUndo': Object.freeze(['squad.directActions']),
+  'shop.passiveIncomeText': Object.freeze(['shop.minutesOfIncome']),
 });
 /** Flags allowed only in builds that pass the D7 test-save guard (A-SAV-43). */
 const INTERNAL_ONLY_FLAGS = Object.freeze(['save.exportInternal']);
