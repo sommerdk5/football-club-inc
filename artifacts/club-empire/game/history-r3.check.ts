@@ -284,6 +284,9 @@ withWp05Flags('all', () => {
   const src = readFileSync(join('components', 'history', 'HistoryScreen.tsx'), 'utf8');
   ok(/useFeatureFlag\('history\.trophyRoomV2'\)/.test(src) && /roomV2 \? <TrophiesV2/.test(src), 'Trophy Room V2 behind its flag');
   ok(/useFeatureFlag\('history\.div1Records'\)/.test(src) && /game=\{div1 \? game : null\}/.test(src) && /streaks=\{div1 \?/.test(src), 'Division 1 records behind their flag');
+  ok(/<Screen key=\{jump\}/.test(src) && /onOpenDiv1=\{div1 \? openDiv1 : undefined\}/.test(src) && /setSection\('records'\); setJump/.test(src), 'I-8: the Division 1 link opens Records at the top');
+  const room = readFileSync(join('components', 'history', 'TrophyRoomV2.tsx'), 'utf8');
+  ok(!/adjustsFontSizeToFit|numberOfLines/.test(room), 'I-7/S3: Trophy Room text wraps, never truncates or relies on shrinking');
   const views = readFileSync(join('game', 'league', 'views.ts'), 'utf8');
   ok(/opts\.extendedBadges \?\? badgesExtendedOn\(\)/.test(views), 'badge ladders behind badges.extended');
 }
