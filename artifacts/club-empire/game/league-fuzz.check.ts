@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import historic from './fixtures/historic-saves.json';
 import baselines from './office-baseline.json';
-import { act, advance, parseSave, type Game } from './engine';
+import { act, advance, matchSeconds, parseSave, type Game } from './engine';
 import { hashInts, playMatchdays, stream } from './league';
 import { autopilot } from './sim';
 import { allFixtures, invariants, json, oldBuild } from './league/testSupport';
@@ -17,7 +17,7 @@ const fixtures = allFixtures(historic, baselines).map(f => ({ label: f.label, ga
 const ops = ['advance', 'old-build', 'autopilot', 'matchdays', 'reload', 'promote', 'sell', 'recruit', 'tick'] as const;
 let steps = 0;
 const t0 = Date.now();
-for (let s = 0; s < sequences; s++) {
+function runSequence(seed: number, s: number) {
   const r = stream(hashInts(seed, s));
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
   const fx = pick(fixtures);
@@ -52,7 +52,14 @@ for (let s = 0; s < sequences; s++) {
     assert.equal(json(reloaded.ls), json(g.ls), `${where}: loading a save written by this build is a no-op`);
     assert.ok(g.ls!.nextTeamId >= lastNext, `${where}: team ids monotonic`);
     lastNext = g.ls!.nextTeamId;
-    if (op === 'tick' || op === 'advance') assert.ok(before.ls === g.ls || before.ls!.cal.md < g.ls!.cal.md || before.ls!.teams.length < g.ls!.teams.length, `${where}: ls only changes on matchdays or team changes`);
+    // ...or the deadline was more than one period stale (hook.ts staleDeadline, analyse-cal-next §4).
+    const stale = before.ls!.cal.next < g.activeSeconds - matchSeconds(g);
+    if (op === 'tick' || op === 'advance') assert.ok(before.ls === g.ls || before.ls!.cal.md < g.ls!.cal.md || before.ls!.teams.length < g.ls!.teams.length || stale, `${where}: ls only changes on matchdays, team changes or a stale deadline`);
   }
 }
+// Regression fixture (analyse-cal-next): seed 15838, sequence 1300 (9f88976 5 seasons:
+// old-build > reload > old-build > tick > recruit > old-build > tick) - reload after the tick
+// used to move ls.cal.next. Always run, whatever LEAGUE_FUZZ / LEAGUE_FUZZ_SEED say.
+runSequence(15838, 1300);
+for (let s = 0; s < sequences; s++) runSequence(seed, s);
 console.log(`league-fuzz: ${sequences} sequences, ${steps} operations, all valid and idempotent (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

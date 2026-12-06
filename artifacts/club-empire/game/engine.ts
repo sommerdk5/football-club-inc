@@ -681,7 +681,7 @@ export function advance(input: Game, seconds: number, offline = false, accountin
       seniorPlayed = true;
     }
     // League (L1): youth matchday on the shared clock (active time only). Writes only g.ls.
-    if (!offline && g.ls) g.ls = leagueStep(g, g.activeSeconds - remaining, matchSeconds(g), leagueActive, seniorPlayed);
+    if (!offline && g.ls) g.ls = leagueStep(g, g.activeSeconds - remaining, matchSeconds(g), leagueActive, seniorPlayed, undefined, g.activeSeconds - remaining - step);
   }
   if (!offline && seconds > 0) recordCashShopRateSample(g);
   // League (L1): identities for new team slots, Senior mirror (same object if unchanged).
