@@ -21,13 +21,16 @@ import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
 import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
 import { matchdayMoments, matchdayResults, matchdaySummary, milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
+import { isFeatureEnabled } from '@/game/contracts/featureFlags';
+import { pickSeasonEvent, seasonHaptic } from '@/components/seasonBanner';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
 type Action = Parameters<typeof act>[1];
 type Status = 'loading' | 'ready' | 'error';
-/** 'matchday' (L1-b, U2): ONE banner for a whole shared matchday (youth + Senior). */
-export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' | 'matchday'; summary?: MatchdaySummary };
+/** 'matchday' (L1-b, U2): ONE banner for a whole shared matchday (youth + Senior).
+ *  'champions' and `retired` only with flag ui.seasonBanner (components/seasonBanner.ts, plan/17 A1/A2). */
+export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' | 'champions' | 'matchday'; summary?: MatchdaySummary; retired?: GameEvent[] };
 
 /** Stable for the provider's lifetime: callbacks and the live game store. */
 interface GameActions {
@@ -351,7 +354,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const fresh = game.events.filter((e) => e.id > seenRef.current);
     seenRef.current = game.eventId;
     const rev = [...fresh].reverse();
-    const season = rev.find((e) => e.kind === 'season');
+    // ui.seasonBanner OFF: the newest season event (RC). ON: the season-finished event outranks
+    // "X retired"; retirements ride along on the banner (A1). Same events, same timer.
+    const seasonV2 = isFeatureEnabled('ui.seasonBanner');
+    const pick = pickSeasonEvent(fresh, seasonV2);
+    const season = pick?.event;
     const match = rev.find((e) => e.kind === 'match');
     const warns = fresh.filter((e) => e.kind === 'warning');
     // A finished Senior season keeps its own banner variants; otherwise a matchday with more
@@ -360,13 +367,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const combined = summary && (summary.results > 1 || !match) ? summary : null;
     const main = season ?? match;
     if (combined || main) {
-      const kind: Banner['kind'] = combined ? 'matchday' : !season ? 'match' : season.text.startsWith('Promoted') ? 'promoted' : season.text.startsWith('Relegated') ? 'relegated' : 'season';
+      const kind: Banner['kind'] = combined ? 'matchday' : !pick ? 'match' : pick.kind;
       const event: GameEvent = combined ? (match ?? { id: -md, kind: 'match', title: combined.headline, text: combined.consequence ?? '' }) : main!;
-      setBanner({ key: combined ? 1e9 + md : main!.id, event, match: season ? match : undefined, kind, summary: combined ?? undefined });
+      setBanner({ key: combined ? 1e9 + md : main!.id, event, match: season ? match : undefined, kind, summary: combined ?? undefined, ...(seasonV2 && pick?.retired.length ? { retired: pick.retired } : {}) });
       if (Platform.OS !== 'web') {
         const won = combined ? combined.w > combined.l : match?.title.startsWith('Win');
-        if (kind === 'promoted' || ((kind === 'match' || kind === 'matchday') && won)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        else if (kind === 'relegated') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        const seasonFeel = pick && !combined ? seasonHaptic(pick.kind) : null;
+        if (seasonFeel === 'success' || ((kind === 'match' || kind === 'matchday') && won)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        else if (seasonFeel === 'warning') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       }
       if (bannerTimer.current) clearTimeout(bannerTimer.current);

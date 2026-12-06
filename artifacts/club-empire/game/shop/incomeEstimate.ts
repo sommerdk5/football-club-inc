@@ -18,7 +18,8 @@ export type PackIncomeEstimate = {
   /** The rate is the shop's floor (the club's recent income is at or below it). */
   floored: boolean;
   /** "≈ 12 min of income"; at the floor "≈ 12 min at minimum rate" (the club's income is lower,
-   *  so "of income" would overstate it; review R1). */
+   *  so "of income" would overstate it; review R1). With `passive` (flag shop.passiveIncomeText,
+   *  plan/17 A3, review R6): "≈ 12 min of passive income" / "≈ 12 min at min. passive rate". */
   minutesText: string;
   /** Short amount, at most 4 significant digits (A-DS-11): "≈ $1.234M". */
   amountText: string;
@@ -49,22 +50,29 @@ export function moneySig4(n: number): string {
 
 const grouped = (n: number) => `$${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
-export function packIncomeEstimate(g: Game, identifier: string): PackIncomeEstimate | null {
+/** A3 wording (flag shop.passiveIncomeText). OFF = the RC 2.0 strings above, unchanged. */
+export function minutesWording(minutes: number, floored: boolean, passive: boolean): { text: string; a11y: string } {
+  if (!passive) return { text: floored ? `≈ ${minutes} min at minimum rate` : `≈ ${minutes} min of income`, a11y: `About ${minutes} minutes of income` };
+  return { text: floored ? `≈ ${minutes} min at min. passive rate` : `≈ ${minutes} min of passive income`, a11y: `About ${minutes} minutes of passive income` };
+}
+
+export function packIncomeEstimate(g: Game, identifier: string, opts: { passive?: boolean } = {}): PackIncomeEstimate | null {
   const pack = CASH_SHOP_PACKS.find(p => p.identifier === identifier);
   if (!pack) return null;
   const reward = calculateCashShopReward(identifier, cashShopReferenceRate(g));
   if (!reward) return null;
   const floored = reward.referenceRate === CASH_SHOP_REFERENCE_RATE_FLOOR;
-  const minutesText = floored ? `≈ ${reward.rewardMinutes} min at minimum rate` : `≈ ${reward.rewardMinutes} min of income`;
+  const wording = minutesWording(reward.rewardMinutes, floored, !!opts.passive);
+  const minutesText = wording.text;
   const amountText = `≈ ${moneySig4(reward.cashAmount)}`;
   const exactText = grouped(reward.cashAmount);
   return {
     identifier, key: pack.key, rewardMinutes: reward.rewardMinutes, cashAmount: reward.cashAmount, referenceRate: reward.referenceRate, floored,
     minutesText, amountText, exactText,
-    a11y: `About ${reward.rewardMinutes} minutes of income, ${exactText}${floored ? ', at the minimum rate' : ''}.`,
+    a11y: `${wording.a11y}, ${exactText}${floored ? ', at the minimum rate' : ''}.`,
   };
 }
 
-export const packIncomeEstimates = (g: Game): PackIncomeEstimate[] =>
-  CASH_SHOP_PACKS.map(p => packIncomeEstimate(g, p.identifier)).filter((x): x is PackIncomeEstimate => x !== null);
+export const packIncomeEstimates = (g: Game, opts: { passive?: boolean } = {}): PackIncomeEstimate[] =>
+  CASH_SHOP_PACKS.map(p => packIncomeEstimate(g, p.identifier, opts)).filter((x): x is PackIncomeEstimate => x !== null);
 

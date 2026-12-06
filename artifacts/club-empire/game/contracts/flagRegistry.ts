@@ -162,6 +162,17 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-UX-30', 'A-UX-31', 'A-UX-32', 'A-CFG-14', 'A-CFG-15', 'A-CFG-18'],
     description: 'Generic consequence view (Δcash, Δwage/min, Δcapacity) from provider functions.',
   }),
+  // --- Launch polish (owner decision 6.12.2026, plan/17 A1–A4): display only ----------------------
+  'ui.seasonBanner': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-UX-60', 'A-UX-61', 'A-UX-62'],
+    description: 'Season-end banner: the season result outranks "X retired" (retirements on a muted line), CHAMPIONS variant for a Division 1 title, small prize muted but never hidden. Same events, timer and ads.',
+  }),
+  'shop.passiveIncomeText': def({
+    owner: 'WP17', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['shop.minutesOfIncome'],
+    reqIds: ['A-NAV-14'],
+    description: 'Cash-pack line reads "≈ N min of passive income" (floor: "… at minimum rate"). Wording only; amounts unchanged.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

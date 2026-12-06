@@ -6,7 +6,7 @@ import { advance, cashShopReferenceRate, createGame, type Game } from './engine'
 import { applyShopCredit } from './shopCredit';
 import { isFeatureEnabled } from './contracts';
 import { getTuning } from './contracts/tuning';
-import { moneySig4, packIncomeEstimate, packIncomeEstimates } from './shop/incomeEstimate';
+import { minutesWording, moneySig4, packIncomeEstimate, packIncomeEstimates } from './shop/incomeEstimate';
 
 // "≈ N min of income" (A-NAV-12, A-CFG-19). The shown amount must be exactly what the purchase
 // credits: client rate cashShopReferenceRate(game) -> server calculateCashShopReward -> client
@@ -113,4 +113,41 @@ const serverQuote = (() => {
   }
 }
 
-console.log('shop-income: shown = quoted = credited (300 states x 5 packs), 4 significant digits, flag off ok');
+// 5. plan/17 A3 (flag shop.passiveIncomeText, needs shop.minutesOfIncome): "≈ N min of passive income",
+//    floored "≈ N min at min. passive rate" (review R6). Wording only; OFF strings and every amount unchanged.
+{
+  assert.equal(isFeatureEnabled('shop.passiveIncomeText'), false, 'shop.passiveIncomeText compiled OFF');
+  assert.deepEqual(minutesWording(12, false, false), { text: '≈ 12 min of income', a11y: 'About 12 minutes of income' });
+  assert.deepEqual(minutesWording(12, true, false), { text: '≈ 12 min at minimum rate', a11y: 'About 12 minutes of income' });
+  assert.deepEqual(minutesWording(12, false, true), { text: '≈ 12 min of passive income', a11y: 'About 12 minutes of passive income' });
+  assert.deepEqual(minutesWording(340, true, true), { text: '≈ 340 min at min. passive rate', a11y: 'About 340 minutes of passive income' });
+  // Real estimates for the largest pack (longest string): zero recent income is at the floor, a rich club is not.
+  const largest = [...CASH_SHOP_PACKS].sort((a, b) => b.rewardMinutes - a.rewardMinutes)[0].identifier;
+  const base = createGame(1_700_000_000_000);
+  const poor: Game = { ...base, cashShopRateHistory: [{ activeSeconds: base.activeSeconds, netCashPerMinute: 0 }] };
+  const fl = packIncomeEstimate(poor, largest)!;
+  assert.ok(fl.floored, 'zero income is at the floor');
+  const flOn = packIncomeEstimate(poor, largest, { passive: true })!;
+  assert.equal(flOn.minutesText, `≈ ${fl.rewardMinutes} min at min. passive rate`);
+  assert.equal(flOn.a11y, `About ${fl.rewardMinutes} minutes of passive income, ${fl.exactText}, at the minimum rate.`);
+  assert.equal(fl.minutesText, `≈ ${fl.rewardMinutes} min at minimum rate`, 'OFF floored string unchanged');
+  assert.equal(fl.a11y, `About ${fl.rewardMinutes} minutes of income, ${fl.exactText}, at the minimum rate.`, 'OFF a11y unchanged');
+  assert.equal(flOn.cashAmount, fl.cashAmount, 'wording never changes the amount');
+  const rich: Game = { ...poor, cashShopRateHistory: [{ activeSeconds: poor.activeSeconds, netCashPerMinute: 1e5 }] };
+  const r = packIncomeEstimate(rich, largest, { passive: true })!;
+  assert.ok(!r.floored);
+  assert.equal(r.minutesText, `≈ ${r.rewardMinutes} min of passive income`);
+  assert.equal(packIncomeEstimate(rich, largest)!.minutesText, `≈ ${r.rewardMinutes} min of income`, 'OFF string unchanged');
+  // 320 pt (iPhone SE 1st gen): the pack line is a Muted text without numberOfLines, so it wraps and is
+  // never truncated. Inter 13 pt ≈ 6.9 pt per char in a ≈ 160 pt column = ≈ 23 chars per line: both
+  // variants (largest pack, $ amount) fit 2 lines (review R6 shortened the floored one from 3).
+  const shop = readFileSync('components/CashShop.tsx', 'utf8');
+  assert.ok(/<Muted>\{`\$\{est\.minutesText\} · \$\{est\.amountText\}`\}<\/Muted>/.test(shop), 'pack line is a plain Muted (wraps, no truncation)');
+  const muted = readFileSync('components/ui.tsx', 'utf8').match(/export function Muted[\s\S]*?\n\}/)![0];
+  assert.ok(!/numberOfLines/.test(muted), 'Muted never truncates');
+  assert.ok(/packIncomeEstimate\(game, pack\.identifier, \{ passive: passiveText \}\)/.test(shop) && shop.includes("useFeatureFlag('shop.passiveIncomeText')"), 'CashShop wires the flag');
+  const longest = `${minutesWording(340, true, true).text} · ≈ $999.9M`;
+  assert.ok(Math.ceil(longest.length / 23) <= 2, `floored pack line fits 2 lines at 320 pt (${longest.length} chars)`);
+  assert.ok(Math.ceil(`${minutesWording(340, false, true).text} · ≈ $999.9M`.length / 23) <= 2, 'unfloored line fits 2 lines at 320 pt');
+}
+console.log('shop-income: shown = quoted = credited (300 states x 5 packs), 4 significant digits, flag off ok, A3 passive wording incl. floor ok');

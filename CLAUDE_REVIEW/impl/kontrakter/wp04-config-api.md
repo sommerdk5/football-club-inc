@@ -81,6 +81,8 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `squad.directActions` | WP16 | ja | TF2 | – | – | A-UX-01–04, 10–12 |
 | `squad.multiSelectUndo` | WP16 | ja | TF2 | `squad.directActions` | `ui.undoWindowSeconds` | A-UX-20–26 |
 | `ui.consequences` | WP16 | ja | TF2 | – | – | A-UX-30–32 |
+| `ui.seasonBanner` | WP06 | ja | TF2 | – | – | A-UX-60–62 (plan/17 A1, A2, A4) |
+| `shop.passiveIncomeText` | WP17 | ja | TF2 | `shop.minutesOfIncome` | – | A-NAV-14 (plan/17 A3) |
 
 ¹ **`save.partASections`** er WP02's save-flag (koordinator 5.12.2026; der oprettes intet separat `save.framework`). Når et save er migreret, må kill-switchen ikke forsøge at "rulle tilbage". Er flaget OFF, læser den gamle loader stadig migrerede saves, fordi `sch`/`clk` blot er ekstra top-level-nøgler. WP02's integrationsønske (`wp02-integration.md` pkt. 1) foreslog `saveFramework` og "server må slå fra". Koordinatorens beslutning gælder: WP02 bruger `save.partASections`, som serveren ikke må slukke.
 
