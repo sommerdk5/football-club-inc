@@ -80,7 +80,14 @@ ok(club.includes('{card ? <ClubScreenV2 /> : <ClubScreen />}') && /const \{ card
   const shop = src('components/CashShop.tsx');
   ok(shop.includes("const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier, { passive: passiveText }) : null;") && shop.includes("const minutesOn = useFeatureFlag('shop.minutesOfIncome');"), 'estimate only with shop.minutesOfIncome');
   ok(/\) : \(\n\s*<Muted>\n\s*Income-based cash · exact reward shown before purchase\n\s*<\/Muted>\n\s*\)\}/.test(shop), 'flag OFF: the RC pack line');
-  ok((shop.match(/\best\b/g) ?? []).length === 5 && !/\best\.(cashAmount|rewardMinutes|referenceRate)/.test(shop), 'estimate is shown, never fed into a purchase path');
+  // Round 3 C1 (shop.cardsV2) places the same estimate in a card too, so the uses are checked one by one
+  // instead of counted: outside comments, `est` is only declared, tested, or read for its display texts.
+  const code = shop.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+  const uses = [...code.matchAll(/\best\b[\s\S]{0,60}/g)].map(m => m[0]);
+  const DISPLAY_USE = /^est( = minutesOn && game \? packIncomeEstimate\(| \? |\?\.a11y\b|\.(minutesText|amountText|a11y)\b)/;
+  ok(uses.length >= 5 && uses.every(u => DISPLAY_USE.test(u)) && !/\best\??\.(cashAmount|rewardMinutes|referenceRate|exactText|identifier|key)\b/.test(code),
+    `estimate is shown, never fed into a purchase path (${uses.filter(u => !DISPLAY_USE.test(u)).join(' | ') || `${uses.length} display uses`})`);
+  ok(!/(reviewCashPack|createCashShopQuote|verifyCashShopQuote|setPendingPurchase|purchasePackage)\([^)]*\best\b/.test(code), 'no purchase call takes the estimate');
 }
 
 console.log(`wp06-hooks checks passed (${n} assertions)`);
