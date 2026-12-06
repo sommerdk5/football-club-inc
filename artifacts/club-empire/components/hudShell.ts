@@ -24,3 +24,82 @@ export const cashRoom = ({ title, cash, line, column }: CashWidths): number => {
   const col = Math.max(column ?? l, l);
   return Math.max(0, title + col - HEADER_TITLE_MIN - (l - cash));
 };
+
+// --- Round 3 F3 (flag ui.hudUnified): one HUD structure on every screen ----------------------------
+/**
+ * Rows of the header per screen. `shell` picks the JSX branch in Screen (components/ui.tsx):
+ * - 'rc':      RC row (crest 40, name 19, gear, cash) + Hud (NET pill, matchday pill, quick chips).
+ * - 'compact': ui.hudV2 compact row (crest 32, ring, gear, cash with net/min under it).
+ * - 'unified': ui.hudUnified, the same on every tab and sub-screen:
+ *     row 1  crest · club identity · gear · cash with net/min under it   (economy: top right)
+ *     row 2  matchday strip, full width: label, clock, progress, ⚠       (matchday: always row 2)
+ *     row 3  quick actions, Club only, BELOW the shared rows             (nothing above it moves)
+ * With ui.hudUnified OFF the result is exactly the variant from hudVariantFor (RC or ui.hudV2).
+ */
+export type HudRows = {
+  shell: 'rc' | 'compact' | 'unified';
+  /** Matchday ring in the identity row (ui.hudV2 compact only). */
+  ring: boolean;
+  /** Net/min under the cash. */
+  netUnderCash: boolean;
+  /** RC NET + matchday pills row (Hud). */
+  pills: boolean;
+  /** Unified full-width matchday strip (row 2). */
+  strip: boolean;
+  /** Quick-action chips. */
+  quick: boolean;
+};
+export function hudRows(variant: HudVariant, unified: boolean, pathname: string): HudRows {
+  if (unified) return { shell: 'unified', ring: false, netUnderCash: true, pills: false, strip: true, quick: pathname === CLUB_PATH };
+  if (variant === 'compact') return { shell: 'compact', ring: true, netUnderCash: true, pills: false, strip: false, quick: false };
+  return { shell: 'rc', ring: false, netUnderCash: false, pills: true, strip: false, quick: true };
+}
+
+/** Vertical layout of the header rows in pt (mirrors components/ui.tsx; game/hud-unified.check.ts reads it). */
+export const HUD_V = Object.freeze({
+  /** s.header paddingTop above the identity row (added to the safe-area top). */
+  padTop: 6,
+  /** Identity row: the 44 pt gear / ring / cash column sets the height (stacked adds the name row). */
+  identity: 44,
+  /** Gap between header rows (RC Hud marginTop 10, unified rows 8). */
+  rcGap: 10,
+  gap: 8,
+  /** hudPill: 7 pt padding + 13 pt value line (≈ 16 pt) = 30 pt. */
+  pill: 30,
+  /** Quick chips: minHeight 44. */
+  quick: 44,
+  padBottom: 12,
+});
+
+export type HudSlot = { top: number; height: number };
+export type HudSlots = {
+  /** Cash (and net/min under it): top-right of the identity row. */
+  economy: HudSlot;
+  /** Matchday readout (ring, pill or strip). */
+  matchday: HudSlot & { kind: 'ring' | 'pill' | 'strip' };
+  quick: HudSlot | null;
+  /** Total header height below the safe-area top. */
+  height: number;
+};
+/**
+ * Where economy and matchday sit (pt below the safe-area top), from the rows and whether the
+ * identity is stacked (headerFit; the same for every tab at one width, since it depends on the club
+ * name, division and cash only). Pure geometry for the headless check: with ui.hudUnified ON the
+ * economy and matchday slots must be identical on every tab.
+ */
+export function hudSlots(rows: HudRows, stackedNameRow = 0): HudSlots {
+  const V = HUD_V;
+  const id = V.padTop + stackedNameRow;
+  const economy = { top: id, height: V.identity };
+  let y = id + V.identity;
+  let matchday: HudSlots['matchday'];
+  let quick: HudSlot | null = null;
+  if (rows.ring) matchday = { kind: 'ring', top: id, height: V.identity };
+  else {
+    y += rows.shell === 'rc' ? V.rcGap : V.gap;
+    matchday = { kind: rows.strip ? 'strip' : 'pill', top: y, height: V.pill };
+    y += V.pill;
+  }
+  if (rows.quick) { y += V.gap; quick = { top: y, height: V.quick }; y += V.quick; }
+  return { economy, matchday, quick, height: y + V.padBottom };
+}

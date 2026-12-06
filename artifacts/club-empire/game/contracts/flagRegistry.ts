@@ -224,6 +224,16 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R3-L4'],
     description: 'Longer badge ladders (L4, History hub only): tiers appended to the existing ladders plus Senior-only ladders from the permanent archive. Pride only: no cash, no stored state, no tier is ever lost.',
   }),
+  'ui.hudUnified': def({
+    owner: 'R3-A1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F3', 'R3-TFA-04', 'R3-TFA-05'],
+    description: 'One HUD structure on every tab (identity, gear, cash with net/min; full-width matchday strip; Club adds quick actions below), and bottom spacing from the real tab bar for scroll content and the Club dock (F3, TF-A-04, TF-A-05).',
+  }),
+  'ui.statusBarLight': def({
+    owner: 'R3-A1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-03'],
+    description: 'Status bar style per background: light over the navy headers, full navy pages and dimmed modals, dark over the cream error page and light system stack headers (TF-A-03).',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

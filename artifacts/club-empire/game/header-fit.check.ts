@@ -132,7 +132,7 @@ ok(H.textWidth('é', 10) === H.textWidth('W', 10) && H.textWidth('ab', 10, 2) ==
 
 // --- 4. Wiring: flags OFF = RC header. -----------------------------------------------------------
 ok(H.fullKicker('Club grounds', 'DIV 15') === 'CLUB GROUNDS  ·  DIV 15' && H.fullKicker('Squad', '') === 'SQUAD', 'fullKicker = the RC kicker text');
-ok(/const fitOn = variant !== 'rc' \|\| tabsV2 \|\| shopPlus \|\| cashFitOn;/.test(ui) && /if \(!fitOn\) return null;/.test(ui)
+ok(/const fitOn = variant !== 'rc' \|\| unified \|\| tabsV2 \|\| shopPlus \|\| cashFitOn;/.test(ui) && /if \(!fitOn\) return null;/.test(ui)
   && /const kickerText = fit \? fit\.kicker : fullKicker\(title, kicker\);/.test(ui), 'fit only with a Part A header flag; OFF = RC kicker text');
 ok((ui.match(/numberOfLines=\{fit \? fit\.nameLines : 1\}/g) ?? []).length === 2 && (ui.match(/, fit && \{ fontSize: fit\.nameSize \}\]/g) ?? []).length === 2, 'name: RC size and one line when OFF');
 ok(/function IdentityGroup\(\{ on, stacked, children \}[^)]*\) \{\n  if \(!on\) return <>\{children\}<\/>;/.test(ui) && (ui.match(/<IdentityGroup on=\{fitOn\} stacked=\{stacked\}>/g) ?? []).length === 2, 'OFF: no wrapper view (RC tree)');

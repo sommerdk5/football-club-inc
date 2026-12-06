@@ -9,6 +9,7 @@ import { clock, fmtDuration, money, PauseWhenBlurred, useGameActions, useGameSel
 import { groundsViewEqual, sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, CostBtn, F, Muted, Screen, Stat, tap } from '@/components/ui';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
 import { ClubForm } from '@/components/ClubForm';
 import { FirstSteps } from '@/components/FirstSteps';
@@ -188,6 +189,7 @@ function ClubScreen() {
 
       <GroundUpgrade target={upgrade} onClose={() => setUpgrade(null)} />
       <Modal visible={!onboarded} animationType="slide" presentationStyle="pageSheet" onRequestClose={setOnboarded}>
+        <SurfaceStatusBar surface="pageSheet" />
         <ScrollView style={{ backgroundColor: c.card }} contentContainerStyle={{ padding: 20, paddingTop: 28, paddingBottom: insets.bottom + 30, gap: 8 }}>
           <Text style={{ fontFamily: F.b, fontSize: 28, color: c.foreground }}>Found your club</Text>
           <Muted>Pick a name and colors. You can change all of this later in More.</Muted>
