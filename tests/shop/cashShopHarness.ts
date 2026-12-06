@@ -126,6 +126,8 @@ const MOCKS: Record<string, string> = {
   '@/hooks/useFeatureFlag': `const h = globalThis.__shopHarness; export const useFeatureFlag = (n) => !!h.flags[n];`,
   '@/components/ui': `export const Btn = 'Btn', Card = 'Card', Muted = 'Muted'; export const F = { r: 'r', m: 'm', s: 's', b: 'b' };`,
   '@/components/SponsorMessage': `export const SponsorMessage = 'SponsorMessage';`,
+  // Round 3 A1 (ui.statusBarLight): a status-bar side effect only, nothing visible in the shop tree.
+  '@/components/SurfaceStatusBar': `export const SurfaceStatusBar = () => null;`,
 };
 
 // Checks run with cwd = artifacts/club-empire (scripts/run-checks.mjs); import.meta.url is the bundle's.
