@@ -1,7 +1,7 @@
 // Player-facing shop messages (product review 2.0.0 issue 7 / D4). Pure, no React Native, so
 // game/shop-error-text.check.ts tests it headlessly. Display only: it rewrites the TEXT the Shop
-// shows; which state the Shop is in, and every purchase path, are unchanged. Behind the Part A
-// Shop display flag shop.minutesOfIncome; OFF returns the RC 1.2.0 text unchanged.
+// shows; which state the Shop is in, and every purchase path, are unchanged. Behind its own flag
+// shop.playerMessages (review R3: independent of shop.minutesOfIncome); OFF returns the RC 1.2.0 text.
 // Messages reach the screen from CashShop's own strings and from thrown errors (cause.message),
 // which include api-server responses such as the RevenueCat-webhook gate in routes/shop.ts.
 

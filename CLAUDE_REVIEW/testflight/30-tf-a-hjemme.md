@@ -88,6 +88,7 @@ Står der advarsler fra Expo før linjen (evt. med farvekoder/mærkelige tegn so
 | `club.stadiumCard`, `club.stadiumStages` | WP15 Club-skærm og stadiontrin |
 | `history.hub` | History-fanen |
 | `squad.directActions`, `squad.multiSelectUndo`, `ui.consequences` | WP16-lite: direkte handlinger, flervalg, Undo, konsekvenser |
+| `shop.playerMessages` | Shop-beskeder og knap-begrundelser uden udviklerord (produktreview D4) |
 | ~~`settings.privacyPolicy`~~ | **OFF** (beslutning 5.12.2026: indtil den endelige politik er publiceret) |
 
 ## 5. Byg (nyt vindue)

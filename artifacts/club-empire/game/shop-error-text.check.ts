@@ -1,5 +1,5 @@
 // Review 2.0.0 D4: no developer terms ("RevenueCat", "webhook", "locked quote service", ...) in Shop
-// messages a player can see (components/shopErrorText.ts, flag shop.minutesOfIncome). Scans every
+// messages a player can see (components/shopErrorText.ts, flag shop.playerMessages). Scans every
 // string that can reach the Shop's message lines: CashShop's own literals, errors thrown in
 // shopApi.ts (shown via cause.message) and the api-server's JSON `error` texts (shown the same way).
 // Flag OFF: the RC text unchanged. Display only: no purchase path is touched (source checks).
@@ -13,7 +13,12 @@ const src = (p: string) => readFileSync(p, 'utf8');
 
 const T = await import('../components/shopErrorText');
 const { isFeatureEnabled } = await import('./contracts/featureFlags');
-ok(!isFeatureEnabled('shop.minutesOfIncome'), 'shop.minutesOfIncome OFF by default');
+ok(!isFeatureEnabled('shop.playerMessages'), 'shop.playerMessages OFF by default');
+{
+  const { FLAG_REGISTRY } = await import('./contracts/flagRegistry');
+  const d = FLAG_REGISTRY['shop.playerMessages'];
+  ok(d.owner === 'WP17' && d.serverMayDisable && d.enableInTF === 'TF2' && d.requiresFlags.length === 0 && d.requiresTuning.length === 0, 'shop.playerMessages: WP17, server may disable, TF2, independent');
+}
 
 const forbidden = (s: string) => T.DEVELOPER_TERMS.filter(t => s.toLowerCase().includes(t.toLowerCase()));
 ok(T.DEVELOPER_TERMS.includes('RevenueCat') && T.DEVELOPER_TERMS.includes('webhook') && T.DEVELOPER_TERMS.includes('locked quote'), 'the review\'s terms are on the list');
@@ -56,7 +61,8 @@ for (const [from, to] of Object.entries(T.PLAYER_TEXT)) ok(!forbidden(to).length
 ok(T.playerShopText('Purchases could not be restored.', true) === 'Purchases could not be restored.', 'plain messages pass through');
 
 // 2. Wiring: every message line goes through playerShopText; nothing else changes.
-ok(/const shown = \(text: string\) => playerShopText\(text, minutesOn\);/.test(shop) && /const minutesOn = useFeatureFlag\('shop\.minutesOfIncome'\);/.test(shop), 'shown() = playerShopText with the Part A Shop flag');
+ok(/const shown = \(text: string\) => playerShopText\(text, playerMessages\);/.test(shop) && /const playerMessages = useFeatureFlag\('shop\.playerMessages'\);/.test(shop)
+  && !/playerShopText\([^)]*minutesOn/.test(shop), 'shown() = playerShopText with its own flag (not shop.minutesOfIncome)');
 ok((shop.match(/<Muted>\{shown\(error\)\}<\/Muted>/g) ?? []).length === 3 && !/<Muted>\{error\}<\/Muted>/.test(shop), 'all three error lines use shown()');
 ok(/\{shown\(storeMode === 'apple_read_only'\n/.test(shop) && /: 'The locked quote service is unavailable; cash purchases stay paused\.'\)\}/.test(shop), 'paused-packs line uses shown()');
 ok((shop.match(/setError\(/g) ?? []).length >= 10 && !/setError\(shown|setError\(playerShopText/.test(shop), 'setError still stores the original message (state and logic unchanged)');

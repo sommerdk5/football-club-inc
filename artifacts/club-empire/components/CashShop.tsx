@@ -69,8 +69,9 @@ export function CashShop() {
   const { game, applyVerifiedShopCredit } = useGame();
   // Display only (A-NAV-12, shop-income-entry.md): the confirmed quote before purchase stays binding.
   const minutesOn = useFeatureFlag('shop.minutesOfIncome');
-  // Review 2.0.0 D4 (same Part A Shop display flag): messages without developer terms. OFF = RC text.
-  const shown = (text: string) => playerShopText(text, minutesOn);
+  // Review 2.0.0 D4 (shop.playerMessages): messages without developer terms. OFF = RC text.
+  const playerMessages = useFeatureFlag('shop.playerMessages');
+  const shown = (text: string) => playerShopText(text, playerMessages);
   const [status, setStatus] = useState<ShopStatus>('loading');
   const [storeMode, setStoreMode] = useState<RevenueCatStoreMode | 'loading'>('loading');
   const [storeModeReason, setStoreModeReason] = useState<string | null>(null);

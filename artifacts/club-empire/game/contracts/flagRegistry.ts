@@ -162,6 +162,11 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-UX-30', 'A-UX-31', 'A-UX-32', 'A-CFG-14', 'A-CFG-15', 'A-CFG-18'],
     description: 'Generic consequence view (Δcash, Δwage/min, Δcapacity) from provider functions.',
   }),
+  'shop.playerMessages': def({
+    owner: 'WP17', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-NAV-15'],
+    description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
