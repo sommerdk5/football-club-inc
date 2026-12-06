@@ -99,6 +99,10 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `ui.statusBarLight` | R3-A1 | ja | TF2 | – | – | R3-TFA-03 (runde 3: statuslinje-kontrast) |
 | `onboarding.roadFirst` | R3-B | ja | TF2 | – | – | R3-F1 (næste mål over kortet, låste handlinger forklaret, Make room) |
 | `ui.matchdayBanner` | R3-B | ja | TF2 | – | – | R3-F2 (kompakt resultatstribe). ON: et resultat inden for 7 s efter et sæsonbanner droppes (intet banner, ingen timer, ingen haptic) |
+| `league.simplified` | R3-A2 | ja | TF2 | – | – | R3-F4 (runde 3: League/Squad/hold-tekster forenklet, info-tap, ingen ordbrud) |
+| `squad.youthCollapse` | R3-A2 | ja | TF2 | – | – | R3-TFA-01 (runde 3: Youth League-boks foldet sammen som standard, kun session-hukommelse) |
+| `ui.nameFit` | R3-A2 | ja | TF2 | – | – | R3-TFA-06 (runde 3: lange spiller-/holdnavne læsbare, fuldt navn til VoiceOver) |
+| `squad.ageProfile` | R3-A2 | ja | TF2 | – | – | R3-L3 (runde 3: aldersprofil med karrierestop inden for 1/3/5 sæsoner; kun visning) |
 
 ¹ **`save.partASections`** er WP02's save-flag (koordinator 5.12.2026; der oprettes intet separat `save.framework`). Når et save er migreret, må kill-switchen ikke forsøge at "rulle tilbage". Er flaget OFF, læser den gamle loader stadig migrerede saves, fordi `sch`/`clk` blot er ekstra top-level-nøgler. WP02's integrationsønske (`wp02-integration.md` pkt. 1) foreslog `saveFramework` og "server må slå fra". Koordinatorens beslutning gælder: WP02 bruger `save.partASections`, som serveren ikke må slukke.
 

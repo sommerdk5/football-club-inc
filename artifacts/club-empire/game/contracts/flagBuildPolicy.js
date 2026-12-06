@@ -25,6 +25,7 @@ const KNOWN_FLAGS = Object.freeze([
   'history.trophyRoomV2', 'history.div1Records', 'badges.extended',
   'ui.hudUnified', 'ui.statusBarLight',
   'onboarding.roadFirst', 'ui.matchdayBanner',
+  'league.simplified', 'squad.youthCollapse', 'ui.nameFit', 'squad.ageProfile',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
 const FLAG_DEPENDENCIES = Object.freeze({

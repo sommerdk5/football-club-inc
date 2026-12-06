@@ -244,6 +244,27 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R3-F2'],
     description: 'F2: compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour and text); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is dropped: no banner, timer or haptic for it); never shown for a stale result. Same events and ad rules.',
   }),
+  // --- Round 3, track A2 (owner master order 6.12.2026: F4, TF-A-01, TF-A-06, L3): display only ---
+  'league.simplified': def({
+    owner: 'R3-A2', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F4'],
+    description: 'F4: League/Squad/team copy pass: short hero (status, next goal), explanations behind an info tap, plain labels for Ladder Playoff / W/O / reserve, stacked playoff labels (no "COOLDOW/N"), labels that never break mid-word.',
+  }),
+  'squad.youthCollapse': def({
+    owner: 'R3-A2', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-01'],
+    description: 'TF-A-01: the Youth League box on Squad is collapsed by default (compact header: division/position, round/next match, record, chevron); expanded view unchanged. Session memory only, no save field.',
+  }),
+  'ui.nameFit': def({
+    owner: 'R3-A2', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-06'],
+    description: 'TF-A-06: long player/team names stay readable: "Train V. Thomsen" chip labels, short A/B/C table tabs, two-line names in tables and Team view; full name for VoiceOver and on the team page.',
+  }),
+  'squad.ageProfile': def({
+    owner: 'R3-A2', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-L3'],
+    description: 'L3: collapsible Senior age profile on Squad: retirements within 1, 3 and 5 senior seasons from the engine rules, certain (announced / last age) separated from expected. Display only.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

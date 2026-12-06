@@ -25,6 +25,7 @@ import { HUD_MAX_FONT_SCALE, REDUCED_FADE_MS, ringTextScale } from '@/components
 import { TEXT_FLOOR } from '@/constants/tokens';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
 import { seasonBannerMotion, seasonBannerView, type SeasonBannerKind } from '@/components/seasonBanner';
+import { chipTitleFit } from '@/components/nameFit';
 import { isResultBanner } from '@/components/matchdayBanner';
 import { MatchdayStrip } from '@/components/MatchdayStrip';
 
@@ -251,17 +252,22 @@ function QuickChips({ style }: { style?: ViewStyle }) {
   const scale = useHudFontScale();
   // A-DS-23 (ui.designTokensV2): chip prices at full opacity; the RC 0.85 cream on turf is 4.15:1.
   const chipPriceOpacity = useFeatureFlag('ui.designTokensV2') ? 1 : undefined;
+  // TF-A-06 (ui.nameFit, round 3 track A2): "Train V. Thomsen" or two lines, never "Train Valdemar Tho…".
+  const nameFit = useFeatureFlag('ui.nameFit');
+  const { fontScale } = useWindowDimensions();
   return (
     <>
       {sug.length > 0 && (
         <ScrollView testID="hud-quick" horizontal showsHorizontalScrollIndicator={false} style={style} contentContainerStyle={{ gap: 6 }}>
           {sug.map((q) => {
             const can = game.cash >= q.cost;
+            const a = q.action;
+            const fit = nameFit ? chipTitleFit(q.label, a.type === 'upgrade' ? game.players.find((p) => p.id === a.ids[0]) ?? null : null, Math.min(fontScale, scale ?? fontScale)) : null;
             return (
               <Pressable key={q.id} testID={`quick-${q.id}`} accessibilityRole="button" accessibilityLabel={`${q.label}, ${q.cost ? moneyA11y(q.cost) : q.sub}`}
                 onPress={() => { tap(); dispatch(q.action); }}
                 style={({ pressed }) => [s.chip, { backgroundColor: q.cost === 0 ? c.accent : can ? c.primary : '#FFF8EC24', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
-                <Text maxFontSizeMultiplier={scale} style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={1}>{q.label}</Text>
+                <Text maxFontSizeMultiplier={scale} style={[s.chipT, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }]} numberOfLines={fit ? fit.lines : 1}>{fit ? fit.text : q.label}</Text>
                 <Text maxFontSizeMultiplier={scale} style={[s.chipS, { color: q.cost === 0 ? c.secondary : c.secondaryForeground }, chipPriceOpacity !== undefined && { opacity: chipPriceOpacity }]}>{q.cost ? hudMoney(q.cost) : q.sub}</Text>
               </Pressable>
             );
