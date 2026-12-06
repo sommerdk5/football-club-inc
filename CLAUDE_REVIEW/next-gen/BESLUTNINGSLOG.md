@@ -353,3 +353,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Release: TF-B (build 9) klargøres og **stoppes før build** til ejerens godkendelse; produktion (build ≥ 10) og Submit for Review kun med udtrykkelig godkendelse.
 - Statusbegreber: Beslutning godkendt · Implementeret · Automatisk testet · Uafhængigt gennemgået · Testet på fysisk iPhone · Endeligt godkendt af ejeren.
 - Koordinatoren træffer mindre tekniske/visuelle beslutninger inden for rammerne (fx TF-A-06-løsning).
+
+## F7 supportmail ændret (ejeren, 6. dec 2026)
+- Supportadresse: **kontakt@as-studio.dk** (eksisterende adresse). Der oprettes **ikke** en support@as-studio.dk.
+- Knappen hedder fortsat "Contact Support". Emnefelt sættes automatisk til "Football Club Inc. – Support".
+- Ejeren bekræfter, at adressen findes og er i brug → markeres som verificeret; produktionsspærren kræver præcis denne adresse.
