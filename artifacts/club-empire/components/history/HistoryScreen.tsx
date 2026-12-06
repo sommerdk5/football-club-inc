@@ -12,7 +12,7 @@ import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { trophyRoomV2 } from '@/game/history/trophyRoom';
-import { div1StreakAt, div1View } from '@/game/history/div1';
+import { div1StreakAt, div1View, recordItemsBesideDiv1 } from '@/game/history/div1';
 import { Div1Card, TrophyRoomV2View } from './TrophyRoomV2';
 
 export function HistoryScreen({ initial = 'trophies' }: { initial?: HistorySection }) {
@@ -132,7 +132,7 @@ function Records({ view, game }: { view: RecordsView; game: Parameters<typeof di
   const c = useColors();
   // L2: with Division 1 reached, the Senior best finish lives in the Division 1 card (no duplicate).
   const d1 = game ? div1View(game) : null;
-  const items = d1 && !d1.empty ? view.items.filter(r => r.key !== 'senior') : view.items;
+  const items = recordItemsBesideDiv1(view.items, d1);
   return (
     <>
       {d1 && <Div1Card view={d1} />}

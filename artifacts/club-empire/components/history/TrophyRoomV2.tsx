@@ -26,8 +26,9 @@ function HonourTile({ h, dark, size = 52 }: { h: Honour; dark: boolean; size?: n
     <View accessible accessibilityLabel={label}
       style={{ width: '31%', flexGrow: 1, maxWidth: '33%', minHeight: 44, alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: dark ? c.navySoft : c.muted }}>
       {h.kind === 'title' ? <CupArt size={size} metal={h.metal} star={h.div === 1} /> : <PromotionArt size={size} metal={h.metal} />}
-      <Text numberOfLines={2} style={{ fontFamily: F.s, fontSize: 12, lineHeight: 15, color: fg, textAlign: 'center' }}>{h.title}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: F.m, fontSize: 12, color: sub, textAlign: 'center' }}>{h.when}</Text>
+      {/* Review S3: title and season range wrap freely (no truncation at 320 pt or with Dynamic Type). */}
+      <Text style={{ fontFamily: F.s, fontSize: 12, lineHeight: 15, color: fg, textAlign: 'center' }}>{h.title}</Text>
+      <Text style={{ fontFamily: F.m, fontSize: 12, lineHeight: 15, color: sub, textAlign: 'center' }}>{h.when}</Text>
       {h.count > 1 && (
         <View style={{ minWidth: 28, paddingHorizontal: 6, borderRadius: 10, backgroundColor: c.accent, alignItems: 'center' }}>
           <Text style={{ fontFamily: F.b, fontSize: 12, color: c.accentForeground }}>×{h.count}</Text>
@@ -78,7 +79,7 @@ function SeniorCabinet({ v2, onOpenDiv1 }: { v2: TrophyRoomV2; onOpenDiv1?: () =
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         {stats.map(([k, v]) => (
           <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flex: 1, alignItems: 'center' }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: numFont(22, F.b), fontSize: 22, color: c.accent, fontVariant: ['tabular-nums'] }}>{v}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontFamily: numFont(22, F.b), fontSize: 22, color: c.accent, fontVariant: ['tabular-nums'] }}>{v}</Text>
             <Text style={{ fontFamily: F.b, fontSize: 12, letterSpacing: 0.8, color: c.secondaryForeground }}>{k.toUpperCase()}</Text>
           </View>
         ))}
@@ -124,10 +125,10 @@ function BadgeTile({ b }: { b: BadgeItem }) {
       style={{ width: '48%', flexGrow: 1, flexDirection: 'row', gap: 8, alignItems: 'center', padding: 8, borderRadius: 12, backgroundColor: b.tier > 0 ? c.goldSoft : c.muted }}>
       <MedalArt size={40} metal={badgeMetal(b.tier)} />
       <View style={{ flex: 1, gap: 3 }}>
-        <Text numberOfLines={2} style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{b.title}</Text>
+        <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>{b.title}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
           {Array.from({ length: b.tiers }, (_, i) => (
-            <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i < b.tier ? c.primaryEdge : 'transparent', borderWidth: 1, borderColor: i < b.tier ? c.primaryEdge : c.unavailableEdge }} />
+            <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i < b.tier ? c.primaryEdge : 'transparent', borderWidth: 1, borderColor: i < b.tier ? c.primaryEdge : c.mutedForeground }} />
           ))}
         </View>
         <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{done ? `Level ${b.tier} · complete` : `Level ${b.tier} of ${b.tiers}`}</Text>

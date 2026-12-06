@@ -22,7 +22,7 @@ import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import { BADGE_TIERS, BADGE_TIERS_EXTENDED, trophyCabinet, type BadgeItem } from './league/views';
 import { TROPHY_KIND } from './league/types';
 import { historyHub } from './history/hub';
-import { div1Records, div1StreakAt, div1View } from './history/div1';
+import { div1Records, div1StreakAt, div1View, recordItemsBesideDiv1 } from './history/div1';
 import { trophyRoomV2 } from './history/trophyRoom';
 
 type Game = cur.Game;
@@ -130,6 +130,15 @@ function div1Invariants(g: Game, label: string) {
       ok(r.firstSeason === null, `${label}: no guessed debut season`);
     }
   } else ok(r.coverage.complete, `${label}: a ring from Season 1 is complete`);
+  // Review S1/N1 (independent of the production logic): when the kept rows do not start at Season 1
+  // and the club played Division 1 before them (or may have), no stay/return/best row may read as an
+  // all-time fact: it carries "≥" or "since Season <oldest>".
+  if (r.reached && !r.coverage.complete) {
+    const q = (key: string) => { const row = v.rows.find(x => x.key === key); return !row || row.value.startsWith('≥') || row.sub.includes(`since Season ${x.oldest}`); };
+    ok(q('d1-longest') && q('d1-return') && q('d1-seasons'), `${label}: truncated rows are qualified`);
+    const b = v.rows.find(x => x.key === 'd1-best');
+    ok(!b || r.best!.allTime || b.sub.includes(`since Season ${x.oldest}`), `${label}: kept best says since`);
+  }
   if (r.reached && r.coverage.complete) ok(v.note === null && v.rows[0].sub.includes('all time'), `${label}: complete says all time`);
   if (!r.reached) ok(v.rows.length === 0 && v.empty!.includes(`Division ${g.league.best}`), `${label}: honest empty state`);
   // Archive streaks: only for stays fully inside the kept rows.
@@ -143,9 +152,9 @@ const freeze = <T>(o: T): T => { if (o && typeof o === 'object') { Object.freeze
 // 0. Registration: compiled OFF, display flags under the hub.
 for (const f of ['history.trophyRoomV2', 'history.div1Records', 'badges.extended'] as const) {
   ok(isFeatureEnabled(f) === false, `${f} compiled OFF`);
-  ok(FLAG_REGISTRY[f].owner === 'WP14' && FLAG_REGISTRY[f].serverMayDisable, `${f}: WP14, server may disable`);
+  ok(FLAG_REGISTRY[f].owner === 'R3-C2' && FLAG_REGISTRY[f].serverMayDisable, `${f}: R3-C2, server may disable`);
 }
-ok(json(FLAG_REGISTRY['history.trophyRoomV2'].requiresFlags) === json(['history.hub']) && json(FLAG_REGISTRY['history.div1Records'].requiresFlags) === json(['history.hub']), 'history flags require history.hub');
+ok(json(FLAG_REGISTRY['history.trophyRoomV2'].requiresFlags) === json(['history.hub']) && json(FLAG_REGISTRY['history.div1Records'].requiresFlags) === json(['history.hub']) && json(FLAG_REGISTRY['badges.extended'].requiresFlags) === json(['history.hub']), 'C2 flags require history.hub (N3)');
 
 // 1. Careers with the current engine (2 seeds; seed 1 to Season 200).
 for (const [seed, points] of [[1, CHECKPOINTS], [2, [1, 10, 25, 50, 100]]] as const) {
@@ -198,10 +207,50 @@ for (const [seed, points] of [[1, CHECKPOINTS], [2, [1, 10, 25, 50, 100]]] as co
   const st = div1StreakAt(g);
   ok(!st.has(85) && st.get(93) === 1 && st.get(200) === 108, 'synthetic: no streak for the stay cut by the ring');
   const v = div1View(g);
-  ok(v.rows.find(x => x.key === 'd1-best')!.sub.startsWith('Best since Season 81'), 'synthetic: best finish says "since"');
+  ok(v.rows.find(x => x.key === 'd1-best')!.sub === 'Season 85 · best since Season 81', 'synthetic: best finish says "since"');
   const cut = { ...g, league: { ...g.league, history: rows.map(x => ({ ...x, division: x.season <= 90 ? 1 : 2, relegated: x.season === 90 })), division: 2 } } as Game;
   const rc2 = div1Records(cut);
   ok(rc2.longest!.atLeast && rc2.longest!.seasons === 10 && div1View(cut).rows.find(x => x.key === 'd1-longest')!.value === '≥ 10 seasons', 'synthetic: a stay cut by the ring is "at least"');
+}
+
+// 1c. Review S1: a short stay cut off at the oldest kept season and a longer stay inside the ring.
+//     Expected values are written out by hand (not recomputed by the production code).
+{
+  const base = cur.parseSave(career(cur, g => autopilot(g), 3, [1]).get(1)!);
+  const rows = Array.from({ length: 120 }, (_, i) => {
+    const season = 81 + i;
+    const division = season <= 85 ? 1 : season <= 99 ? 2 : season <= 120 ? 1 : 2;
+    return { season, division, position: 8, promoted: season === 99, relegated: season === 85 || season === 120, prize: 0 };
+  });
+  const g = { ...base, league: { ...base.league, season: 201, division: 2, best: 1, history: rows } } as Game;
+  for (const t of g.ls!.teams) if (t.d === 4) t.cm = -1;
+  const v = div1View(g);
+  const row = (k: string) => v.rows.find(x => x.key === k)!;
+  ok(row('d1-seasons').value === '26' && row('d1-seasons').sub === 'Finished seasons since Season 81', 'S1: 5 + 21 kept Division 1 seasons, since 81');
+  ok(row('d1-longest').value === '21 seasons' && row('d1-longest').sub === 'Season 100–120 · longest since Season 81', `S1: longest qualified (${row('d1-longest').sub})`);
+  ok(row('d1-return').value === '14 seasons' && row('d1-return').sub === 'Down after Season 85 · back in Season 100 · fastest since Season 81', `S1: return qualified (${row('d1-return').sub})`);
+  ok(row('d1-best').value === '8th' && row('d1-best').sub === 'Season 81 · best since Season 81', `N1: best wording (${row('d1-best').sub})`);
+  ok(!v.rows.some(x => /all time/i.test(x.sub)) && v.note !== null, 'S1: nothing claims all time');
+  // Edge stay longer than the interior one: shown as "≥".
+  const g2 = { ...g, league: { ...g.league, history: rows.map(x => ({ ...x, division: x.season <= 110 ? 1 : 2, relegated: x.season === 110, promoted: false })) } } as Game;
+  const l2 = div1View(g2).rows.find(x => x.key === 'd1-longest')!;
+  ok(l2.value === '≥ 30 seasons' && l2.sub === 'Season 81–110 · began before Season 81', `S1: edge stay is "at least" (${l2.value}, ${l2.sub})`);
+}
+
+// 1d. Review S2: right after the first promotion to Division 1 (no Division 1 season finished yet)
+//     Records keeps "Highest Senior finish"; once a Division 1 season is finished the card has it.
+{
+  const base = cur.parseSave(career(cur, g => autopilot(g), 3, [1]).get(1)!);
+  const rows = Array.from({ length: 40 }, (_, i) => ({ season: i + 1, division: Math.max(2, 20 - i), position: 1, promoted: true, relegated: false, prize: 0 }));
+  const g = { ...base, league: { ...base.league, season: 41, division: 1, best: 1, history: rows } } as Game;
+  const items = [{ key: 'bigWin' }, { key: 'senior' }];
+  const v = div1View(g);
+  ok(v.empty === null && !v.rows.some(x => x.key === 'd1-best') && v.rows.some(x => x.key === 'd1-current'), 'S2: just promoted: no Division 1 best yet');
+  ok(json(recordItemsBesideDiv1(items, v)) === json(items), 'S2: Highest Senior finish stays in Records');
+  ok(json(recordItemsBesideDiv1(items, null)) === json(items), 'S2: flag off: unchanged');
+  const after = { ...g, league: { ...g.league, season: 42, history: [...rows, { season: 41, division: 1, position: 6, promoted: false, relegated: false, prize: 0 }] } } as Game;
+  const va = div1View(after);
+  ok(va.rows.some(x => x.key === 'd1-best') && json(recordItemsBesideDiv1(items, va)) === json([{ key: 'bigWin' }]), 'S2: after a Division 1 season the card carries the best finish');
 }
 
 // 3a. RC 1.2.0 save: played by the frozen RC engine, loaded by this build.
@@ -214,8 +263,7 @@ for (const [seed, points] of [[1, CHECKPOINTS], [2, [1, 10, 25, 50, 100]]] as co
   badgeInvariants(g, 'RC 1.2.0');
   roomInvariants(g, 'RC 1.2.0');
   div1Invariants(g, 'RC 1.2.0');
-  const rcBadges = (BADGE_TIERS_EXTENDED.titles.length > 0) && trophyCabinet(g, { extendedBadges: false })!.badges;
-  ok(Array.isArray(rcBadges) && rcBadges.every((b: BadgeItem) => b.tiers === 4), 'RC 1.2.0: OFF shows the RC ladders');
+  ok(trophyCabinet(g, { extendedBadges: false })!.badges.every((b: BadgeItem) => b.tiers === 4), 'RC 1.2.0: OFF shows the RC ladders');
 }
 
 // 3b. TF-A-shaped save (WP05 save sections and counters on, as in the tf-a profile).

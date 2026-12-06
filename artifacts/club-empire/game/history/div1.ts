@@ -128,13 +128,21 @@ export function div1View(g: Game): Div1View {
   const since = !r.coverage.complete && r.coverage.since !== null ? `since Season ${r.coverage.since}` : null;
   const rows: Div1Row[] = [];
   rows.push({ key: 'd1-seasons', label: 'Seasons in Division 1', value: `${r.seasons}`, sub: since ? `Finished seasons ${since}` : 'Finished seasons, all time' });
-  if (r.longest) rows.push({ key: 'd1-longest', label: 'Longest stay', value: `${r.longest.atLeast ? '≥ ' : ''}${plural(r.longest.seasons, 'season')}`, sub: `Season ${r.longest.from}–${r.longest.to}${r.longest.atLeast ? ` · began before Season ${r.coverage.since}` : ''}` });
+  // Review S1: with an incomplete history any earlier stay (or the stay cut off at the oldest kept
+  // season) may have been longer, so the record is only ever "the longest since Season X".
+  if (r.longest) rows.push({ key: 'd1-longest', label: 'Longest stay', value: `${r.longest.atLeast ? '≥ ' : ''}${plural(r.longest.seasons, 'season')}`, sub: `Season ${r.longest.from}–${r.longest.to}${r.longest.atLeast ? ` · began before Season ${r.coverage.since}` : since ? ` · longest ${since}` : ''}` });
   if (r.current) rows.push({ key: 'd1-current', label: 'Current stay', value: `${r.current.atLeast ? '≥ ' : ''}${ordinal(r.current.season)} season`, sub: r.current.season === 1 ? 'First season of this stay' : `In Division 1 since Season ${r.current.from}${r.current.atLeast ? ' or earlier' : ''}` });
-  if (r.best) rows.push({ key: 'd1-best', label: 'Best finish', value: ordinal(r.best.position), sub: `${r.best.allTime ? 'First reached in' : 'Best since'} Season ${r.best.allTime ? r.best.season : r.coverage.since}${r.best.allTime ? '' : ` · Season ${r.best.season}`}` });
-  if (r.fastestReturn) rows.push({ key: 'd1-return', label: 'Fastest return', value: r.fastestReturn.away === 0 ? 'At once' : plural(r.fastestReturn.away, 'season'), sub: `Down after Season ${r.fastestReturn.down} · back in Season ${r.fastestReturn.back}` });
+  if (r.best) rows.push({ key: 'd1-best', label: 'Best finish', value: ordinal(r.best.position), sub: r.best.allTime ? `First reached in Season ${r.best.season}` : `Season ${r.best.season} · best ${since ?? 'so far'}` });
+  if (r.fastestReturn) rows.push({ key: 'd1-return', label: 'Fastest return', value: r.fastestReturn.away === 0 ? 'At once' : plural(r.fastestReturn.away, 'season'), sub: `Down after Season ${r.fastestReturn.down} · back in Season ${r.fastestReturn.back}${since ? ` · fastest ${since}` : ''}` });
   if (r.firstSeason !== null) rows.push({ key: 'd1-first', label: 'First season in Division 1', value: `Season ${r.firstSeason}`, sub: 'The club’s top-flight debut' });
   const note = since ? `Counted from the seasons the save still keeps (Season ${r.coverage.since} onwards). Earlier seasons are not included.` : null;
   return { rows, note, empty: null };
+}
+
+/** Review S2: the Records list hides the general "Highest Senior finish" only when the Division 1
+ *  card really shows a best finish (it has none right after promotion, before a Division 1 season ends). */
+export function recordItemsBesideDiv1<T extends { key: string }>(items: T[], view: Div1View | null): T[] {
+  return view && view.rows.some(r => r.key === 'd1-best') ? items.filter(r => r.key !== 'senior') : items;
 }
 
 /** Season Archive context: "3rd straight top-flight season" for a Division 1 row, only when the
