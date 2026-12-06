@@ -53,7 +53,10 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 - Et flag uden sine `requiresFlags`: OFF i runtime, og et EAS-build fejler.
 - `internalOnly` (`save.exportInternal`): kræver en build, der har bestået D7-test-save-vagten (`EXPO_PUBLIC_TEST_SAVE_BUILD_GUARD === 'passed'`). Ellers fejler EAS-buildet. (Koblingen til D7-import, review R6, forelægges ejeren.)
 - `requiresTuning`-nøgle uden værdi: flaget forbliver OFF (A-CFG-03).
-- `eas.json` sætter ingen flag. Ejeren beslutter flaglisten pr. TF-build.
+- `eas.json`: kun lanceringsprofilerne `tf-a` (TF-B) og `production` sætter flag. Ejeren beslutter listen.
+- **Lanceringslister (runde 3, ejerbeslutning D2 6.12.2026):** hver liste skal være præcis `launchFlags(profil)` i `flagBuildPolicy.js` = `KNOWN_FLAGS` minus `LAUNCH_EXCLUDED` minus `PROFILE_EXCLUDED[profil]`, i registerrækkefølge. Et nyt flag skal derfor tilføjes **sidst i begge lister**, medmindre det står i `LAUNCH_EXCLUDED`/`PROFILE_EXCLUDED` med en skriftlig begrundelse (at holde en synlig funktion ude kræver ejerbeslutning). `LAUNCH_EXCLUDED`: `save.exportInternal`, `squad.directActions`, `squad.multiSelectUndo`, `ui.consequences` (D2; flag og kode bevares). `PROFILE_EXCLUDED['tf-a']`: `settings.privacyPolicy`. Interne flag skal stå i `LAUNCH_EXCLUDED`; et flag, hvis forælder er udelukket, skal også udelukkes. Kontrolleres af `contracts-flags`, `tfa-profile`, `production-profile`.
+- **Effekt (runde 3, skærpet efter review R1):** hvert flag i en lanceringsliste skal have en *levende* forbruger: et kald, hvor flagnavnet er første argument som streng-literal, `isFeatureEnabled('x.y')`/`useFeatureFlag('x.y')` (eller en kendt wrapper i `flag-consumers.check.ts` `KNOWN_WRAPPERS`, kun i sin egen fil), i en fil uden for `game/contracts/` og tests, som kan nås via (ikke-type) imports fra `app/` (expo-router-indgangene). Navnet i et array, en ubrugt konstant, en kommentar eller en død fil tæller ikke. Build-flag (`BUILD_TIME_FLAGS`, fx `brand.shortName`): en fil, som `app.config.js` når via `require`, der tester `parseFlagList(...).includes(<flag>)` direkte eller via en konstant. Krævede TUNING-nøgler skal have en værdi. Kontrolleres af `flag-consumers`.
+- **Runde 3-flag:** `owner` = sporet (`R3-A1`, `R3-B`, `R3-C2`, `R3-E` …), `reqIds` = beslutningen (`R3-D5`, `R3-F1`, `R3-L2`, `R3-TFA-01` …), `enableInTF: 'TF2'`. Et krav-ID må kun gates af ét flag.
 - `metro.config.js` har flaglisten med i `cacheVersion` (se `wp04-metro-flag-cache.md`).
 
 ### Flagregister (A-TEK-20)
@@ -84,8 +87,11 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `ui.seasonBanner` | WP06 | ja | TF2 | – | – | A-UX-60–62 (plan/17 A1, A2, A4) |
 | `shop.passiveIncomeText` | WP17 | ja | TF2 | `shop.minutesOfIncome` | – | A-NAV-14 (plan/17 A3) |
 | `shop.playerMessages` | WP17 | ja | TF2 | – | – | A-NAV-15 (produktreview 2.0.0 D4; registreret i MASTER) |
-| `ui.hudUnified` | WP06 | ja | TF2 | – | – | A-DS-50 (runde 3 A1: F3, TF-A-04, TF-A-05) |
-| `ui.statusBarLight` | WP06 | ja | TF2 | – | – | A-DS-51 (runde 3 A1: TF-A-03) |
+| `calendar.youthSeasonLabel` | R3-E | ja | TF2 | `calendar.clubCalendar` | – | R3-D5 (runde 3: ungdomssæson vist separat i League-etiketter) |
+| `club.stadiumGoal` | R3-D | ja | TF2 | – | – | R3-L1 (runde 3: stadionmål-kort på Club) |
+| `grounds.layoutV2` | R3-D | ja | TF2 | – | – | R3-TFA-02 (runde 3: veje/parkering inden for grunden) |
+| `ui.hudUnified` | R3-A1 | ja | TF2 | – | – | R3-F3, R3-TFA-04, R3-TFA-05 (runde 3: ensartet HUD, Club-dock, bundafstand) |
+| `ui.statusBarLight` | R3-A1 | ja | TF2 | – | – | R3-TFA-03 (runde 3: statuslinje-kontrast) |
 
 ¹ **`save.partASections`** er WP02's save-flag (koordinator 5.12.2026; der oprettes intet separat `save.framework`). Når et save er migreret, må kill-switchen ikke forsøge at "rulle tilbage". Er flaget OFF, læser den gamle loader stadig migrerede saves, fordi `sch`/`clk` blot er ekstra top-level-nøgler. WP02's integrationsønske (`wp02-integration.md` pkt. 1) foreslog `saveFramework` og "server må slå fra". Koordinatorens beslutning gælder: WP02 bruger `save.partASections`, som serveren ikke må slukke.
 

@@ -11,6 +11,9 @@
 //
 // Adding a flag: append an entry, add the name to flagBuildPolicy.js, and record it in
 // CLAUDE_REVIEW/impl/kontrakter/wp04-config-api.md. Names never change once merged.
+// Launch lists (round 3): a new flag is REQUIRED last in both eas.json lists (tf-a, production)
+// unless flagBuildPolicy.js LAUNCH_EXCLUDED/PROFILE_EXCLUDED names it with a reason, and it needs
+// an isFeatureEnabled/useFeatureFlag consumer in app code (game/flag-consumers.check.ts).
 
 import type { TuningKey } from './tuningSchema';
 
@@ -178,16 +181,33 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
-  // --- Round 3, track A1 (owner master order 6.12.2026): mobile HUD and safe areas, display only ----
+  // --- Round 3 (2.0.0, owner master order 6.12.2026). Owner = track (R3-<track>), reqIds = the
+  //     decision (R3-D5, R3-F1, R3-L2, R3-TFA-01, ...). Append below, in integration order. -----
+  'calendar.youthSeasonLabel': def({
+    owner: 'R3-E', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['calendar.clubCalendar'],
+    reqIds: ['R3-D5'],
+    description: 'D5: "Season N" stays the senior season; the League hub header and the youth department league card add the youth season compactly ("Season 8 · Youth season 13 · Round 4/10", A-FIX-02 wording). Display only: reads ls.cal.season, nothing stored or renumbered.',
+  }),
+  // --- Round 3, track D (owner master order 6.12.2026: L1, TF-A-02): display only ------------------
+  'club.stadiumGoal': def({
+    owner: 'R3-D', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-L1'],
+    description: 'Stadium goal card on Club: capacity, demand, sold-out run, next stand, its matchday gain and payback (honest "—" when it cannot be computed). Engine formulas only; economy unchanged.',
+  }),
+  'grounds.layoutV2': def({
+    owner: 'R3-D', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-02'],
+    description: 'Club Grounds: access road, paths and parking drawn inside the land, with a gated entrance; arriving cars follow the road. Display only; plots, builds, costs and capacity unchanged.',
+  }),
   'ui.hudUnified': def({
-    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
-    reqIds: ['A-DS-50'],
+    owner: 'R3-A1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F3', 'R3-TFA-04', 'R3-TFA-05'],
     description: 'One HUD structure on every tab (identity, gear, cash with net/min; full-width matchday strip; Club adds quick actions below), and bottom spacing from the real tab bar for scroll content and the Club dock (F3, TF-A-04, TF-A-05).',
   }),
   'ui.statusBarLight': def({
-    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
-    reqIds: ['A-DS-51'],
-    description: 'Status bar style per background: light over the navy headers, full navy pages and dimmed modals, dark over the cream error page (TF-A-03).',
+    owner: 'R3-A1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-03'],
+    description: 'Status bar style per background: light over the navy headers, full navy pages and dimmed modals, dark over the cream error page and light system stack headers (TF-A-03).',
   }),
 } satisfies Record<string, FlagDef>);
 

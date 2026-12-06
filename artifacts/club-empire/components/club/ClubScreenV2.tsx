@@ -24,6 +24,7 @@ import { StageBadge } from './StageBadge';
 import { StageSheet } from './StageSheet';
 import { useClubFlags } from './useClubFlags';
 import { useStadiumStage } from './useStadiumStage';
+import { StadiumGoalCard } from './StadiumGoalCard';
 import { fs } from '@/components/typography';
 
 /** Minimum height of the stadium window (A-UX-36). */
@@ -160,6 +161,8 @@ export function ClubScreenV2() {
           <Btn testID="club-next-step" kind="dark" small label={next.action} onPress={() => router.push(next.route as never)} />
         </Card>
       )}
+
+      <StadiumGoalCard />
 
       <Muted>Offline income, costs and automatic recruitment count for up to 2 hours per absence, equally for every club.</Muted>
 

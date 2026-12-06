@@ -14,7 +14,8 @@ import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { seasonWord } from '@/components/seasonText';
 import { leagueViewsFor } from '@/components/navShell';
-import { hubSeasonLabel } from '@/game/calendar';
+import { hubSeasonLabels } from '@/game/calendar';
+import { useSeasonKicker } from '@/hooks/useSeasonKicker';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { DeptChips, GroupHeader, LeagueTable, ResultRow, SummaryRow, WdlCounts } from '@/components/league';
 import { DEPT_COLORS } from '@/components/Grounds';
@@ -92,6 +93,7 @@ function MatchdayHub() {
   const c = useColors();
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S1/S2; OFF = RC text
+  const kicker = useSeasonKicker(fs(11), 126); // D5 review R2: short youth label when 2 lines are not enough
   const [filter, setFilter] = useState<number | 'all'>('all');
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const ls = usableLeague(game);
@@ -132,9 +134,15 @@ function MatchdayHub() {
         <Card style={{ backgroundColor: c.secondary, borderColor: c.navySoft }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
-                MATCHDAY {nextMd}{ls ? (cal ? ` · ${hubSeasonLabel(game).toUpperCase()}` : ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}`) : ''}
-              </Text>
+              {ls && cal ? (
+                <Text onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y(`Matchday ${nextMd} · `, hubSeasonLabels(game))} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+                  {kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game))}
+                </Text>
+              ) : (
+                <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+                  MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}
+                </Text>
+              )}
               <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, lineHeight: 25, color: c.secondaryForeground }}>
                 {lines[0] ?? 'Sign Children players to enter the Local League'}
               </Text>

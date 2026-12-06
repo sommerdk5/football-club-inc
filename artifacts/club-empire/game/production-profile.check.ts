@@ -2,6 +2,7 @@
 // build. Headless: reads eas.json, .replit and the flag registry. Nothing is built.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import policy from '../testSaveBuildPolicy';
 
@@ -37,10 +38,19 @@ const registry = FLAG_REGISTRY as Record<string, { internalOnly?: boolean }>;
 ok(flags.length > 0 && flags.every(f => f in registry), `every flag is registered: ${flags.filter(f => !(f in registry)).join(', ')}`);
 ok(!flags.includes('save.exportInternal') && flags.every(f => !registry[f].internalOnly), 'no internal-only flags (save.exportInternal)');
 ok(flags.includes('settings.privacyPolicy') && flags.includes('brand.shortName'), 'privacy policy link (audit H-1) and short name ON');
-// The flag list is tf-a's minus the internal export plus the privacy link (owner approves the list).
+// The flag list is exactly the production launch list (flagBuildPolicy.js launchFlags: register minus
+// LAUNCH_EXCLUDED, owner decision D2 6.12.2026), i.e. tf-a's list plus the privacy link.
+const flagPolicy = createRequire(new URL('../package.json', import.meta.url))('./game/contracts/flagBuildPolicy.js') as {
+  launchFlags(profile: string): string[]; FLAG_DEPENDENCIES: Record<string, readonly string[]>;
+  featureFlagBuildDecision(env: Record<string, string | undefined>): { refusal: string | null };
+};
+ok(JSON.stringify(flags) === JSON.stringify(flagPolicy.launchFlags('production')), 'flags = launchFlags(production), in register order');
+for (const f of ['squad.directActions', 'squad.multiSelectUndo', 'ui.consequences']) ok(!flags.includes(f), `D2: ${f} not in production`);
 const tfaFlags = (tfa.env?.EXPO_PUBLIC_FCI_FLAGS ?? '').split(',').filter(Boolean);
-ok(JSON.stringify([...flags].sort()) === JSON.stringify([...tfaFlags.filter(f => f !== 'save.exportInternal'), 'settings.privacyPolicy'].filter((f, i, a) => a.indexOf(f) === i).sort()),
-  'flags = tf-a set − save.exportInternal + settings.privacyPolicy');
+ok(JSON.stringify([...flags].sort()) === JSON.stringify([...tfaFlags, 'settings.privacyPolicy'].filter((f, i, a) => a.indexOf(f) === i).sort()),
+  'flags = tf-a set + settings.privacyPolicy');
+for (const f of flags) for (const p of flagPolicy.FLAG_DEPENDENCIES[f] ?? []) ok(flags.includes(p), `${f} with ${p}`);
+ok(flagPolicy.featureFlagBuildDecision({ EXPO_PUBLIC_FCI_FLAGS: flags.join(','), EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_DOMAIN: env.EXPO_PUBLIC_DOMAIN }).refusal === null, 'the EAS flag guard accepts the production list');
 ok(new Set(flags).size === flags.length, 'no duplicate flags');
 
 // Ads and purchases (docs/admob-ios.md, CLAUDE_REVIEW/06-monetization.md F-01): live ads exactly "true";
