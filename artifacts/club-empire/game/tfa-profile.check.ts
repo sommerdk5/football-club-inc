@@ -5,7 +5,9 @@ import { join } from 'node:path';
 
 // TF-A build profile (eas.json `tf-a`, CLAUDE_REVIEW/testflight/30-tf-a-hjemme.md): never the
 // production API, local credentials only, modelled exactly on staging-a, Part A + L1-plus flags
-// without the privacy flag, version 2.0.0 (8) applied only to this profile. No build, no network.
+// without the privacy flag, version 2.0.0 (9) applied only to this profile. No build, no network.
+// The profile keeps its name for TF-B (CLAUDE_REVIEW/testflight/31-tf-b-hjemme.md): TF-A was 2.0.0 (8)
+// from 77794eb; TF-B is the same profile at build 9, so every guard keyed on `tf-a` still applies.
 
 const appDir = process.cwd();
 const req = createRequire(join(appDir, 'package.json'));
@@ -78,11 +80,12 @@ assert.ok(policy.TEST_SAVE_PROFILES.includes('tf-a'));
 assert.equal(policy.testSaveBuildDecision({ ...tfaEnv, EAS_BUILD_PROFILE: 'tf-a' }).enabled, true);
 assert.equal(policy.testSaveBuildDecision({ ...tfaEnv, EXPO_PUBLIC_DOMAIN: 'club-empire.replit.app', EAS_BUILD_PROFILE: 'tf-a' }).fatal, true);
 
-// 5. Version 2.0.0 (8) only for tf-a; app.json (staging-a) unchanged; invalid values fail.
+// 5. Version 2.0.0 (9) only for tf-a (TF-B; TF-A used 8, which App Store Connect will not accept again); app.json (staging-a) unchanged; invalid values fail.
 assert.equal(eas.cli.appVersionSource, 'local');
 const base = appJson as unknown as Record<string, unknown>;
 const v = appConfig.releaseVersion(tfaEnv, base);
-assert.deepEqual([v.version, v.ios.buildNumber, v.ios.bundleIdentifier], ['2.0.0', '8', 'dk.asstudio.footballclubinc']);
+assert.deepEqual([v.version, v.ios.buildNumber, v.ios.bundleIdentifier], ['2.0.0', '9', 'dk.asstudio.footballclubinc']);
+assert.ok(Number(v.ios.buildNumber) > 8, 'TF-B build number above TF-A (2.0.0 build 8, 77794eb)');
 assert.ok(Number(v.ios.buildNumber) > Number(appJson.ios.buildNumber), 'build number above app.json');
 assert.equal(appConfig.releaseVersion(saEnv, base), base, 'staging-a: app.json as is');
 assert.deepEqual([appJson.version, appJson.ios.buildNumber], ['1.2.0', '7']);
@@ -90,4 +93,4 @@ for (const bad of [{ FCI_APP_VERSION: '2.0.0' }, { FCI_IOS_BUILD_NUMBER: '8' }, 
   assert.throws(() => appConfig.releaseVersion(bad, base), JSON.stringify(bad));
 }
 
-console.log(`tfa-profile: staging host only, local credentials, = staging-a + flags/version, ${FLAGS.length} flags (register minus privacy), D7 guard, 2.0.0 (8) ok`);
+console.log(`tfa-profile: staging host only, local credentials, = staging-a + flags/version, ${FLAGS.length} flags (register minus privacy), D7 guard, 2.0.0 (9) ok`);

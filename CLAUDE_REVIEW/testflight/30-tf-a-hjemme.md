@@ -2,6 +2,8 @@
 
 > **Godkendt af ejeren** (forhåndsgodkendelse 6. dec 2026: pakke 2 samlet, tests grønne). TF-A-commit: **`77794eb`** på `claude/next-integration` (pakke 2; T1 72/0/1, T2 73/0/1, review GODKEND).
 >
+> TF-B (2.0.0 (9), samme profil `tf-a` på en nyere commit) har sin egen vejledning: [31](31-tf-b-hjemme.md). Denne side beskriver kun TF-A.
+>
 > Bemærk: i TF-A hedder appen **"FC Inc."** under ikonet på hjemmeskærmen (flaget `brand.shortName`). Det er forventet. Trin 4 viser ikke navnet.
 
 **Til:** ejeren. **Hvor:** hjemme-PC (Windows), **Kommandoprompt**, mappe `C:\fci-build` (fra [18](18-windows-build-guide.md)).
@@ -77,22 +79,19 @@ Står der advarsler fra Expo før linjen (evt. med farvekoder/mærkelige tegn so
 
 **STOP** ved anden version, build-nummer, bundle-id eller domæne. Luk derefter vinduet (variablerne må ikke følge med til trin 5).
 
-**Flag i TF-A** (eas.json `tf-a`; WP04-registret):
+**Flag i TF-A** (eas.json `tf-a` **som den er i `77794eb`**; WP04-registret på det tidspunkt). Senere flag (`ui.seasonBanner`, `shop.passiveIncomeText`, `shop.playerMessages`) er ikke i TF-A, men i TF-B ([31](31-tf-b-hjemme.md)):
 
 | Flag | Hvorfor ON |
 |---|---|
 | `save.partASections` | Nyt save-format (sch/clk) + migration fra Build A |
 | `save.exportInternal` | Kun interne builds; tilladt, fordi `tf-a` er en D7-testprofil (staging-vært) |
 | `calendar.clubCalendar`, `fix.matchCounters`, `fix.lastMatchCredit` | WP05: kalender, tællere, B1/B1b |
-| `nav.shopFromBalance`, `nav.tabsV2`, `ui.hudV2`, `ui.typographyV2`, `ui.designTokensV2`, `ui.winChanceTiers` | WP06: faner, HUD, typografi, tokens, sejrschance i 5 trin |
+| `nav.shopFromBalance`, `brand.shortName`, `nav.tabsV2`, `ui.hudV2`, `ui.typographyV2`, `ui.designTokensV2`, `ui.winChanceTiers` | WP06: Shop fra saldoen, "FC Inc." under ikonet, faner, HUD, typografi, tokens, sejrschance i 5 trin |
 | `shop.minutesOfIncome` | "≈ N min of income" på pakkerne |
 | `a11y.reduceMotion`, `a11y.dynamicType` | WP18 |
 | `club.stadiumCard`, `club.stadiumStages` | WP15 Club-skærm og stadiontrin |
 | `history.hub` | History-fanen |
 | `squad.directActions`, `squad.multiSelectUndo`, `ui.consequences` | WP16-lite: direkte handlinger, flervalg, Undo, konsekvenser |
-| `ui.seasonBanner` | plan/17 A1/A2/A4: sæsonresultat før "retired", CHAMPIONS-variant, lille præmie nedtonet (aldrig skjult) |
-| `shop.passiveIncomeText` | plan/17 A3: "≈ N min of passive income" (kræver `shop.minutesOfIncome`) |
-| `shop.playerMessages` | Shop-beskeder og knap-begrundelser uden udviklerord (produktreview D4) |
 | ~~`settings.privacyPolicy`~~ | **OFF** (beslutning 5.12.2026: indtil den endelige politik er publiceret) |
 
 ## 5. Byg (nyt vindue)

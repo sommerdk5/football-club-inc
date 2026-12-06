@@ -21,10 +21,10 @@ ok(prod.distribution === 'store' && prod.credentialsSource === 'local' && prod.c
   && prod.autoIncrement === false && !prod.extends, 'production: store distribution, local credentials like tf-a, no autoIncrement, no extends');
 ok(eas.submit.production?.ios?.ascAppId === eas.submit['tf-a']?.ios?.ascAppId, 'production submits to the same App Store Connect app');
 
-// Version 2.0.0, build number above tf-a's.
+// Version 2.0.0, build number above tf-a's (TF-A 8, TF-B 9; production 10).
 ok(env.FCI_APP_VERSION === '2.0.0', 'FCI_APP_VERSION is 2.0.0');
 const build = Number(env.FCI_IOS_BUILD_NUMBER);
-ok(/^\d+$/.test(env.FCI_IOS_BUILD_NUMBER ?? '') && build > Number(tfa.env?.FCI_IOS_BUILD_NUMBER) && build === 9, `build number ${env.FCI_IOS_BUILD_NUMBER} > tf-a's ${tfa.env?.FCI_IOS_BUILD_NUMBER}`);
+ok(/^\d+$/.test(env.FCI_IOS_BUILD_NUMBER ?? '') && build > Number(tfa.env?.FCI_IOS_BUILD_NUMBER) && build === 10, `build number ${env.FCI_IOS_BUILD_NUMBER} > tf-a's ${tfa.env?.FCI_IOS_BUILD_NUMBER}`);
 
 // Production host only; never staging or a placeholder.
 ok(env.EXPO_PUBLIC_DOMAIN === 'club-empire.replit.app' && policy.PRODUCTION_DOMAINS.includes(env.EXPO_PUBLIC_DOMAIN), 'domain is exactly the production host');
