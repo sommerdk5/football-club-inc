@@ -1,7 +1,7 @@
 // Round 3 D5 (flag calendar.youthSeasonLabel, requires calendar.clubCalendar): "Season N" stays the
 // senior season; the League hub header and the youth department league card add the youth season
 // ("Season 8 · Youth season 13 · Round 4/10", A-FIX-02 wording). Display only.
-// Upgrade paths: the RC 1.2.0 Build A test saves (testtools/fixtures, pinned in tests/save/corpus.ts)
+// Upgrade paths: the RC 1.2.0 Build A test saves (buildASaves, pinned by sha256 in tests/save/corpus.ts)
 // and a TF-A-shaped save (written by this build with save.partASections + the TF-A calendar flags,
 // i.e. with `sch`/`clk`) load through the real loadSave and show BOTH numbers exactly as stored;
 // no history is lost and computing a label writes nothing.
