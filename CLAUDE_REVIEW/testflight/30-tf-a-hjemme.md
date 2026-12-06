@@ -1,6 +1,8 @@
 # 30 – TF-A hjemme: fra backup til TestFlight
 
-> **KØR IKKE FØR EJERENS GODKENDELSE** ("godkendt build TF-A"). Den kombinerede commit findes endnu ikke: `<TF-A-COMMIT>` nedenfor udfyldes af koordinatoren.
+> **Godkendt af ejeren** (forhåndsgodkendelse 6. dec 2026: pakke 2 samlet, tests grønne). TF-A-commit: **`77794eb`** på `claude/next-integration` (pakke 2; T1 72/0/1, T2 73/0/1, review GODKEND).
+>
+> Bemærk: i TF-A hedder appen **"FC Inc."** under ikonet på hjemmeskærmen (flaget `brand.shortName`). Det er forventet. Trin 4 viser ikke navnet.
 
 **Til:** ejeren. **Hvor:** hjemme-PC (Windows), **Kommandoprompt**, mappe `C:\fci-build` (fra [18](18-windows-build-guide.md)).
 **Hvad:** EAS bygger **2.0.0 (8)** med profilen `tf-a` og dine egne signeringsfiler (som [20](20-build-a-hjemme.md)). Upload som [21](21-testflight-upload.md), kun intern test.
@@ -19,11 +21,11 @@ Tag screenshots af Club, League, Squad, Business og Shop i den nuværende app (f
 ```
 cd C:\fci-build
 git fetch origin
-git checkout --detach <TF-A-COMMIT>
+git checkout --detach 77794eb
 git log -1 --oneline
 git status
 ```
-**Forvent:** `git log` viser `<TF-A-COMMIT>`. `git status`: "HEAD detached at …", "nothing to commit, working tree clean". **STOP** ved andet.
+**Forvent:** `git log` viser `77794eb`. `git status`: "HEAD detached at …", "nothing to commit, working tree clean". **STOP** ved andet.
 
 ## 2. Installér afhængigheder
 

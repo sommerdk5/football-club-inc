@@ -89,3 +89,9 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 | 5.12.2026 | WP05 R3 | Opnåede milepæle bevares: "Matchday regular" falder aldrig et trin; ingen udbetaling |
 | 5.12.2026 | **Batch 1 merget** til `claude/next-integration` (`3c64be2`) under ejerens brede godkendelse (BESLUTNINGSLOG 7f2b840): WP04 `d59662e` → WP02 `a425c92` → WP03 `91c9c26`. Kode identisk med testet kandidat `22c65e2` (T1 `--require-db` 54/0/1, T2 54/0/1, migrations PASS). |
 | 5.12.2026 | Batch 2 | Kandidat bygges af Test på `claude/batch2-candidate` (ikke integration) med konfliktløsninger, når reviewrettelserne er inde |
+
+## Pakke 2 samlet (6. dec 2026)
+- `claude/batch2-candidate` @31c5796 flettet ind i `claude/next-integration` som **77794eb** (--no-ff, kodetræ identisk med kandidaten; kun CLAUDE_REVIEW afviger).
+- Grundlag: REVIEW-batch2-candidate-31c5796 GODKEND; T1 72/0/1; T2 (`--require-db --with-bundle-export`) 73/0/1 inkl. test-save-build-guard export. Ikke kørt lokalt: nattens 20-seed sweep (kendt seed 15838 fejler indtil fix-cal-next).
+- TF-A-commit = 77794eb (udfyldt i testflight/30-tf-a-hjemme.md). Bygges af ejeren (ejerens forhåndsgodkendelse).
+- Næste: fix-cal-next (review i gang), wp-season-banner (review i gang), review-defect-fixes (dev i gang), production-profile c24eb17 GODKEND (merges efter banner, så flaglisten kan afstemmes).
