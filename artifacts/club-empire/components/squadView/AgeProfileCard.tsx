@@ -7,7 +7,7 @@ import type { Game } from '@/game/engine';
 import { useColors } from '@/hooks/useColors';
 import { Card, F, tap } from '@/components/ui';
 import { InfoNote } from '@/components/league';
-import { ageProfile, ageSummary, horizonLabel, rowA11y, rowText, ruleText } from '@/components/squadView/ageProfile';
+import { ageProfile, ageSummary, ageSummaryA11y, horizonLabel, rowA11y, rowText, ruleText } from '@/components/squadView/ageProfile';
 
 /** Session memory only (no save field). */
 let openInSession = false;
@@ -21,7 +21,7 @@ export function AgeProfileCard({ game }: { game: Game }) {
   return (
     <Card>
       <Pressable testID="age-profile" accessibilityRole="button" accessibilityState={{ expanded: open }}
-        accessibilityLabel={`Age profile, ${a.seniors} seniors. ${ageSummary(a)}.`}
+        accessibilityLabel={`Age profile, ${a.seniors} seniors. ${ageSummaryA11y(a)}.`}
         accessibilityHint={open ? 'Hides the age profile' : 'Shows retirements within 1, 3 and 5 seasons'}
         onPress={toggle} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flex: 1, gap: 2 }}>

@@ -96,6 +96,9 @@ export function ageSummary(a: AgeProfile): string {
   return `Retiring: ${r1.certain} after this season · ${expectedText(r3)} within 3 seasons · ${expectedText(r5)} within 5`;
 }
 
+/** The summary for VoiceOver: "about 4" instead of "≈ 4" (read as "almost equal to"). */
+export const ageSummaryA11y = (a: AgeProfile) => ageSummary(a).replace(/≈ /g, 'about ').replace(/ · /g, ', ');
+
 /** Row detail: certain / expected / possible, honest about chance. */
 export function rowText(r: HorizonRow): string {
   const extra = r.possible - r.certain;
