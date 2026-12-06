@@ -21,6 +21,7 @@ import { RECORD_KEYS } from './archive';
 import { CURRENT_POOL_VERSION, NAME_BLOCKS, poolSize } from './clubs';
 import { LEAGUE_CONFIG, YOUTH_DEPTS, divisionCap, rounds, type LeagueConfig } from './config';
 import { createLeague, leagueSeed, syncSenior, syncTeams } from './core';
+import { staleDeadline } from './hook';
 import { LS_REV, PLAYOFF_HOW, type ClubTeam, type DivState, type LeagueQuarantine, type LeagueState } from './types';
 
 type Obj = Record<string, unknown>;
@@ -313,10 +314,11 @@ function quarantine(g: Game, raw: unknown, errors: string[], cfg: LeagueConfig) 
 }
 
 /** Keeps the league calendar deadline sane after a load: an older build may have played on
- *  (activeSeconds moved, no youth matchdays), or the value may be far in the future. */
+ *  (activeSeconds moved, no youth matchdays: hook.ts staleDeadline, the same rule advance()/act()
+ *  apply), or the value may be far in the future. */
 function syncCalendar(g: Game, ls: LeagueState, period: number) {
   const now = g.activeSeconds;
-  if (ls.cal.next < now - period || ls.cal.next > now + 10 * period) ls.cal.next = now + period;
+  if (staleDeadline(ls, now, period) !== ls || ls.cal.next > now + 10 * period) ls.cal.next = now + period;
 }
 
 /** Runs the load pipeline IN PLACE on a freshly parsed game (parseSave owns it).

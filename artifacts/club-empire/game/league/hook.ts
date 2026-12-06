@@ -6,14 +6,20 @@
 //        Senior matchday (one shared matchday, one banner, at most +1 ad count);
 //      - otherwise at the deadline ls.cal.next (every matchSeconds of active time; the first
 //        one 5 active minutes after the league starts).
-//    `ls` changes only on matchdays and is replaced, never mutated: callers that hold the old
-//    object (React store, saves in flight) keep a consistent snapshot.
+//    `ls` changes only on matchdays (or when its deadline is stale, below) and is replaced, never
+//    mutated: callers that hold the old object (React store, saves in flight) keep a consistent
+//    snapshot.
 // 2. cloneSharingLeague: advance()/act() clone the game every call; `ls` is re-attached by
 //    reference instead of being deep-cloned (05 §6.3).
 // 3. leagueSyncSlots: at the end of advance()/act(), give new team slots their identity and
 //    mirror a finished Senior season (event-driven sync). It returns the SAME object unless
 //    something changed, so ordinary ticks never touch `ls`, and loading a save written by
 //    this build is a no-op.
+// 4. staleDeadline: ONE rule for a deadline more than one period in the past (time in which no
+//    youth league ran: an older build, or the Senior league's matchdays carrying the youth
+//    league). It is reset to now + period instead of being caught up. Used on load
+//    (syncCalendar), after every advance()/act() (leagueSyncSlots) and before the catch-up in
+//    leagueStep, so the state after each step is one that load leaves alone (analyse-cal-next).
 
 import type { Game, Player } from '../engine';
 import { LEAGUE_CONFIG, type LeagueConfig } from './config';
@@ -32,10 +38,24 @@ export function cloneSharingLeague<T extends { ls?: unknown; lsq?: unknown }>(g:
   return out;
 }
 
-/** Returns the (possibly new) league state after `now` seconds of active time. */
-/** `xi`: the senior XI taken right before the senior match of this step (B1/B1b; only passed
- *  while fix.lastMatchCredit is on, never saved). */
-export function leagueStep(g: Game, now: number, period: number, seniorActive: boolean, seniorPlayed: boolean, cfg: LeagueConfig = LEAGUE_CONFIG, xi?: readonly Player[]): LeagueState | undefined {
+/** The youth matchday period: engine matchSeconds(g) (kept equal by league-calnext.check). */
+export const leaguePeriod = (g: Pick<Game, 'config'>): number => Math.max(6, g.config.matchMinutes * 60);
+
+/** A deadline more than one period before `now` restarts at now + period (no catch-up for time
+ *  in which no youth league ran). Same object when the deadline is not stale. */
+export function staleDeadline(ls: LeagueState, now: number, period: number): LeagueState {
+  if (!(period > 0) || !(ls.cal.next < now - period)) return ls;
+  const out = cloneLeague(ls);
+  out.cal.next = now + period;
+  return out;
+}
+
+/** Returns the (possibly new) league state after `now` seconds of active time.
+ *  `xi`: the senior XI taken right before the senior match of this step (B1/B1b; only passed
+ *  while fix.lastMatchCredit is on, never saved).
+ *  `stepStart`: the active time at which this engine step began (default `now`): a deadline is
+ *  "dead" only if it was already stale then; catch-up inside one long active step is ordinary play. */
+export function leagueStep(g: Game, now: number, period: number, seniorActive: boolean, seniorPlayed: boolean, cfg: LeagueConfig = LEAGUE_CONFIG, xi?: readonly Player[], stepStart?: number): LeagueState | undefined {
   const ls = g.ls;
   if (!ls || ls.rev !== LS_REV || !(period > 0)) return ls;
   if (seniorActive) {
@@ -46,8 +66,10 @@ export function leagueStep(g: Game, now: number, period: number, seniorActive: b
     out.cal.next = now + period;
     return out;
   }
-  if (now + EPS < ls.cal.next) return ls;
-  const out = cloneLeague(ls);
+  // No burst for dead time: a deadline already stale when this step began restarts instead.
+  const base = staleDeadline(ls, stepStart ?? now, period);
+  if (now + EPS < base.cal.next) return base;
+  const out = base === ls ? cloneLeague(ls) : base;
   for (let n = 0; now + EPS >= out.cal.next; n++) {
     if (n >= cfg.maxMatchdaysPerAdvance) { out.cal.next = now + period; break; }
     const due = out.cal.next;
@@ -72,9 +94,11 @@ function needsSync(g: Game, ls: LeagueState): boolean {
 
 /** Team identities for new slots + Senior mirror; same object when nothing changed. */
 export function leagueSyncSlots(g: Game, cfg: LeagueConfig = LEAGUE_CONFIG): LeagueState | undefined {
-  const ls = g.ls;
-  if (!ls || ls.rev !== LS_REV || !needsSync(g, ls)) return ls;
-  const out = cloneLeague(ls);
+  const current = g.ls;
+  if (!current || current.rev !== LS_REV) return current;
+  const ls = staleDeadline(current, g.activeSeconds, leaguePeriod(g));
+  if (!needsSync(g, ls)) return ls;
+  const out = ls === current ? cloneLeague(ls) : ls;
   syncTeams(g, out, cfg);
   syncSenior(g, out, cfg);
   return out;

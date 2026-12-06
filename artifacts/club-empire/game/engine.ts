@@ -696,7 +696,7 @@ export function advance(input: Game, seconds: number, offline = false, accountin
     }
     // League (L1): youth matchday on the shared clock (active time only). Writes only g.ls.
     const prevLs = g.ls;
-    if (!offline && g.ls) g.ls = leagueStep(g, g.activeSeconds - remaining, matchSeconds(g), leagueActive, seniorPlayed, LEAGUE_CONFIG, xi);
+    if (!offline && g.ls) g.ls = leagueStep(g, g.activeSeconds - remaining, matchSeconds(g), leagueActive, seniorPlayed, LEAGUE_CONFIG, xi, g.activeSeconds - remaining - step);
     if (clkOn && (seniorPlayed || g.ls !== prevLs)) g.clk = clkAfterStep(g.clk as ClkFilled, prevLs, g, leagueActive);
   }
   if (!offline && seconds > 0) recordCashShopRateSample(g);
