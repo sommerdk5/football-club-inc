@@ -208,6 +208,7 @@ export const FLAG_REGISTRY = Object.freeze({
     owner: 'R3-C1', serverMayDisable: true, enableInTF: 'TF2',
     reqIds: ['R3-F7'],
     description: 'F7: Settings shows "Contact Support" (mailto to the owner-approved address in supportContact.js, subject "Football Club Inc. – Support", an editable body line "App version X (build)" and nothing else, no attachment) and the app version and build read from the binary. Production builds are refused unless the address is the owner-approved, verified one (supportContact.js).',
+  }),
   'history.trophyRoomV2': def({
     owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
     reqIds: ['R3-F6'],
