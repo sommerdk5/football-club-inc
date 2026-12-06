@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import type { BottomInput } from '../components/dockLayout';
 
 let n = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); n++; };
@@ -63,7 +64,7 @@ for (const width of [320, 375, 390, 430]) for (const scale of [1, 1.3]) for (con
 // Native tabs: UIKit may report the tab bar inside the tab's own safe area (inset 83) or not (34): both covered.
 const rows: string[] = [];
 for (const width of [320, 375, 390, 430]) for (const home of [0, 34]) {
-  const cases: [string, D.BottomInput, number][] = [
+  const cases: [string, BottomInput, number][] = [
     ['classic', { kind: 'classic', web: false, insetBottom: home, homeIndicator: home, measured: home + 49 }, home + 49],
     ['classic (unmeasured)', { kind: 'classic', web: false, insetBottom: home, homeIndicator: home, measured: undefined }, home + 49],
     ['native (inset = home)', { kind: 'native', web: false, insetBottom: home, homeIndicator: home }, home + 49],
@@ -84,7 +85,7 @@ ok(D.tabBarClearance({ kind: 'classic', web: true, insetBottom: 0, measured: nul
 ok(D.tabBarClearance({ kind: 'native', web: false, insetBottom: Number.NaN, homeIndicator: null }) === 49, 'garbage insets: still a full bar');
 // TF-A-04 at 390 with a home indicator: RC leaves 102 − 83 = 19 pt under the dock buttons; unified 8.
 {
-  const i: D.BottomInput = { kind: 'classic', web: false, insetBottom: 34, homeIndicator: 34, measured: 83 };
+  const i: BottomInput = { kind: 'classic', web: false, insetBottom: 34, homeIndicator: 34, measured: 83 };
   ok(D.bottomSpace(false, i).dock - 83 === 19 && D.bottomSpace(true, i).dock - 83 === 8, 'Club dock: empty band 19 → 8 pt (11 pt back to the grounds map)');
 }
 
