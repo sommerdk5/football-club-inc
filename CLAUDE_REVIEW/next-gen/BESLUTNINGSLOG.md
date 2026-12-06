@@ -366,3 +366,14 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - **LærerLab-dump = sikkerhedsopgave:** kortlæg uden at åbne/sprede; sikr at FC Inc. ikke kan uploade dump eller historik; fremlæg oprydningsplan; LærerLab-projekt, database og repo må ikke ændres. Webhook-testhemmeligheder kontrolleres uden at vise værdier.
 - Overlap mellem meget store stadioner og parkering: **senere forbedring**, forsinker ikke lancering medmindre funktionel fejl.
 - Ingen nye funktioner eller unødvendige analyser. **Mål: offentlig lancering 20. december 2026.**
+
+## Privatlivspolitik og supportside: krav før offentliggørelse (ejeren, 6. dec 2026)
+- Afklares før offentliggørelse: 4+ vs målgruppe vs §9 vs AdMob-børnehåndtering; samtykkeflow præcis som beskrevet; 2/5-års opbevaring kan overholdes; iCloud-backup-påstand; shopdata og gendannelse. Permanente URL'er bevares. Kun nødvendige rettelser.
+- Koordinator: alle fem kontrolleret mod koden; rettede v2-filer sendt (iCloud-påstand var forkert; "no ads" ved afslag rettet til "limited ads"; 5 år kræver årlig manuel gennemgang). Åbne ejerbeslutninger: årlig gennemgang (§7), "Last updated"-dato, AdMob GDPR-besked publiceret.
+
+## A2-rettelser og TF-B-pakke (ejeren, 6. dec 2026) – status: Beslutning godkendt
+- Alle fem A2-rettelser godkendt. Alle syv review-mutationer (M1–M7) skal fanges af testene.
+- Udviklingsholdenes titler: korte, intuitive og konsekvente.
+- Samlet regressionstest, visuel kontrol og kontrol af samspil efter integration (ikke kun pr. spor).
+- iPhone-tjekliste praktisk og prioriteret.
+- Endelig TF-B-pakke: præcist commit, testresultater, kendte fejl, GO/NO-GO-anbefaling. **Stop ved godkendelse til build af TF-B.** Ingen nye funktioner; mål 20. december.
