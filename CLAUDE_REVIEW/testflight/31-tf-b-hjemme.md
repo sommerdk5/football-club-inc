@@ -140,5 +140,5 @@ Er 1–6 OK: fortsæt med hele [32](32-tf-b-iphone-test.md).
 
 ## Gennemført test / Antagelse
 
-<!-- TEST-RESULTS -->
+**Gennemført (Linux, intet netværk til Expo/Apple; forberedelses-commit `9d00428` på `claude/tfb-build-prep`, før `<TF-B-COMMIT>` fastlægges):** trin 4's `npx expo config --type introspect --json` med `tf-a`-profilens env viser `2.0.0`, `9`, `dk.asstudio.footballclubinc`, `CFBundleVersion 9`, `CFBundleDisplayName FC Inc.`; med `production`-profilens env `2.0.0` / `10`. T2: `node scripts/run-checks.mjs --require-db --with-bundle-export` på isoleret lokal `heliumdb`: **79 bestået / 0 fejlet / 1 sprunget over** (`capture-office-baseline`, bevidst), 1 PENDING (A-SAV-22, afventer TF1); shop-integration 28/28 + 7/7, test-save-build-guard 207 assertions inkl. 9 `expo export`. Checks `tfa-profile` (2.0.0 (9), > TF-A's 8) og `production-profile` (build 10 > tf-a).
 **Antagelse:** at EAS bruger profilens `env` (inkl. `FCI_APP_VERSION`/`FCI_IOS_BUILD_NUMBER`), når den læser `app.config.js` til build og upload (som ved TF-A; ikke afprøvet mod Expo herfra). Trin 5 viser versionen på expo.dev: **STOP**, hvis den ikke er 2.0.0 (9).
