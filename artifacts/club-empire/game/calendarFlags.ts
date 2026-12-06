@@ -35,6 +35,22 @@ export const lastMatchCreditOn = () => wp05Flag('fix.lastMatchCredit');
 /** `clk` is maintained while either feature that reads it is on. */
 export const clkMaintainedOn = () => clubCalendarOn() || matchCountersOn();
 
+/** Round 3 D5 (`calendar.youthSeasonLabel`, requires calendar.clubCalendar): the League labels
+ *  add the youth season next to the senior "Season N". Display only. Kept apart from WP05_FLAGS so
+ *  `withWp05Flags('all')` keeps meaning the WP05 behaviour; checks use `withYouthSeasonLabel`. */
+type YouthLabelSource = () => boolean;
+const YOUTH_LABEL_WP04: YouthLabelSource = () => isFeatureEnabled('calendar.youthSeasonLabel');
+let youthLabelSource: YouthLabelSource = YOUTH_LABEL_WP04;
+export function youthSeasonLabelOn(): boolean {
+  try { return clubCalendarOn() && youthLabelSource() === true; } catch { return false; }
+}
+/** Checks only: run `fn` with calendar.youthSeasonLabel on/off, then restore. */
+export function withYouthSeasonLabel<T>(on: boolean, fn: () => T): T {
+  const prev = youthLabelSource;
+  youthLabelSource = () => on;
+  try { return fn(); } finally { youthLabelSource = prev; }
+}
+
 /** Checks only: run `fn` with the given flags on (all others off), then restore. */
 export function withWp05Flags<T>(on: readonly Wp05Flag[] | 'all' | 'none', fn: () => T): T {
   const prev = source;
