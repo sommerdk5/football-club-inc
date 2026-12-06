@@ -52,5 +52,17 @@ export function clampLabelX(x: number, width: number, view: MapView | null, scal
   return Math.min(hi, Math.max(lo, x));
 }
 
+/** Anchor y of a label that spans [y - above, y + below], moved so it stays inside the visible map
+ *  (review R1: vertical as well as horizontal). OFF / no view: y. Taller than the map: centred. */
+export function clampLabelY(y: number, above: number, below: number, view: MapView | null, scale: number, on: boolean): number {
+  if (!on || !view || !(scale > 0)) return y;
+  const m = EDGE_MARGIN_PT / scale;
+  const lo = view.y + m + above, hi = view.y + view.height - m - below;
+  if (lo > hi) return view.y + view.height / 2 + (above - below) / 2;
+  return Math.min(hi, Math.max(lo, y));
+}
+/** Text extent around its baseline, as a share of the font size (for clampLabelY). */
+export const TEXT_ASCENT = 0.8, TEXT_DESCENT = 0.25;
+
 /** Icon size (world units) for a plot whose label was replaced: TEXT_FLOOR pt on screen. */
 export const iconSize = (scale: number) => TEXT_FLOOR / (scale > 0 ? scale : 1);

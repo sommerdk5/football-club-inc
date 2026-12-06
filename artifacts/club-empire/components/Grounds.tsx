@@ -19,7 +19,7 @@ import { OfficeBuilding, OfficeLot, officeHeight } from '@/components/OfficeArt'
 import { GARDEN_ACCENTS, IsometricSprite } from '@/components/IsometricSprite';
 import { useGroundsCamera } from '@/components/GroundsCamera';
 import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows, StandFrontage } from '@/components/StadiumArt';
-import { clampLabelX, iconSize, mapFont, plotLabelSize, plotSpan, tagSize } from '@/components/mapLabels';
+import { clampLabelX, clampLabelY, iconSize, mapFont, mapTextWidth, plotLabelSize, plotSpan, tagSize, TEXT_ASCENT, TEXT_DESCENT } from '@/components/mapLabels';
 import { MapLabels } from '@/components/MapLabelContext';
 import { fs as textSize, typographyOn } from '@/components/typography';
 
@@ -40,13 +40,14 @@ const CAR_COLORS = [CORAL, '#4F7CFF', GOLD, CHALK, '#2BB3A8'];
 const PLAYER_BUDGET = 48;
 const DETAIL = 0.55;
 
-function Tag({ x: x0, y, text, fs: fs0, dark = true }: { x: number; y: number; text: string; fs: number; dark?: boolean }) {
+function Tag({ x: x0, y: y0, text, fs: fs0, dark = true }: { x: number; y: number; text: string; fs: number; dark?: boolean }) {
   // D3 (ui.typographyV2): >= 12 pt on screen, hidden at far zoom, kept inside the map. OFF: RC.
   const L = useContext(MapLabels);
   const fs = tagSize(fs0, L.scale, L.on);
   if (fs === null) return null;
   const w = text.length * fs * 0.58 + fs * 1.2, h = fs * 1.6;
   const x = clampLabelX(x0, w, L.view, L.scale, L.on);
+  const y = clampLabelY(y0, h, 0, L.view, L.scale, L.on);
   return (
     <G>
       <Rect x={x - w / 2} y={y - h} width={w} height={h} rx={h / 2} fill={dark ? NAVY : CHALK} opacity={0.92} />
@@ -56,9 +57,9 @@ function Tag({ x: x0, y, text, fs: fs0, dark = true }: { x: number; y: number; t
 }
 
 /** Pitch sign: who actually trains here, colour-coded by department. */
-function TeamTag({ x: x0, y, fs: fs0, groups, nameOf }: { x: number; y: number; fs: number; groups: PitchGroup[]; nameOf: (g: PitchGroup) => string }) {
+function TeamTag({ x: x0, y: y0, fs: fs0, groups, nameOf }: { x: number; y: number; fs: number; groups: PitchGroup[]; nameOf: (g: PitchGroup) => string }) {
   const L = useContext(MapLabels);
-  if (!groups.length) return <Tag x={x0} y={y} text="Open pitch" fs={fs0} dark={false} />;
+  if (!groups.length) return <Tag x={x0} y={y0} text="Open pitch" fs={fs0} dark={false} />;
   const fs = tagSize(fs0, L.scale, L.on);
   if (fs === null) return null;
   const shown = groups.slice(0, 2);
@@ -67,6 +68,7 @@ function TeamTag({ x: x0, y, fs: fs0, groups, nameOf }: { x: number; y: number; 
   const dots = shown.length * (dot * 2 + gap);
   const w = text.length * fs * 0.58 + fs * 1.4 + dots, h = fs * 1.7;
   const x = clampLabelX(x0, w, L.view, L.scale, L.on);
+  const y = clampLabelY(y0, h, fs * 0.12, L.view, L.scale, L.on);
   const lead = DEPT_COLORS[shown[0].department] ?? GOLD;
   return (
     <G>
@@ -101,13 +103,14 @@ function Plot({ x, y, w, d, fs, label }: { x: number; y: number; w: number; d: n
   const text = label ? `+ ${label}` : '';
   const size = label ? plotLabelSize(text, fs * 0.85, L.scale, L.on, plotSpan(w, d)) : null;
   const lx = size === null ? c.x : clampLabelX(c.x, text.length * size * 0.62, L.view, L.scale, L.on);
+  const ly = size === null ? c.y : clampLabelY(c.y + fs * 0.35, size * TEXT_ASCENT, size * TEXT_DESCENT, L.view, L.scale, L.on);
   const r = iconSize(L.scale) / 2;
   return (
     <G>
       <Polygon points={quad(x, y, w, d)} fill={GOLD} opacity={0.18} stroke={NAVY} strokeOpacity={0.45} strokeDasharray="3,3" strokeWidth={0.8} />
       <Line x1={s.x} y1={s.y} x2={s.x} y2={s.y - 14} stroke="#FF8A3D" strokeWidth={1.4} />
       <Polygon points={`${s.x},${s.y - 14} ${s.x + 6},${s.y - 12} ${s.x},${s.y - 10}`} fill="#FF8A3D" />
-      {label && size !== null && <SvgText x={lx} y={c.y + fs * 0.35} fontSize={size} fontWeight="800" fill={NAVY} opacity={0.55} textAnchor="middle">{text}</SvgText>}
+      {label && size !== null && <SvgText x={lx} y={ly} fontSize={size} fontWeight="800" fill={NAVY} opacity={0.55} textAnchor="middle">{text}</SvgText>}
       {label && size === null && <G opacity={0.55}>
         <Ellipse cx={c.x} cy={c.y} rx={r} ry={r} fill={NAVY} />
         <Line x1={c.x - r * 0.5} y1={c.y} x2={c.x + r * 0.5} y2={c.y} stroke={CHALK} strokeWidth={r * 0.25} />
@@ -215,6 +218,11 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     const withBall = samples.length > 1 && balls < 12;
     if (withBall) balls++;
     const c = project(pl.x + 3, pl.y + 4), lab = project(pl.x + 3, pl.y);
+    // Caption under the pitch: floor and (review R1) clamped inside the visible map like the tags.
+    const caption = occ.players ? `${occ.players} training${occ.coaches ? ` · ${Math.min(2, occ.coaches)} coach${Math.min(2, occ.coaches) > 1 ? 'es' : ''}` : ''}` : `Field ${pl.first + 1} · open for new players`;
+    const capSize = mapFont(fs * 0.85, s0, labelOn);
+    const capX = clampLabelX(c.x, mapTextWidth(caption, capSize), labels.view, s0, labelOn);
+    const capY = clampLabelY(c.y + 30, capSize * TEXT_ASCENT, capSize * TEXT_DESCENT, labels.view, s0, labelOn);
     return (
       <G key={key}>
         <Polygon points={quad(pl.x - 0.5, pl.y - 0.5, 7, 9)} fill="#E8DDBF" />
@@ -245,8 +253,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         })}
         {detailedTeamLabels ? <TeamTag x={lab.x} y={lab.y - 4} fs={fs} groups={occ.groups} nameOf={nameOf} />
           : <DotBadge x={c.x} y={c.y} fs={fs} groups={occ.groups} />}
-        {detailedTeamLabels && <SvgText x={c.x} y={c.y + 30} fontSize={mapFont(fs * 0.85, s0, labelOn)} fontWeight="700" fill={CHALK} textAnchor="middle">
-          {occ.players ? `${occ.players} training${occ.coaches ? ` · ${Math.min(2, occ.coaches)} coach${Math.min(2, occ.coaches) > 1 ? 'es' : ''}` : ''}` : `Field ${pl.first + 1} · open for new players`}
+        {detailedTeamLabels && <SvgText x={capX} y={capY} fontSize={capSize} fontWeight="700" fill={CHALK} textAnchor="middle">
+          {caption}
         </SvgText>}
       </G>
     );

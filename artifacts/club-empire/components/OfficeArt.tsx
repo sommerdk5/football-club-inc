@@ -5,7 +5,7 @@
  */
 import React, { useContext } from 'react';
 import { Ellipse, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
-import { clampLabelX, iconSize, plotLabelSize, plotSpan } from '@/components/mapLabels';
+import { clampLabelX, clampLabelY, iconSize, plotLabelSize, plotSpan, TEXT_ASCENT, TEXT_DESCENT } from '@/components/mapLabels';
 import { MapLabels } from '@/components/MapLabelContext';
 import { project } from '@/game/grounds';
 import type { OfficeKey } from '@/game/offices';
@@ -212,13 +212,14 @@ export function OfficeLot({ x, y, w, d, name, ready, detail }: { x: number; y: n
   const L = useContext(MapLabels);
   const size = plotLabelSize(name, 5.2, L.scale, L.on, plotSpan(w, d));
   const lx = size === null ? c.x : clampLabelX(c.x, name.length * size * 0.62, L.view, L.scale, L.on);
+  const ly = size === null ? c.y + 2 : clampLabelY(c.y + 2, size * TEXT_ASCENT, size * TEXT_DESCENT, L.view, L.scale, L.on);
   const k = iconSize(L.scale);
   return (
     <G>
       <Polygon points={quad(x, y, w, d)} fill={ready ? GOLD : '#CDD0C4'} opacity={ready ? 0.22 : 0.45} stroke={NAVY} strokeOpacity={0.4} strokeDasharray="3,3" strokeWidth={0.8} />
       <Line x1={s.x} y1={s.y} x2={s.x} y2={s.y - 12} stroke={ready ? '#FF8A3D' : STEEL} strokeWidth={1.2} />
       <Rect x={s.x} y={s.y - 12} width={7} height={4.5} fill={ready ? '#FF8A3D' : '#B3B7A8'} />
-      {detail && size !== null && <SvgText x={lx} y={c.y + 2} fontSize={size} fontWeight="800" fill={NAVY} opacity={ready ? 0.7 : 0.45} textAnchor="middle">{name}</SvgText>}
+      {detail && size !== null && <SvgText x={lx} y={ly} fontSize={size} fontWeight="800" fill={NAVY} opacity={ready ? 0.7 : 0.45} textAnchor="middle">{name}</SvgText>}
       {detail && size === null && !ready && <G opacity={0.6}>
         <Path d={`M ${c.x - k * 0.28} ${c.y - k * 0.05} V ${c.y - k * 0.3} A ${k * 0.28} ${k * 0.28} 0 0 1 ${c.x + k * 0.28} ${c.y - k * 0.3} V ${c.y - k * 0.05}`} fill="none" stroke={NAVY} strokeWidth={k * 0.12} />
         <Rect x={c.x - k * 0.42} y={c.y - k * 0.08} width={k * 0.84} height={k * 0.62} rx={k * 0.1} fill={NAVY} />

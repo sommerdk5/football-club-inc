@@ -67,17 +67,33 @@ ok(M.tagSize(10, 0.2, true) === null && M.tagSize(40, 0.2, false) === 40 && M.ta
   ok(M.clampLabelX(5, 60, view, k, true) === 34 && M.clampLabelX(295, 60, view, k, true) === 266 && M.clampLabelX(150, 60, view, k, true) === 150, 'labels moved inside the map edge (4 pt margin)');
   ok(M.clampLabelX(5, 60, view, k, false) === 5 && M.clampLabelX(5, 60, null, k, true) === 5, 'OFF / no view: RC position');
   ok(M.clampLabelX(5, 400, view, k, true) === 150, 'label wider than the map: centred');
+  // Vertical (review R1): a tag spans [y - 30, y]; a caption [y - 10, y + 3].
+  ok(M.clampLabelY(10, 30, 0, view, k, true) === 34 && M.clampLabelY(399, 10, 3, view, k, true) === 393 && M.clampLabelY(200, 30, 0, view, k, true) === 200, 'labels moved inside the top and bottom edges (4 pt margin)');
+  ok(M.clampLabelY(10, 30, 0, view, k, false) === 10 && M.clampLabelY(10, 30, 0, null, k, true) === 10, 'vertical: OFF / no view = RC position');
+  ok(M.clampLabelY(10, 500, 0, view, k, true) === 200 + 250, 'label taller than the map: centred');
+  let inside = true;
+  for (const sc of [0.3, 0.9, 2.5]) for (let y = -500; y <= 900; y += 37) {
+    const v = { x: 0, y: 0, width: 300 / sc, height: 400 / sc }, hgt = 20 / sc;
+    const ny = M.clampLabelY(y, hgt, hgt * 0.1, v, sc, true);
+    if (ny - hgt < v.y - 1e-9 || ny + hgt * 0.1 > v.y + v.height + 1e-9) inside = false;
+  }
+  ok(inside, 'vertical clamp keeps the whole label inside at scales 0.3/0.9/2.5');
 }
 
 // --- 3. Source: every map label goes through the helpers; decorative signs are listed. -----------
 const grounds = src('components/Grounds.tsx'), office = src('components/OfficeArt.tsx');
 const sizes = (s: string) => (s.match(/<SvgText [^>]*fontSize=\{([^}]+)\}/g) ?? []).map(m => m.match(/fontSize=\{([^}]+)\}/)![1]).sort();
-ok(sizes(grounds).join('|') === ['fs', 'fs', 'mapFont(fs * 0.85, s0, labelOn)', 'size'].sort().join('|'), `Grounds.tsx SvgText sizes: ${sizes(grounds).join(', ')}`);
+ok(sizes(grounds).join('|') === ['capSize', 'fs', 'fs', 'size'].sort().join('|') && /const capSize = mapFont\(fs \* 0\.85, s0, labelOn\);/.test(grounds), `Grounds.tsx SvgText sizes: ${sizes(grounds).join(', ')}`);
 ok(/function Tag\([^)]*\) \{\n[^\n]*\n  const L = useContext\(MapLabels\);\n  const fs = tagSize\(fs0, L\.scale, L\.on\);\n  if \(fs === null\) return null;/.test(grounds)
   && /const fs = tagSize\(fs0, L\.scale, L\.on\);\n  if \(fs === null\) return null;\n  const shown = groups\.slice\(0, 2\);/.test(grounds), 'Tag and TeamTag: size from tagSize (floor / hide)');
 ok(/const size = label \? plotLabelSize\(text, fs \* 0\.85, L\.scale, L\.on, plotSpan\(w, d\)\) : null;/.test(grounds), 'Plot: plotLabelSize, else a "+" badge');
 ok(/const size = plotLabelSize\(name, 5\.2, L\.scale, L\.on, plotSpan\(w, d\)\);/.test(office) && /\{detail && size === null && !ready && <G opacity=\{0\.6\}>/.test(office), 'OfficeLot: plotLabelSize, else a padlock on locked lots');
-ok((grounds.match(/clampLabelX\(/g) ?? []).length === 3 && (office.match(/clampLabelX\(/g) ?? []).length === 1, 'Tag, TeamTag, Plot and OfficeLot labels are clamped to the visible map');
+ok((grounds.match(/clampLabelX\(/g) ?? []).length === 4 && (office.match(/clampLabelX\(/g) ?? []).length === 1, 'Tag, TeamTag, Plot, pitch caption and OfficeLot: clamped left/right');
+// Review R1: also top/bottom, for the same five labels.
+ok((grounds.match(/clampLabelY\(/g) ?? []).length === 4 && (office.match(/clampLabelY\(/g) ?? []).length === 1
+  && /const y = clampLabelY\(y0, h, 0, L\.view, L\.scale, L\.on\);/.test(grounds) && /const y = clampLabelY\(y0, h, fs \* 0\.12, L\.view, L\.scale, L\.on\);/.test(grounds)
+  && /<SvgText x=\{capX\} y=\{capY\} fontSize=\{capSize\}/.test(grounds) && /<SvgText x=\{lx\} y=\{ly\} fontSize=\{size\}/.test(grounds) && /<SvgText x=\{lx\} y=\{ly\} fontSize=\{size\}/.test(office),
+  'Tag, TeamTag, Plot, pitch caption and OfficeLot: clamped top/bottom');
 ok(/const labelOn = typographyOn\(\);/.test(grounds) && /<MapLabels\.Provider value=\{labels\}>/.test(grounds)
   && /createContext<MapLabelState>\(\{ on: false, scale: 1, view: null \}\)/.test(src('components/MapLabelContext.ts')), 'floor only with ui.typographyV2; default context = OFF');
 ok(!/fontSize: (9|10|11)\b/.test(grounds) && /fontSize: textSize\(9\)/.test(grounds) && /fontSize: textSize\(11\)/.test(grounds), 'map overlay text on fs() (12 pt floor with the flag)');
