@@ -54,17 +54,27 @@ assert.deepEqual(sa, {
   env: { EXPO_PUBLIC_DOMAIN: 'fci-staging.replit.app', EXPO_PUBLIC_ENABLE_TEST_SAVE_IMPORT: 'true', EXPO_PUBLIC_ENABLE_APPLE_SANDBOX: 'true', EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: 'appl_SigxahlExZHirqRPJPOTgWBfNck' },
 });
 
-// 3. Flags: the WP04 register (KNOWN_FLAGS, read here, never copied) minus settings.privacyPolicy (coordination 5.12.2026: OFF
-//    until the owner publishes the final policy). save.exportInternal is internalOnly: allowed
-//    because tf-a passes the D7 test-save guard (below).
-const flagPolicy = req('./game/contracts/flagBuildPolicy.js') as { KNOWN_FLAGS: readonly string[]; featureFlagBuildDecision(env: Record<string, string | undefined>): { refusal: string | null; fatal: boolean } };
-const FLAGS = flagPolicy.KNOWN_FLAGS.filter(f => f !== 'settings.privacyPolicy');
-assert.equal(FLAGS.length, flagPolicy.KNOWN_FLAGS.length - 1, 'settings.privacyPolicy is in the register');
+// 3. Flags: exactly the launch list of tf-a (flagBuildPolicy.js launchFlags, read here, never copied) =
+//    register minus LAUNCH_EXCLUDED (owner decision D2 6.12.2026: squad.directActions,
+//    squad.multiSelectUndo, ui.consequences, save.exportInternal) minus settings.privacyPolicy
+//    (coordination 5.12.2026: OFF in TestFlight until the owner publishes the final policy).
+//    A flag appended to the register is required here unless it is excluded with a reason.
+type FlagPolicy = {
+  KNOWN_FLAGS: readonly string[]; FLAG_DEPENDENCIES: Record<string, readonly string[]>; INTERNAL_ONLY_FLAGS: readonly string[];
+  LAUNCH_EXCLUDED: Record<string, string>; launchFlags(profile: string): string[];
+  featureFlagBuildDecision(env: Record<string, string | undefined>): { refusal: string | null; fatal: boolean };
+};
+const flagPolicy = req('./game/contracts/flagBuildPolicy.js') as FlagPolicy;
+const FLAGS = flagPolicy.launchFlags('tf-a');
+assert.ok(flagPolicy.KNOWN_FLAGS.includes('settings.privacyPolicy'), 'settings.privacyPolicy is in the register');
 const listed = tfaEnv.EXPO_PUBLIC_FCI_FLAGS.split(',');
-assert.deepEqual(listed, FLAGS);
+assert.deepEqual(listed, FLAGS, 'tf-a flags = launchFlags(tf-a), in register order');
 assert.equal(new Set(listed).size, listed.length, 'no duplicates');
+assert.ok(listed.every(f => flagPolicy.KNOWN_FLAGS.includes(f)), 'every flag is registered');
 assert.ok(!listed.includes('settings.privacyPolicy'), 'privacy flag stays OFF');
-for (const [dep, needs] of [['club.stadiumStages', 'club.stadiumCard'], ['squad.multiSelectUndo', 'squad.directActions']]) assert.ok(listed.includes(dep) && listed.includes(needs), `${dep} with ${needs}`);
+for (const f of ['squad.directActions', 'squad.multiSelectUndo', 'ui.consequences', 'save.exportInternal']) assert.ok(!listed.includes(f), `D2: ${f} not in TF-B`);
+assert.ok(listed.every(f => !flagPolicy.INTERNAL_ONLY_FLAGS.includes(f)), 'no internal-only flag');
+for (const f of listed) for (const p of flagPolicy.FLAG_DEPENDENCIES[f] ?? []) assert.ok(listed.includes(p), `${f} with ${p}`);
 assert.equal(flagPolicy.featureFlagBuildDecision({ ...tfaEnv, EAS_BUILD_PROFILE: 'tf-a' }).refusal, null, 'WP04 flag guard accepts tf-a');
 // app.config.js order (review R1): D7 guard, then flag guard, then the release version.
 {
@@ -93,4 +103,4 @@ for (const bad of [{ FCI_APP_VERSION: '2.0.0' }, { FCI_IOS_BUILD_NUMBER: '8' }, 
   assert.throws(() => appConfig.releaseVersion(bad, base), JSON.stringify(bad));
 }
 
-console.log(`tfa-profile: staging host only, local credentials, = staging-a + flags/version, ${FLAGS.length} flags (register minus privacy), D7 guard, 2.0.0 (9) ok`);
+console.log(`tfa-profile: staging host only, local credentials, = staging-a + flags/version, ${FLAGS.length} flags (launch list: register minus D2 exclusions minus privacy), D7 guard, 2.0.0 (9) ok`);
