@@ -68,6 +68,7 @@ export function CashShop() {
   const { game, applyVerifiedShopCredit } = useGame();
   // Display only (A-NAV-12, shop-income-entry.md): the confirmed quote before purchase stays binding.
   const minutesOn = useFeatureFlag('shop.minutesOfIncome');
+  const passiveText = useFeatureFlag('shop.passiveIncomeText');
   const [status, setStatus] = useState<ShopStatus>('loading');
   const [storeMode, setStoreMode] = useState<RevenueCatStoreMode | 'loading'>('loading');
   const [storeModeReason, setStoreModeReason] = useState<string | null>(null);
@@ -481,7 +482,7 @@ export function CashShop() {
             const available = findCashShopPackage(packages, pack.key, useAppleStore);
             const price = localizedStorePrice(available?.product);
             const quotePending = pendingQuoteProductIds.includes(pack.identifier);
-            const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier) : null;
+            const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier, { passive: passiveText }) : null;
             return (
               <View
                 key={pack.identifier}
