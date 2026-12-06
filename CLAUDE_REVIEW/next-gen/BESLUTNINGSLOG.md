@@ -327,3 +327,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 ## TF-A og fysisk iPhone-test (ejeren, 6. dec 2026)
 - Ejeren beder om TF-A fra **77794eb**. Buildet startes fra ejerens PC (lokale signeringsfiler; Option B ikke sat op endnu) efter testflight/30-tf-a-hjemme.md.
 - **Krav:** alle efterfølgende ændringer (kampdagsfix, sæsonbanner, produktionsprofil, fejlrettelser fra produktgennemgangen m.m.) skal testes på en **fysisk iPhone** før endelig lancering. Konsekvens: mindst én TF-B-build (build ≥ 9) med alle ændringer før produktionsbuildet; produktionsbuildet får et build-nummer over TF-B.
+
+## TF-A bygget og installeret (ejeren, 6. dec 2026)
+- 2.0.0 (8) fra 77794eb bygget med lokale signeringsfiler, uploadet til TestFlight og installeret på ejerens iPhone uden fejl.
+- Første observationer (1 Youth League-boks for stor, ønskes sammenfoldelig og lukket som standard; 2 veje/parkering uden for grunden; 3 statuslinje-kontrast; 4 uudnyttet plads under knapper på Club; 5 bundmenu-overlap på Squad; 6 afkortede spillernavne) undersøges mod TF-B. **Ingen kodeændringer endnu.**
+- **TF-B må ikke bygges endnu.** Ejeren ønsker samlet oversigt over D2, D5, F1–F7, L1–L4.
