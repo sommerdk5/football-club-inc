@@ -332,3 +332,24 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - 2.0.0 (8) fra 77794eb bygget med lokale signeringsfiler, uploadet til TestFlight og installeret på ejerens iPhone uden fejl.
 - Første observationer (1 Youth League-boks for stor, ønskes sammenfoldelig og lukket som standard; 2 veje/parkering uden for grunden; 3 statuslinje-kontrast; 4 uudnyttet plads under knapper på Club; 5 bundmenu-overlap på Squad; 6 afkortede spillernavne) undersøges mod TF-B. **Ingen kodeændringer endnu.**
 - **TF-B må ikke bygges endnu.** Ejeren ønsker samlet oversigt over D2, D5, F1–F7, L1–L4.
+
+## Masterbestilling runde 3 (ejeren, 6. dec 2026) – status: Beslutning godkendt
+- **Alle 13 punkter godkendt til 2.0.0 (før offentlig lancering):** D2, D5, F1–F7, L1–L4. Tidligere 2.0.1-plan erstattet. Kvalitet går forud for datoen; 10. dec er ønske, ikke deadline.
+- D2: fjern `squad.directActions`, `squad.multiSelectUndo`, `ui.consequences`, `save.exportInternal` fra TF-B- og produktionslister; ikke annonceres; kode bevares; verificér at øvrige flag har effekt.
+- D5: "Season N" = seniorsæson; What's New-forklaring **og** separat ungdomssæson hvor naturligt; ingen historik tabt.
+- F1 (høj prioritet): Road to League synlig straks, genveje til næste skridt, forklaring af låste handlinger, altid et næste mål; praktiske tests 5/15/30/60 min; ingen ændring af startbeløb/økonomi/regler.
+- F2: diskret, kortvarigt, ikke-blokerende resultatbanner (resultat, kampdagsindtægt, sejr/uafgjort/nederlag tydeligt, Reduce Motion, ingen overlap med sæsonbanner, ingen kø efter fravær).
+- F3: ensartet topområde på Club/Squad/League/Business/History; safe areas; grundig regression.
+- F4: hele League-forenklingen inkl. COOLDOWN og tilsvarende layoutproblemer.
+- F5: professionel butik (kort, ikoner, tydelige priser/indhold, dokumenterbar bedste værdi fremhævet, juridisk info let tilgængelig); priser/produkter/økonomi uændret; ingen vildledende rabatter eller tidspres; fuld købsregression. **A-NAV-15-fejlbeskeder er ikke endeligt godkendt** – indgår i TF-B-test.
+- F6: visuelt Trophy Room; bevar alt optjent; koordinér med L2.
+- F7: Contact Support + version og build hentet automatisk; supportmail under as-studio.dk, forslag support@as-studio.dk – **skal oprettes, verificeres og godkendes af ejeren før produktion**; ingen automatisk afsendelse af data uden aktiv accept.
+- L1: kapacitet, efterspørgsel, udsolgt, næste udvidelse, økonomisk effekt, tilbagebetalingstid (ærligt når den ikke kan beregnes); ingen økonomiændring.
+- L2: Div 1-rekorder; kun rekonstruktion hvor data understøtter det; intet opdigtet.
+- L3: aldersprofil 1/3/5 sæsoner, sammenfoldeligt kort på Squad; skeln sikkert/forventet.
+- L4: flere meningsfulde badge-trin; bevar optjente; ingen økonomiske belønninger.
+- TF-A-01..06 rettes iht. ejerens beskrivelse (Youth League-boks sammenfoldet som standard; geometri for veje/parkering tilpasses, ikke beskæres; statuslinje-kontrast på alle skærme; skærmplads koordineres med F3/L1; bundmenu/scroll på alle skærme; lange navne læsbare med adgang til fuldt navn). Youth League-spillertal 0 er **ikke** en fejl; ingen ændring af fordeling/motor.
+- Ikke godkendt i denne runde: L5, L7, L8. Ingen nye betalte funktioner.
+- Release: TF-B (build 9) klargøres og **stoppes før build** til ejerens godkendelse; produktion (build ≥ 10) og Submit for Review kun med udtrykkelig godkendelse.
+- Statusbegreber: Beslutning godkendt · Implementeret · Automatisk testet · Uafhængigt gennemgået · Testet på fysisk iPhone · Endeligt godkendt af ejeren.
+- Koordinatoren træffer mindre tekniske/visuelle beslutninger inden for rammerne (fx TF-A-06-løsning).
