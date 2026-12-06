@@ -69,7 +69,7 @@ export type NextGoal = {
   blocked: string | null;
 };
 
-/** Stadium stage summary the goal needs after the road (components/club/stadiumStage view). */
+/** Stadium stage summary the goal needs after the road (the WP15 stadiumStage view). */
 export type StageHint = { stage: number; next: { name: string; hint: string; reachable: boolean } | null } | null;
 
 const FACILITY_LABEL: Record<keyof Game['facilities'], string> = {

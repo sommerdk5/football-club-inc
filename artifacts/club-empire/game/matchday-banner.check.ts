@@ -38,7 +38,7 @@ function rcSelect(game: Game, fresh: GameEvent[], md: number, newMatchday: boole
     const won = combined ? combined.w > combined.l : match?.title.startsWith('Win');
     const seasonFeel = pick && !combined ? seasonHaptic(pick.kind) : null;
     const haptic = seasonFeel === 'success' || ((kind === 'match' || kind === 'matchday') && won) ? 'success' : seasonFeel === 'warning' ? 'warning' : 'light';
-    return { banner, haptic, durationMs: season ? 7000 : combined ? 6000 : 4800 };
+    return { banner, haptic: haptic as 'success' | 'warning' | 'light', durationMs: season ? 7000 : combined ? 6000 : 4800 };
   }
   return null;
 }
