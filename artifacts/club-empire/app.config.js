@@ -15,9 +15,12 @@
 //     than app.json's, otherwise the build fails. Without them: app.json unchanged.
 //  4. A-NAV-20 (WP06): "FC Inc." under the icon only when the build lists 'brand.shortName'
 //     (appDisplayName.js).
+//  5. Round 3 F7 (settings.support): an EAS `production` build that turns the support link on
+//     fails while supportContact.js still has SUPPORT_EMAIL_VERIFIED = false.
 const { assertTestSaveBuildAllowed } = require('./testSaveBuildPolicy');
 const { assertFeatureFlagBuildAllowed } = require('./game/contracts/flagBuildPolicy');
 const { applyAppDisplayName } = require('./appDisplayName');
+const { assertSupportBuildAllowed } = require('./supportContact');
 
 function releaseVersion(env, config) {
   const version = env.FCI_APP_VERSION;
@@ -34,6 +37,7 @@ function releaseVersion(env, config) {
 function guardedConfig({ config }) {
   assertTestSaveBuildAllowed(process.env, 'app.config.js');
   assertFeatureFlagBuildAllowed(process.env, 'app.config.js');
+  assertSupportBuildAllowed(process.env, 'app.config.js');
   return releaseVersion(process.env, config);
 }
 module.exports = (ctx) => applyAppDisplayName(guardedConfig(ctx), process.env);

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, Easing } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useColors } from '@/hooks/useColors';
-import { bannerBottom, toastBottom } from '@/components/dockLayout';
+import { bannerBottom, bottomSpace, toastBottom, type TabBarKind } from '@/components/dockLayout';
 import { economy, suggestions } from '@/game/engine';
 import { headerKickerCached, hudMatchday } from '@/game/league/views';
 import { clock, money, useGameActions, useGameSelector, useGameSnapshot, useGameUi, type Banner } from '@/context/GameContext';
@@ -17,7 +18,7 @@ import { exactMoneyText, SETTINGS_ROUTE, SHOP_ROUTE, shopFromBalanceLabel } from
 import { Feather } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { fs, numFont, sig4Text, typographyOn } from '@/components/typography';
-import { cashRoom, hudVariantFor, ringOffset } from '@/components/hudShell';
+import { cashRoom, hudRows, hudVariantFor, ringOffset } from '@/components/hudShell';
 import { cashColumnEstimate, fullKicker, headerFit } from '@/components/headerFit';
 import { digitCell, fitScale, splitDigits } from '@/components/tabularDigits';
 import { HUD_MAX_FONT_SCALE, REDUCED_FADE_MS, ringTextScale } from '@/components/a11yShell';
@@ -25,6 +26,8 @@ import { TEXT_FLOOR } from '@/constants/tokens';
 import { useHudFontScale, useReduceMotion } from '@/hooks/useA11y';
 import { seasonBannerMotion, seasonBannerView, type SeasonBannerKind } from '@/components/seasonBanner';
 import { chipTitleFit } from '@/components/nameFit';
+import { isResultBanner } from '@/components/matchdayBanner';
+import { MatchdayStrip } from '@/components/MatchdayStrip';
 
 export const F = {
   r: 'Inter_400Regular',
@@ -222,9 +225,29 @@ function MatchdayPill() {
 /** Per-second HUD (net, matchday clock, quick actions). Deliberately follows the tick. */
 function Hud() {
   const c = useColors();
+  const net = useGameSelector((g) => economy(g).net);
+  const scale = useHudFontScale();
+  return (
+    <View style={{ gap: 8, marginTop: 10 }}>
+      <View style={s.row}>
+        <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${moneyA11y(net)} per minute`}>
+          <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: c.accent }]}>NET</Text>
+          {typographyOn()
+            ? <TabNum text={`${net >= 0 ? '+' : ''}${hudMoney(net)}/min`} font={F.b} size={13} style={[s.hudVal, { color: net >= 0 ? c.mint : c.rose }]} maxScale={scale} />
+            : <Text maxFontSizeMultiplier={scale} style={[s.hudVal, { color: net >= 0 ? c.mint : c.rose }]}>{net >= 0 ? '+' : ''}{hudMoney(net)}/min</Text>}
+        </View>
+        <MatchdayPill />
+      </View>
+      <QuickChips />
+    </View>
+  );
+}
+
+/** Quick-action chips (RC Hud; with ui.hudUnified the Club-only third row). Follows the tick (cash). */
+function QuickChips({ style }: { style?: ViewStyle }) {
+  const c = useColors();
   const { dispatch } = useGameActions();
   const game = useGameSelector((g) => g);
-  const eco = economy(game);
   const sug = suggestions(game);
   const scale = useHudFontScale();
   // A-DS-23 (ui.designTokensV2): chip prices at full opacity; the RC 0.85 cream on turf is 4.15:1.
@@ -233,18 +256,9 @@ function Hud() {
   const nameFit = useFeatureFlag('ui.nameFit');
   const { fontScale } = useWindowDimensions();
   return (
-    <View style={{ gap: 8, marginTop: 10 }}>
-      <View style={s.row}>
-        <View style={[s.hudPill, { backgroundColor: c.navySoft }]} accessible accessibilityLabel={`Net income ${moneyA11y(eco.net)} per minute`}>
-          <Text maxFontSizeMultiplier={scale} style={[s.hudLabel, { color: c.accent }]}>NET</Text>
-          {typographyOn()
-            ? <TabNum text={`${eco.net >= 0 ? '+' : ''}${hudMoney(eco.net)}/min`} font={F.b} size={13} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]} maxScale={scale} />
-            : <Text maxFontSizeMultiplier={scale} style={[s.hudVal, { color: eco.net >= 0 ? c.mint : c.rose }]}>{eco.net >= 0 ? '+' : ''}{hudMoney(eco.net)}/min</Text>}
-        </View>
-        <MatchdayPill />
-      </View>
+    <>
       {sug.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        <ScrollView testID="hud-quick" horizontal showsHorizontalScrollIndicator={false} style={style} contentContainerStyle={{ gap: 6 }}>
           {sug.map((q) => {
             const can = game.cash >= q.cost;
             const a = q.action;
@@ -260,7 +274,7 @@ function Hud() {
           })}
         </ScrollView>
       )}
-    </View>
+    </>
   );
 }
 
@@ -308,6 +322,9 @@ function MatchdayRingHud() {
 
 export function MatchBanner({ banner, bottom }: { banner: Banner; bottom: number }) {
   const seasonV2 = useFeatureFlag('ui.seasonBanner');
+  // F2 (round 3, ui.matchdayBanner, track B): results as a compact non-blocking strip. OFF: unchanged.
+  const strip = useFeatureFlag('ui.matchdayBanner');
+  if (strip && isResultBanner(banner.kind)) return <MatchdayStrip banner={banner} bottom={bottom} />;
   if (banner.kind === 'matchday' && banner.summary) return <MatchdayBanner banner={banner} bottom={bottom} />;
   if (seasonV2 && banner.kind !== 'match') return <SeasonBanner banner={banner} bottom={bottom} />;
   return <SingleBanner banner={banner} bottom={bottom} />;
@@ -463,9 +480,14 @@ function IdentityGroup({ on, stacked, children }: { on: boolean; stacked: boolea
   return <View style={[s.row, stacked ? s.identityStacked : s.identity]}>{children}</View>;
 }
 
+/** Round 3 (ui.hudUnified): which tab bar covers the screens below; app/(tabs)/_layout.tsx provides it. */
+export const TabBarKindContext = React.createContext<TabBarKind>('none');
+
 /**
  * `dock` (A-DS-03, WP15b): fixed action row under the content, above the tab bar; the match banner and
  * toasts move above its top edge. Only the Club screen V2 passes one; without it the layout is RC.
+ * Round 3 (ui.hudUnified): every bottom distance comes from one rule (components/dockLayout.ts
+ * bottomSpace: the real tab bar, measured on classic tabs); OFF = the RC constants.
  */
 export function Screen({ title, children, scroll = true, scrollEnabled = true, dock }: { title: string; children: React.ReactNode; scroll?: boolean; scrollEnabled?: boolean; dock?: React.ReactNode }) {
   const c = useColors();
@@ -475,7 +497,12 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
   // U6: Senior's division if Senior exists, else the best-placed team (memoised on refs).
   const kicker = useGameSelector(headerKickerCached);
   const top = Platform.OS === 'web' ? 67 : insets.top;
-  const bottom = (Platform.OS === 'web' ? 84 : insets.bottom + 56) + 12;
+  const unified = useFeatureFlag('ui.hudUnified');
+  const space = bottomSpace(unified, {
+    kind: React.useContext(TabBarKindContext), web: Platform.OS === 'web', insetBottom: insets.bottom,
+    homeIndicator: initialWindowMetrics?.insets.bottom, measured: React.useContext(BottomTabBarHeightContext),
+  });
+  const bottom = space.base;
   useAnnounce('toast', message);
   const [dockHeight, setDockHeight] = React.useState<number | null>(null);
   const bannerAt = bannerBottom(bottom, dockHeight, dock !== undefined);
@@ -497,15 +524,18 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
   const tabsV2 = useFeatureFlag('nav.tabsV2');
   const scale = useHudFontScale();
   // A-DS-01 (ui.hudV2): Club keeps the full HUD; every other screen gets the compact one. OFF = RC.
-  const variant = hudVariantFor(useFeatureFlag('ui.hudV2'), usePathname());
+  // Round 3 F3 (ui.hudUnified): one structure everywhere, Club adds quick actions below (hudRows).
+  const pathname = usePathname();
+  const variant = hudVariantFor(useFeatureFlag('ui.hudV2'), pathname);
+  const rows = hudRows(variant, unified, pathname);
   // Review 2.0.0 D1: with any Part A header flag ON, the club name is not cut (components/headerFit.ts):
   // short kicker, shrink/wrap to 2 lines at >= 12 pt, or the identity on its own row. All OFF = RC.
   const shopPlus = useFeatureFlag('nav.shopFromBalance');
-  const fitOn = variant !== 'rc' || tabsV2 || shopPlus || cashFitOn;
+  const fitOn = variant !== 'rc' || unified || tabsV2 || shopPlus || cashFitOn;
   const { width: winW, fontScale } = useWindowDimensions();
   const cashChars = useGameSelector((g) => (fitOn ? [...hudMoney(g.cash)].length : 0));
   const netText = useGameSelector((g) => {
-    if (!fitOn || variant !== 'compact') return '';
+    if (!fitOn || !rows.netUnderCash) return '';
     const net = economy(g).net;
     return `${net >= 0 ? '+' : ''}${hudMoney(net)}/min`;
   });
@@ -515,17 +545,17 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
     const cashScale = Math.min(fontScale, scale ?? (cashFitOn ? HUD_MAX_FONT_SCALE : fontScale));
     const column = cashColumnEstimate({
       cashChars, cashCell: digitCell(cashFitOn ? s.cash.fontFamily as string : F.b, 24, cashScale) ?? 24 * cashScale, plus: shopPlus ? 28 : 0,
-      ...(variant === 'compact' ? { net: netText, netSize: fs(11) * textScale } : {}),
+      ...(rows.netUnderCash ? { net: netText, netSize: fs(11) * textScale } : {}),
     });
-    return headerFit({ width: winW, variant: variant === 'compact' ? 'compact' : 'club', gear: tabsV2, column, scale: textScale, kickerSize: fs(11), title, kicker, name: club.name });
-  }, [fitOn, fontScale, scale, cashFitOn, cashChars, shopPlus, variant, netText, winW, tabsV2, title, kicker, club.name]);
+    return headerFit({ width: winW, variant: rows.shell === 'rc' ? 'club' : rows.shell, gear: tabsV2, column, scale: textScale, kickerSize: fs(11), title, kicker, name: club.name });
+  }, [fitOn, fontScale, scale, cashFitOn, cashChars, shopPlus, rows.netUnderCash, rows.shell, netText, winW, tabsV2, title, kicker, club.name]);
   const stacked = fit?.stacked === true;
   // Stacked: the identity is a full-width first line; the spacer before the controls measures the
   // title room for the cash fit instead (same cashRoom rule as beside the identity).
   const onIdentity = stacked ? undefined : onTitle;
   const kickerText = fit ? fit.kicker : fullKicker(title, kicker);
-  const header = variant === 'compact' ? (
-    <View testID="hud-compact" style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
+  const header = rows.shell !== 'rc' ? (
+    <View testID={rows.shell === 'unified' ? 'hud-unified' : 'hud-compact'} style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
       <View style={stacked ? [s.row, s.rowStacked] : s.row}>
         <IdentityGroup on={fitOn} stacked={stacked}>
         <Crest crest={club.crest} primary={club.primary} secondary={club.secondary} label={club.shortName} size={32} />
@@ -535,13 +565,15 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
         </View>
         </IdentityGroup>
         {stacked && <View style={{ flex: 1 }} onLayout={onTitle} />}
-        <MatchdayRingHud />
+        {rows.ring && <MatchdayRingHud />}
         {tabsV2 && <SettingsGear />}
         <View style={{ alignItems: 'flex-end' }} onLayout={onColumn}>
           <HeaderCash />
           <NetLine />
         </View>
       </View>
+      {rows.strip && <View style={[s.row, { marginTop: 8 }]}><MatchdayPill /></View>}
+      {rows.quick && <QuickChips style={{ marginTop: 8 }} />}
     </View>
   ) : (
     <View style={[s.header, { paddingTop: top + 6, backgroundColor: c.secondary }]}>
@@ -564,13 +596,13 @@ export function Screen({ title, children, scroll = true, scrollEnabled = true, d
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <CashFit.Provider value={cashFit}>{header}</CashFit.Provider>
       {scroll ? (
-        <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={{ padding: 14, paddingBottom: dock !== undefined ? 24 : bottom + 40, gap: 12 }} keyboardShouldPersistTaps="handled">
+        <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={{ padding: 14, paddingBottom: dock !== undefined ? space.scrollDocked : space.scroll, gap: 12 }} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : <View style={{ flex: 1 }}>{children}</View>}
       {dock !== undefined && (
         <View testID="screen-dock" onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
-          style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: bottom, gap: 8, backgroundColor: c.background, borderTopWidth: 1, borderColor: c.border }}>
+          style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: space.dock, gap: 8, backgroundColor: c.background, borderTopWidth: 1, borderColor: c.border }}>
           {dock}
         </View>
       )}

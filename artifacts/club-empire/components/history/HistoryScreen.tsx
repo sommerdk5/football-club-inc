@@ -3,22 +3,56 @@
 // existing 'claim' action. Former players / legends are Part B and not shown.
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
+import { ordinal as ordinalOf } from '@/game/engine';
 import { HISTORY_SECTIONS, HISTORY_SECTION_LABELS, historyHub, type HistorySection, type MilestoneRow, type RecordsView, type SeasonArchive, type TrophyRoom } from '@/game/history/hub';
 import { useColors } from '@/hooks/useColors';
 import { Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { trophyRoomV2 } from '@/game/history/trophyRoom';
+import { div1StreakAt, div1View, recordItemsBesideDiv1 } from '@/game/history/div1';
+import { Div1Card, TrophyRoomV2View } from './TrophyRoomV2';
 
 export function HistoryScreen({ initial = 'trophies' }: { initial?: HistorySection }) {
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const [section, setSection] = useState<HistorySection>(initial);
   const hub = historyHub(game);
+  // Round 3 (F6/L2/L4), each behind its own flag; all OFF = the WP14a screen unchanged.
+  const roomV2 = useFeatureFlag('history.trophyRoomV2');
+  const div1 = useFeatureFlag('history.div1Records');
   return (
     <Screen title="History">
       <Seg testID="history-section" options={HISTORY_SECTIONS} value={section} onChange={setSection} labels={HISTORY_SECTIONS.map(s => HISTORY_SECTION_LABELS[s])} />
-      {section === 'trophies' ? <Trophies room={hub.trophies} /> : section === 'records' ? <Records view={hub.records} /> : <Seasons archive={hub.seasons} />}
+      {section === 'trophies'
+        ? roomV2 ? <TrophiesV2 room={hub.trophies} game={game} onOpenDiv1={div1 ? () => setSection('records') : undefined} /> : <Trophies room={hub.trophies} />
+        : section === 'records' ? <Records view={hub.records} game={div1 ? game : null} />
+        : <Seasons archive={hub.seasons} streaks={div1 ? div1StreakAt(game) : null} />}
     </Screen>
   );
+}
+
+function TrophiesV2({ room, game, onOpenDiv1 }: { room: TrophyRoom; game: Parameters<typeof trophyRoomV2>[0]; onOpenDiv1?: () => void }) {
+  const c = useColors();
+  const v2 = trophyRoomV2(game);
+  const milestones = (
+    <Card kicker="Milestones" title={room.ready ? `${room.ready} ready to claim` : 'Club milestones'}>
+      {room.milestones.map((m) => <MilestoneLine key={m.id} m={m} />)}
+    </Card>
+  );
+  const goals = room.goals.length > 0 ? (
+    <Card kicker="Club goals" title="Junior Double · Treble · Crown">
+      {room.goals.map((g) => <Row key={g.key} title={g.title} sub={`${g.detail}. ${g.progress}`} a11y={`${g.title}${g.done ? ', achieved' : ', locked'}. ${g.detail}. ${g.progress}`}
+        right={<Feather name={g.done ? 'award' : 'lock'} size={20} color={g.done ? c.primaryEdge : c.unavailableForeground} />} />)}
+    </Card>
+  ) : null;
+  const firsts = room.firsts.length > 0 ? (
+    <Card kicker="Club firsts" title="In the order they happened">
+      {room.firsts.map((f) => <Row key={f.key} title={f.text.charAt(0).toUpperCase() + f.text.slice(1)} a11y={f.text} />)}
+    </Card>
+  ) : null;
+  return <TrophyRoomV2View room={room} v2={v2} milestones={milestones} goals={goals} firsts={firsts} onOpenDiv1={onOpenDiv1} />;
 }
 
 function Row({ title, sub, right, a11y }: { title: string; sub?: string; right?: React.ReactNode; a11y: string }) {
@@ -94,12 +128,16 @@ function MilestoneLine({ m }: { m: MilestoneRow }) {
   );
 }
 
-function Records({ view }: { view: RecordsView }) {
+function Records({ view, game }: { view: RecordsView; game: Parameters<typeof div1View>[0] | null }) {
   const c = useColors();
+  // L2: with Division 1 reached, the Senior best finish lives in the Division 1 card (no duplicate).
+  const d1 = game ? div1View(game) : null;
+  const items = recordItemsBesideDiv1(view.items, d1);
   return (
     <>
+      {d1 && <Div1Card view={d1} />}
       <Card kicker="Record book" title="Club records">
-        {view.items.length === 0 ? <Muted>{view.empty ?? 'No club records yet.'}</Muted> : view.items.map((r) => (
+        {items.length === 0 ? <Muted>{view.empty ?? 'No club records yet.'}</Muted> : items.map((r) => (
           <Row key={r.key} title={r.label} sub={r.sub} a11y={`${r.label}: ${r.value}. ${r.sub}`} right={<Text style={{ fontFamily: F.b, fontSize: 15, color: c.foreground }}>{r.value}</Text>} />
         ))}
         <Muted>{view.note}</Muted>
@@ -116,16 +154,20 @@ function Records({ view }: { view: RecordsView }) {
   );
 }
 
-function Seasons({ archive }: { archive: SeasonArchive }) {
+function Seasons({ archive, streaks }: { archive: SeasonArchive; streaks: Map<number, number> | null }) {
   const c = useColors();
   const toneColor = (t: SeasonArchive['rows'][number]['tone']) => (t === 'gold' ? c.primaryEdge : t === 'up' ? c.primary : t === 'down' ? c.destructive : c.mutedForeground);
   return (
     <Card kicker="Season Archive" title="Senior seasons">
       {archive.empty ? <Muted>{archive.empty}</Muted> : archive.rows.map((r) => (
-        <Row key={r.key} title={r.title} sub={r.detail} a11y={`${r.title}: ${r.detail}${r.tag ? `. ${r.tag}` : ''}`}
+        <Row key={r.key} title={r.title} sub={streakText(r.detail, streaks?.get(r.season))} a11y={`${r.title}: ${streakText(r.detail, streaks?.get(r.season))}${r.tag ? `. ${r.tag}` : ''}`}
           right={r.tag ? <Text style={{ fontFamily: F.b, fontSize: 12, color: toneColor(r.tone) }}>{r.tag}</Text> : undefined} />
       ))}
       {archive.coverage && <Muted>{archive.coverage}</Muted>}
     </Card>
   );
 }
+
+/** L2: a Division 1 season in the archive names its place in the stay (only when fully known). */
+const streakText = (detail: string, n: number | undefined) =>
+  n === undefined ? detail : `${detail} · ${n === 1 ? 'top flight, 1st season' : `top flight, ${ordinalOf(n)} season in a row`}`;

@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { GameProvider } from '@/context/GameContext';
 import { Gate } from '@/components/ui';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { InterstitialPacer } from '@/components/InterstitialPacer';
 import { ShopSync } from '@/components/ShopSync';
 import { getShopSession } from '@/components/shopApi';
@@ -68,6 +69,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
+          {/* Round 3 TF-A-03 (ui.statusBarLight): light text over the navy headers and pages. Inside the
+              ErrorBoundary, so the cream ErrorFallback sets its own (dark) style. OFF: renders nothing. */}
+          <SurfaceStatusBar surface="navyHeader" />
           <GestureHandlerRootView>
             <KeyboardProvider>
               <GameProvider>

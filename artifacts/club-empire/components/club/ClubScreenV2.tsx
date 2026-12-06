@@ -14,6 +14,7 @@ import { clock, fmtDuration, money, useGameActions, useGameSelector, useGameUi }
 import { groundsViewEqual, sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, CostBtn, F, Muted, Screen, Stat, tap } from '@/components/ui';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
 import { ClubForm } from '@/components/ClubForm';
 import { ownsOffice } from '@/game/offices';
@@ -25,6 +26,7 @@ import { useClubFlags } from './useClubFlags';
 import { useStadiumStage } from './useStadiumStage';
 import { StadiumGoalCard } from './StadiumGoalCard';
 import { fs } from '@/components/typography';
+import { DockSignButton, NextGoalCard, useRoadFirst } from '@/components/FirstSteps';
 
 /** Minimum height of the stadium window (A-UX-36). */
 export const STADIUM_WINDOW_MIN = 300;
@@ -72,7 +74,9 @@ export function ClubScreenV2() {
   const auto = recOwned && !game.recruitmentPaused;
   const fc = matchdayForecast(game);
   const lastR = el.eligible ? game.league.reports[game.league.reports.length - 1] : undefined;
-  const next = onboarded ? nextStepCard(game, stage.view) : null;
+  // F1 (round 3, onboarding.roadFirst): the next goal moves above the map; OFF = unchanged.
+  const roadFirst = useRoadFirst();
+  const next = onboarded && !roadFirst ? nextStepCard(game, stage.view) : null;
   const away = offlineSummary ? sinceYouLeft(offlineSummary, offlineTimeSource, fmtDuration) : null;
 
   // A-DS-03: the dock (the existing Sign / Upgrade buttons) is fixed above the tab bar on Club only;
@@ -80,9 +84,11 @@ export function ClubScreenV2() {
   const dock = (
     <View testID="club-dock" style={{ flexDirection: 'row', gap: 10 }}>
       <View style={{ flex: 1.3, gap: 6 }}>
-        <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`} cost={cost}
-          disabled={full} reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
-          onPress={() => dispatch({ type: 'recruit' })} />
+        {roadFirst ? <DockSignButton game={game} cost={cost} total={total} cap={cap.total} /> : (
+          <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`} cost={cost}
+            disabled={full} reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
+            onPress={() => dispatch({ type: 'recruit' })} />
+        )}
         {/* Review 2.0.0 D3: the auto-signing bar only while it can progress (not at capacity), labelled. */}
         {auto && !full ? (
           <View testID="auto-signing" accessible accessibilityLabel="Automatic signing progress" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -106,6 +112,8 @@ export function ClubScreenV2() {
           <Btn testID="dismiss-offline-summary" kind="ghost" label="Continue" onPress={dismissOfflineSummary} />
         </Card>
       )}
+
+      {roadFirst && onboarded && <NextGoalCard game={game} stage={stage.view} />}
 
       {/* Stadium card (A-UX-35/36): header row, map window >= 300 pt, legend below the map. */}
       <View testID="stadium-card" style={{ borderRadius: 22, overflow: 'hidden', backgroundColor: c.sky, borderWidth: 1, borderColor: c.border, borderBottomWidth: 4 }}>
@@ -209,6 +217,7 @@ export function ClubScreenV2() {
       <GroundUpgrade target={upgrade} onClose={() => setUpgrade(null)} />
       <StageSheet view={stage.sheet} onClose={stage.closeSheet} />
       <Modal visible={!onboarded} animationType="slide" presentationStyle="pageSheet" onRequestClose={setOnboarded}>
+        <SurfaceStatusBar surface="pageSheet" />
         <ScrollView style={{ backgroundColor: c.card }} contentContainerStyle={{ padding: 20, paddingTop: 28, paddingBottom: insets.bottom + 30, gap: 8 }}>
           <Text style={{ fontFamily: F.b, fontSize: 28, color: c.foreground }}>Found your club</Text>
           <Muted>Pick a name and colors. You can change all of this later in More.</Muted>

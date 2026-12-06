@@ -5,10 +5,12 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { getAppleStoreEnvironment } from '@workspace/apple-store-environment';
 import {
   CASH_SHOP_PACKS,
+  calculateCashShopReward,
   findCashShopPack,
   TEST_AD_CREDIT_ID,
 } from '@workspace/api-zod';
 import { Btn, Card, F, Muted } from '@/components/ui';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { SponsorMessage } from '@/components/SponsorMessage';
 import { rememberAdFree, setAdState } from '@/components/adState';
 import {
@@ -40,6 +42,9 @@ import { cashShopReferenceRate } from '@/game/engine';
 import { packIncomeEstimate } from '@/game/shop/incomeEstimate';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { playerShopText } from '@/components/shopErrorText';
+import { ShopPackCard, ShopSectionHeader, ShopTermsSection } from '@/components/ShopCards';
+import { BEST_VALUE_NOTE, SHOP_ICON } from '@/components/shopCardsModel';
+import { bestValuePackId } from '@/game/shop/bestValue';
 
 type ShopStatus = 'loading' | 'ready' | 'unavailable' | 'error';
 type CurrentOffering = { identifier: string; availablePackages: PurchasesPackage[] };
@@ -73,6 +78,9 @@ export function CashShop() {
   // Review 2.0.0 D4 (shop.playerMessages): messages without developer terms. OFF = RC text.
   const playerMessages = useFeatureFlag('shop.playerMessages');
   const shown = (text: string) => playerShopText(text, playerMessages);
+  // Round 3 F5 (shop.cardsV2): product cards, best-value badge, terms in one expandable section.
+  // Layout only: the same Btn elements, handlers and price strings as OFF. OFF = RC layout.
+  const cardsV2 = useFeatureFlag('shop.cardsV2');
   const [status, setStatus] = useState<ShopStatus>('loading');
   const [storeMode, setStoreMode] = useState<RevenueCatStoreMode | 'loading'>('loading');
   const [storeModeReason, setStoreModeReason] = useState<string | null>(null);
@@ -471,190 +479,14 @@ export function CashShop() {
     );
   }
 
-  return (
-    <>
-      <Card title="Club investments" kicker={`Optional · ${storeName}`}>
-        <Muted>
-          A small head start, never a shortcut to success. Every facility, league goal and milestone remains available through free play.
-        </Muted>
-        <Muted>Each pack is a one-time purchase. No subscription is required, and you can play without buying anything.</Muted>
-          {storeMode === 'apple_read_only' && (
-            <Muted>Live purchases are paused. Existing App Store purchases can still be restored.</Muted>
-          )}
-        <View style={{ gap: 9 }}>
-          {CASH_SHOP_PACKS.map((pack) => {
-            const available = findCashShopPackage(packages, pack.key, useAppleStore);
-            const price = localizedStorePrice(available?.product);
-            const quotePending = pendingQuoteProductIds.includes(pack.identifier);
-            const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier, { passive: passiveText }) : null;
-            return (
-              <View
-                key={pack.identifier}
-                testID={`cash-pack-${pack.key}`}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  paddingVertical: 9,
-                  borderBottomWidth: 1,
-                  borderColor: c.border,
-                }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{pack.name}</Text>
-                  {est ? (
-                    <View accessible accessibilityLabel={est.a11y} testID={`cash-pack-${pack.key}-income`}>
-                      <Muted>{`${est.minutesText} · ${est.amountText}`}</Muted>
-                    </View>
-                  ) : (
-                  <Muted>
-                    Income-based cash · exact reward shown before purchase
-                  </Muted>
-                  )}
-                </View>
-                <View style={{ alignItems: 'flex-end', gap: 5 }}>
-                  <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>
-                    {price ?? 'Price unavailable'}
-                  </Text>
-                  <Btn
-                    raw
-                    small
-                    testID={`buy-cash-${pack.key}`}
-                    kind="ghost"
-                    label={quotePending ? 'Checking receipt…' : quotingPackId === pack.identifier ? 'Quoting…' : isPurchasing ? 'Working…' : canBuyCashPacks ? 'Review' : 'Paused'}
-                    disabled={status !== 'ready' || !available || !price || isPurchasing || !!quotingPackId || pendingVerification || quotePending || !canBuyCashPacks}
-                    reason={shown(
-                      !cashQuoteApiReady
-                        ? 'The locked reward service is not ready'
-                        : pendingVerification || quotePending
-                          ? 'A previous cash purchase is still being verified; check its receipt before retrying'
-                          : !canBuyCashPacks
-                        ? 'Cash packs are limited to Test Store and Apple sandbox'
-                        : status !== 'ready'
-                          ? `${storeName} is loading`
-                          : 'This pack is not available in the store',
-                    )}
-                    onPress={() => {
-                      if (available && price) void reviewCashPack(pack.identifier, price, pack.name);
-                    }}
-                  />
-                </View>
-              </View>
-            );
-          })}
-        </View>
-        {!canBuyCashPacks && (
-          <Muted>
-            {shown(storeMode === 'apple_read_only'
-              ? 'Live Apple purchases are paused; no purchase can be started from this build.'
-              : cashQuoteApiReady
-                ? 'Cash packs are available only in Test Store, Apple sandbox, or separately approved App Store mode.'
-              : 'The locked quote service is unavailable; cash purchases stay paused.')}
-          </Muted>
-        )}
-        <Muted>
-          {useAppleSandbox
-            ? 'Apple sandbox prices come directly from the localized iOS store listing.'
-            : useAppleStore
-              ? 'App Store prices come directly from the localized iOS store listing.'
-              : 'Test Store prices come directly from RevenueCat. Final iOS prices will use Apple’s localized store listing.'}
-        </Muted>
-        {!useAppleStore && (
-          <Muted>
-            {isExpoGo
-              ? 'Apple sandbox purchases require a native iOS test build; Expo Go can only preview the shop.'
-              : 'Apple product prices appear after the Apple sandbox environment is selected.'}
-          </Muted>
-        )}
-        <Muted>
-          {useAppleSandbox
-            ? 'Apple sandbox (test) transactions do not charge real money. Items bought here stay in this test shop wallet and are separate from App Store purchases.'
-            : storeMode === 'apple_live'
-              ? 'App Store transactions use live billing.'
-              : storeMode === 'apple_read_only'
-                ? 'Live billing is paused. Only Restore Purchases is available.'
-                : 'Test Store purchases are simulated and never charge real money.'}
-        </Muted>
-        {status === 'loading' && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <ActivityIndicator color={c.primary} />
-            <Muted>Connecting to {storeName}…</Muted>
-          </View>
-        )}
-        {status === 'error' && error && <Muted>{shown(error)}</Muted>}
-        {pendingVerification && (
-          <View style={{ gap: 6 }}>
-            <Muted>The purchase receipt is still being checked. Do not start another cash purchase until it resolves.</Muted>
-            <Btn
-              raw
-              small
-              kind="ghost"
-              label={syncing ? 'Checking…' : 'Check secure receipt'}
-              disabled={syncing || !session}
-              onPress={() => { void requestSync(); }}
-            />
-          </View>
-        )}
-        {error && status === 'ready' && <Muted>{shown(error)}</Muted>}
-      </Card>
-
-      <Card title="Remove optional ads" kicker="One-time · optional">
-        <Muted>The displayed amount is the localized store price. This is a one-time purchase, never a subscription.</Muted>
-        {hasAdFree ? (
-          <Muted>Ad removal is active. Your club can still progress fully through free play.</Muted>
-        ) : (
-          <>
-            <Muted>Removes the ads shown after every second senior match. Sponsor messages are then collected without watching an ad. No club cash, facilities or sporting progress are included.</Muted>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <Text style={{ fontFamily: F.b, fontSize: 14, color: c.foreground }}>
-                {adRemovalPrice ?? 'Price unavailable'}
-              </Text>
-              <Btn
-                raw
-                small
-                testID="review-ad-removal"
-                kind="ghost"
-                label={storeMode === 'apple_read_only' ? 'Paused' : 'Review'}
-                disabled={status !== 'ready' || storeMode === 'apple_read_only' || !adRemovalPackage || !adRemovalPrice || isPurchasing}
-                reason="Ad removal is not available in this store yet"
-                onPress={() => {
-                  if (adRemovalPrice) {
-                    setPendingPurchase({ kind: 'ad_removal', price: adRemovalPrice, name: 'Remove optional ads' });
-                  }
-                }}
-              />
-            </View>
-          </>
-        )}
-        <Btn
-          raw
-          small
-          testID="restore-purchases"
-          kind="ghost"
-          label={isRestoring ? 'Restoring…' : 'Restore purchases'}
-          disabled={status !== 'ready' || isRestoring || isPurchasing}
-          reason="The store is still connecting"
-          onPress={() => { void restorePurchases(); }}
-        />
-        <Muted>Restore applies to ad removal, a non-consumable purchase. Club cash packs cannot be restored.</Muted>
-        {restoreMessage && <Muted>{restoreMessage}</Muted>}
-      </Card>
-
-      <Card title="Sponsor message" kicker="Optional">
-        {status === 'loading' ? (
-          <Muted>Checking ad removal before the sponsor message is offered…</Muted>
-        ) : (
-          // When the store is unreachable, the last verified ad-free status is used.
-          <SponsorMessage adFree={status === 'ready' ? hasAdFree === true : undefined} />
-        )}
-      </Card>
-
+  const confirmModal = (
       <Modal
         visible={!!pendingPurchase}
         transparent
         animationType="fade"
         onRequestClose={() => { void closePurchaseReview(); }}
       >
+        <SurfaceStatusBar surface="dimmedModal" />
         <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#101B2BCC' }}>
           <View style={{ backgroundColor: c.card, borderRadius: c.radius + 4, padding: 18, gap: 12 }}>
             <Text style={{ fontFamily: F.b, fontSize: 20, color: c.foreground }}>
@@ -694,6 +526,301 @@ export function CashShop() {
           </View>
         </View>
       </Modal>
+  );
+
+  // F5 best value (shop.cardsV2): actual club cash per shown store price; no badge when unclear.
+  const bestValueId = cardsV2 && game
+    ? bestValuePackId(CASH_SHOP_PACKS.map((pack) => {
+        const product = findCashShopPackage(packages, pack.key, useAppleStore)?.product;
+        return {
+          id: pack.identifier,
+          cash: calculateCashShopReward(pack.identifier, cashShopReferenceRate(game))?.cashAmount,
+          priceString: localizedStorePrice(product),
+          price: product?.price,
+          currencyCode: product?.currencyCode,
+        };
+      }))
+    : null;
+
+  // Each element exists once and is placed by the RC layout (OFF) or the card layout (ON).
+  const headStartNote = (
+        <Muted>
+          A small head start, never a shortcut to success. Every facility, league goal and milestone remains available through free play.
+        </Muted>
+  );
+  const oneTimeNote = <Muted>Each pack is a one-time purchase. No subscription is required, and you can play without buying anything.</Muted>;
+  const readOnlyNote = storeMode === 'apple_read_only' && (
+            <Muted>Live purchases are paused. Existing App Store purchases can still be restored.</Muted>
+          );
+  const packList = (
+        <View style={{ gap: cardsV2 ? 10 : 9 }}>
+          {CASH_SHOP_PACKS.map((pack) => {
+            const available = findCashShopPackage(packages, pack.key, useAppleStore);
+            const price = localizedStorePrice(available?.product);
+            const quotePending = pendingQuoteProductIds.includes(pack.identifier);
+            const est = minutesOn && game ? packIncomeEstimate(game, pack.identifier, { passive: passiveText }) : null;
+            const reviewButton = (
+                  <Btn
+                    raw
+                    small
+                    testID={`buy-cash-${pack.key}`}
+                    kind="ghost"
+                    label={quotePending ? 'Checking receipt…' : quotingPackId === pack.identifier ? 'Quoting…' : isPurchasing ? 'Working…' : canBuyCashPacks ? 'Review' : 'Paused'}
+                    disabled={status !== 'ready' || !available || !price || isPurchasing || !!quotingPackId || pendingVerification || quotePending || !canBuyCashPacks}
+                    reason={shown(
+                      !cashQuoteApiReady
+                        ? 'The locked reward service is not ready'
+                        : pendingVerification || quotePending
+                          ? 'A previous cash purchase is still being verified; check its receipt before retrying'
+                          : !canBuyCashPacks
+                        ? 'Cash packs are limited to Test Store and Apple sandbox'
+                        : status !== 'ready'
+                          ? `${storeName} is loading`
+                          : 'This pack is not available in the store',
+                    )}
+                    onPress={() => {
+                      if (available && price) void reviewCashPack(pack.identifier, price, pack.name);
+                    }}
+                  />
+            );
+            if (cardsV2) {
+              return (
+                <ShopPackCard
+                  key={pack.identifier}
+                  packKey={pack.key}
+                  name={pack.name}
+                  price={price}
+                  contents={est ? `${est.minutesText} · ${est.amountText}` : 'Income-based cash · exact reward shown before purchase'}
+                  contentsA11y={est?.a11y}
+                  bestValue={bestValueId === pack.identifier}
+                  action={reviewButton}
+                />
+              );
+            }
+            return (
+              <View
+                key={pack.identifier}
+                testID={`cash-pack-${pack.key}`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  paddingVertical: 9,
+                  borderBottomWidth: 1,
+                  borderColor: c.border,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: F.s, fontSize: 14, color: c.foreground }}>{pack.name}</Text>
+                  {est ? (
+                    <View accessible accessibilityLabel={est.a11y} testID={`cash-pack-${pack.key}-income`}>
+                      <Muted>{`${est.minutesText} · ${est.amountText}`}</Muted>
+                    </View>
+                  ) : (
+                  <Muted>
+                    Income-based cash · exact reward shown before purchase
+                  </Muted>
+                  )}
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 5 }}>
+                  <Text style={{ fontFamily: F.b, fontSize: 13, color: c.foreground }}>
+                    {price ?? 'Price unavailable'}
+                  </Text>
+                  {reviewButton}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+  );
+  const pausedNote = !canBuyCashPacks && (
+          <Muted>
+            {shown(storeMode === 'apple_read_only'
+              ? 'Live Apple purchases are paused; no purchase can be started from this build.'
+              : cashQuoteApiReady
+                ? 'Cash packs are available only in Test Store, Apple sandbox, or separately approved App Store mode.'
+              : 'The locked quote service is unavailable; cash purchases stay paused.')}
+          </Muted>
+  );
+  const priceSourceNote = (
+        <Muted>
+          {useAppleSandbox
+            ? 'Apple sandbox prices come directly from the localized iOS store listing.'
+            : useAppleStore
+              ? 'App Store prices come directly from the localized iOS store listing.'
+              : 'Test Store prices come directly from RevenueCat. Final iOS prices will use Apple’s localized store listing.'}
+        </Muted>
+  );
+  const storeBuildNote = !useAppleStore && (
+          <Muted>
+            {isExpoGo
+              ? 'Apple sandbox purchases require a native iOS test build; Expo Go can only preview the shop.'
+              : 'Apple product prices appear after the Apple sandbox environment is selected.'}
+          </Muted>
+  );
+  const billingNote = (
+        <Muted>
+          {useAppleSandbox
+            ? 'Apple sandbox (test) transactions do not charge real money. Items bought here stay in this test shop wallet and are separate from App Store purchases.'
+            : storeMode === 'apple_live'
+              ? 'App Store transactions use live billing.'
+              : storeMode === 'apple_read_only'
+                ? 'Live billing is paused. Only Restore Purchases is available.'
+                : 'Test Store purchases are simulated and never charge real money.'}
+        </Muted>
+  );
+  const connectingLine = status === 'loading' && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ActivityIndicator color={c.primary} />
+            <Muted>Connecting to {storeName}…</Muted>
+          </View>
+  );
+  const statusErrorLine = status === 'error' && error && <Muted>{shown(error)}</Muted>;
+  const pendingLine = pendingVerification && (
+          <View style={{ gap: 6 }}>
+            <Muted>The purchase receipt is still being checked. Do not start another cash purchase until it resolves.</Muted>
+            <Btn
+              raw
+              small
+              kind="ghost"
+              label={syncing ? 'Checking…' : 'Check secure receipt'}
+              disabled={syncing || !session}
+              onPress={() => { void requestSync(); }}
+            />
+          </View>
+  );
+  const readyErrorLine = error && status === 'ready' && <Muted>{shown(error)}</Muted>;
+
+  const adStoreNote = <Muted>The displayed amount is the localized store price. This is a one-time purchase, never a subscription.</Muted>;
+  const adActiveNote = <Muted>Ad removal is active. Your club can still progress fully through free play.</Muted>;
+  const adDescription = <Muted>Removes the ads shown after every second senior match. Sponsor messages are then collected without watching an ad. No club cash, facilities or sporting progress are included.</Muted>;
+  const adReviewButton = (
+              <Btn
+                raw
+                small
+                testID="review-ad-removal"
+                kind="ghost"
+                label={storeMode === 'apple_read_only' ? 'Paused' : 'Review'}
+                disabled={status !== 'ready' || storeMode === 'apple_read_only' || !adRemovalPackage || !adRemovalPrice || isPurchasing}
+                reason="Ad removal is not available in this store yet"
+                onPress={() => {
+                  if (adRemovalPrice) {
+                    setPendingPurchase({ kind: 'ad_removal', price: adRemovalPrice, name: 'Remove optional ads' });
+                  }
+                }}
+              />
+  );
+  const restoreButton = (
+        <Btn
+          raw
+          small
+          testID="restore-purchases"
+          kind="ghost"
+          label={isRestoring ? 'Restoring…' : 'Restore purchases'}
+          disabled={status !== 'ready' || isRestoring || isPurchasing}
+          reason="The store is still connecting"
+          onPress={() => { void restorePurchases(); }}
+        />
+  );
+  const restoreNote = <Muted>Restore applies to ad removal, a non-consumable purchase. Club cash packs cannot be restored.</Muted>;
+  const restoreLine = restoreMessage && <Muted>{restoreMessage}</Muted>;
+  const sponsorBody = status === 'loading' ? (
+          <Muted>Checking ad removal before the sponsor message is offered…</Muted>
+        ) : (
+          // When the store is unreachable, the last verified ad-free status is used.
+          <SponsorMessage adFree={status === 'ready' ? hasAdFree === true : undefined} />
+        );
+
+  if (cardsV2) {
+    return (
+      <>
+        <Card title="Club investments" kicker={`Optional · ${storeName}`}>
+          {headStartNote}
+          {readOnlyNote}
+          {packList}
+          {pausedNote}
+          {connectingLine}
+          {statusErrorLine}
+          {pendingLine}
+          {readyErrorLine}
+          <ShopTermsSection>
+            {oneTimeNote}
+            {bestValueId && <Muted>{BEST_VALUE_NOTE}</Muted>}
+            {priceSourceNote}
+            {storeBuildNote}
+            {billingNote}
+            {adStoreNote}
+            {restoreNote}
+          </ShopTermsSection>
+        </Card>
+
+        <Card>
+          <ShopSectionHeader icon={SHOP_ICON.removeAds} kicker="One-time · optional" title="Remove optional ads" />
+          {hasAdFree ? adActiveNote : (
+            <>
+              {adDescription}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <Text testID="ad-removal-price" style={{ fontFamily: F.b, fontSize: 17, color: c.foreground }}>
+                  {adRemovalPrice ?? 'Price unavailable'}
+                </Text>
+                {adReviewButton}
+              </View>
+            </>
+          )}
+          {restoreButton}
+          {restoreLine}
+        </Card>
+
+        <Card>
+          <ShopSectionHeader icon={SHOP_ICON.sponsor} kicker="Optional" title="Sponsor message" />
+          {sponsorBody}
+        </Card>
+        {confirmModal}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Card title="Club investments" kicker={`Optional · ${storeName}`}>
+        {headStartNote}
+        {oneTimeNote}
+          {readOnlyNote}
+        {packList}
+        {pausedNote}
+        {priceSourceNote}
+        {storeBuildNote}
+        {billingNote}
+        {connectingLine}
+        {statusErrorLine}
+        {pendingLine}
+        {readyErrorLine}
+      </Card>
+
+      <Card title="Remove optional ads" kicker="One-time · optional">
+        {adStoreNote}
+        {hasAdFree ? (
+          adActiveNote
+        ) : (
+          <>
+            {adDescription}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <Text style={{ fontFamily: F.b, fontSize: 14, color: c.foreground }}>
+                {adRemovalPrice ?? 'Price unavailable'}
+              </Text>
+              {adReviewButton}
+            </View>
+          </>
+        )}
+        {restoreButton}
+        {restoreNote}
+        {restoreLine}
+      </Card>
+
+      <Card title="Sponsor message" kicker="Optional">
+        {sponsorBody}
+      </Card>
+      {confirmModal}
     </>
   );
 }

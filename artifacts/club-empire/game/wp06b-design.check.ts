@@ -151,7 +151,10 @@ ok(hud.hudVariantFor(false, '/') === 'rc' && hud.hudVariantFor(false, '/squad') 
 ok(hud.hudVariantFor(true, '/') === 'club' && ['/squad', '/league', '/business', '/more', '/settings', '/team/3'].every(p => hud.hudVariantFor(true, p) === 'compact'), 'ON: Club full, everything else compact');
 ok(hud.ringOffset(0, 18) === 2 * Math.PI * 18 && hud.ringOffset(1, 18) === 0 && hud.ringOffset(Number.NaN, 18) === 2 * Math.PI * 18 && hud.ringOffset(2, 18) === 0, 'ring offset bounds');
 const ui = src('components/ui.tsx');
-ok(/const variant = hudVariantFor\(useFeatureFlag\('ui\.hudV2'\), usePathname\(\)\);\n[\s\S]*?\n  const header = variant === 'compact' \?/.test(ui), 'Screen picks the variant from the flag');
+ok(/const pathname = usePathname\(\);\n\s+const variant = hudVariantFor\(useFeatureFlag\('ui\.hudV2'\), pathname\);\n\s+const rows = hudRows\(variant, unified, pathname\);\n[\s\S]*?\n  const header = rows\.shell !== 'rc' \?/.test(ui), 'Screen picks the variant from the flag (round 3: rows from hudRows)');
+// Round 3 (ui.hudUnified OFF): hudRows gives exactly the ui.hudV2 / RC rows.
+ok(JSON.stringify(hud.hudRows('compact', false, '/squad')) === JSON.stringify({ shell: 'compact', ring: true, netUnderCash: true, pills: false, strip: false, quick: false })
+  && ['rc', 'club'].every(v => JSON.stringify(hud.hudRows(v as 'rc' | 'club', false, '/squad')) === JSON.stringify({ shell: 'rc', ring: false, netUnderCash: false, pills: true, strip: false, quick: true })), 'unified OFF: RC and ui.hudV2 rows unchanged');
 ok(/\) : \(\n    <View style=\{\[s\.header, \{ paddingTop: top \+ 6, backgroundColor: c\.secondary \}\]\}>[\s\S]*?<Hud \/>\n    <\/View>\n  \);/.test(ui), 'RC header (with the full HUD) is the non-compact branch');
 ok(/testID="hud-league"[\s\S]*accessibilityLabel=\{a11y\}[\s\S]*s\.ring/.test(ui) && /ring: \{ width: 44, height: 44/.test(ui), 'compact ring: 44 pt, labelled');
 ok(/const hudMoney = \(n: number\): string => \(typographyOn\(\) \? sig4Text\(money\(n\), true\) : money\(n\)\);/.test(ui), 'HUD money: RC money() when OFF, else the button formatter');

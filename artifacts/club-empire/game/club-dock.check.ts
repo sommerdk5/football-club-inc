@@ -24,8 +24,14 @@ ok(D.toastBottom(80, false) === 80 && D.toastBottom(80, true) === 176, 'toast of
 
 const ui = src('components/ui.tsx');
 ok(/const bannerAt = bannerBottom\(bottom, dockHeight, dock !== undefined\);/.test(ui) && /<MatchBanner banner=\{banner\} bottom=\{bannerAt\} \/>/.test(ui), 'Screen: banner position via the dock rule');
-ok(/paddingBottom: dock !== undefined \? 24 : bottom \+ 40/.test(ui), 'Screen: RC scroll padding without a dock');
-ok(/\{dock !== undefined && \(\n\s+<View testID="screen-dock"[^\n]*\n\s+style=\{\{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: bottom,/.test(ui) && !/screen-dock[\s\S]{0,300}position: 'absolute'/.test(ui), 'dock in normal flow above the tab bar (no overlay)');
+// Round 3: the bottom numbers come from dockLayout.bottomSpace; with ui.hudUnified OFF they are the RC constants.
+ok(/paddingBottom: dock !== undefined \? space\.scrollDocked : space\.scroll/.test(ui) && /const bottom = space\.base;/.test(ui), 'Screen: scroll padding and banner base from bottomSpace');
+for (const web of [false, true]) for (const inset of [0, 20, 34]) {
+  const rc = (web ? 84 : inset + 56) + 12;
+  const sp = D.bottomSpace(false, { kind: 'classic', web, insetBottom: inset, measured: 83 });
+  ok(sp.base === rc && sp.scroll === rc + 40 && sp.scrollDocked === 24 && sp.dock === rc, `flag OFF: RC bottom numbers (web ${web}, inset ${inset})`);
+}
+ok(/\{dock !== undefined && \(\n\s+<View testID="screen-dock"[^\n]*\n\s+style=\{\{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: space\.dock,/.test(ui) && !/screen-dock[\s\S]{0,300}position: 'absolute'/.test(ui), 'dock in normal flow above the tab bar (no overlay)');
 // Only the Club screen V2 (club.stadiumCard) passes a dock: A-DS-03 "the dock exists only on Club".
 const walk = (dir: string): string[] => readdirSync(dir).flatMap(f => {
   const p = join(dir, f);

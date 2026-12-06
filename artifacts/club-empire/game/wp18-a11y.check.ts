@@ -19,7 +19,7 @@ for (const f of ['a11y.dynamicType', 'a11y.reduceMotion'] as const) ok(FLAG_REGI
 // A-DS-41 Dynamic Type: HUD capped at 1.3×, no cap (RC) with the flag OFF.
 ok(A.hudFontScale(false) === undefined && A.hudFontScale(true) === 1.3, 'HUD font scale cap 1.3× only with the flag');
 const ui = src('components/ui.tsx');
-ok((ui.match(/maxFontSizeMultiplier=\{scale\}/g) ?? []).length === 13 && ui.includes("maxFontSizeMultiplier={ringTextScale(scale)}") && (ui.match(/const scale = useHudFontScale\(\);/g) ?? []).length === 6, 'every HUD text (RC and compact) carries the cap');
+ok((ui.match(/maxFontSizeMultiplier=\{scale\}/g) ?? []).length === 13 && ui.includes("maxFontSizeMultiplier={ringTextScale(scale)}") && (ui.match(/const scale = useHudFontScale\(\);/g) ?? []).length === 7, 'every HUD text (RC, compact and the round-3 QuickChips split out of Hud) carries the cap');
 ok(/numberOfLines=\{wrap \? undefined : 1\}/.test(src('components/WinChanceTier.tsx')), 'tier word wraps with Dynamic Type');
 
 // A-DS-40 Reduce Motion: fades ≤ 120 ms, no scale/spring/slide; needs flag AND the system setting.

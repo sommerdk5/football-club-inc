@@ -9,9 +9,10 @@ import { clock, fmtDuration, money, PauseWhenBlurred, useGameActions, useGameSel
 import { groundsViewEqual, sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, CostBtn, F, Muted, Screen, Stat, tap } from '@/components/ui';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { DEPT_COLORS, Grounds } from '@/components/Grounds';
 import { ClubForm } from '@/components/ClubForm';
-import { FirstSteps } from '@/components/FirstSteps';
+import { DockSignButton, FirstSteps, NextGoalCard, useRoadFirst } from '@/components/FirstSteps';
 import { ownsOffice } from '@/game/offices';
 import { GroundUpgrade, type UpgradeTarget } from '@/components/GroundUpgrade';
 import { fs } from '@/components/typography';
@@ -61,6 +62,8 @@ function ClubScreen() {
   const [more, setMore] = useState(false);
   const [groundGesture, setGroundGesture] = useState(false);
   const [upgrade, setUpgrade] = useState<UpgradeTarget | null>(null);
+  // F1 (round 3): onboarding.roadFirst OFF = this screen exactly as before.
+  const roadFirst = useRoadFirst();
   const eco = economy(game);
   const cap = capacities(game);
   const el = leagueEligibility(game);
@@ -93,6 +96,8 @@ function ClubScreen() {
           <Btn testID="dismiss-offline-summary" kind="ghost" label="Continue" onPress={dismissOfflineSummary} />
         </Card>
       )}
+      {/* Slot: next goal (F1, onboarding.roadFirst): first thing under the HUD, above the map. */}
+      {roadFirst && onboarded && <NextGoalCard game={game} />}
       <Muted>Offline income, costs and automatic recruitment count for up to 2 hours per absence, equally for every club.</Muted>
       {!el.eligible && (
         <Animated.View entering={FadeInDown.duration(260)}>
@@ -130,10 +135,12 @@ function ClubScreen() {
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1.3, gap: 6 }}>
-          <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`} cost={cost}
-            disabled={full}
-            reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
-            onPress={() => dispatch({ type: 'recruit' })} />
+          {roadFirst ? <DockSignButton game={game} cost={cost} total={total} cap={cap.total} /> : (
+            <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`} cost={cost}
+              disabled={full}
+              reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
+              onPress={() => dispatch({ type: 'recruit' })} />
+          )}
           {auto ? <RecruitProgress /> : null}
         </View>
         <View style={{ flex: 1 }}>
@@ -141,7 +148,8 @@ function ClubScreen() {
         </View>
       </View>
 
-      {onboarded && <FirstSteps game={game} />}
+      {/* RC guide list (flag OFF only; with F1 the next-goal card above replaces it). */}
+      {onboarded && !roadFirst && <FirstSteps game={game} />}
       <StadiumGoalCard />
 
       <Pressable testID="toggle-details" accessibilityRole="button" accessibilityState={{ expanded: more }}
@@ -188,6 +196,7 @@ function ClubScreen() {
 
       <GroundUpgrade target={upgrade} onClose={() => setUpgrade(null)} />
       <Modal visible={!onboarded} animationType="slide" presentationStyle="pageSheet" onRequestClose={setOnboarded}>
+        <SurfaceStatusBar surface="pageSheet" />
         <ScrollView style={{ backgroundColor: c.card }} contentContainerStyle={{ padding: 20, paddingTop: 28, paddingBottom: insets.bottom + 30, gap: 8 }}>
           <Text style={{ fontFamily: F.b, fontSize: 28, color: c.foreground }}>Found your club</Text>
           <Muted>Pick a name and colors. You can change all of this later in More.</Muted>

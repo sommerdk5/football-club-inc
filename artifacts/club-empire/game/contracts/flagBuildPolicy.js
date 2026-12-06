@@ -21,6 +21,10 @@ const KNOWN_FLAGS = Object.freeze([
   // --- Round 3 (2.0.0, owner master order 6.12.2026): append new flags below, in integration order ---
   'calendar.youthSeasonLabel',
   'club.stadiumGoal', 'grounds.layoutV2',
+  'shop.cardsV2', 'settings.support',
+  'history.trophyRoomV2', 'history.div1Records', 'badges.extended',
+  'ui.hudUnified', 'ui.statusBarLight',
+  'onboarding.roadFirst', 'ui.matchdayBanner',
   'league.simplified', 'squad.youthCollapse', 'ui.nameFit', 'squad.ageProfile',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
@@ -29,6 +33,9 @@ const FLAG_DEPENDENCIES = Object.freeze({
   'squad.multiSelectUndo': Object.freeze(['squad.directActions']),
   'shop.passiveIncomeText': Object.freeze(['shop.minutesOfIncome']),
   'calendar.youthSeasonLabel': Object.freeze(['calendar.clubCalendar']),
+  'history.trophyRoomV2': Object.freeze(['history.hub']),
+  'history.div1Records': Object.freeze(['history.hub']),
+  'badges.extended': Object.freeze(['history.hub']),
 });
 /** Flags allowed only in builds that pass the D7 test-save guard (A-SAV-43). */
 const INTERNAL_ONLY_FLAGS = Object.freeze(['save.exportInternal']);

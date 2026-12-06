@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { capacities, count, leagueEligibility, type Game } from '@/game/engine';
+import { Feather } from '@expo/vector-icons';
+import { capacities, count, economy, leagueEligibility, recruitPrice, type Game } from '@/game/engine';
 import { useColors } from '@/hooks/useColors';
-import { Bar, Card, F, Muted, tap } from '@/components/ui';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { money, useGameActions, useGameSelector } from '@/context/GameContext';
+import { Bar, Btn, Card, CostBtn, F, Muted, tap } from '@/components/ui';
 import { fs } from '@/components/typography';
+import { cashLock, dockTapAllowed, makeRoom, makeRoomAction, nextGoal, withRecruitPrice, type GoalCta, type StageHint } from '@/components/onboardingGoal';
 
 type Step = { id: string; title: string; detail: string; done: boolean; action: string; onPress: () => void };
 
@@ -81,4 +85,83 @@ export function FirstSteps({ game }: { game: Game }) {
       </View>
     </Card>
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// F1 (round 3, flag onboarding.roadFirst): next-goal card and the dock's sign button.
+// Pure logic in components/onboardingGoal.ts (game/onboarding-road.check.ts). Flag OFF: nothing
+// below is rendered; the Club screens keep FirstSteps / the WP15 next-step card and the RC button.
+// ---------------------------------------------------------------------------------------------
+
+/** Whether the F1 presentation is on (kill-switch aware). */
+export const useRoadFirst = () => useFeatureFlag('onboarding.roadFirst');
+
+/** Live lock line of a goal action: follows cash every tick, but returns a string (re-renders only when it changes). */
+function useCashLock(cta: GoalCta): string | null {
+  const cost = cta.kind === 'action' ? cta.cost : 0;
+  return useGameSelector((g) => (cta.kind === 'action' ? cashLock(cost, g.cash, economy(g).net) : null));
+}
+
+/**
+ * The ONE next goal, shown at the top of the Club screen (above the map) so it is visible at once.
+ * Kicker "Road to league football · n/5" with its progress bar, the goal, why it matters, and one
+ * button that runs the existing action (or opens the screen). A locked button says why and what
+ * unlocks it on a visible line, not only in a toast.
+ */
+export function NextGoalCard({ game, stage = null }: { game: Game; stage?: StageHint }) {
+  const c = useColors();
+  const { dispatch } = useGameActions();
+  // The goal ignores cash (no flicker); only the lock line below follows the tick.
+  const goal = useMemo(() => nextGoal(game, stage), [game, stage]);
+  // A signing is priced live (rescue recruits are free while in debt), as the dock shows it.
+  const signPrice = useGameSelector((g) => (goal.cta.kind === 'action' && goal.cta.action.type === 'recruit' ? recruitPrice(g) : -1));
+  const cta = signPrice >= 0 ? withRecruitPrice(goal.cta, signPrice) : goal.cta;
+  const lock = useCashLock(cta);
+  const locked = goal.blocked ?? lock;
+  const run = () => { if (cta.kind === 'action') dispatch(cta.action); else router.push(cta.route as never); };
+  return (
+    <View testID="next-goal" accessible={false}
+      style={{ backgroundColor: c.card, borderRadius: c.radius + 4, borderWidth: 1.5, borderColor: c.accent, borderBottomWidth: 3, padding: 12, gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Feather name="flag" size={14} color={c.primary} />
+        <Text style={{ flex: 1, fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.2, color: c.primary }} numberOfLines={1}>{goal.kicker.toUpperCase()}</Text>
+      </View>
+      {goal.progress && <Bar value={goal.progress.done / goal.progress.total} color={c.turf} height={6} />}
+      <Text testID="next-goal-title" accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 17, color: c.foreground }} numberOfLines={2}>{goal.title}</Text>
+      <Text style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }} numberOfLines={2}>{goal.detail}</Text>
+      {locked && (
+        <View testID="next-goal-locked" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+          <Feather name="lock" size={13} color={c.foreground} style={{ marginTop: 2 }} />
+          <Text style={{ flex: 1, fontFamily: F.m, fontSize: 13, color: c.foreground }} numberOfLines={3}>{locked}</Text>
+        </View>
+      )}
+      {cta.kind === 'action'
+        ? <CostBtn testID="next-goal-cta" kind="dark" small label={cta.label} cost={cta.cost} disabled={!!goal.blocked} reason={goal.blocked ?? undefined}
+            short={() => lock ?? ''} onPress={run} />
+        : <Btn testID="next-goal-cta" kind="dark" small label={cta.label} onPress={run} />}
+    </View>
+  );
+}
+
+/**
+ * Dock "Sign a player" with F1: while the squad has room it is the RC button. When the squad is full
+ * the grey dead button becomes "Make room" (the engine's own capacity purchase, same price as the
+ * HUD "+ X" chip and Business), and its caption says why: "Squad full 5/5".
+ */
+export function DockSignButton({ game, cost, total, cap }: { game: Game; cost: number; total: number; cap: number }) {
+  const { dispatch } = useGameActions();
+  const net = useGameSelector((g) => economy(g).net);
+  // Review R1: the button changes meaning in place; ignore taps for a moment after it does.
+  const mode = total < cap ? 'sign' : 'room';
+  const seen = useRef({ mode, at: -Infinity });
+  if (seen.current.mode !== mode) seen.current = { mode, at: Date.now() };
+  const guarded = (fn: () => void) => () => { if (dockTapAllowed(seen.current.at, Date.now())) fn(); };
+  if (mode === 'sign') {
+    return <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap}`} cost={cost}
+      onPress={guarded(() => dispatch({ type: 'recruit' }))} />;
+  }
+  const r = makeRoom(game);
+  return <CostBtn testID="make-room" kind="primary" label="Make room" sub={`${r.label} ${money(r.cost)} · ${total}/${cap}`} cost={r.cost}
+    short={(shortfall) => cashLock(r.cost, r.cost - shortfall, net) ?? ''}
+    onPress={guarded(() => dispatch(makeRoomAction(game)))} />;
 }

@@ -199,6 +199,51 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R3-TFA-02'],
     description: 'Club Grounds: access road, paths and parking drawn inside the land, with a gated entrance; arriving cars follow the road. Display only; plots, builds, costs and capacity unchanged.',
   }),
+  'shop.cardsV2': def({
+    owner: 'R3-C1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F5'],
+    description: 'F5: shop as product cards with icons, clear store prices and pack contents, a "Best value" badge only when the actual cash per shown price clearly leads, terms in one expandable section. Prices, packs, purchase flow unchanged.',
+  }),
+  'settings.support': def({
+    owner: 'R3-C1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F7'],
+    description: 'F7: Settings shows "Contact Support" (mailto to the owner-approved address in supportContact.js, subject "Football Club Inc. – Support", an editable body line "App version X (build)" and nothing else, no attachment) and the app version and build read from the binary. Production builds are refused unless the address is the owner-approved, verified one (supportContact.js).',
+  }),
+  'history.trophyRoomV2': def({
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-F6'],
+    description: 'Visual Trophy Room (F6): vector trophies, Senior honours first, automatic youth honours grouped per department, visual badges. Reads the permanent archive only; nothing stored.',
+  }),
+  'history.div1Records': def({
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-L2'],
+    description: 'Division 1 records (L2): seasons in Division 1, longest and current stay, best finish, fastest return; derived from the kept season history, "since Season X" when it no longer reaches back. No new save fields.',
+  }),
+  'badges.extended': def({
+    owner: 'R3-C2', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['history.hub'],
+    reqIds: ['R3-L4'],
+    description: 'Longer badge ladders (L4, History hub only): tiers appended to the existing ladders plus Senior-only ladders from the permanent archive. Pride only: no cash, no stored state, no tier is ever lost.',
+  }),
+  'ui.hudUnified': def({
+    owner: 'R3-A1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F3', 'R3-TFA-04', 'R3-TFA-05'],
+    description: 'One HUD structure on every tab (identity, gear, cash with net/min; full-width matchday strip; Club adds quick actions below), and bottom spacing from the real tab bar for scroll content and the Club dock (F3, TF-A-04, TF-A-05).',
+  }),
+  'ui.statusBarLight': def({
+    owner: 'R3-A1', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-03'],
+    description: 'Status bar style per background: light over the navy headers, full navy pages and dimmed modals, dark over the cream error page and light system stack headers (TF-A-03).',
+  }),
+  'onboarding.roadFirst': def({
+    owner: 'R3-B', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F1'],
+    description: 'F1: Club shows one "next goal" card above the map (Road to league football, Senior squad before stadium) whose button runs the existing action at its shown price; locked actions say why and what unlocks them; a full squad turns "Sign a player" into "Make room" (capacity purchase only). Existing actions and prices only.',
+  }),
+  'ui.matchdayBanner': def({
+    owner: 'R3-B', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F2'],
+    description: 'F2: compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour and text); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is dropped: no banner, timer or haptic for it); never shown for a stale result. Same events and ad rules.',
+  }),
   // --- Round 3, track A2 (owner master order 6.12.2026: F4, TF-A-01, TF-A-06, L3): display only ---
   'league.simplified': def({
     owner: 'R3-A2', serverMayDisable: true, enableInTF: 'TF2',

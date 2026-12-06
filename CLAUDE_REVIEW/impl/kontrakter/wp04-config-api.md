@@ -90,6 +90,15 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `calendar.youthSeasonLabel` | R3-E | ja | TF2 | `calendar.clubCalendar` | – | R3-D5 (runde 3: ungdomssæson vist separat i League-etiketter) |
 | `club.stadiumGoal` | R3-D | ja | TF2 | – | – | R3-L1 (runde 3: stadionmål-kort på Club) |
 | `grounds.layoutV2` | R3-D | ja | TF2 | – | – | R3-TFA-02 (runde 3: veje/parkering inden for grunden) |
+| `shop.cardsV2` | R3-C1 | ja | TF2 | – | – | R3-F5 (runde 3: butikskort, bedste værdi, vilkår sammenfoldet; kun visning) |
+| `settings.support` | R3-C1 | ja | TF2 | – | – | R3-F7 (runde 3: Contact Support til kontakt@as-studio.dk (emne "Football Club Inc. – Support", én redigerbar bodylinje "App version 2.0.0 (10)", intet andet) + version/build; production-build afvises, hvis adressen ikke er den ejergodkendte eller ikke er verificeret, se `supportContact.js`) |
+| `history.trophyRoomV2` | R3-C2 | ja | TF2 | `history.hub` | – | R3-F6 (runde 3: visuelt Trophy Room) |
+| `history.div1Records` | R3-C2 | ja | TF2 | `history.hub` | – | R3-L2 (runde 3: Division 1-rekorder) |
+| `badges.extended` | R3-C2 | ja | TF2 | `history.hub` | – | R3-L4 (runde 3: flere badge-trin) |
+| `ui.hudUnified` | R3-A1 | ja | TF2 | – | – | R3-F3, R3-TFA-04, R3-TFA-05 (runde 3: ensartet HUD, Club-dock, bundafstand) |
+| `ui.statusBarLight` | R3-A1 | ja | TF2 | – | – | R3-TFA-03 (runde 3: statuslinje-kontrast) |
+| `onboarding.roadFirst` | R3-B | ja | TF2 | – | – | R3-F1 (næste mål over kortet, låste handlinger forklaret, Make room) |
+| `ui.matchdayBanner` | R3-B | ja | TF2 | – | – | R3-F2 (kompakt resultatstribe). ON: et resultat inden for 7 s efter et sæsonbanner droppes (intet banner, ingen timer, ingen haptic) |
 | `league.simplified` | R3-A2 | ja | TF2 | – | – | R3-F4 (runde 3: League/Squad/hold-tekster forenklet, info-tap, ingen ordbrud) |
 | `squad.youthCollapse` | R3-A2 | ja | TF2 | – | – | R3-TFA-01 (runde 3: Youth League-boks foldet sammen som standard, kun session-hukommelse) |
 | `ui.nameFit` | R3-A2 | ja | TF2 | – | – | R3-TFA-06 (runde 3: lange spiller-/holdnavne læsbare, fuldt navn til VoiceOver) |
