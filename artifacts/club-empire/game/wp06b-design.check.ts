@@ -42,7 +42,7 @@ ok(T.contrastRatio(T.SEMANTIC.positive, colors.background) >= 4.5 && T.contrastR
 ok(T.contrastRatio(colors.positive, colors.background) < 4.5, 'why it changes: RC positive is below 4.5:1 on the background');
 ok(T.contrastRatio(T.SEMANTIC.negative, colors.card) >= 4.5 && T.contrastRatio(T.SEMANTIC.alert, colors.background) < 4.5, 'A-DS-21: negative text passes; alert is fill-only');
 ok(T.contrastRatio(T.SEMANTIC.navy300, colors.secondary) >= 4.5 && T.contrastRatio(colors.mint, colors.secondary) >= 4.5 && T.contrastRatio(colors.rose, colors.secondary) >= 4.5, 'text on navy ≥ 4.5:1');
-ok(T.DEPT.join() === '#F4C430,#FF8A3D,#E4482F,#4F7CFF,#14213D' && T.DEPT[2] !== T.TALENT_PROPOSAL.fill, 'A-DS-22: department tokens = RC; Talent unchanged until approved');
+ok(T.DEPT.join() === '#F4C430,#FF8A3D,#E4482F,#4F7CFF,#14213D' && (T.DEPT[2] as string) !== T.TALENT_PROPOSAL.fill, 'A-DS-22: department tokens = RC; Talent unchanged until approved');
 ok(/export const DEPT_COLORS: string\[\] = \[\.\.\.DEPT\];/.test(src('components/Grounds.tsx')), 'A-DS-22: DEPT_COLORS reads the token (one place)');
 ok(T.PART_B.transition === '#5B3FA8' && T.PART_B.farewell === '#2B2141', 'A-DS-24: transition/farewell defined');
 ok(T.TAP_MIN === 44 && T.MIN_TEXT_CONTRAST === 4.5, 'A-DS-23 constants');
