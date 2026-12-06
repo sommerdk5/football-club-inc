@@ -178,6 +178,17 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
+  // --- Round 3 (owner master order 6.12.2026), track C1: display only ------------------------------
+  'shop.cardsV2': def({
+    owner: 'WP17', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-SHOP-05'],
+    description: 'F5: shop as product cards with icons, clear store prices and pack contents, a "Best value" badge only when the actual cash per shown price clearly leads, terms in one expandable section. Prices, packs, purchase flow unchanged.',
+  }),
+  'settings.support': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-SUPPORT-07'],
+    description: 'F7: Settings shows "Contact Support" (mailto to the owner-approved address in supportContact.js, subject "Football Club Inc. – Support", empty body, no data attached) and the app version and build read from the binary. Production builds are refused unless the address is the owner-approved, verified one (supportContact.js).',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
