@@ -1,5 +1,5 @@
 // F4 (round 3, flag league.simplified): plain wording for League, Squad and team screens. Pure, no
-// React Native: game/squad-r3.check.ts tests the texts and label widths headlessly. The league
+// React Native: game/league-squad-r3.check.ts tests the texts and label widths headlessly. The league
 // data (game/league/views.ts) is unchanged; these helpers only re-word what is shown.
 import { ordinal } from '@/game/engine';
 import type { ClubMoments, ResultRow, WalkoverRisk } from '@/game/league/views';
@@ -66,7 +66,7 @@ export const RESERVE_A11Y = 'won by a B or C team';
  * Fixed-width or narrow labels shown with the flag ON: text, Inter weight (estimate uses Bold),
  * size in pt, letter spacing and the room they get at a given window width. Checked headlessly:
  * every word fits its room at 320 and 390 pt and font scale 1–1.3, so no label breaks mid-word.
- * Segmented-control labels are covered by squad/segFit.ts (fill or scroll, never clipped).
+ * Segmented-control labels are covered by squadView/segFit.ts (fill or scroll, never clipped).
  */
 export type LabelSpec = { where: string; texts: readonly string[]; size: number; letterSpacing: number; room: (width: number) => number; maxLines: number };
 

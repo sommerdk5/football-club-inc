@@ -1,4 +1,4 @@
-// L3 age profile (round 3, flag squad.ageProfile). Pure, no React Native: game/squad-r3.check.ts
+// L3 age profile (round 3, flag squad.ageProfile). Pure, no React Native: game/league-squad-r3.check.ts
 // tests it headlessly against the engine. Display only, computed from existing save data.
 //
 // Engine rules (game/engine.ts seasonCareers, called once at every SENIOR season end):

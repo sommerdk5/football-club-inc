@@ -1,5 +1,5 @@
 // TF-A-06 (round 3, flag ui.nameFit): long player and team names stay readable. Pure, no React
-// Native: game/squad-r3.check.ts tests it headlessly at 320 and 390 pt. Widths come from the
+// Native: game/league-squad-r3.check.ts tests it headlessly at 320 and 390 pt. Widths come from the
 // Inter Bold estimate in headerFit.ts (wider than the Medium/SemiBold faces used, so it errs
 // towards the shorter form or a second line, never towards clipping). The full name always stays
 // the accessibility label, and the team page / squad row shows it in full.

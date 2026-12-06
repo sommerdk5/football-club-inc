@@ -7,7 +7,7 @@ import type { Game } from '@/game/engine';
 import { useColors } from '@/hooks/useColors';
 import { Card, F, tap } from '@/components/ui';
 import { InfoNote } from '@/components/league';
-import { ageProfile, ageSummary, horizonLabel, rowA11y, rowText, ruleText } from '@/components/squad/ageProfile';
+import { ageProfile, ageSummary, horizonLabel, rowA11y, rowText, ruleText } from '@/components/squadView/ageProfile';
 
 /** Session memory only (no save field). */
 let openInSession = false;

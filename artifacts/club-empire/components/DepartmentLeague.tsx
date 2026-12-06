@@ -19,8 +19,8 @@ import { LEAGUE_CONFIG } from '@/game/league/config';
 import { fs } from '@/components/typography';
 import { INFO, PLAYOFF_TITLE, plainLeague, waitText } from '@/components/leagueCopy';
 import { teamTabLabel } from '@/components/nameFit';
-import { FitSeg } from '@/components/squad/FitSeg';
-import { setYouthBoxOpen, youthBoxOpen, youthSummary } from '@/components/squad/youthSummary';
+import { FitSeg } from '@/components/squadView/FitSeg';
+import { setYouthBoxOpen, youthBoxOpen, youthSummary } from '@/components/squadView/youthSummary';
 import { useSeasonKicker } from '@/hooks/useSeasonKicker';
 
 const openTeam = (id: number) => { tap(); router.push({ pathname: '/team/[id]', params: { id: String(id) } }); };

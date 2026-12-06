@@ -5,7 +5,7 @@ import React from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { F, tap } from '@/components/ui';
-import { SEG, SEG_MAX_SCALE, segLayout } from '@/components/squad/segFit';
+import { SEG, SEG_MAX_SCALE, segLayout } from '@/components/squadView/segFit';
 
 const SLOP = { top: 6, bottom: 6, left: 0, right: 0 };
 

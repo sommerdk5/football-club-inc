@@ -1,5 +1,5 @@
 // TF-A-01 (round 3, flag squad.youthCollapse): the compact, collapsed header of the Youth League
-// box on Squad. Pure, no React Native: game/squad-r3.check.ts tests it headlessly. Everything
+// box on Squad. Pure, no React Native: game/league-squad-r3.check.ts tests it headlessly. Everything
 // comes from departmentLeague() (game/league/views.ts); nothing new is stored.
 import { ordinal } from '@/game/engine';
 import type { DeptLeagueView } from '@/game/league/views';

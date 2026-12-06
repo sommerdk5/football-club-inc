@@ -1,5 +1,5 @@
 // Segmented control that never clips a label (round 3, F4/TF-A-06). Pure layout decision, tested
-// headlessly in game/squad-r3.check.ts: the labels share the row equally (as the RC Seg) when every
+// headlessly in game/league-squad-r3.check.ts: the labels share the row equally (as the RC Seg) when every
 // label fits its equal share on one line; otherwise the tabs size to their labels and the row
 // scrolls sideways (iPhone SE, long labels, Dynamic Type up to 1.3×). Text stays >= 12 pt.
 import { fitsLine } from '@/components/nameFit';

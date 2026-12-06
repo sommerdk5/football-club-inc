@@ -17,8 +17,8 @@ import { DepartmentLeague } from '@/components/DepartmentLeague';
 import { TeamOverview } from '@/components/TeamOverview';
 import { careerLine, careerOf, formatLabel, leagueName, promotionWarning, squadTeams, topScorerRace } from '@/game/league/views';
 import { fs } from '@/components/typography';
-import { FitSeg } from '@/components/squad/FitSeg';
-import { AgeProfileCard } from '@/components/squad/AgeProfileCard';
+import { FitSeg } from '@/components/squadView/FitSeg';
+import { AgeProfileCard } from '@/components/squadView/AgeProfileCard';
 
 type Amt = 1 | 5 | 10 | 'max';
 const AMTS: readonly Amt[] = [1, 5, 10, 'max'];

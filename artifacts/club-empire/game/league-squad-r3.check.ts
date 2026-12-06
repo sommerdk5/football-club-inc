@@ -18,11 +18,11 @@ assert.ok(!process.env.EXPO_PUBLIC_FCI_FLAGS, 'unset EXPO_PUBLIC_FCI_FLAGS befor
 const { createGame, ordinal, retirementChance, seniorAge } = await import('./engine');
 const { simulateSeasonsCarry } = await import('./sim');
 const { isFeatureEnabled } = await import('./contracts/featureFlags');
-const AP = await import('../components/squad/ageProfile');
-const YS = await import('../components/squad/youthSummary');
+const AP = await import('../components/squadView/ageProfile');
+const YS = await import('../components/squadView/youthSummary');
 const LC = await import('../components/leagueCopy');
 const NF = await import('../components/nameFit');
-const SF = await import('../components/squad/segFit');
+const SF = await import('../components/squadView/segFit');
 const { linesNeeded } = await import('../components/headerFit');
 const V = await import('./league/views');
 const { NAME_POOLS } = await import('./playerNames');
@@ -150,7 +150,7 @@ for (const { label, g } of snapshots) {
     'expanded (or flag OFF) renders the RC ladder grid unchanged; collapsed hides it');
   ok(src.includes("accessibilityState={{ expanded: false }}") && src.includes('accessibilityHint="Shows every team of this league"') && src.includes('▸') && src.includes('▾'),
     'chevron and VoiceOver hint/state on the box');
-  ok(!/setItem|AsyncStorage|persist/.test(readFileSync('components/squad/youthSummary.ts', 'utf8')), 'no save field for the open state');
+  ok(!/setItem|AsyncStorage|persist/.test(readFileSync('components/squadView/youthSummary.ts', 'utf8')), 'no save field for the open state');
 }
 
 // --- 4. F4: labels never break inside a word -------------------------------------------------------
