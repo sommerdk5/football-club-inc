@@ -188,6 +188,17 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R3-D5'],
     description: 'D5: "Season N" stays the senior season; the League hub header and the youth department league card add the youth season compactly ("Season 8 · Youth season 13 · Round 4/10", A-FIX-02 wording). Display only: reads ls.cal.season, nothing stored or renumbered.',
   }),
+  // --- Round 3, track D (owner master order 6.12.2026: L1, TF-A-02): display only ------------------
+  'club.stadiumGoal': def({
+    owner: 'R3-D', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-L1'],
+    description: 'Stadium goal card on Club: capacity, demand, sold-out run, next stand, its matchday gain and payback (honest "—" when it cannot be computed). Engine formulas only; economy unchanged.',
+  }),
+  'grounds.layoutV2': def({
+    owner: 'R3-D', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-TFA-02'],
+    description: 'Club Grounds: access road, paths and parking drawn inside the land, with a gated entrance; arriving cars follow the road. Display only; plots, builds, costs and capacity unchanged.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

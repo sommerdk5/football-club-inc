@@ -20,6 +20,7 @@ const KNOWN_FLAGS = Object.freeze([
   'squad.directActions', 'squad.multiSelectUndo', 'ui.consequences', 'ui.seasonBanner', 'shop.passiveIncomeText', 'shop.playerMessages',
   // --- Round 3 (2.0.0, owner master order 6.12.2026): append new flags below, in integration order ---
   'calendar.youthSeasonLabel',
+  'club.stadiumGoal', 'grounds.layoutV2',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
 const FLAG_DEPENDENCIES = Object.freeze({

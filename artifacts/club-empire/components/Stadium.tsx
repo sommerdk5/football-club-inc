@@ -13,7 +13,7 @@ import { confirmDestructive } from '@/components/confirm';
 import { fs } from '@/components/typography';
 
 type Cover = 'toilets' | 'food' | 'parking' | 'staff';
-const STAND_NAMES: Record<string, string> = { north: 'North End', south: 'South End', east: 'East Stand', west: 'Main Stand' };
+export const STAND_NAMES: Record<string, string> = { north: 'North End', south: 'South End', east: 'East Stand', west: 'Main Stand' };
 
 function coverTone(v: number, c: ReturnType<typeof useColors>) {
   return v >= 1 ? c.turf : v >= 0.8 ? c.accent : c.alert;
