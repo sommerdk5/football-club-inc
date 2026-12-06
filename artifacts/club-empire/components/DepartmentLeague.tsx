@@ -20,7 +20,7 @@ import { fs } from '@/components/typography';
 import { INFO, PLAYOFF_TITLE, plainLeague, waitText } from '@/components/leagueCopy';
 import { teamTabLabel } from '@/components/nameFit';
 import { FitSeg } from '@/components/squadView/FitSeg';
-import { setYouthBoxOpen, youthBoxOpen, youthSummary } from '@/components/squadView/youthSummary';
+import { setYouthBoxOpen, youthBoxOpen, youthOpenA11y, youthSummary } from '@/components/squadView/youthSummary';
 import { useSeasonKicker } from '@/hooks/useSeasonKicker';
 
 const openTeam = (id: number) => { tap(); router.push({ pathname: '/team/[id]', params: { id: String(id) } }); };
@@ -92,13 +92,16 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
             <Text style={{ fontFamily: F.b, fontSize: 18, color: c.accent }}>▸</Text>
           </Pressable>
         ) : collapse ? (
-          <Pressable testID={`youth-box-${d}`} accessibilityRole="button" accessibilityState={{ expanded: true }}
-            accessibilityLabel={`${v.league}, ${v.teams.length} ${v.teams.length === 1 ? 'team' : 'teams'}, ${v.players} ${v.players === 1 ? 'player' : 'players'}`}
-            accessibilityHint="Folds the league box" onPress={toggleOpen}
-            style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
+          // Open: the header keeps its heading role (heroHead); only the chevron is the fold button,
+          // and its label carries league, format, season and round.
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             {heroHead(true)}
-            <Text style={{ fontFamily: F.b, fontSize: 18, color: c.accent }}>▾</Text>
-          </Pressable>
+            <Pressable testID={`youth-box-${d}`} accessibilityRole="button" accessibilityState={{ expanded: true }}
+              accessibilityLabel={youthOpenA11y(v)} accessibilityHint="Folds the league box" onPress={toggleOpen}
+              style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+              <Text style={{ fontFamily: F.b, fontSize: 18, color: c.accent }}>▾</Text>
+            </Pressable>
+          </View>
         ) : heroHead()}
         {open && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ladder.map((t) => (

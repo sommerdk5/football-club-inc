@@ -21,6 +21,19 @@ export function youthKicker(v: DeptLeagueView): string {
   return `${v.league.toUpperCase()} · ${v.format} · ${v.seasonText !== undefined ? v.seasonText.split(' · ')[0].toUpperCase() : `SEASON ${v.season}`}`;
 }
 
+/** Season and round for VoiceOver: the full WP05 season text when set ("Season 8 · Youth season 13 ·
+ *  Round 4/10"), else "Season 8, Round 4 of 10". */
+export function youthSeasonA11y(v: DeptLeagueView): string {
+  return v.seasonText !== undefined ? v.seasonText.replace(/ · /g, ', ')
+    : `Season ${v.season}, Round ${Math.min(v.round + 1, v.rounds)} of ${v.rounds}`;
+}
+
+/** Fold button of the open box: league, format, season and round, then the team count. */
+export function youthOpenA11y(v: DeptLeagueView): string {
+  const n = v.teams.length, p = v.players;
+  return `${v.league}, ${v.format}, ${youthSeasonA11y(v)}, ${n} ${n === 1 ? 'team' : 'teams'}, ${p} ${p === 1 ? 'player' : 'players'}`;
+}
+
 export function youthSummary(v: DeptLeagueView): YouthSummary {
   const ladder = v.teams.filter((t) => !t.development);
   const reg = ladder.filter((t) => t.registered);
@@ -45,7 +58,7 @@ export function youthSummary(v: DeptLeagueView): YouthSummary {
     ? reg.map((t) => `${t.name}${t.role && t.role !== 'Dev' ? ` (${t.role})` : ''} ${t.pos ? ordinal(t.pos) : 'unplaced'} in Division ${t.div}`).join(', ')
     : standing;
   const a11yNext = nx ? `, next match ${firstTeam ? `${firstTeam.name} ` : ''}${nx.home ? 'at home against' : 'away at'} ${nx.opponent}${nx.walkover ? ', walkover risk' : ''}` : '';
-  const a11y = `${v.league}, ${v.format}. ${a11yStanding}. ${round}${a11yNext}. ${words}.`;
+  const a11y = `${v.league}, ${v.format}, ${youthSeasonA11y(v)}. ${a11yStanding}${a11yNext}. ${words}.`;
   return { kicker: youthKicker(v), standing, next, record, a11y };
 }
 
