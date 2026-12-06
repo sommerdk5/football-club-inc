@@ -1,5 +1,5 @@
 import { DEPT } from '@/constants/tokens';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Ellipse, G, Line, Polygon, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -19,6 +19,9 @@ import { OfficeBuilding, OfficeLot, officeHeight } from '@/components/OfficeArt'
 import { GARDEN_ACCENTS, IsometricSprite } from '@/components/IsometricSprite';
 import { useGroundsCamera } from '@/components/GroundsCamera';
 import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows, StandFrontage } from '@/components/StadiumArt';
+import { clampLabelX, iconSize, mapFont, plotLabelSize, plotSpan, tagSize } from '@/components/mapLabels';
+import { MapLabels } from '@/components/MapLabelContext';
+import { fs as textSize, typographyOn } from '@/components/typography';
 
 // A-DS-22: department colours come from the token (one place to change Talent; values = RC).
 export const DEPT_COLORS: string[] = [...DEPT];
@@ -37,8 +40,13 @@ const CAR_COLORS = [CORAL, '#4F7CFF', GOLD, CHALK, '#2BB3A8'];
 const PLAYER_BUDGET = 48;
 const DETAIL = 0.55;
 
-function Tag({ x, y, text, fs, dark = true }: { x: number; y: number; text: string; fs: number; dark?: boolean }) {
+function Tag({ x: x0, y, text, fs: fs0, dark = true }: { x: number; y: number; text: string; fs: number; dark?: boolean }) {
+  // D3 (ui.typographyV2): >= 12 pt on screen, hidden at far zoom, kept inside the map. OFF: RC.
+  const L = useContext(MapLabels);
+  const fs = tagSize(fs0, L.scale, L.on);
+  if (fs === null) return null;
   const w = text.length * fs * 0.58 + fs * 1.2, h = fs * 1.6;
+  const x = clampLabelX(x0, w, L.view, L.scale, L.on);
   return (
     <G>
       <Rect x={x - w / 2} y={y - h} width={w} height={h} rx={h / 2} fill={dark ? NAVY : CHALK} opacity={0.92} />
@@ -48,13 +56,17 @@ function Tag({ x, y, text, fs, dark = true }: { x: number; y: number; text: stri
 }
 
 /** Pitch sign: who actually trains here, colour-coded by department. */
-function TeamTag({ x, y, fs, groups, nameOf }: { x: number; y: number; fs: number; groups: PitchGroup[]; nameOf: (g: PitchGroup) => string }) {
-  if (!groups.length) return <Tag x={x} y={y} text="Open pitch" fs={fs} dark={false} />;
+function TeamTag({ x: x0, y, fs: fs0, groups, nameOf }: { x: number; y: number; fs: number; groups: PitchGroup[]; nameOf: (g: PitchGroup) => string }) {
+  const L = useContext(MapLabels);
+  if (!groups.length) return <Tag x={x0} y={y} text="Open pitch" fs={fs0} dark={false} />;
+  const fs = tagSize(fs0, L.scale, L.on);
+  if (fs === null) return null;
   const shown = groups.slice(0, 2);
   const text = shown.map(nameOf).join(' + ') + (groups.length > 2 ? ` +${groups.length - 2}` : '');
   const dot = fs * 0.42, gap = fs * 0.35;
   const dots = shown.length * (dot * 2 + gap);
   const w = text.length * fs * 0.58 + fs * 1.4 + dots, h = fs * 1.7;
+  const x = clampLabelX(x0, w, L.view, L.scale, L.on);
   const lead = DEPT_COLORS[shown[0].department] ?? GOLD;
   return (
     <G>
@@ -84,12 +96,23 @@ function DotBadge({ x, y, fs, groups }: { x: number; y: number; fs: number; grou
 
 function Plot({ x, y, w, d, fs, label }: { x: number; y: number; w: number; d: number; fs: number; label?: string }) {
   const c = project(x + w / 2, y + d / 2), s = project(x + 0.3, y + 0.3);
+  // D3 (ui.typographyV2): the "+ label" at >= 12 pt if it fits the plot, else a "+" badge; kept inside the map.
+  const L = useContext(MapLabels);
+  const text = label ? `+ ${label}` : '';
+  const size = label ? plotLabelSize(text, fs * 0.85, L.scale, L.on, plotSpan(w, d)) : null;
+  const lx = size === null ? c.x : clampLabelX(c.x, text.length * size * 0.62, L.view, L.scale, L.on);
+  const r = iconSize(L.scale) / 2;
   return (
     <G>
       <Polygon points={quad(x, y, w, d)} fill={GOLD} opacity={0.18} stroke={NAVY} strokeOpacity={0.45} strokeDasharray="3,3" strokeWidth={0.8} />
       <Line x1={s.x} y1={s.y} x2={s.x} y2={s.y - 14} stroke="#FF8A3D" strokeWidth={1.4} />
       <Polygon points={`${s.x},${s.y - 14} ${s.x + 6},${s.y - 12} ${s.x},${s.y - 10}`} fill="#FF8A3D" />
-      {label && <SvgText x={c.x} y={c.y + fs * 0.35} fontSize={fs * 0.85} fontWeight="800" fill={NAVY} opacity={0.55} textAnchor="middle">{`+ ${label}`}</SvgText>}
+      {label && size !== null && <SvgText x={lx} y={c.y + fs * 0.35} fontSize={size} fontWeight="800" fill={NAVY} opacity={0.55} textAnchor="middle">{text}</SvgText>}
+      {label && size === null && <G opacity={0.55}>
+        <Ellipse cx={c.x} cy={c.y} rx={r} ry={r} fill={NAVY} />
+        <Line x1={c.x - r * 0.5} y1={c.y} x2={c.x + r * 0.5} y2={c.y} stroke={CHALK} strokeWidth={r * 0.25} />
+        <Line x1={c.x} y1={c.y - r * 0.5} x2={c.x} y2={c.y + r * 0.5} stroke={CHALK} strokeWidth={r * 0.25} />
+      </G>}
     </G>
   );
 }
@@ -150,6 +173,10 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const s0 = cam.scale;
   const fs = Math.min(40, 9.5 / s0);
   const detail = s0 >= DETAIL;
+  // D3 (ui.typographyV2): map labels at >= 12 pt on screen, inside the visible map. OFF = RC.
+  const labelOn = typographyOn();
+  const labels = useMemo(() => ({ on: labelOn, scale: s0, view: labelOn ? cameraViewport({ x: cam.x, y: cam.y, scale: s0 }, W, H) : null }),
+    [labelOn, s0, cam.x, cam.y, W, H]);
   // Keep the phone overview clear; full team names return when zooming closer.
   // This only changes captions, never field ownership, actors or tap targets.
   const detailedTeamLabels = s0 >= 0.95;
@@ -218,7 +245,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         })}
         {detailedTeamLabels ? <TeamTag x={lab.x} y={lab.y - 4} fs={fs} groups={occ.groups} nameOf={nameOf} />
           : <DotBadge x={c.x} y={c.y} fs={fs} groups={occ.groups} />}
-        {detailedTeamLabels && <SvgText x={c.x} y={c.y + 30} fontSize={fs * 0.85} fontWeight="700" fill={CHALK} textAnchor="middle">
+        {detailedTeamLabels && <SvgText x={c.x} y={c.y + 30} fontSize={mapFont(fs * 0.85, s0, labelOn)} fontWeight="700" fill={CHALK} textAnchor="middle">
           {occ.players ? `${occ.players} training${occ.coaches ? ` · ${Math.min(2, occ.coaches)} coach${Math.min(2, occ.coaches) > 1 ? 'es' : ''}` : ''}` : `Field ${pl.first + 1} · open for new players`}
         </SvgText>}
       </G>
@@ -569,6 +596,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
       <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} {...camera.panHandlers}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -W / 2, top: -H / 2, width: W * 2, height: H * 2 }, camera.style]}>
           <Svg width={W * 2} height={H * 2} viewBox={`${vp.x} ${vp.y} ${vp.width} ${vp.height}`}>
+            <MapLabels.Provider value={labels}>
             <Polygon points={quad(-20, DISTRICT_TOP, landW, landD)} fill="#CFE3B4" />
             <Polygon points={[P(-20, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20, DISTRICT_TOP + landD, -12)].join(' ')} fill="#8FB070" />
             <Polygon points={[P(-20 + landW, DISTRICT_TOP), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20 + landW, DISTRICT_TOP, -12)].join(' ')} fill="#6E9156" />
@@ -588,18 +616,19 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             {solids.map((s) => s.node)}
             {moving}
             {pulseNodes}
+            </MapLabels.Provider>
           </Svg>
         </Animated.View>
       </View>
 
       <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 10, backgroundColor: '#14213DE8', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 6, maxWidth: W - 20 }}>
-        <Text style={{ color: GOLD, fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.4 }}>
+        <Text style={{ color: GOLD, fontFamily: 'Inter_700Bold', fontSize: textSize(9), letterSpacing: 1.4 }}>
           {count} FIELD{count === 1 ? '' : 'S'} · {state.playerCount} PLAYERS · {state.coachCount} COACHES
         </Text>
         <Text numberOfLines={1} style={{ color: '#FFF8EC', fontFamily: 'Inter_700Bold', fontSize: 13 }}>{status}</Text>
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: 10, right: 10, bottom: W < 420 ? 98 : 100, alignItems: 'flex-end' }}>
-        <Text style={{ color: NAVY, fontFamily: 'Inter_600SemiBold', fontSize: 11, backgroundColor: '#FFFBF0D9', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden', textAlign: 'right' }}>Drag to explore · pinch to zoom · tap to upgrade</Text>
+        <Text style={{ color: NAVY, fontFamily: 'Inter_600SemiBold', fontSize: textSize(11), backgroundColor: '#FFFBF0D9', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden', textAlign: 'right' }}>Drag to explore · pinch to zoom · tap to upgrade</Text>
       </View>
       <View style={{ position: 'absolute', right: 8, bottom: 48, flexDirection: 'row', backgroundColor: '#14213DE8', borderRadius: 16 }}>
         <CtlButton icon="remove" label="Zoom out" onPress={() => camera.zoomBy(1 / 1.5)} />

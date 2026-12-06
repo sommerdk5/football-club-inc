@@ -138,8 +138,9 @@ ok(/Inter_400Regular,\n  Inter_500Medium,\n  Inter_600SemiBold,\n  Inter_700Bold
 
 // 12 pt floor ratchet: raw sizes < 12 remain only in exempt or not-owned files.
 const raw = [...walk('app'), ...walk('components')].filter(f => /fontSize: (9|10|11)\b/.test(src(f))).sort();
-// Permanent exemptions: the native tab bar (A-DS-13) and Grounds*.tsx (A-UX-36: unchanged).
-const EXEMPT = ['app/(tabs)/_layout.tsx', 'components/Grounds.tsx'];
+// Permanent exemption: the native tab bar (A-DS-13). Grounds.tsx left the list with review 2.0.0 D3
+// (its overlay text is on fs(); map labels: game/map-labels.check.ts).
+const EXEMPT = ['app/(tabs)/_layout.tsx'];
 // Club/stadium files (WP15b, combined here) are on fs(): no pending list any more.
 const outside = raw.filter(f => !EXEMPT.includes(f));
 assert.deepEqual(outside, [], `text below 12 pt outside the exempt list: ${outside.join(', ')}`); n++;

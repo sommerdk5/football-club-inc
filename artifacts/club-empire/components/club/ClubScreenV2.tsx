@@ -82,7 +82,13 @@ export function ClubScreenV2() {
         <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap.total}`} cost={cost}
           disabled={full} reason="Squad is at capacity. Add coaches, balls, kit, lockers or pitch in Business."
           onPress={() => dispatch({ type: 'recruit' })} />
-        {auto ? <RecruitProgress /> : null}
+        {/* Review 2.0.0 D3: the auto-signing bar only while it can progress (not at capacity), labelled. */}
+        {auto && !full ? (
+          <View testID="auto-signing" accessible accessibilityLabel="Automatic signing progress" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>Auto-signing</Text>
+            <View style={{ flex: 1 }}><RecruitProgress /></View>
+          </View>
+        ) : null}
       </View>
       <View style={{ flex: 1 }}>
         <Btn testID="upgrade-grounds" kind="primary" label="Upgrade" sub={full ? 'Add capacity' : 'Training ground'} onPress={() => router.push({ pathname: '/business', params: { tab: 'club' } })} />

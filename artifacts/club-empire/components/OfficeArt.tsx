@@ -3,8 +3,10 @@
  * Each office has its own silhouette and street-level signals; nothing here
  * reads or writes game state beyond the props it is given.
  */
-import React from 'react';
-import { Ellipse, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import React, { useContext } from 'react';
+import { Ellipse, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import { clampLabelX, iconSize, plotLabelSize, plotSpan } from '@/components/mapLabels';
+import { MapLabels } from '@/components/MapLabelContext';
 import { project } from '@/game/grounds';
 import type { OfficeKey } from '@/game/offices';
 import { Box, Bush, P, PlantedPath, quad } from '@/components/GroundsArt';
@@ -205,12 +207,22 @@ function Headquarters({ x, y, w, d, primary, secondary, detail, clk }: { x: numb
 /** Empty office lot: grey when locked (department closed / HQ prerequisites), warm when buildable. */
 export function OfficeLot({ x, y, w, d, name, ready, detail }: { x: number; y: number; w: number; d: number; name: string; ready: boolean; detail: boolean }) {
   const c = project(x + w / 2, y + d / 2), s = project(x + 0.3, y + 0.3);
+  // D3 (ui.typographyV2): the RC 5.2-unit name (~4-5 pt) is shown at >= 12 pt when it fits the lot,
+  // else a locked lot shows a padlock (a buildable lot keeps its orange flag); kept inside the map.
+  const L = useContext(MapLabels);
+  const size = plotLabelSize(name, 5.2, L.scale, L.on, plotSpan(w, d));
+  const lx = size === null ? c.x : clampLabelX(c.x, name.length * size * 0.62, L.view, L.scale, L.on);
+  const k = iconSize(L.scale);
   return (
     <G>
       <Polygon points={quad(x, y, w, d)} fill={ready ? GOLD : '#CDD0C4'} opacity={ready ? 0.22 : 0.45} stroke={NAVY} strokeOpacity={0.4} strokeDasharray="3,3" strokeWidth={0.8} />
       <Line x1={s.x} y1={s.y} x2={s.x} y2={s.y - 12} stroke={ready ? '#FF8A3D' : STEEL} strokeWidth={1.2} />
       <Rect x={s.x} y={s.y - 12} width={7} height={4.5} fill={ready ? '#FF8A3D' : '#B3B7A8'} />
-      {detail && <SvgText x={c.x} y={c.y + 2} fontSize={5.2} fontWeight="800" fill={NAVY} opacity={ready ? 0.7 : 0.45} textAnchor="middle">{name}</SvgText>}
+      {detail && size !== null && <SvgText x={lx} y={c.y + 2} fontSize={size} fontWeight="800" fill={NAVY} opacity={ready ? 0.7 : 0.45} textAnchor="middle">{name}</SvgText>}
+      {detail && size === null && !ready && <G opacity={0.6}>
+        <Path d={`M ${c.x - k * 0.28} ${c.y - k * 0.05} V ${c.y - k * 0.3} A ${k * 0.28} ${k * 0.28} 0 0 1 ${c.x + k * 0.28} ${c.y - k * 0.3} V ${c.y - k * 0.05}`} fill="none" stroke={NAVY} strokeWidth={k * 0.12} />
+        <Rect x={c.x - k * 0.42} y={c.y - k * 0.08} width={k * 0.84} height={k * 0.62} rx={k * 0.1} fill={NAVY} />
+      </G>}
     </G>
   );
 }
