@@ -11,6 +11,9 @@
 //
 // Adding a flag: append an entry, add the name to flagBuildPolicy.js, and record it in
 // CLAUDE_REVIEW/impl/kontrakter/wp04-config-api.md. Names never change once merged.
+// Launch lists (round 3): a new flag is REQUIRED last in both eas.json lists (tf-a, production)
+// unless flagBuildPolicy.js LAUNCH_EXCLUDED/PROFILE_EXCLUDED names it with a reason, and it needs
+// an isFeatureEnabled/useFeatureFlag consumer in app code (game/flag-consumers.check.ts).
 
 import type { TuningKey } from './tuningSchema';
 
@@ -178,16 +181,22 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
-  // --- Round 3, track B (owner master order 6.12.2026, F1/F2): presentation and navigation only -----
+  // --- Round 3 (2.0.0, owner master order 6.12.2026). Owner = track (R3-<track>), reqIds = the
+  //     decision (R3-D5, R3-F1, R3-L2, R3-TFA-01, ...). Append below, in integration order. -----
+  'calendar.youthSeasonLabel': def({
+    owner: 'R3-E', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['calendar.clubCalendar'],
+    reqIds: ['R3-D5'],
+    description: 'D5: "Season N" stays the senior season; the League hub header and the youth department league card add the youth season compactly ("Season 8 · Youth season 13 · Round 4/10", A-FIX-02 wording). Display only: reads ls.cal.season, nothing stored or renumbered.',
+  }),
   'onboarding.roadFirst': def({
-    owner: 'WP15', serverMayDisable: true, enableInTF: 'TF2',
-    reqIds: ['A-ONB-01', 'A-ONB-02', 'A-ONB-03', 'A-ONB-04'],
-    description: 'Club: one "next goal" card above the map (Road to league football, Senior squad before stadium), locked actions say why and what unlocks them, a full squad turns "Sign a player" into "Make room". Existing actions and prices only.',
+    owner: 'R3-B', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F1'],
+    description: 'F1: Club shows one "next goal" card above the map (Road to league football, Senior squad before stadium) whose button runs the existing action at its shown price; locked actions say why and what unlocks them; a full squad turns "Sign a player" into "Make room" (capacity purchase only). Existing actions and prices only.',
   }),
   'ui.matchdayBanner': def({
-    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
-    reqIds: ['A-MDB-01', 'A-MDB-02', 'A-MDB-03'],
-    description: 'Compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is dropped: no banner, timer or haptic for it); never shown for a stale result. Same events and ad rules.',
+    owner: 'R3-B', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R3-F2'],
+    description: 'F2: compact, non-blocking matchday result strip (score, Senior matchday net, win/draw/loss colour and text); fade only with Reduce Motion; the season banner wins (a result arriving within 7 s of a season banner is dropped: no banner, timer or haptic for it); never shown for a stale result. Same events and ad rules.',
   }),
 } satisfies Record<string, FlagDef>);
 
