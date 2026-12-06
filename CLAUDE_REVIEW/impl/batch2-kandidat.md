@@ -79,6 +79,27 @@ Kørt på `afa832c`; `f8a3bd9` adskiller sig kun ved review-dokumenter.
      - **nej:** undtag det i begge checks (tfa-build-prep).
    - Jeg har hverken ændret listen eller checkene.
 2. **league-fuzz, seed 15838: kendt fejl fra RC.** Den findes også på `390eac2`. Se `CLAUDE_REVIEW/impl/analyse-cal-next.md` på `claude/wp03-ci-tests` (`2e6a9fa`). Den rammer kun T2-seeds-jobbet (`LEAGUE_FUZZ=2000`), ikke T1/T2-kørslerne her. Checken er hverken svækket eller sprunget over.
-3. Allowlist-posten for `wp06b-design` (Dev-2).
+3. Allowlist-posten for `wp06b-design` er fjernet (Dev-2 rettede den i `3d1137b`).
 4. Ejerne skal bekræfte check-afstemningen i 1d.
 5. A-SAV-22 venter på TF1.
+
+## 4. Opfølgning 6.12.2026 (`cf9344c`)
+
+- **`brand.shortName`:** slået til i tf-a (ejerbeslutning) og indsat i `eas.json` i registerrækkefølge. Checkene er ikke ændret.
+- **`app.config.js`:** guards og `releaseVersion` ligger nu i `guardedConfig()`, og WP06's display-name-job pakker den ind. Adfærd og rækkefølge er uændret.
+  - Det var nødvendigt, fordi `tfa-profile` (a44da04) leder efter den bogstavelige tekst `return releaseVersion(process.env, config)`.
+- **Offline `expo config --type introspect`** med tf-a-miljøet (uden RevenueCat-nøglen): 2.0.0 / 8 / `CFBundleDisplayName` "FC Inc.".
+
+**T1 med tf-a-flag: klassifikation.** Alle 14 fejl skyldes checks, der forudsætter flag OFF. Ingen af dem er en produktfejl.
+
+| Check | Fil:linje | Årsag | Mulig flag-bevidst rettelse (ejer) |
+|---|---|---|---|
+| `save-framework` | `game/save-framework.check.ts:154-156` | "1.2.0-spil" bruger den aktuelle `advance`. Med `calendar.clubCalendar` ON opdaterer WP05 `clk` legitimt | Spil i `fixtures/rc120`-motoren, eller kør under `withWp05Flags(false, …)` (WP02). Den rigtige 1.2.0-sti dækkes af A-SAV-07 med RC-oraklet |
+| `save-persistence-framework` | `game/save-persistence-framework.check.ts:317-322` | Samme årsag | Samme rettelse (WP02) |
+| `squad-queue` | `game/squad-queue.check.ts:259-260` | Afsnit "flag off = RC" kræver default OFF | Behold flag OFF i CI (WP16) |
+| `shop-income` | `game/shop-income.check.ts:105` | Samme | Samme (shop-income) |
+| `club-stages` | `game/club-stages.check.ts:130-131` | Samme | Samme (WP15) |
+| `history-hub` | `game/history-hub.check.ts:113` | Samme | Samme (WP14a) |
+| `league-ui-data` | `game/league-ui-data.check.ts:446` | Forventer RC-teksten "2 seasons". Med `clubCalendar` ON er teksten "2 youth seasons" (`views.ts:1375`), hvilket er tilsigtet | Forvent `youth season` når `clubCalendarOn()` (WP05) |
+| `club-dock`, `contracts-flags`, `wp06-hooks`, `wp06-nav`, `wp06b-design`, `wp18-a11y` | – | Afviser bevidst at køre ("unset EXPO_PUBLIC_FCI_FLAGS before running checks") | Kører kun med flag OFF i CI |
+| `tfa-profile` | – | Fejlede på grund af `brand.shortName` | Løst |

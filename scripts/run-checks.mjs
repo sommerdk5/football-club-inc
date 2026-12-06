@@ -76,7 +76,6 @@ const CHECKS_TYPECHECK_ALLOWLIST = new Map([
   ['game/offices.check.ts', { errors: 3, reason: 'RC 1.2.0: untyped index into Game, deliberately invalid office shapes' }],
   ['game/testSave.check.ts', { errors: 4, reason: "RC 1.2.0: imports esbuild (not a club-empire dependency) and untyped callbacks" }],
   // Batch 2: WP06b's check predates this gate; Dev-2 to fix (comparison of two literal tokens, unreachable ??).
-  ['game/wp06b-design.check.ts', { errors: 2, reason: 'WP06b (batch 2): TS2367 literal-token comparison, TS2869 unreachable ??' }],
 ]);
 if (!args.has('--skip-typecheck') && (!only || only === 'typecheck:checks')) {
   console.log('\n=== typecheck:checks ===');
