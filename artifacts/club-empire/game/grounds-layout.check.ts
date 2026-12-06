@@ -45,6 +45,7 @@ for (const pitches of FIELD_COUNTS) {
     }
     assert.ok(road.y + road.d <= land.y + land.d - LAND_MARGIN + 1e-9, `${where}: road keeps off the south edge`);
     for (const post of L.entrance.posts) assert.ok(rectInside(post, land), `${where}: gate post inside the land`);
+    for (const post of L.entrance.posts) assert.ok(!rectsOverlap(hedged(L.parking), post), `${where}: parking hedge clear of the gate posts`);
     assert.equal(road.x, land.x, `${where}: the road starts at the land edge (gated entrance)`);
     // Parking (drawn area + hedges) inside the land, never on the road, and always covers its unchanged plot.
     assert.ok(rectInside(hedged(L.parking), land, LAND_MARGIN - 1e-9), `${where}: parking with hedges inside the land ${JSON.stringify(L.parking)}`);
@@ -65,7 +66,7 @@ for (const pitches of FIELD_COUNTS) {
       assert.ok(rectInside({ x: u, y: lane, w: CAR_W, d: CAR_D }, road), `${where}: car at x ${u}, lane ${lane} on the road`);
     }
     assert.ok(L.cars.x0 < L.cars.x1 && L.cars.lanes.length === 2 && L.cars.lanes[1] >= L.cars.lanes[0] + CAR_D, `${where}: two separate lanes, driving in`);
-    for (const post of L.entrance.posts) for (const lane of L.cars.lanes) assert.ok(!rectsOverlap(post, { x: L.cars.x0, y: lane, w: CAR_W, d: CAR_D }), `${where}: cars pass between the gate posts`);
+    for (const post of L.entrance.posts) assert.ok(L.cars.x0 >= post.x + post.w, `${where}: cars start east of the gate posts (never drawn under them)`);
     // Trees stand on the land, not on the road or the parking.
     for (const [x, y] of L.trees) {
       assert.ok(rectInside(atPoint(x, y), land), `${where}: tree (${x}, ${y}) inside the land`);
@@ -114,7 +115,7 @@ for (const lv of [0, 1, 2, 3, 5, 6, 11, 12, 20, 30, 50, 75, 100]) {
     '[[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [11, -8], [-19.4, 13], [-19.6, 19], [-1.8, 20], [-3, 6]]']) {
     assert.ok(src.includes(rc), `flag OFF path still draws the RC geometry: ${rc}`);
   }
-  assert.ok(/useFeatureFlag\('grounds\.layoutV2'\)/.test(src) && /const lay = layoutV2 \? groundsLayoutV2\(/.test(src), 'V2 layout only with grounds.layoutV2');
+  assert.ok(/useFeatureFlag\('grounds\.layoutV2'\)/.test(src) && /layoutV2 \? groundsLayoutV2\(count, parkingLevel\)/.test(src), 'V2 layout only with grounds.layoutV2');
   assert.ok(src.includes('x0={lay.cars.x0} x1={lay.cars.x1} y={lay.cars.lanes[i % 2]}'), 'arriving cars follow the V2 road lanes');
 }
 

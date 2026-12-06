@@ -328,11 +328,13 @@ export function groundsLayoutV2(pitches: number, parkingLevel: number): GroundsL
   const p = PARKING_BASE;
   const south0 = Math.max(0, road.y - PARKING_HEDGE - 0.05 - (p.y + p.d));
   const dExtra = Math.min(growth, south0);
-  const westRoom = Math.max(0, p.x - (land.x + LAND_MARGIN + PARKING_HEDGE));
+  // West limit: the hedge stays east of the gate posts (they stand ENTRANCE_INSET in from the edge).
+  const westRoom = Math.max(0, p.x - (land.x + ENTRANCE_INSET + ENTRANCE_POST + LAND_MARGIN + PARKING_HEDGE));
   const wExtra = Math.min((growth - dExtra) * 1.5, westRoom);
   const parking: Rect = { x: p.x - wExtra, y: p.y, w: p.w + wExtra, d: p.d + dExtra };
   const lane = road.y + (road.d - 2 * CAR_D - 0.1) / 2;
-  const cars = { x0: road.x + 0.05, x1: -10, lanes: [lane, lane + CAR_D + 0.1] };
+  // Cars appear just inside the gate, so the gate posts (drawn on the ground layer) never sit on top of them.
+  const cars = { x0: road.x + ENTRANCE_INSET + ENTRANCE_POST + 0.05, x1: -10, lanes: [lane, lane + CAR_D + 0.1] };
   const trees: [number, number][] = [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [Math.min(11, east - 0.8), -8],
     [-19.4, 13], [-17.6, 13.3], [-4.2, 17.2], [-3, 6]];
   return { land, road, entrance: { x: land.x, y0: road.y, y1: road.y + road.d, posts: [

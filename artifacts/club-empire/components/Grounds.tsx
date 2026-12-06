@@ -152,7 +152,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const count = state.pitchCount;
   // TF-A-02 (grounds.layoutV2): roads and parking inside the land. OFF = the RC geometry below.
   const layoutV2 = useFeatureFlag('grounds.layoutV2');
-  const lay = layoutV2 ? groundsLayoutV2(count, game.stadium.parking) : null;
+  const parkingLevel = game.stadium.parking;
+  const lay = useMemo(() => (layoutV2 ? groundsLayoutV2(count, parkingLevel) : null), [layoutV2, count, parkingLevel]);
   const extent = Math.max(0, Math.log2(1 + Math.max(...Object.values(game.stadium), ...Object.values(game.facilities))) - 8) * 2;
   const bounds = useMemo(() => worldBounds(count, false, extent), [count, extent]);
   const homeCam = useMemo(() => fitCamera(coreBounds(count, extent), W, H), [count, W, H, extent]);
