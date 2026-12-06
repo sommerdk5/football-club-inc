@@ -14,7 +14,8 @@ import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { seasonWord } from '@/components/seasonText';
 import { leagueViewsFor } from '@/components/navShell';
-import { hubSeasonLabel } from '@/game/calendar';
+import { hubSeasonLabels } from '@/game/calendar';
+import { useSeasonKicker } from '@/hooks/useSeasonKicker';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { DeptChips, GroupHeader, InfoNote, LeagueTable, ResultRow, SummaryRow, WdlCounts } from '@/components/league';
 import { INFO, PLAYOFF_TITLE, RESERVE_A11Y, RESERVE_TAG, heroLines, plainLeague } from '@/components/leagueCopy';
@@ -93,6 +94,7 @@ function MatchdayHub() {
   const c = useColors();
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S1/S2; OFF = RC text
+  const kicker = useSeasonKicker(fs(11), 126); // D5 review R2: short youth label when 2 lines are not enough
   const simple = useFeatureFlag('league.simplified'); // F4: short hero, info taps, plain words; OFF = RC
   const [filter, setFilter] = useState<number | 'all'>('all');
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
@@ -125,7 +127,6 @@ function MatchdayHub() {
     lines.push(first.friendly ? `${first.name} plays friendlies until next season starts`
       : first.pos ? `${first.name} ${first.news === 'final' ? 'finished' : 'sits'} ${ordinal(first.pos)} in Division ${first.div}` : first.name);
   }
-  const seasonTail = ls ? (cal ? ` · ${hubSeasonLabel(game).toUpperCase()}` : ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}`) : '';
   const toggle = (d: number) => setExpanded((cur) => { const n = new Set(cur); if (n.has(d)) n.delete(d); else n.add(d); return n; });
   const grouped = !view.early && (view.groups.length > 1 || filter !== 'all');
 
@@ -137,11 +138,12 @@ function MatchdayHub() {
             // F4: one short status headline, the next goal, then a highlight and the walkover risk
             // (each one line of plain text); the rules sit behind "How it works".
             const h = heroLines({ results, moments, risks, goal: first && first.teamId > 0 ? teamDetail(game, first.teamId)?.ambition ?? null : null });
-            const kicker = ls ? seasonTail.replace(/^ · /, '') : `MATCHDAY ${nextMd}`;
             return (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text testID="hub-kicker" style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>{kicker}</Text>
+                  {ls && cal
+                    ? <Text testID="hub-kicker" onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y('', hubSeasonLabels(game))} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>{kicker.text('', hubSeasonLabels(game))}</Text>
+                    : <Text testID="hub-kicker" style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>MATCHDAY {nextMd}{ls ? ` · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}</Text>}
                   <Text testID="hub-headline" accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 18, lineHeight: 23, color: c.secondaryForeground }}>
                     {h.headline ?? 'Sign Children players to enter the Local League'}
                   </Text>
@@ -155,9 +157,15 @@ function MatchdayHub() {
           })() : (<>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <View style={{ flex: 1, gap: 3 }}>
-                <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
-                  MATCHDAY {nextMd}{seasonTail}
-                </Text>
+                {ls && cal ? (
+                  <Text onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y(`Matchday ${nextMd} · `, hubSeasonLabels(game))} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+                    {kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game))}
+                  </Text>
+                ) : (
+                  <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+                    MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}
+                  </Text>
+                )}
                 <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, lineHeight: 25, color: c.secondaryForeground }}>
                   {lines[0] ?? 'Sign Children players to enter the Local League'}
                 </Text>

@@ -21,6 +21,7 @@ import { INFO, PLAYOFF_TITLE, plainLeague, waitText } from '@/components/leagueC
 import { teamTabLabel } from '@/components/nameFit';
 import { FitSeg } from '@/components/squad/FitSeg';
 import { setYouthBoxOpen, youthBoxOpen, youthSummary } from '@/components/squad/youthSummary';
+import { useSeasonKicker } from '@/hooks/useSeasonKicker';
 
 const openTeam = (id: number) => { tap(); router.push({ pathname: '/team/[id]', params: { id: String(id) } }); };
 
@@ -31,6 +32,7 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
   const [pick, setPick] = useState(0);
   const [devOpen, setDevOpen] = useState(false);
   const tiers = useFeatureFlag('ui.winChanceTiers'); // A-DS-30/31; OFF = RC percentage
+  const kicker = useSeasonKicker(fs(11), 74); // D5 review R2: short youth label when 2 lines are not enough
   const collapse = useFeatureFlag('squad.youthCollapse'); // TF-A-01: box collapsed by default; OFF = RC
   const simple = useFeatureFlag('league.simplified'); // F4: plain words, info taps; OFF = RC
   const nameFit = useFeatureFlag('ui.nameFit'); // TF-A-06: short table tabs, full names; OFF = RC
@@ -59,7 +61,11 @@ export function DepartmentLeague({ game, d }: { game: Game; d: number }) {
     <View style={inRow ? { flex: 1, flexDirection: 'row', gap: 10 } : { flexDirection: 'row', gap: 10 }}>
       <View style={{ width: 4, borderRadius: 2, backgroundColor: stripe }} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>{v.league.toUpperCase()} · {v.format} · {v.seasonText !== undefined ? v.seasonText.toUpperCase() : <>SEASON {v.season}</>}</Text>
+        {v.seasonText !== undefined ? (
+          <Text onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y(`${v.league} · ${v.format} · `, { full: v.seasonText, short: v.seasonTextShort ?? v.seasonText })} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
+            {kicker.text(`${v.league.toUpperCase()} · ${v.format} · `, { full: v.seasonText, short: v.seasonTextShort ?? v.seasonText })}
+          </Text>
+        ) : <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>{v.league.toUpperCase()} · {v.format} · <>SEASON {v.season}</></Text>}
         <Text accessibilityRole="header" style={{ fontFamily: F.b, fontSize: 20, color: c.secondaryForeground }}>
           {v.teams.length} {v.teams.length === 1 ? 'team' : 'teams'} · {v.players} {v.players === 1 ? 'player' : 'players'}
         </Text>
