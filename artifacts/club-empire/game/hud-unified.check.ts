@@ -91,7 +91,7 @@ ok(D.tabBarClearance({ kind: 'native', web: false, insetBottom: Number.NaN, home
 
 // --- TF-A-03: status bar style per surface -----------------------------------------------------------
 const c = colors.light;
-const UNDER: Record<string, string> = { navyHeader: c.secondary, navyPage: c.secondary, dimmedModal: c.secondary, pageSheet: '#000000', creamPage: c.background };
+const UNDER: Record<string, string> = { navyHeader: c.secondary, navyPage: c.secondary, dimmedModal: c.secondary, pageSheet: '#000000', creamPage: c.background, lightHeader: '#FFFFFF' };
 for (const [surface, style] of Object.entries(S.STATUS_BAR_STYLE)) {
   const fg = style === 'light' ? '#FFFFFF' : '#000000';
   const ratio = T.contrastRatio(fg, UNDER[surface]);
@@ -99,12 +99,19 @@ for (const [surface, style] of Object.entries(S.STATUS_BAR_STYLE)) {
   const other = T.contrastRatio(style === 'light' ? '#000000' : '#FFFFFF', UNDER[surface]);
   ok(ratio > other, `${surface}: ${style} beats the opposite style (${other.toFixed(1)}:1)`);
 }
-for (const [screen, surface] of Object.entries(S.SCREEN_SURFACES)) ok(S.statusBarStyleFor(surface) === (surface === 'creamPage' ? 'dark' : 'light'), `${screen}: ${S.statusBarStyleFor(surface)}`);
+for (const [screen, surface] of Object.entries(S.SCREEN_SURFACES)) ok(S.statusBarStyleFor(surface) === (surface === 'creamPage' || surface === 'lightHeader' ? 'dark' : 'light'), `${screen}: ${S.statusBarStyleFor(surface)}`);
+ok(/<SurfaceStatusBar surface="lightHeader" \/><HistoryScreen \/>/.test(src('app/history.tsx')) && /<SurfaceStatusBar surface="lightHeader" \/>/.test(src('app/+not-found.tsx')), 'review R3: light-header stack routes set dark text');
 
 // --- Wiring ----------------------------------------------------------------------------------------
 const ui = src('components/ui.tsx');
 ok(/const space = bottomSpace\(unified, \{\n\s+kind: React\.useContext\(TabBarKindContext\), web: Platform\.OS === 'web', insetBottom: insets\.bottom,\n\s+homeIndicator: initialWindowMetrics\?\.insets\.bottom, measured: React\.useContext\(BottomTabBarHeightContext\),/.test(ui), 'Screen: one bottom rule from the real tab bar');
 ok(/\{rows\.strip && <View style=\{\[s\.row, \{ marginTop: 8 \}\]\}><MatchdayPill \/><\/View>\}/.test(ui) && /\{rows\.quick && <QuickChips style=\{\{ marginTop: 8 \}\} \/>\}/.test(ui) && /\{rows\.ring && <MatchdayRingHud \/>\}/.test(ui), 'unified rows: strip (row 2), quick chips (Club, row 3); ring only on compact');
+// Review R1: flag OFF (RC Hud) still renders the quick actions.
+{
+  const hudFn = ui.slice(ui.indexOf('function Hud() {'), ui.indexOf('/** Quick-action chips'));
+  ok(/\n      <\/View>\n      <QuickChips \/>\n    <\/View>\n  \);\n\}/.test(hudFn), 'RC Hud: pills row, then <QuickChips /> (quick actions kept with ui.hudUnified OFF)');
+  ok(/\) : \(\n    <View style=\{\[s\.header,[\s\S]*?<Hud \/>\n    <\/View>\n  \);/.test(ui), 'RC header renders <Hud />');
+}
 ok(/function QuickChips[\s\S]*?const scale = useHudFontScale\(\);/.test(ui) && /function MatchdayPill[\s\S]*?const scale = useHudFontScale\(\);/.test(ui), 'strip and chips carry the 1.3× HUD cap (reused components)');
 const tabs = src('app/(tabs)/_layout.tsx');
 ok(/<TabBarKindContext\.Provider value="native"><NativeTabLayout \/>/.test(tabs) && /<TabBarKindContext\.Provider value="classic"><ClassicTabLayout \/>/.test(tabs), 'tab layout says which bar covers the screens');

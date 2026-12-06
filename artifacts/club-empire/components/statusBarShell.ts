@@ -15,7 +15,10 @@ export type StatusSurface =
   /** iOS pageSheet: the status bar sits over the dimmed, scaled-back screen behind the sheet. */
   | 'pageSheet'
   /** Full cream page that reaches the top edge (ErrorFallback). */
-  | 'creamPage';
+  | 'creamPage'
+  /** Default (light) system stack header: the /history route (only with nav.tabsV2 OFF and history.hub ON,
+   *  e.g. after a server kill of nav.tabsV2) and +not-found. The navy HUD sits below that header. */
+  | 'lightHeader';
 
 export type StatusBarStyle = 'light' | 'dark';
 
@@ -25,6 +28,7 @@ export const STATUS_BAR_STYLE: Readonly<Record<StatusSurface, StatusBarStyle>> =
   dimmedModal: 'light',
   pageSheet: 'light',
   creamPage: 'dark',
+  lightHeader: 'dark',
 });
 
 export const statusBarStyleFor = (surface: StatusSurface): StatusBarStyle => STATUS_BAR_STYLE[surface];
@@ -36,7 +40,8 @@ export const SCREEN_SURFACES: Readonly<Record<string, StatusSurface>> = Object.f
   'League (/league)': 'navyHeader',
   'Business (/business)': 'navyHeader',
   'History / More (/more)': 'navyHeader',
-  'History route (/history)': 'navyHeader',
+  'History route (/history, light stack header)': 'lightHeader',
+  'Not found (+not-found, light stack header)': 'lightHeader',
   'Settings (/settings)': 'navyHeader',
   'Grounds full screen (/stadium)': 'navyHeader',
   'Team page (/team/[id])': 'navyHeader',

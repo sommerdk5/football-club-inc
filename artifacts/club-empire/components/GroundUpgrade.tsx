@@ -76,7 +76,7 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
             : 'Uses the same upgrades, prices and running costs as Business. The club world reflects what you actually own.';
 
   return <Modal transparent visible animationType="fade" onRequestClose={onClose}>
-      <SurfaceStatusBar surface="dimmedModal" />
+    <SurfaceStatusBar surface="dimmedModal" />
     <View style={{ flex: 1, backgroundColor: `${c.foreground}88`, justifyContent: 'flex-end' }}>
       <Pressable testID="ground-upgrade-backdrop" accessibilityRole="button" accessibilityLabel="Close upgrade" onPress={onClose} style={{ flex: 1 }} />
       <View accessibilityViewIsModal style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, maxHeight: '80%', gap: 14 }}>

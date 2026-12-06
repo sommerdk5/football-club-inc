@@ -5,9 +5,11 @@ import { Redirect } from 'expo-router';
 import { PauseWhenBlurred } from '@/context/GameContext';
 import { HistoryScreen } from '@/components/history/HistoryScreen';
 import { useHistoryFlag } from '@/components/history/useHistoryFlag';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 
 export default function HistoryRoute() {
   const on = useHistoryFlag();
   if (!on) return <Redirect href="/" />;
-  return <PauseWhenBlurred><HistoryScreen /></PauseWhenBlurred>;
+  // Round 3 TF-A-03: this stack route keeps the default light system header, so dark status bar text.
+  return <PauseWhenBlurred><SurfaceStatusBar surface="lightHeader" /><HistoryScreen /></PauseWhenBlurred>;
 }
