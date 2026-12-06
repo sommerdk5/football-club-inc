@@ -18,6 +18,7 @@ const KNOWN_FLAGS = Object.freeze([
   'nav.tabsV2', 'ui.hudV2', 'ui.typographyV2', 'ui.designTokensV2', 'ui.winChanceTiers', 'shop.minutesOfIncome',
   'a11y.reduceMotion', 'a11y.dynamicType', 'club.stadiumCard', 'club.stadiumStages', 'history.hub',
   'squad.directActions', 'squad.multiSelectUndo', 'ui.consequences', 'ui.seasonBanner', 'shop.passiveIncomeText', 'shop.playerMessages',
+  'league.simplified', 'squad.youthCollapse', 'ui.nameFit', 'squad.ageProfile',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
 const FLAG_DEPENDENCIES = Object.freeze({

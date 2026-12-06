@@ -178,6 +178,27 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['A-NAV-15'],
     description: 'Shop messages and disabled-button reasons in plain player wording, without developer terms (product review 2.0.0, D4). Display only; purchase paths unchanged.',
   }),
+  // --- Round 3, track A2 League/Squad (owner master order 6.12.2026): display only ------------------
+  'league.simplified': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-LGS-01'],
+    description: 'F4: League/Squad/team copy pass: short hero (status, next goal), explanations behind an info tap, plain labels for Ladder Playoff / W/O / reserve, stacked playoff labels (no "COOLDOW/N"), labels that never break mid-word.',
+  }),
+  'squad.youthCollapse': def({
+    owner: 'WP16', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-LGS-02'],
+    description: 'TF-A-01: the Youth League box on Squad is collapsed by default (compact header: division/position, round/next match, record, chevron); expanded view unchanged. Session memory only, no save field.',
+  }),
+  'ui.nameFit': def({
+    owner: 'WP06', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-LGS-03'],
+    description: 'TF-A-06: long player/team names stay readable: "Train V. Thomsen" chip labels, short A/B/C table tabs, two-line names in tables and Team view; full name for VoiceOver and on the team page.',
+  }),
+  'squad.ageProfile': def({
+    owner: 'WP16', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['A-LGS-04'],
+    description: 'L3: collapsible Senior age profile on Squad: retirements within 1, 3 and 5 senior seasons from the engine rules, certain (announced / last age) separated from expected. Display only.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
