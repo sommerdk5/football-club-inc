@@ -22,11 +22,15 @@ export function HistoryScreen({ initial = 'trophies' }: { initial?: HistorySecti
   // Round 3 (F6/L2/L4), each behind its own flag; all OFF = the WP14a screen unchanged.
   const roomV2 = useFeatureFlag('history.trophyRoomV2');
   const div1 = useFeatureFlag('history.div1Records');
+  // Visual check I-8: the "Division 1 records" link opens Records at the top, where the Division 1
+  // card is. Screen has no scroll API, so the link remounts it (scroll offset 0); tabs keep theirs.
+  const [jump, setJump] = useState(0);
+  const openDiv1 = () => { setSection('records'); setJump(j => j + 1); };
   return (
-    <Screen title="History">
+    <Screen key={jump} title="History">
       <Seg testID="history-section" options={HISTORY_SECTIONS} value={section} onChange={setSection} labels={HISTORY_SECTIONS.map(s => HISTORY_SECTION_LABELS[s])} />
       {section === 'trophies'
-        ? roomV2 ? <TrophiesV2 room={hub.trophies} game={game} onOpenDiv1={div1 ? () => setSection('records') : undefined} /> : <Trophies room={hub.trophies} />
+        ? roomV2 ? <TrophiesV2 room={hub.trophies} game={game} onOpenDiv1={div1 ? openDiv1 : undefined} /> : <Trophies room={hub.trophies} />
         : section === 'records' ? <Records view={hub.records} game={div1 ? game : null} />
         : <Seasons archive={hub.seasons} streaks={div1 ? div1StreakAt(game) : null} />}
     </Screen>

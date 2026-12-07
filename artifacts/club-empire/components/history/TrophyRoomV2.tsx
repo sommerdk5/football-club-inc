@@ -79,7 +79,8 @@ function SeniorCabinet({ v2, onOpenDiv1 }: { v2: TrophyRoomV2; onOpenDiv1?: () =
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         {stats.map(([k, v]) => (
           <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flex: 1, alignItems: 'center' }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{ fontFamily: numFont(22, F.b), fontSize: 22, color: c.accent, fontVariant: ['tabular-nums'] }}>{v}</Text>
+            {/* Visual check I-7: wraps instead of shrinking to fit (the web never shrinks). */}
+            <Text style={{ fontFamily: numFont(22, F.b), fontSize: 22, lineHeight: 26, color: c.accent, fontVariant: ['tabular-nums'], textAlign: 'center' }}>{v}</Text>
             <Text style={{ fontFamily: F.b, fontSize: 12, letterSpacing: 0.8, color: c.secondaryForeground }}>{k.toUpperCase()}</Text>
           </View>
         ))}
