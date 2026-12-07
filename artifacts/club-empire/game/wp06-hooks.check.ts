@@ -40,13 +40,13 @@ const preSeasonPaused = () => {
 // Source wiring: the RC text is still the OFF branch, selected only by the flag.
 const league = src('app/(tabs)/league.tsx');
 // Round 3 D5 review R2: the flag-ON branch goes through the season kicker fit (full or short label).
-ok(league.includes("{ls && cal ? (") && league.includes("{kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game))}")
+ok(league.includes("{ls && cal ? (") && league.includes("{kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game), [''])}")
   && league.includes("MATCHDAY {nextMd}{ls ? ` · SEASON ${ls.cal.season} · ROUND ${Math.min(ls.cal.round + 1, total)}/${total}` : ''}"), 'S1: hub header per flag, RC text in the OFF branch');
 ok(league.includes("${(cal && playoffSeasonText(game)) || `Season ${(ls?.cal.season ?? 1) - 1}`} · season end"), 'S2: playoff kicker per flag, RC fallback');
 ok((league.match(/cal\.season/g) ?? []).length === 2, 'ls.cal.season only in the two RC (flag OFF) branches');
 {
   const dl = src('components/DepartmentLeague.tsx');
-  ok(dl.includes('{v.seasonText !== undefined ? (') && dl.includes('{kicker.text(`${v.league.toUpperCase()} · ${v.format} · `, { full: v.seasonText, short: v.seasonTextShort ?? v.seasonText })}')
+  ok(dl.includes('{v.seasonText !== undefined ? (') && dl.includes('{kicker.text(`${v.league.toUpperCase()} · ${v.format} · `, { full: v.seasonText, short: v.seasonTextShort ?? v.seasonText }, [`${v.league.toUpperCase()} · `, \'\'])}')
     && /: <Text [^>]*>\{v\.league\.toUpperCase\(\)\} · \{v\.format\} · <>SEASON \{v\.season\}<\/><\/Text>\}/.test(dl), 'S4: seasonText only when WP05 sets it, RC text otherwise');
 }
 const team = src('app/team/[id].tsx');

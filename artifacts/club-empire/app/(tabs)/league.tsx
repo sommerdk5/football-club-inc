@@ -94,7 +94,7 @@ function MatchdayHub() {
   const c = useColors();
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S1/S2; OFF = RC text
-  const kicker = useSeasonKicker(fs(11), 126); // D5 review R2: short youth label when 2 lines are not enough
+  const kicker = useSeasonKicker(fs(11), 156); // D5: fit in 2 lines; 156 = scroll 2×14 + card 2×14 + 2 border + ring 84 + gap 14
   const simple = useFeatureFlag('league.simplified'); // F4: short hero, info taps, plain words; OFF = RC
   const [filter, setFilter] = useState<number | 'all'>('all');
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
@@ -133,7 +133,7 @@ function MatchdayHub() {
     <>
       {ls && cal ? (
         <Text onLayout={kicker.onLayout} accessibilityLabel={kicker.a11y(`Matchday ${nextMd} · `, hubSeasonLabels(game))} style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
-          {kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game))}
+          {kicker.text(`MATCHDAY ${nextMd} · `, hubSeasonLabels(game), [''])}
         </Text>
       ) : (
         <Text style={{ fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.6, color: c.accent }}>
