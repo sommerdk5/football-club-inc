@@ -5,8 +5,6 @@
 > **Hvorfor TF-B:** alt, der er ændret efter TF-A (2.0.0 (8), `77794eb`, [30](30-tf-a-hjemme.md)), skal testes på en fysisk iPhone før lancering (build 10 = produktion). TF-B indeholder runde 3 (beslutninger D2, D5, F1–F7, L1–L4 og rettelser til TF-A-observationerne 01–06) oven på det, der allerede var klar efter TF-A (sæsonbanner, "passive income", Shop-beskeder, kalender-rettelse). iPhone-testen står i [32](32-tf-b-iphone-test.md).
 >
 > Profilen hedder stadig **`tf-a`** med vilje: test-save-vagten tillader kun "Load test save" i den profil (samme staging-vært, samme signering, samme vagter). Kun build-nummeret er nyt: **9**. Appen hedder **"FC Inc."** under ikonet (som TF-A).
->
-> **A2 (League/Squad):** sporet rettes stadig og merges som det næste. Er `<TF-B-COMMIT>` lavet efter A2-merge, indeholder flaglisten også de fire A2-flag (se tabellen i trin 4).
 
 **Til:** ejeren. **Hvor:** hjemme-PC (Windows), **Kommandoprompt**, mappe `C:\fci-build` (fra [18](18-windows-build-guide.md)).
 **Hvad:** EAS bygger **2.0.0 (9)** med profilen `tf-a` og dine egne signeringsfiler (som [20](20-build-a-hjemme.md)). Upload som [21](21-testflight-upload.md), kun intern test.
@@ -82,11 +80,11 @@ Står der advarsler fra Expo før linjen (evt. med farvekoder/mærkelige tegn so
 
 **STOP** ved anden version, build-nummer, bundle-id eller domæne. Luk derefter vinduet (variablerne må ikke følge med til trin 5).
 
-**Flag i TF-B** (eas.json `tf-a`, præcis denne rækkefølge = registerrækkefølgen i `game/contracts/flagRegistry.ts`). Linjen `EXPO_PUBLIC_FCI_FLAGS` under `"tf-a"` skal indeholde nr. 1–32 og intet andet; efter A2-merge også nr. 33–36 til sidst (den præcise rækkefølge følger registret efter merge). Vis listen nummereret (samme vindue, `artifacts\club-empire`):
+**Flag i TF-B** (eas.json `tf-a`, præcis denne rækkefølge = registerrækkefølgen i `game/contracts/flagRegistry.ts`). Linjen `EXPO_PUBLIC_FCI_FLAGS` under `"tf-a"` skal indeholde nr. 1–36 og intet andet. Vis listen nummereret (samme vindue, `artifacts\club-empire`):
 ```
 node -e "const f=require('./eas.json').build['tf-a'].env.EXPO_PUBLIC_FCI_FLAGS.split(',');f.forEach((x,i)=>console.log(i+1,x))"
 ```
-**Forvent:** 32 linjer (36 efter A2-merge), som i tabellen. **STOP** ved et flag, der ikke står her, eller et, der mangler.
+**Forvent:** 36 linjer, som i tabellen. **STOP** ved et flag, der ikke står her, eller et, der mangler.
 
 | # | Flag | Hvad det tænder |
 |---|---|---|
@@ -122,10 +120,10 @@ node -e "const f=require('./eas.json').build['tf-a'].env.EXPO_PUBLIC_FCI_FLAGS.s
 | 30 | `ui.statusBarLight` | **Ny (TF-A-03):** læsbar statuslinje |
 | 31 | `onboarding.roadFirst` | **Ny (F1):** næste-mål-kort, pris på knappen, "Make room" |
 | 32 | `ui.matchdayBanner` | **Ny (F2):** kompakt resultatbanner efter kampdag |
-| 33 | `league.simplified` (tilføjes ved A2-merge) | F4: enklere League-tekster, "League spot playoff", info-tryk |
-| 34 | `squad.youthCollapse` (tilføjes ved A2-merge) | TF-A-01: Youth League-boksen er sammenfoldet som standard |
-| 35 | `ui.nameFit` (tilføjes ved A2-merge) | TF-A-06: lange navne læsbare, fuldt navn på holdsiden/VoiceOver |
-| 36 | `squad.ageProfile` (tilføjes ved A2-merge) | L3: aldersprofil (pensioneringer om 1/3/5 sæsoner) på Squad |
+| 33 | `league.simplified` | **Ny (F4):** enklere League-tekster, "League spot playoff", info-tryk |
+| 34 | `squad.youthCollapse` | **Ny (TF-A-01):** Youth League-boksen er sammenfoldet som standard |
+| 35 | `ui.nameFit` | **Ny (TF-A-06):** lange navne læsbare, fuldt navn på holdsiden/VoiceOver |
+| 36 | `squad.ageProfile` | **Ny (L3):** aldersprofil (pensioneringer om 1/3/5 sæsoner) på Squad |
 
 **Ikke i TF-B (forventet):**
 - ~~`settings.privacyPolicy`~~: OFF i `tf-a`, indtil den endelige politik er publiceret (beslutning 5.12.2026). ON i `production`.
@@ -176,6 +174,6 @@ Er 1–7 OK: fortsæt med hele [32](32-tf-b-iphone-test.md).
 
 **Gennemført (Linux, intet netværk til Expo/Apple):**
 - Forberedelse (`9d00428`, `claude/tfb-build-prep`): trin 4's `npx expo config --type introspect --json` med `tf-a`-profilens env viser `2.0.0`, `9`, `dk.asstudio.footballclubinc`, `CFBundleVersion 9`, `CFBundleDisplayName FC Inc.`; med `production`-profilens env `2.0.0` / `10`.
-- På `claude/next-integration` @ `4425ae2` (runde 3 uden A2): `eas.json` `tf-a` har præcis de 32 flag i tabellen (læst med kommandoen i trin 4), og målrettede checks `contracts-flags`, `tfa-profile`, `production-profile` og `flag-consumers` er grønne. Den fulde suite er **ikke** kørt på `<TF-B-COMMIT>` i dette dokument.
+- På `claude/next-integration` @ `4f3ecb0` (alle runde 3-spor inkl. A2): `eas.json` `tf-a` har præcis de 36 flag i tabellen i samme rækkefølge (kontrolleret med kommandoen i trin 4 mod tabellen), og målrettede checks `contracts-flags`, `tfa-profile`, `production-profile`, `flag-consumers` og `launch-flags-smoke` er grønne. Den fulde suite er **ikke** kørt på `<TF-B-COMMIT>` i dette dokument.
 
 **Antagelse:** at EAS bruger profilens `env` (inkl. `FCI_APP_VERSION`/`FCI_IOS_BUILD_NUMBER`), når den læser `app.config.js` til build og upload (som ved TF-A; ikke afprøvet mod Expo herfra). Trin 5 viser versionen på expo.dev: **STOP**, hvis den ikke er 2.0.0 (9).
