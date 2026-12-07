@@ -1,6 +1,6 @@
 # 31 – TF-B hjemme: fra backup til TestFlight
 
-> **KØR IKKE FØR EJERENS GODKENDELSE** ("godkendt build TF-B"). TF-B-commit: **`<TF-B-COMMIT>`** på `claude/next-integration` (udfyldes af koordinatoren; erstat `<TF-B-COMMIT>` alle steder nedenfor).
+> **KØR IKKE FØR EJERENS GODKENDELSE** ("godkendt build TF-B"). TF-B-commit: **`1bbaaff`** på `claude/next-integration` (fastlagt af koordinatoren 7. dec 2026; se [33](33-tf-b-pakke.md) for tests og GO/NO-GO).
 >
 > **Hvorfor TF-B:** alt, der er ændret efter TF-A (2.0.0 (8), `77794eb`, [30](30-tf-a-hjemme.md)), skal testes på en fysisk iPhone før lancering (build 10 = produktion). TF-B indeholder runde 3 (beslutninger D2, D5, F1–F7, L1–L4 og rettelser til TF-A-observationerne 01–06) oven på det, der allerede var klar efter TF-A (sæsonbanner, "passive income", Shop-beskeder, kalender-rettelse). iPhone-testen står i [32](32-tf-b-iphone-test.md).
 >
@@ -23,11 +23,11 @@ Tag screenshots af Club, League, Squad, Business, History (Trophy Room + badges)
 ```
 cd C:\fci-build
 git fetch origin
-git checkout --detach <TF-B-COMMIT>
+git checkout --detach 1bbaaff
 git log -1 --oneline
 git status
 ```
-**Forvent:** `git log` viser `<TF-B-COMMIT>`. `git status`: "HEAD detached at …", "nothing to commit, working tree clean". **STOP** ved andet.
+**Forvent:** `git log` viser `1bbaaff`. `git status`: "HEAD detached at …", "nothing to commit, working tree clean". **STOP** ved andet.
 
 ## 2. Installér afhængigheder
 
@@ -174,6 +174,6 @@ Er 1–7 OK: fortsæt med hele [32](32-tf-b-iphone-test.md).
 
 **Gennemført (Linux, intet netværk til Expo/Apple):**
 - Forberedelse (`9d00428`, `claude/tfb-build-prep`): trin 4's `npx expo config --type introspect --json` med `tf-a`-profilens env viser `2.0.0`, `9`, `dk.asstudio.footballclubinc`, `CFBundleVersion 9`, `CFBundleDisplayName FC Inc.`; med `production`-profilens env `2.0.0` / `10`.
-- På `claude/next-integration` @ `4f3ecb0` (alle runde 3-spor inkl. A2): `eas.json` `tf-a` har præcis de 36 flag i tabellen i samme rækkefølge (kontrolleret med kommandoen i trin 4 mod tabellen), og målrettede checks `contracts-flags`, `tfa-profile`, `production-profile`, `flag-consumers` og `launch-flags-smoke` er grønne. Den fulde suite er **ikke** kørt på `<TF-B-COMMIT>` i dette dokument.
+- På `claude/next-integration` @ `1bbaaff` (alle runde 3-spor inkl. A2 og slutreview-rettelser): `eas.json` `tf-a` har præcis de 36 flag i tabellen i samme rækkefølge (kontrolleret med kommandoen i trin 4 mod tabellen), og målrettede checks `contracts-flags`, `tfa-profile`, `production-profile`, `flag-consumers` og `launch-flags-smoke` er grønne. Fuld suite på `1bbaaff`: 90 bestået, 0 fejlet, 1 sprunget over (se [33](33-tf-b-pakke.md)).
 
 **Antagelse:** at EAS bruger profilens `env` (inkl. `FCI_APP_VERSION`/`FCI_IOS_BUILD_NUMBER`), når den læser `app.config.js` til build og upload (som ved TF-A; ikke afprøvet mod Expo herfra). Trin 5 viser versionen på expo.dev: **STOP**, hvis den ikke er 2.0.0 (9).
