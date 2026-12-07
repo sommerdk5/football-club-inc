@@ -97,7 +97,9 @@ function MatchdayHub() {
   const c = useColors();
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S1/S2; OFF = RC text
-  const kicker = useSeasonKicker(fs(11), 156); // D5: fit in 2 lines; 156 = scroll 2×14 + card 2×14 + 2 border + ring 84 + gap 14
+  // c-new: with ui.hudUnified the ring is hidden (C3), so the first-frame inset drops ring 84 + gap 14 (156 → 58).
+  const unifiedHud = useFeatureFlag('ui.hudUnified');
+  const kicker = useSeasonKicker(fs(11), unifiedHud ? 58 : 156); // D5: fit in 2 lines; 156 = scroll 2×14 + card 2×14 + 2 border + ring 84 + gap 14
   const simple = useFeatureFlag('league.simplified'); // F4: short hero, info taps, plain words; OFF = RC
   const [filter, setFilter] = useState<number | 'all'>('all');
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());

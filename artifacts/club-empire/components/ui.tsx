@@ -7,7 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useColors } from '@/hooks/useColors';
-import { bannerBottom, bottomSpace, toastBottom, type TabBarKind } from '@/components/dockLayout';
+import { bannerBottom, bottomSpace, priceFirst, toastBottom, type TabBarKind } from '@/components/dockLayout';
 import { economy, suggestions } from '@/game/engine';
 import { headerKickerCached, hudMatchday } from '@/game/league/views';
 import { clock, money, useGameActions, useGameSelector, useGameSnapshot, useGameUi, type Banner } from '@/context/GameContext';
@@ -665,6 +665,7 @@ export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 
   // VoiceOver reads the RC caption (not the 4-digit display) plus the exact price when known.
   const exactText = exact !== undefined && typographyOn() ? exactMoneyText(exact) : null;
   const shown = (t: string) => (raw ? t : sig4Text(t));
+  const dockSub = dockLine && sub ? priceFirst(shown(sub)) : null;
   return (
     <Pressable
       testID={testID}
@@ -681,7 +682,13 @@ export function Btn({ label, sub, onPress, disabled, reason: reasonProp, kind = 
       }]}
     >
       <Text style={{ color: fg, fontFamily: F.b, fontSize: small ? 13 : 15 }}>{shown(label)}</Text>
-      {sub ? <Text numberOfLines={dockLine ? 1 : undefined} style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85 }}>{shown(sub)}</Text> : null}
+      {sub ? (dockLine && dockSub ? (
+        // Delta review N1: in the dock the price comes first and is never truncated; only the rest may end in "…".
+        <View testID={testID ? `${testID}-sub` : undefined} style={{ flexDirection: 'row', maxWidth: '100%' }}>
+          <Text style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85, flexShrink: 0 }}>{dockSub.price}</Text>
+          {dockSub.rest ? <Text numberOfLines={1} style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85, flexShrink: 1 }}>{` · ${dockSub.rest}`}</Text> : null}
+        </View>
+      ) : <Text numberOfLines={dockLine ? 1 : undefined} style={{ color: fg, fontFamily: F.m, fontSize: fs(11), opacity: disabled ? 1 : 0.85 }}>{shown(sub)}</Text>) : null}
     </Pressable>
   );
 }

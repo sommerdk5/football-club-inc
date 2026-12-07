@@ -22,6 +22,20 @@ export const DOCK_ESTIMATE = 72;
 /** Toasts sit above the banner area as in RC (RC: +96 when a banner shows). */
 export const toastBottom = (base: number, banner: boolean): number => (banner ? base + 96 : base);
 
+// --- Delta review N1 (ui.hudUnified): the dock subtitle is one line, but its price is never cut --------
+/** Splits "+ Coaches $11.00 · 10/10" into the price ("$11.00", rendered first and never truncated) and the
+ *  rest ("+ Coaches · 10/10", may end in "…"). Null when the text holds no price (then RC one line). */
+const PRICE = /-?\$[0-9][0-9.,]*(?:Qa|[KMBT])?/;
+export function priceFirst(text: string): { price: string; rest: string } | null {
+  const m = PRICE.exec(text);
+  if (!m) return null;
+  const rest = (text.slice(0, m.index) + text.slice(m.index + m[0].length))
+    .replace(/\s+/g, ' ').replace(/\s+·/g, ' ·').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
+  return { price: m[0], rest };
+}
+/** Text width of the left dock button (flex 1.3 of 2.3, row gap 10, screen padding 2×14, Btn padding 2×16). */
+export const dockSignTextWidth = (screenWidth: number): number => ((screenWidth - 28 - 10) * 1.3) / 2.3 - 32;
+
 // --- Round 3 TF-A-04 / TF-A-05 (flag ui.hudUnified): one bottom-space rule for every Screen --------
 /**
  * Which tab bar sits over the screen: 'native' = iOS 26 NativeTabs (liquid glass), 'classic' = JS
