@@ -382,3 +382,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - TF-B-commit **`1bbaaff`** (claude/next-integration), 2.0.0 (9), profil `tf-a`, 36 flag. Pakke: `CLAUDE_REVIEW/testflight/33-tf-b-pakke.md` (a47bc14).
 - Tests: fuld suite 90/0/1 @1bbaaff; T2-full 91/0/1, T2-seeds 60/60, 250 sæsoner 0 afvigelser, upgrade-path 272/272, køb 99/99, reklametiming 0 afvigelser @4f3ecb0. Slutreview + 2 delta-reviews: GO med kendte fejl.
 - Anbefaling: **GO**. Der bygges intet før ejerens "godkendt build TF-B".
+
+## TF-B godkendt til build (ejeren, 7. dec 2026) – status: Beslutning godkendt
+- "godkendt build TF-B": version 2.0.0 (9), commit **`1bbaaff`**, gren `claude/next-integration`. Build-vejledning 31 og iPhone-tjekliste 32 følges.
+- Den godkendte kode og konfiguration fastholdes; ingen ændringer før build.
+- **Ikke godkendt:** produktionsbuild 10, produktionsændringer og offentlig lancering.
