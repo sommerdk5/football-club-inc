@@ -44,7 +44,8 @@ export function roadSteps(game: Game, roadFirst: boolean): RoadStep[] {
   // stadium step that follows is the real next goal and not shown as finished out of order.
   if (!roadFirst) return [space, training, stadium, senior, match];
   const seniorReady = el.seniorCount >= el.minimum && game.unlocked[4];
-  return [space, training, { ...senior, done: seniorReady || el.eligible }, stadium, match];
+  // N-2: title-case button text on the flag-ON path only (the OFF list above stays RC text).
+  return [space, training, { ...senior, done: seniorReady || el.eligible }, { ...stadium, action: 'Open Stadium' }, match];
 }
 
 export type GoalCta =
@@ -263,7 +264,16 @@ export function guardSeen(prev: TapGuard | null, key: string, now: number): TapG
   return prev.key === key ? prev : { key, at: now };
 }
 /** Identity of the goal button's action: goal and engine action type (route = navigation). */
-export const goalKey = (n: Pick<NextGoal, 'id' | 'cta'>): string => `${n.id}:${n.cta.kind === 'action' ? n.cta.action.type : 'route'}`;
+/**
+ * Final review N2: the key names the button's full meaning: the goal, the exact action with its
+ * target (facility key, player id, ...) and the price. "+ Kit · $5.00" → "+ Lockers · $10.00" under
+ * the same goal is a new key, so a double tap never buys the second target unguarded.
+ */
+export const goalKey = (n: Pick<NextGoal, 'id' | 'cta'>): string =>
+  n.cta.kind === 'action' ? `${n.id}:${JSON.stringify(n.cta.action)}:${n.cta.cost}` : `${n.id}:route:${JSON.stringify(n.cta.route)}`;
+/** Dock guard key (N2): "Make room" names its facility and price; a signing names its price. */
+export const dockKey = (mode: 'sign' | 'room', cost: number, room: { key: string; cost: number } | null): string =>
+  mode === 'room' && room ? `room:${room.key}:${room.cost}` : `sign:${cost}`;
 
 /**
  * Visual review I-6: with the stadium goal card on Club (flag club.stadiumGoal), stadium guidance is

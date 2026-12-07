@@ -11,6 +11,7 @@ import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { OfficeDetail } from '@/components/OfficePanel';
 import { OFFICES } from '@/game/offices';
 import { fs } from '@/components/typography';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 
 export type UpgradeTarget = GroundTarget | { kind: 'build-stadium' };
 const FACILITY_NAMES: Record<FacilityKey, string> = {
@@ -27,6 +28,8 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
   // Closed: select a constant so the always-mounted sheet never re-renders on the tick.
   // Open: follow the live game (it shows available cash).
   const game = useGameSelector((g) => (target ? g : null));
+  // N-2 (onboarding.roadFirst): title-case "Open Stadium" on the flag-ON path; OFF keeps the RC text.
+  const roadFirst = useFeatureFlag('onboarding.roadFirst');
   if (!game || !target) return null;
   // The Recruitment Office is a one-time office now; its old facility tap routes here.
   const officeKey = target.kind === 'office' ? target.key : target.kind === 'facility' && target.key === 'recruitment' ? 'recruitment' : null;
@@ -92,7 +95,7 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
           <Btn testID={building ? 'ground-build-stadium' : `ground-upgrade-${target.key}`} label={building ? 'Build stadium' : facility ? 'Buy upgrade' : 'Build / upgrade'} sub={money(price)}
             disabled={Boolean(reason)} reason={reason}
             onPress={() => { dispatch(action); onClose(); }} />
-          {stadiumNeeded && <Btn testID="ground-go-build-stadium" kind="dark" label="Open stadium" onPress={() => { onClose(); router.push({ pathname: '/business', params: { tab: 'stadium' } }); }} />}
+          {stadiumNeeded && <Btn testID="ground-go-build-stadium" kind="dark" label={roadFirst ? 'Open Stadium' : 'Open stadium'} onPress={() => { onClose(); router.push({ pathname: '/business', params: { tab: 'stadium' } }); }} />}
           <Btn kind="ghost" testID="ground-upgrade-close" label="Back to club grounds" onPress={onClose} />
         </ScrollView>
       </View>

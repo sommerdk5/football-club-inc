@@ -109,3 +109,12 @@ Afdelinger: C Children, Y Youth, T Talent, A Academy, S Senior (· = låst). "Ro
   - Banner-timeren genstartes nu som i RC (`bannerUpdate`).
   - Banner-state og dermed annonce-gaten har derfor præcis samme tidsforløb med flaget ON som OFF. Det er testet i 100 ms-trin og mutationstestet.
 - **I-6:** når stadionmålkortet (`club.stadiumGoal`) er på Club, foreslår kortet med næste mål aldrig et stadiontrin. Efter Road viser det ligamålet. Begge knapper hedder "Open Stadium". Test: de to kort modsiger aldrig hinanden.
+
+## Rettelser fra delta-reviewen (N2, N-2)
+
+- **N2:** spærrenøglen på kortet med næste mål indeholder nu målet, hele handlingen med mål (facilitet/id) og prisen (`goalKey`).
+  - Docken følger samme regel: "Make room" bruger facilitet og pris, og "Sign a player" bruger prisen (`dockKey`).
+  - Proben i onboarding-road (4f) kører 20 seeds × 30 min med en spiller, der følger målene, og sammenligner hver render med den forrige.
+  - Med den gamle nøgle var 161 af 376 kortskift og 377 af 599 dockskift ubeskyttede. Med den nye nøgle er tallet 0 for både kort og dock.
+- **N-2:** "Open Stadium" har nu stort S, men kun hvor flag-ON-stien viser teksten: vejens ON-liste og GroundUpgrade-knappen, når `onboarding.roadFirst` er ON.
+  - RC-teksten "Open stadium" er uændret med flaget OFF (RC-`FirstSteps`, clubModel og GroundUpgrade). Det er testet.
