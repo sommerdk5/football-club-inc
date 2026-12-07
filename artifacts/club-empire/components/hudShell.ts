@@ -49,8 +49,16 @@ export type HudRows = {
   /** Quick-action chips. */
   quick: boolean;
 };
-export function hudRows(variant: HudVariant, unified: boolean, pathname: string): HudRows {
-  if (unified) return { shell: 'unified', ring: false, netUnderCash: true, pills: false, strip: true, quick: pathname === CLUB_PATH };
+/** Visual check I-3 (320×568): below this window height the Club HUD drops its quick-action row, so the
+ *  next-goal card and stadium card get room between the HUD and the dock (the dock and the next-goal card
+ *  carry the same main actions). iPhone SE 1st gen is 568 pt; SE 2/3 (667) keeps the row. */
+export const SHORT_SCREEN_HEIGHT = 600;
+/** Visual check I-4: below this width (320 pt, also Display Zoom on mini) at most 2 chips, so none is cut at the edge. */
+export const NARROW_SCREEN_WIDTH = 360;
+export const quickChipLimit = (width: number): number | undefined => (width < NARROW_SCREEN_WIDTH ? 2 : undefined);
+
+export function hudRows(variant: HudVariant, unified: boolean, pathname: string, windowHeight = Infinity): HudRows {
+  if (unified) return { shell: 'unified', ring: false, netUnderCash: true, pills: false, strip: true, quick: pathname === CLUB_PATH && !(windowHeight < SHORT_SCREEN_HEIGHT) };
   if (variant === 'compact') return { shell: 'compact', ring: true, netUnderCash: true, pills: false, strip: false, quick: false };
   return { shell: 'rc', ring: false, netUnderCash: false, pills: true, strip: false, quick: true };
 }
@@ -66,10 +74,24 @@ export const HUD_V = Object.freeze({
   gap: 8,
   /** hudPill: 7 pt padding + 13 pt value line (≈ 16 pt) = 30 pt. */
   pill: 30,
-  /** Quick chips: minHeight 44. */
+  /** Quick chips: minHeight 44 (one title line at 1.0×). */
   quick: 44,
+  /** Chip text lines (s.chip paddingVertical 6; Inter line ≈ 1.21 × size): title 12 pt, price fs(11) → 12 pt. */
+  chipPad: 6,
+  chipTitle: 12,
+  chipPrice: 12,
+  lineFactor: 1.21,
   padBottom: 12,
 });
+
+/** Height of the quick-chip row: the tallest chip. With ui.nameFit a title may wrap to 2 lines, and
+ *  Dynamic Type (HUD cap 1.3×) scales the text; never below the 44 pt minHeight. The row is in the
+ *  header's normal flow, so a taller row pushes the screen content down instead of overlapping it. */
+export function quickRowHeight(titleLines: 1 | 2 = 1, scale = 1): number {
+  const V = HUD_V;
+  const s = Math.min(Math.max(1, scale), 1.3);
+  return Math.max(V.quick, Math.ceil(2 * V.chipPad + (titleLines * V.chipTitle + V.chipPrice) * V.lineFactor * s));
+}
 
 export type HudSlot = { top: number; height: number };
 export type HudSlots = {
@@ -87,7 +109,7 @@ export type HudSlots = {
  * name, division and cash only). Pure geometry for the headless check: with ui.hudUnified ON the
  * economy and matchday slots must be identical on every tab.
  */
-export function hudSlots(rows: HudRows, stackedNameRow = 0): HudSlots {
+export function hudSlots(rows: HudRows, stackedNameRow = 0, quickHeight: number = HUD_V.quick): HudSlots {
   const V = HUD_V;
   const id = V.padTop + stackedNameRow;
   const economy = { top: id, height: V.identity };
@@ -100,6 +122,6 @@ export function hudSlots(rows: HudRows, stackedNameRow = 0): HudSlots {
     matchday = { kind: rows.strip ? 'strip' : 'pill', top: y, height: V.pill };
     y += V.pill;
   }
-  if (rows.quick) { y += V.gap; quick = { top: y, height: V.quick }; y += V.quick; }
+  if (rows.quick) { y += V.gap; quick = { top: y, height: quickHeight }; y += quickHeight; }
   return { economy, matchday, quick, height: y + V.padBottom };
 }

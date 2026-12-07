@@ -44,6 +44,69 @@ for (const hudV2 of [false, true]) for (const stackedRow of [0, 22]) {
 ok(!same(slotsFor(true, false, '/').matchday, slotsFor(true, false, '/squad').matchday), 'baseline ui.hudV2: Club pill vs compact ring differ (product review issue 4)');
 ok(same(slotsFor(false, false, '/').matchday, slotsFor(false, false, '/squad').matchday), 'baseline RC (all OFF): already the same everywhere');
 
+// Review C2: with ui.nameFit at 1.3× a quick chip wraps to 2 lines (~56 pt at 1.0×). The model follows the
+// chip geometry in ui.tsx, the shared rows do not move, and the taller row only pushes content down.
+{
+  const ui0 = src('components/ui.tsx');
+  ok(/chip: \{ borderRadius: 14, paddingHorizontal: 12, paddingVertical: (\d+), minWidth: 74, minHeight: (\d+),/.exec(ui0)?.slice(1).map(Number).join() === `${H.HUD_V.chipPad},${H.HUD_V.quick}`
+    && /chipT: \{ fontFamily: F\.b, fontSize: 12,/.test(ui0) && /chipS: \{ fontFamily: F\.m, fontSize: fs\(11\),/.test(ui0), 'chip model = ui.tsx chip geometry (padding 6, minHeight 44, title 12, price fs(11) ≤ 12)');
+  ok(H.quickRowHeight(1, 1) === 44 && H.quickRowHeight(2, 1) === 56 && H.quickRowHeight(2, 1.3) > 56 && H.quickRowHeight(2, 2) === H.quickRowHeight(2, 1.3), '2-line chip: 56 pt at 1.0×, taller at the 1.3× cap, never beyond it');
+  for (const [lines, scale] of [[1, 1], [2, 1], [1, 1.3], [2, 1.3]] as const) {
+    const q = H.quickRowHeight(lines, scale);
+    const rows = H.hudRows('rc', true, '/');
+    const a = H.hudSlots(rows, 0, q), b = H.hudSlots(rows, 0);
+    ok(same(a.economy, b.economy) && same(a.matchday, b.matchday) && a.quick!.top === b.quick!.top && a.quick!.height === q && a.height === b.height + (q - H.HUD_V.quick),
+      `quick row ${lines} line(s) ×${scale}: ${q} pt, shared rows fixed, header grows by ${q - H.HUD_V.quick} pt`);
+  }
+  ok(/<CashFit\.Provider value=\{cashFit\}>\{header\}<\/CashFit\.Provider>\n\s+\{scroll \? \(/.test(ui0) && !/header: \{[^}]*position/.test(ui0) && !/hud-quick[^\n]*position: 'absolute'/.test(ui0),
+    'header (with the quick row) is in normal flow above the content: a taller chip cannot overlap it');
+}
+const uiR = src('components/ui.tsx');
+// Visual check I-3 (320×568, iPhone SE 1st gen): enough room between HUD and dock on Club. The dock is in
+// normal flow, so the scroll content always ends above it (bottom inset = dock height); the viewport must
+// still hold a next-goal card with its button. Model: top inset 20, no home indicator, classic bar 49,
+// stacked identity (+40), dock = DOCK_ESTIMATE + bottomSpace.dock.
+{
+  ok(H.hudRows('rc', true, '/', 568).quick === false && H.hudRows('rc', true, '/', 667).quick === true && H.hudRows('rc', true, '/', 844).quick === true
+    && H.hudRows('rc', true, '/', Number.NaN).quick === true && H.hudRows('rc', false, '/', 568).quick === true, 'quick row dropped only below 600 pt tall, only with ui.hudUnified');
+  const viewport = (h: number, top: number, home: number, stacked: number, winH: number) => {
+    const hud = H.hudSlots(H.hudRows('rc', true, '/', winH), stacked).height;
+    const dock = D.DOCK_ESTIMATE + D.bottomSpace(true, { kind: 'classic', web: false, insetBottom: home, homeIndicator: home, measured: home + 49 }).dock;
+    return h - top - hud - dock;
+  };
+  const se = viewport(568, 20, 0, 40, 568);
+  ok(se >= 260, `320×568 Club: ${se} pt between HUD and dock (≥ 260: next-goal card with its button)`);
+  ok(viewport(568, 20, 0, 40, 9999) < 260, 'without the I-3 rule the same screen would be below 260 pt (the observed defect)');
+  ok(viewport(667, 20, 0, 40, 667) >= 300 && viewport(844, 59, 34, 0, 844) >= 400, 'SE 2/3 and 390×844 keep the quick row with room to spare');
+  ok(/<View testID="screen-dock"[^\n]*\n[^\n]*\n\s+<DockLine\.Provider value=\{unified\}>\{dock\}<\/DockLine\.Provider>/.test(uiR)
+    && /<Text numberOfLines=\{dockLine \? 1 : undefined\} style=\{\{ color: fg, fontFamily: F\.m, fontSize: fs\(11\)/.test(uiR), 'dock button subtitles: one line with ui.hudUnified (VoiceOver keeps the full text), RC otherwise');
+  ok(/const rows = hudRows\(variant, unified, pathname, winH\);/.test(uiR), 'Screen passes the window height');
+}
+// Visual check I-4: at most 2 chips below 360 pt, in a fixed flex row (no chip cut at the edge).
+{
+  ok(H.quickChipLimit(320) === 2 && H.quickChipLimit(359) === 2 && H.quickChipLimit(375) === undefined && H.quickChipLimit(430) === undefined, 'chip limit only below 360 pt');
+  ok(/\{rows\.quick && <QuickChips style=\{\{ marginTop: 8 \}\} max=\{quickChipLimit\(winW\)\} \/>\}/.test(uiR) && /max !== undefined && \{ flex: 1, minWidth: 0 \}/.test(uiR)
+    && /const Row: [^\n]*= max === undefined \? ScrollView : View;/.test(uiR) && /\n      <QuickChips \/>\n/.test(uiR), 'unified Club row limited and flexed; RC Hud keeps the unlimited scroller');
+}
+// Visual check I-1: with ui.hudUnified the kicker never cuts the team name: "DIV n · TEAM" or "DIV n".
+{
+  for (const width of [320, 375, 390, 430]) for (const team of ['WHEATLEY CROSS CHILDREN LAPWINGS', 'YEWBANK CHILDREN COMETS', 'SAND']) for (const scale of [1, 1.3]) {
+    const i = { width, variant: 'unified' as const, gear: true, column: 110, scale, kickerSize: 12, title: 'Club grounds', kicker: `DIV 5 · ${team}`, name: 'Testbridge Rovers' };
+    const f = F.headerFit({ ...i, shortKicker: true });
+    const ok1 = F.textWidth(f.kicker, 12 * scale, F.KICKER_LETTER_SPACING) * 1.05 + 2 <= f.room;
+    ok(ok1 && f.kicker.startsWith('DIV 5'), `w${width} ×${scale} "${team}": kicker "${f.kicker}" fits whole`);
+    ok(F.headerFit(i).kicker === F.headerFit({ ...i, shortKicker: false }).kicker, 'without shortKicker: earlier rule unchanged');
+  }
+  ok(/name: club\.name, shortKicker: unified \}\);/.test(uiR), 'Screen: short kicker only with ui.hudUnified');
+}
+
+// Review C3: with ui.hudUnified the League hero ring (same clock as the HUD strip) is hidden; OFF unchanged.
+{
+  const lg = src('app/(tabs)/league.tsx');
+  const fn = lg.slice(lg.indexOf('function MatchdayRing() {'), lg.indexOf('function ClockText()'));
+  ok(/const unified = useFeatureFlag\('ui\.hudUnified'\);\n\s+const \{ frac, value, waiting, a11y \} = useGameSelector\(hudMatchday, shallowEqual\);\n\s+if \(unified\) return null;\n\s+return \(\n\s+<View accessible accessibilityLabel=\{a11y\}>\n\s+<Ring frac=\{frac\} label=\{value\} sub=\{waiting \? 'PLAYERS' : 'KICK-OFF'\} \/>/.test(fn), 'League ring: hidden only with ui.hudUnified, RC ring otherwise');
+}
+
 // Header identity fit: identical on every tab at one width (stacking does not depend on the tab title).
 const NAMES = ['Testbridge Rovers', 'FC United', 'Felipe Rodríguez Medina Athletic', 'Real Sociedad de Futbol Ciudad Grande'];
 const TITLES = ['Club grounds', 'Squad', 'League', 'Business', 'History'];
@@ -105,7 +168,7 @@ ok(/<SurfaceStatusBar surface="lightHeader" \/><HistoryScreen \/>/.test(src('app
 // --- Wiring ----------------------------------------------------------------------------------------
 const ui = src('components/ui.tsx');
 ok(/const space = bottomSpace\(unified, \{\n\s+kind: React\.useContext\(TabBarKindContext\), web: Platform\.OS === 'web', insetBottom: insets\.bottom,\n\s+homeIndicator: initialWindowMetrics\?\.insets\.bottom, measured: React\.useContext\(BottomTabBarHeightContext\),/.test(ui), 'Screen: one bottom rule from the real tab bar');
-ok(/\{rows\.strip && <View style=\{\[s\.row, \{ marginTop: 8 \}\]\}><MatchdayPill \/><\/View>\}/.test(ui) && /\{rows\.quick && <QuickChips style=\{\{ marginTop: 8 \}\} \/>\}/.test(ui) && /\{rows\.ring && <MatchdayRingHud \/>\}/.test(ui), 'unified rows: strip (row 2), quick chips (Club, row 3); ring only on compact');
+ok(/\{rows\.strip && <View style=\{\[s\.row, \{ marginTop: 8 \}\]\}><MatchdayPill \/><\/View>\}/.test(ui) && /\{rows\.quick && <QuickChips style=\{\{ marginTop: 8 \}\} max=\{quickChipLimit\(winW\)\} \/>\}/.test(ui) && /\{rows\.ring && <MatchdayRingHud \/>\}/.test(ui), 'unified rows: strip (row 2), quick chips (Club, row 3); ring only on compact');
 // Review R1: flag OFF (RC Hud) still renders the quick actions.
 {
   const hudFn = ui.slice(ui.indexOf('function Hud() {'), ui.indexOf('/** Quick-action chips'));
