@@ -377,3 +377,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Samlet regressionstest, visuel kontrol og kontrol af samspil efter integration (ikke kun pr. spor).
 - iPhone-tjekliste praktisk og prioriteret.
 - Endelig TF-B-pakke: præcist commit, testresultater, kendte fejl, GO/NO-GO-anbefaling. **Stop ved godkendelse til build af TF-B.** Ingen nye funktioner; mål 20. december.
+
+## TF-B-pakke fremlagt (koordinator, 7. dec 2026) – status: afventer ejerens godkendelse
+- TF-B-commit **`1bbaaff`** (claude/next-integration), 2.0.0 (9), profil `tf-a`, 36 flag. Pakke: `CLAUDE_REVIEW/testflight/33-tf-b-pakke.md` (a47bc14).
+- Tests: fuld suite 90/0/1 @1bbaaff; T2-full 91/0/1, T2-seeds 60/60, 250 sæsoner 0 afvigelser, upgrade-path 272/272, køb 99/99, reklametiming 0 afvigelser @4f3ecb0. Slutreview + 2 delta-reviews: GO med kendte fejl.
+- Anbefaling: **GO**. Der bygges intet før ejerens "godkendt build TF-B".
