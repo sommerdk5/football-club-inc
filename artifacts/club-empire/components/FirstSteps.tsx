@@ -8,7 +8,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { Bar, Btn, Card, CostBtn, F, Muted, tap } from '@/components/ui';
 import { fs } from '@/components/typography';
-import { cashLock, dockTapAllowed, goalKey, goalStageHint, guardSeen, makeRoom, makeRoomAction, nextGoal, withRecruitPrice, type GoalCta, type StageHint, type TapGuard } from '@/components/onboardingGoal';
+import { cashLock, dockKey, dockTapAllowed, goalKey, goalStageHint, guardSeen, makeRoom, makeRoomAction, nextGoal, withRecruitPrice, type GoalCta, type StageHint, type TapGuard } from '@/components/onboardingGoal';
 
 type Step = { id: string; title: string; detail: string; done: boolean; action: string; onPress: () => void };
 
@@ -123,7 +123,7 @@ export function NextGoalCard({ game, stage = null }: { game: Game; stage?: Stage
   // Final review M1: the button changes meaning in place (e.g. "Sign a player" → "+ Coaches" when the
   // squad fills); ignore taps for DOCK_SWITCH_GUARD_MS after its action changes, as the dock does.
   const seen = useRef<TapGuard | null>(null);
-  seen.current = guardSeen(seen.current, goalKey(goal), Date.now());
+  seen.current = guardSeen(seen.current, goalKey({ id: goal.id, cta }), Date.now());
   const run = () => {
     if (!dockTapAllowed(seen.current!.at, Date.now())) return;
     if (cta.kind === 'action') dispatch(cta.action); else router.push(cta.route as never);
@@ -162,14 +162,15 @@ export function DockSignButton({ game, cost, total, cap }: { game: Game; cost: n
   const net = useGameSelector((g) => economy(g).net);
   // Review R1: the button changes meaning in place; ignore taps for a moment after it does.
   const mode = total < cap ? 'sign' : 'room';
+  const r = mode === 'room' ? makeRoom(game) : null;
   const seen = useRef<TapGuard | null>(null);
-  seen.current = guardSeen(seen.current, mode, Date.now());
+  seen.current = guardSeen(seen.current, dockKey(mode, cost, r), Date.now());
   const guarded = (fn: () => void) => () => { if (dockTapAllowed(seen.current!.at, Date.now())) fn(); };
   if (mode === 'sign') {
     return <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap}`} cost={cost}
       onPress={guarded(() => dispatch({ type: 'recruit' }))} />;
   }
-  const r = makeRoom(game);
+  if (!r) return null;
   return <CostBtn testID="make-room" kind="primary" label="Make room" sub={`${r.label} ${money(r.cost)} · ${total}/${cap}`} cost={r.cost}
     short={(shortfall) => cashLock(r.cost, r.cost - shortfall, net) ?? ''}
     onPress={guarded(() => dispatch(makeRoomAction(game)))} />;

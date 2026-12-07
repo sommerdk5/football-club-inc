@@ -7,7 +7,7 @@ import { formatMoney } from './money';
 import { CAPACITY_KEYS } from './engine';
 import { clubSteps } from '../components/club/clubModel';
 import {
-  actionBlock, bottleneck, goalStageHint, makeRoomAction, dockTapAllowed, goalKey, guardSeen, DOCK_SWITCH_GUARD_MS, liveCta, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
+  actionBlock, bottleneck, goalStageHint, makeRoomAction, dockTapAllowed, dockKey, goalKey, guardSeen, DOCK_SWITCH_GUARD_MS, liveCta, capacityAfter, cashLock, makeRoom, nextGoal, roadSteps, roomText, signLock, type GoalId, type NextGoal,
 } from '../components/onboardingGoal';
 
 // F1 (round 3, flag onboarding.roadFirst): next goal, locked reasons, no dead ends, and scripted
@@ -255,7 +255,7 @@ for (const on of [false, true]) {
   eq(DOCK_SWITCH_GUARD_MS, 1000, 'guard ≈ 1 s');
   const fsrc = readFileSync('components/FirstSteps.tsx', 'utf8');
   const dock = fsrc.slice(fsrc.indexOf('export function DockSignButton'));
-  ok(dock.includes('seen.current = guardSeen(seen.current, mode, Date.now());') && dock.includes('if (dockTapAllowed(seen.current!.at, Date.now())) fn();')
+  ok(dock.includes('seen.current = guardSeen(seen.current, dockKey(mode, cost, r), Date.now());') && dock.includes('if (dockTapAllowed(seen.current!.at, Date.now())) fn();')
     && dock.includes("onPress={guarded(() => dispatch({ type: 'recruit' }))}"), 'both dock actions go through the guard');
   // R2: in debt with room the card prices the signing as the engine charges it (free rescue).
   const base = act(act(act(createGame(START), { type: 'buy', key: 'coaches' }).game, { type: 'buy', key: 'balls' }).game, { type: 'buy', key: 'equipment' }).game;
@@ -308,8 +308,72 @@ for (const on of [false, true]) {
   eq(guardSeen(null, 'a', 5), { key: 'a', at: -Infinity }, 'first render does not arm the guard');
   const src = readFileSync('components/FirstSteps.tsx', 'utf8');
   const card = src.slice(src.indexOf('export function NextGoalCard'), src.indexOf('export function DockSignButton'));
-  ok(card.includes('seen.current = guardSeen(seen.current, goalKey(goal), Date.now());') && card.includes('if (!dockTapAllowed(seen.current!.at, Date.now())) return;')
+  ok(card.includes('seen.current = guardSeen(seen.current, goalKey({ id: goal.id, cta }), Date.now());') && card.includes('if (!dockTapAllowed(seen.current!.at, Date.now())) return;')
     && /onPress=\{run\}/.test(card) && (card.match(/dispatch\(/g) ?? []).length === 1, 'card: every press goes through the guard');
+}
+
+// 4f. Final review N2: the guard key changes whenever the button's target or price changes in place.
+// Probe as in the review: 20 seeds, a goal follower tapping card and dock every few seconds; the card
+// and dock are "rendered" every second and each change of what the button does (label, action with
+// its target, price) between two renders must come with a new key. The old keys (goal id + action
+// type, dock mode) are counted too, to show the probe sees the gap.
+{
+  type View = { key: string; old: string; what: string };
+  const cardView = (g: Game): View => {
+    const n = nextGoal(g);
+    const cta = liveCta(n.cta, g);
+    return { key: goalKey({ id: n.id, cta }), old: `${n.id}:${cta.kind === 'action' ? cta.action.type : 'route'}`,
+      what: cta.kind === 'action' ? `${cta.label}|${JSON.stringify(cta.action)}|${cta.cost}` : `${cta.label}|${JSON.stringify(cta.route)}` };
+  };
+  const dockView = (g: Game): View => {
+    const total = count(g), cap = capacities(g).total, cost = recruitPrice(g);
+    const mode = total < cap ? 'sign' : 'room';
+    const r = mode === 'room' ? makeRoom(g) : null;
+    return { key: dockKey(mode, cost, r), old: mode, what: r ? `room|${r.label}|${JSON.stringify(makeRoomAction(g))}|${r.cost}` : `sign|${cost}` };
+  };
+  let changes = 0, unguarded = 0, oldUnguarded = 0, dockChanges = 0, dockUnguarded = 0, dockOld = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    let g = createGame(START + seed * 7919);
+    const every = 5 + (seed % 7) * 4; // 5..29 s between taps
+    let pc = cardView(g), pd = dockView(g);
+    for (let s = 1; s <= 30 * 60; s++) {
+      g = advance(g, 1);
+      if (s % every === 0) {
+        const n = nextGoal(g);
+        const cta = liveCta(n.cta, g);
+        if (cta.kind === 'action' && g.cash >= cta.cost) g = act(g, cta.action).game;
+        const room = count(g) >= capacities(g).total;
+        const a: Action = room ? makeRoomAction(g) : { type: 'recruit' };
+        if (g.cash >= (room ? makeRoom(g).cost : recruitPrice(g))) g = act(g, a).game;
+      }
+      const c = cardView(g), d = dockView(g);
+      if (c.what !== pc.what) { changes++; if (c.key === pc.key) unguarded++; if (c.old === pc.old) oldUnguarded++; }
+      if (d.what !== pd.what) { dockChanges++; if (d.key === pd.key) dockUnguarded++; if (d.old === pd.old) dockOld++; }
+      pc = c; pd = d;
+    }
+  }
+  ok(changes > 100 && oldUnguarded > 0, `probe sees card changes (${changes}) and the old key's gap (${oldUnguarded} unguarded)`);
+  eq(unguarded, 0, `card: 0 unguarded target/price changes in 20 seeds (${changes} changes)`);
+  ok(dockChanges > 20 && dockOld > 0, `probe sees dock changes (${dockChanges}) and the old key's gap (${dockOld} unguarded)`);
+  eq(dockUnguarded, 0, `dock: 0 unguarded target/price changes in 20 seeds (${dockChanges} changes)`);
+  // The case from the review: same goal id, facility switches in place → new key, guard armed.
+  const kit = { id: 'make-room' as GoalId, cta: { kind: 'action' as const, label: '+ Kit · $5.00', action: { type: 'buy', key: 'equipment' } as Action, cost: 5 } };
+  const lockers = { id: 'make-room' as GoalId, cta: { kind: 'action' as const, label: '+ Lockers · $10.00', action: { type: 'buy', key: 'lockers' } as Action, cost: 10 } };
+  const g0 = guardSeen(guardSeen(null, goalKey(kit), 0), goalKey(lockers), 100);
+  ok(!dockTapAllowed(g0.at, 150), 'Kit → Lockers under one goal id arms the guard');
+  ok(goalKey({ ...kit, cta: { ...kit.cta, cost: 6 } }) !== goalKey(kit), 'a price change alone is a new key');
+  ok(dockKey('room', 2, { key: 'equipment', cost: 5 }) !== dockKey('room', 2, { key: 'lockers', cost: 10 }) && dockKey('sign', 2, null) !== dockKey('sign', 3, null), 'dock key names facility and price');
+  console.log(`  N2 probe: card ${changes} changes (old key: ${oldUnguarded} unguarded, new: ${unguarded}); dock ${dockChanges} changes (old: ${dockOld}, new: ${dockUnguarded})`);
+}
+
+// N-2: "Open Stadium" title case only on the flag-ON path; RC text unchanged with the flag OFF.
+{
+  const g = createGame(START);
+  eq(roadSteps(g, true).find((x) => x.id === 'stadium')!.action, 'Open Stadium', 'ON road: "Open Stadium"');
+  eq(roadSteps(g, false).find((x) => x.id === 'stadium')!.action, 'Open stadium', 'OFF road: RC text');
+  const gu = readFileSync('components/GroundUpgrade.tsx', 'utf8');
+  ok(gu.includes("label={roadFirst ? 'Open Stadium' : 'Open stadium'}") && gu.includes("const roadFirst = useFeatureFlag('onboarding.roadFirst');"), 'GroundUpgrade: title case only with the flag ON');
+  ok(readFileSync('components/FirstSteps.tsx', 'utf8').includes("done: game.stadiumOwned, action: 'Open stadium',"), 'RC FirstSteps (flag OFF only) keeps its text');
 }
 
 // 4e. Visual review I-6: the next-goal card and the stadium goal card never contradict each other.
