@@ -82,6 +82,27 @@ const uiR = src('components/ui.tsx');
     && /<Text numberOfLines=\{dockLine \? 1 : undefined\} style=\{\{ color: fg, fontFamily: F\.m, fontSize: fs\(11\)/.test(uiR), 'dock button subtitles: one line with ui.hudUnified (VoiceOver keeps the full text), RC otherwise');
   ok(/const rows = hudRows\(variant, unified, pathname, winH\);/.test(uiR), 'Screen passes the window height');
 }
+// Delta review N1 (owner rule "price visible before every purchase"): in the one-line dock subtitle the price
+// is its own first segment that never truncates, at 320/375/390/430 pt × 1.0/1.3 (Inter Bold estimate, wider
+// than the Medium font used; sig4 amounts as shown on the buttons).
+{
+  const { sig4Text } = await import('../components/typography');
+  const subs = ['+ Coaches $11.00 · 10/10', '+ Clubhouse $12.34M · 250/250', '+ Coaches $968.5K · 200/200', '+ Lockers $1,234,567.89 · 999/999', '$2.00 · 105/105', 'Free rescue · 5/5'];
+  for (const raw of subs) for (const t of [raw, sig4Text(raw, true)]) {
+    const p = D.priceFirst(t);
+    if (!/\$/.test(t)) { ok(p === null, `"${t}": no price, RC one line`); continue; }
+    ok(p !== null && t.includes(p.price) && !p.rest.includes('$') && !/^·|·$|  /.test(p.rest), `"${t}" → "${p?.price}" + "${p?.rest}"`);
+    for (const w of [320, 375, 390, 430]) for (const scale of [1, 1.3]) {
+      const need = F.textWidth(p!.price, 12 * scale) * 1.05 + 2;
+      ok(need <= D.dockSignTextWidth(w), `w${w} ×${scale}: price "${p!.price}" (${need.toFixed(0)} pt) fits the dock button (${D.dockSignTextWidth(w).toFixed(0)} pt) uncut`);
+    }
+  }
+  const uiN = src('components/ui.tsx');
+  ok(/const dockSub = dockLine && sub \? priceFirst\(shown\(sub\)\) : null;/.test(uiN)
+    && /<Text style=\{\{ color: fg, fontFamily: F\.m, fontSize: fs\(11\), opacity: disabled \? 1 : 0\.85, flexShrink: 0 \}\}>\{dockSub\.price\}<\/Text>/.test(uiN)
+    && /<Text numberOfLines=\{1\} [^\n]*flexShrink: 1 \}\}>\{` · \$\{dockSub\.rest\}`\}<\/Text>/.test(uiN), 'dock subtitle: price segment without numberOfLines, only the rest truncates');
+  ok(!/\{dockSub\.price\}[^\n]*numberOfLines|numberOfLines[^\n]*\{dockSub\.price\}/.test(uiN), 'price segment never has numberOfLines');
+}
 // Visual check I-4: at most 2 chips below 360 pt, in a fixed flex row (no chip cut at the edge).
 {
   ok(H.quickChipLimit(320) === 2 && H.quickChipLimit(359) === 2 && H.quickChipLimit(375) === undefined && H.quickChipLimit(430) === undefined, 'chip limit only below 360 pt');
