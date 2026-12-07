@@ -75,6 +75,18 @@ export function mayReplace(current: { kind: BannerKind; at: number } | null, nex
   return !(seasonShowing && isResultBanner(next.kind));
 }
 
+/**
+ * One banner update in GameContext. `show`: set the banner (and haptic). The state timer ALWAYS
+ * restarts at now + durationMs, as in RC 1.2.0, also when a result is dropped behind a showing
+ * season banner (flag ON), so InterstitialPacer sees exactly the RC banner timing (final review m1).
+ */
+export function bannerUpdate(
+  current: { kind: BannerKind; at: number } | null, spec: Pick<BannerSpec, 'banner' | 'durationMs'>, now: number, strip: boolean,
+): { show: boolean; timerMs: number; current: { kind: BannerKind; at: number } | null } {
+  const show = !strip || mayReplace(current, spec.banner, now);
+  return { show, timerMs: spec.durationMs, current: show ? { kind: spec.banner.kind, at: now } : current };
+}
+
 /** Flag ON only: should the strip be on screen at `now`? Never for a stale or unstamped result. */
 export function stripVisible(at: number | undefined, now: number): boolean {
   if (at === undefined || !Number.isFinite(at)) return false;

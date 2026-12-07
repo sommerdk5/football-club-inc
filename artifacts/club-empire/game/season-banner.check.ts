@@ -182,7 +182,7 @@ assert.equal(pickSeasonEvent([match(1)], false), null);
   assert.ok(/else if \(spec\.haptic === 'warning'\) Haptics\.notificationAsync\(Haptics\.NotificationFeedbackType\.Warning\)/.test(gc), 'warning haptic');
   assert.ok(!/kind === 'promoted' \|\| \(\(kind === 'match'/.test(ctx + gc), 'RC kind-based haptic is gone');
   assert.ok(ctx.includes('durationMs: season ? 7000 : combined ? 6000 : 4800'), 'banner timer unchanged (ad pacing reads only the banner)');
-  assert.ok(gc.includes('bannerTimer.current = setTimeout(() => { setBanner(null); bannerNow.current = null; }, spec.durationMs);'), 'GameContext uses the selected timer');
+  assert.ok(gc.includes('bannerTimer.current = setTimeout(() => { setBanner(null); bannerNow.current = null; }, u.timerMs);') && readFileSync('components/matchdayBanner.ts', 'utf8').includes('timerMs: spec.durationMs'), 'GameContext uses the selected timer');
   const ui = readFileSync('components/ui.tsx', 'utf8');
   const mb = ui.slice(ui.indexOf('export function MatchBanner('), ui.indexOf('function MatchdayBanner('));
   assert.ok(/if \(seasonV2 && banner\.kind !== 'match'\) return <SeasonBanner/.test(mb), 'SeasonBanner only with the flag ON');

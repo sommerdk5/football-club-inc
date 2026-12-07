@@ -8,7 +8,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { Bar, Btn, Card, CostBtn, F, Muted, tap } from '@/components/ui';
 import { fs } from '@/components/typography';
-import { cashLock, dockTapAllowed, makeRoom, makeRoomAction, nextGoal, withRecruitPrice, type GoalCta, type StageHint } from '@/components/onboardingGoal';
+import { cashLock, dockTapAllowed, goalKey, goalStageHint, guardSeen, makeRoom, makeRoomAction, nextGoal, withRecruitPrice, type GoalCta, type StageHint, type TapGuard } from '@/components/onboardingGoal';
 
 type Step = { id: string; title: string; detail: string; done: boolean; action: string; onPress: () => void };
 
@@ -112,13 +112,22 @@ export function NextGoalCard({ game, stage = null }: { game: Game; stage?: Stage
   const c = useColors();
   const { dispatch } = useGameActions();
   // The goal ignores cash (no flicker); only the lock line below follows the tick.
-  const goal = useMemo(() => nextGoal(game, stage), [game, stage]);
+  // I-6: the stadium goal card (club.stadiumGoal) owns stadium guidance; no second, conflicting hint.
+  const stadiumCard = useFeatureFlag('club.stadiumGoal');
+  const goal = useMemo(() => nextGoal(game, goalStageHint(stage, stadiumCard)), [game, stage, stadiumCard]);
   // A signing is priced live (rescue recruits are free while in debt), as the dock shows it.
   const signPrice = useGameSelector((g) => (goal.cta.kind === 'action' && goal.cta.action.type === 'recruit' ? recruitPrice(g) : -1));
   const cta = signPrice >= 0 ? withRecruitPrice(goal.cta, signPrice) : goal.cta;
   const lock = useCashLock(cta);
   const locked = goal.blocked ?? lock;
-  const run = () => { if (cta.kind === 'action') dispatch(cta.action); else router.push(cta.route as never); };
+  // Final review M1: the button changes meaning in place (e.g. "Sign a player" → "+ Coaches" when the
+  // squad fills); ignore taps for DOCK_SWITCH_GUARD_MS after its action changes, as the dock does.
+  const seen = useRef<TapGuard | null>(null);
+  seen.current = guardSeen(seen.current, goalKey(goal), Date.now());
+  const run = () => {
+    if (!dockTapAllowed(seen.current!.at, Date.now())) return;
+    if (cta.kind === 'action') dispatch(cta.action); else router.push(cta.route as never);
+  };
   return (
     <View testID="next-goal" accessible={false}
       style={{ backgroundColor: c.card, borderRadius: c.radius + 4, borderWidth: 1.5, borderColor: c.accent, borderBottomWidth: 3, padding: 12, gap: 8 }}>
@@ -153,9 +162,9 @@ export function DockSignButton({ game, cost, total, cap }: { game: Game; cost: n
   const net = useGameSelector((g) => economy(g).net);
   // Review R1: the button changes meaning in place; ignore taps for a moment after it does.
   const mode = total < cap ? 'sign' : 'room';
-  const seen = useRef({ mode, at: -Infinity });
-  if (seen.current.mode !== mode) seen.current = { mode, at: Date.now() };
-  const guarded = (fn: () => void) => () => { if (dockTapAllowed(seen.current.at, Date.now())) fn(); };
+  const seen = useRef<TapGuard | null>(null);
+  seen.current = guardSeen(seen.current, mode, Date.now());
+  const guarded = (fn: () => void) => () => { if (dockTapAllowed(seen.current!.at, Date.now())) fn(); };
   if (mode === 'sign') {
     return <CostBtn testID="recruit" label="Sign a player" sub={`${cost === 0 ? 'Free rescue' : money(cost)} · ${total}/${cap}`} cost={cost}
       onPress={guarded(() => dispatch({ type: 'recruit' }))} />;

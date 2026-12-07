@@ -22,7 +22,7 @@ import { getLiveAdsEnabled } from '@/components/ads';
 import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
 import { milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
 import { isFeatureEnabled } from '@/game/contracts/featureFlags';
-import { mayReplace, selectBanner } from '@/components/matchdayBanner';
+import { bannerUpdate, selectBanner } from '@/components/matchdayBanner';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
@@ -366,16 +366,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     // the banner carries its wall-clock time so a stale result is never shown. OFF: as before.
     const strip = isFeatureEnabled('ui.matchdayBanner');
     const now = Date.now();
-    if (spec && (!strip || mayReplace(bannerNow.current, spec.banner, now))) {
-      setBanner(strip ? { ...spec.banner, at: now } : spec.banner);
-      bannerNow.current = { kind: spec.banner.kind, at: now };
-      if (Platform.OS !== 'web') {
-        if (spec.haptic === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        else if (spec.haptic === 'warning') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-        else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (spec) {
+      // Flag OFF: always shown (as before). ON: a result arriving while a season banner shows is
+      // dropped from view, but the timer restarts exactly as before (ad pacing = RC, review m1).
+      const u = bannerUpdate(bannerNow.current, spec, now, strip);
+      bannerNow.current = u.current;
+      if (u.show) {
+        setBanner(strip ? { ...spec.banner, at: now } : spec.banner);
+        if (Platform.OS !== 'web') {
+          if (spec.haptic === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          else if (spec.haptic === 'warning') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+          else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        }
       }
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
-      bannerTimer.current = setTimeout(() => { setBanner(null); bannerNow.current = null; }, spec.durationMs);
+      bannerTimer.current = setTimeout(() => { setBanner(null); bannerNow.current = null; }, u.timerMs);
     }
     if (warns.length) {
       notify(warns[warns.length - 1].text + (warns.length > 1 ? ` (+${warns.length - 1} more)` : ''));

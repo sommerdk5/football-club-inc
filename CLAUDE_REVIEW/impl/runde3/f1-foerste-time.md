@@ -96,3 +96,16 @@ Afdelinger: C Children, Y Youth, T Talent, A Academy, S Senior (· = låst). "Ro
   - Ikke visuelt genverificeret ved 320 pt.
 - **R4:** præciseret ovenfor, i flagbeskrivelsen og i WP04-tabellen.
 - **R5:** iPhone-tjek i TF-B.
+
+## Rettelser fra den endelige integrationsreview (71ff7f0)
+
+- **M1:** kortet med næste mål har nu samme tryk-spærre på 1 s som docken. Spærren træder i kraft, hver gang målet eller handlingstypen skifter (`guardSeen`/`goalKey`).
+  - Test: et dobbelttryk ved 9/10 skriver kun kontrakt med én spiller; tryk nummer to køber ikke "+ Coaches".
+  - Uden spærren køber tryk nummer to en coach, og det demonstrerer testen også.
+  - Mutationen "spærre fjernet" fanges af checket.
+  - HUD-chipsene (ui.tsx, spor A1) skifter stadig på samme plads ("Sign player" → "+ X"), som i RC 1.2.0. De er ikke ændret her.
+- **m1 (erstatter R4-præciseringen ovenfor):**
+  - Et resultat, der kommer inden for 7 s efter et sæsonbanner, vises stadig ikke og giver ingen haptic.
+  - Banner-timeren genstartes nu som i RC (`bannerUpdate`).
+  - Banner-state og dermed annonce-gaten har derfor præcis samme tidsforløb med flaget ON som OFF. Det er testet i 100 ms-trin og mutationstestet.
+- **I-6:** når stadionmålkortet (`club.stadiumGoal`) er på Club, foreslår kortet med næste mål aldrig et stadiontrin. Efter Road viser det ligamålet. Begge knapper hedder "Open Stadium". Test: de to kort modsiger aldrig hinanden.

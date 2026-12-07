@@ -6,7 +6,7 @@ import { clubWith } from './league/testSupport';
 import { matchdayMoments, matchdayResults, matchdaySummary, usableLeague } from './league/views';
 import { pickSeasonEvent, seasonHaptic } from '../components/seasonBanner';
 import {
-  isResultBanner, matchdayStripMotion, matchdayStripView, mayReplace, MATCHDAY_STRIP_MAX_AGE_MS, MATCHDAY_STRIP_VISIBLE_MS,
+  bannerUpdate, isResultBanner, matchdayStripMotion, matchdayStripView, mayReplace, MATCHDAY_STRIP_MAX_AGE_MS, MATCHDAY_STRIP_VISIBLE_MS,
   SEASON_BANNER_MS, selectBanner, stripVisible, type BannerData, type BannerKind,
 } from '../components/matchdayBanner';
 import { REDUCED_FADE_MS } from '../components/a11yShell';
@@ -132,6 +132,40 @@ ok(compared > 50 && kinds.has('matchday') && kinds.has('match') && [...kinds].so
   ok(MATCHDAY_STRIP_VISIBLE_MS < 4800 && MATCHDAY_STRIP_VISIBLE_MS <= MATCHDAY_STRIP_MAX_AGE_MS, 'strip leaves before the banner state timer (ads unchanged)');
 }
 
+// 3b. Final review m1: ad pacing reads only "banner state set"; ON must give the same on/off times as OFF.
+{
+  type Arrival = { t: number; kind: BannerKind; durationMs: number };
+  /** Banner-state timeline as GameContext drives it (bannerUpdate + setTimeout(null, timerMs)). */
+  const timeline = (strip: boolean, arrivals: Arrival[]) => {
+    let cur: { kind: BannerKind; at: number } | null = null, set = false, endsAt = -1;
+    const shown: string[] = [];
+    for (const a of arrivals) {
+      if (endsAt >= 0 && a.t >= endsAt) { set = false; cur = null; }
+      const u = bannerUpdate(cur, { banner: { kind: a.kind } as BannerData, durationMs: a.durationMs }, a.t, strip);
+      cur = u.current;
+      if (u.show) { set = true; shown.push(`${a.t}:${a.kind}`); }
+      endsAt = a.t + u.timerMs;
+    }
+    const visible = (t: number) => set && t < endsAt && arrivals.some((a) => a.t <= t);
+    return { endsAt, shown, gate: Array.from({ length: 400 }, (_, i) => visible(i * 100)) };
+  };
+  const scenarios: Arrival[][] = [
+    [{ t: 0, kind: 'promoted', durationMs: 7000 }, { t: 1000, kind: 'match', durationMs: 4800 }],
+    [{ t: 0, kind: 'season', durationMs: 7000 }, { t: 6500, kind: 'matchday', durationMs: 6000 }],
+    [{ t: 0, kind: 'champions', durationMs: 7000 }, { t: 200, kind: 'match', durationMs: 4800 }, { t: 3000, kind: 'matchday', durationMs: 6000 }],
+    [{ t: 0, kind: 'match', durationMs: 4800 }, { t: 2000, kind: 'relegated', durationMs: 7000 }, { t: 9500, kind: 'match', durationMs: 4800 }],
+  ];
+  for (const sc of scenarios) {
+    const off = timeline(false, sc), on = timeline(true, sc);
+    eq(on.endsAt, off.endsAt, `banner state ends at the same time ON and OFF (${sc.map((a) => a.kind).join(' → ')})`);
+    eq(on.gate, off.gate, 'ad gate (banner set) identical ON and OFF at every 100 ms');
+  }
+  const drop = timeline(true, scenarios[0]);
+  eq(drop.shown, ['0:promoted'], 'ON: the result behind the season banner is not shown');
+  eq(timeline(false, scenarios[0]).shown, ['0:promoted', '1000:match'], 'OFF: shown as before');
+  eq(drop.endsAt, 5800, 'and the state ends at result + 4.8 s, exactly as RC');
+}
+
 // 4. Win / draw / loss variants and the matchday income (the engine's own net figure).
 {
   const ev = (title: string, amount?: number): GameEvent => ({ id: 1, kind: 'match', title, text: `120 fans · +$${amount} matchday`, amount });
@@ -168,7 +202,11 @@ eq(matchdayStripMotion(false, REDUCED_FADE_MS).kind, 'slide', 'otherwise a short
 {
   const gc = readFileSync('context/GameContext.tsx', 'utf8');
   ok(gc.includes("const strip = isFeatureEnabled('ui.matchdayBanner');"), 'GameContext reads the flag');
-  ok(gc.includes('if (spec && (!strip || mayReplace(bannerNow.current, spec.banner, now))) {'), 'OFF: every selected banner is set, as before');
+  ok(gc.includes('const u = bannerUpdate(bannerNow.current, spec, now, strip);') && gc.includes('if (u.show) {'), 'banner decision goes through bannerUpdate');
+  // m1: the timer restart is NOT inside the show branch (a dropped result still restarts it, as RC).
+  const block = gc.slice(gc.indexOf('const u = bannerUpdate('), gc.indexOf('if (warns.length) {'));
+  const showEnd = block.indexOf('\n      }\n', block.indexOf('if (u.show) {'));
+  ok(showEnd > 0 && block.indexOf('bannerTimer.current = setTimeout(') > showEnd && block.includes('}, u.timerMs);'), 'timer restarts for every selected banner, shown or dropped');
   ok(gc.includes('setBanner(strip ? { ...spec.banner, at: now } : spec.banner);'), 'OFF: banner object unchanged (no timestamp)');
   ok(!/matchdaySummary\(|pickSeasonEvent\(/.test(gc), 'selection lives only in selectBanner');
   const ui = readFileSync('components/ui.tsx', 'utf8');
