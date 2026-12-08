@@ -1,7 +1,7 @@
 # Generates format layouts from the approved key visual (concept J).
 HEAD='<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>html,body{background:transparent}</style></head><body>\n'
 ART='../assets/art_J_3x.png'
-CREDIT='Foto: Mackenhauer Foto · Dronefoto: Kim Sommer · Arkivfoto: arkiv.dk'
+CREDIT='Foto: Mackenhauer Foto · Benjamin Christensen Foto · Dronefoto: Kim Sommer · Arkivfoto: arkiv.dk'
 BG='radial-gradient(80% 60% at 50% 40%,#0f4a2f 0%,#072b1b 50%,#03140c 100%)'
 
 def text(cx,top,s,w):
