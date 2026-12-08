@@ -1,0 +1,539 @@
+{
+ "_comment": "Balance hypotheses. hp/speed(cells per s)/armor are base values; wave monsters are scaled by Waves.json, sent monsters by Economy.sentHp*.",
+ "monsters": [
+  {
+   "id": "grunt",
+   "name": "Grunt",
+   "description": "A sturdy all-rounder. Cheap and reliable.",
+   "element": "Neutral",
+   "hp": 80,
+   "speed": 1.5,
+   "armor": 0,
+   "cost": 10,
+   "income": 1,
+   "bounty": 3,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "biped",
+    "color": [
+     200,
+     190,
+     170
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_grunt"
+  },
+  {
+   "id": "runner",
+   "name": "Runner",
+   "description": "Very fast and fragile. Punishes long gaps in coverage.",
+   "element": "Air",
+   "hp": 50,
+   "speed": 2.6,
+   "armor": 0,
+   "cost": 12,
+   "income": 1,
+   "bounty": 3,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "slim",
+    "color": [
+     214,
+     240,
+     255
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_runner"
+  },
+  {
+   "id": "tank",
+   "name": "Tank",
+   "description": "Slow, huge health pool.",
+   "element": "Earth",
+   "hp": 420,
+   "speed": 0.95,
+   "armor": 2,
+   "cost": 40,
+   "income": 4,
+   "bounty": 10,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "bulky",
+    "color": [
+     118,
+     168,
+     72
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_tank"
+  },
+  {
+   "id": "swarm",
+   "name": "Swarm",
+   "description": "One purchase releases four tiny creatures. Weak to splash.",
+   "element": "Neutral",
+   "hp": 24,
+   "speed": 1.8,
+   "armor": 0,
+   "cost": 10,
+   "income": 1,
+   "bounty": 1,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "groupSize": 4
+   },
+   "model": {
+    "shape": "tiny",
+    "color": [
+     200,
+     190,
+     170
+    ],
+    "scale": 0.6
+   },
+   "sound": "monster_swarm"
+  },
+  {
+   "id": "armored",
+   "name": "Armored",
+   "description": "Heavy plating shrugs off many small hits. Weak to Earth's armour pierce.",
+   "element": "Earth",
+   "hp": 180,
+   "speed": 1.3,
+   "armor": 8,
+   "cost": 30,
+   "income": 3,
+   "bounty": 8,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "plated",
+    "color": [
+     118,
+     168,
+     72
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_armored"
+  },
+  {
+   "id": "regenerator",
+   "name": "Regenerator",
+   "description": "Heals itself constantly. Needs burst damage.",
+   "element": "Water",
+   "hp": 200,
+   "speed": 1.4,
+   "armor": 0,
+   "cost": 35,
+   "income": 3,
+   "bounty": 8,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "regenPerSec": 6
+   },
+   "model": {
+    "shape": "blob",
+    "color": [
+     52,
+     152,
+     255
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_regenerator"
+  },
+  {
+   "id": "healer",
+   "name": "Healer",
+   "description": "Heals nearby monsters.",
+   "element": "Water",
+   "hp": 150,
+   "speed": 1.4,
+   "armor": 0,
+   "cost": 45,
+   "income": 4,
+   "bounty": 10,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "healAura": {
+     "radius": 2.0,
+     "perSec": 8
+    }
+   },
+   "model": {
+    "shape": "robed",
+    "color": [
+     52,
+     152,
+     255
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_healer"
+  },
+  {
+   "id": "shield",
+   "name": "Shield",
+   "description": "Carries a damage-absorbing barrier.",
+   "element": "Neutral",
+   "hp": 160,
+   "speed": 1.4,
+   "armor": 0,
+   "cost": 40,
+   "income": 4,
+   "bounty": 9,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "shield": 120
+   },
+   "model": {
+    "shape": "shielded",
+    "color": [
+     200,
+     190,
+     170
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_shield"
+  },
+  {
+   "id": "splitter",
+   "name": "Splitter",
+   "description": "Splits into three Swarm creatures on death.",
+   "element": "Neutral",
+   "hp": 180,
+   "speed": 1.4,
+   "armor": 0,
+   "cost": 50,
+   "income": 5,
+   "bounty": 8,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "splitInto": {
+     "id": "swarm",
+     "count": 3
+    }
+   },
+   "model": {
+    "shape": "cell",
+    "color": [
+     200,
+     190,
+     170
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_splitter"
+  },
+  {
+   "id": "fire_elemental",
+   "name": "Fire Elemental",
+   "description": "Born of fire: immune to burning.",
+   "element": "Fire",
+   "hp": 260,
+   "speed": 1.5,
+   "armor": 2,
+   "cost": 55,
+   "income": 5,
+   "bounty": 12,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "burnImmune": true
+   },
+   "model": {
+    "shape": "flame",
+    "color": [
+     255,
+     112,
+     48
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_fire_elemental"
+  },
+  {
+   "id": "water_elemental",
+   "name": "Water Elemental",
+   "description": "Fluid body: slows are half as effective.",
+   "element": "Water",
+   "hp": 260,
+   "speed": 1.5,
+   "armor": 2,
+   "cost": 55,
+   "income": 5,
+   "bounty": 12,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "slowResist": 0.5
+   },
+   "model": {
+    "shape": "wave",
+    "color": [
+     52,
+     152,
+     255
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_water_elemental"
+  },
+  {
+   "id": "earth_elemental",
+   "name": "Earth Elemental",
+   "description": "Rock-hard and patient.",
+   "element": "Earth",
+   "hp": 340,
+   "speed": 1.2,
+   "armor": 6,
+   "cost": 55,
+   "income": 5,
+   "bounty": 12,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "golem",
+    "color": [
+     118,
+     168,
+     72
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_earth_elemental"
+  },
+  {
+   "id": "air_elemental",
+   "name": "Air Elemental",
+   "description": "A gust given form. Very fast.",
+   "element": "Air",
+   "hp": 200,
+   "speed": 2.2,
+   "armor": 0,
+   "cost": 55,
+   "income": 5,
+   "bounty": 12,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "wisp",
+    "color": [
+     214,
+     240,
+     255
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_air_elemental"
+  },
+  {
+   "id": "berserker",
+   "name": "Berserker",
+   "description": "Speeds up when badly hurt.",
+   "element": "Neutral",
+   "hp": 300,
+   "speed": 1.3,
+   "armor": 2,
+   "cost": 70,
+   "income": 7,
+   "bounty": 15,
+   "lives": 1,
+   "purchasable": true,
+   "specials": {
+    "berserk": {
+     "belowPct": 0.5,
+     "speedMult": 1.8
+    }
+   },
+   "model": {
+    "shape": "horned",
+    "color": [
+     200,
+     190,
+     170
+    ],
+    "scale": 1.0
+   },
+   "sound": "monster_berserker"
+  },
+  {
+   "id": "crystal_beast",
+   "name": "Crystal Beast",
+   "description": "Crystalline hide makes it extremely resistant to small hits.",
+   "element": "Earth",
+   "hp": 900,
+   "speed": 1.0,
+   "armor": 12,
+   "cost": 140,
+   "income": 13,
+   "bounty": 30,
+   "lives": 2,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "crystal",
+    "color": [
+     118,
+     168,
+     72
+    ],
+    "scale": 1.25
+   },
+   "sound": "monster_crystal_beast"
+  },
+  {
+   "id": "frost_beast",
+   "name": "Frost Beast",
+   "description": "Cannot be slowed.",
+   "element": "Water",
+   "hp": 700,
+   "speed": 1.4,
+   "armor": 4,
+   "cost": 140,
+   "income": 13,
+   "bounty": 30,
+   "lives": 2,
+   "purchasable": true,
+   "specials": {
+    "slowImmune": true
+   },
+   "model": {
+    "shape": "frost",
+    "color": [
+     52,
+     152,
+     255
+    ],
+    "scale": 1.25
+   },
+   "sound": "monster_frost_beast"
+  },
+  {
+   "id": "magma_beast",
+   "name": "Magma Beast",
+   "description": "Molten core: immune to burning and regenerates.",
+   "element": "Fire",
+   "hp": 750,
+   "speed": 1.3,
+   "armor": 4,
+   "cost": 140,
+   "income": 13,
+   "bounty": 30,
+   "lives": 2,
+   "purchasable": true,
+   "specials": {
+    "burnImmune": true,
+    "regenPerSec": 10
+   },
+   "model": {
+    "shape": "magma",
+    "color": [
+     255,
+     112,
+     48
+    ],
+    "scale": 1.25
+   },
+   "sound": "monster_magma_beast"
+  },
+  {
+   "id": "storm_beast",
+   "name": "Storm Beast",
+   "description": "A fast-moving storm.",
+   "element": "Air",
+   "hp": 550,
+   "speed": 2.0,
+   "armor": 2,
+   "cost": 140,
+   "income": 13,
+   "bounty": 30,
+   "lives": 2,
+   "purchasable": true,
+   "specials": {},
+   "model": {
+    "shape": "storm",
+    "color": [
+     214,
+     240,
+     255
+    ],
+    "scale": 1.25
+   },
+   "sound": "monster_storm_beast"
+  },
+  {
+   "id": "guardian",
+   "name": "Guardian",
+   "description": "Boss of every 5th wave. Costs 5 lives if it escapes.",
+   "element": "Neutral",
+   "hp": 2500,
+   "speed": 0.9,
+   "armor": 10,
+   "cost": 0,
+   "income": 0,
+   "bounty": 60,
+   "lives": 5,
+   "purchasable": false,
+   "specials": {
+    "boss": true
+   },
+   "model": {
+    "shape": "guardian",
+    "color": [
+     200,
+     190,
+     170
+    ],
+    "scale": 1.6
+   },
+   "sound": "monster_guardian"
+  },
+  {
+   "id": "titan",
+   "name": "Titan",
+   "description": "Boss of every 10th wave. Costs 10 lives if it escapes.",
+   "element": "Neutral",
+   "hp": 6000,
+   "speed": 0.8,
+   "armor": 15,
+   "cost": 0,
+   "income": 0,
+   "bounty": 150,
+   "lives": 10,
+   "purchasable": false,
+   "specials": {
+    "boss": true
+   },
+   "model": {
+    "shape": "titan",
+    "color": [
+     200,
+     190,
+     170
+    ],
+    "scale": 1.6
+   },
+   "sound": "monster_titan"
+  }
+ ]
+}

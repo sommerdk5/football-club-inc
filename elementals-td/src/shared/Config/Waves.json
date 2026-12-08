@@ -1,0 +1,94 @@
+{
+ "_comment": "Automatic waves. Wave n hp multiplier = (1 + lin*(n-1) + quad*(n-1)^2) * hardGrowth^max(0, n - hardAfterWave).",
+ "prepSeconds": 60,
+ "intervalSeconds": 60,
+ "spawnSpacing": 0.6,
+ "hardAfterWave": 30,
+ "hpLinear": 0.3,
+ "hpQuadratic": 0.012,
+ "hardGrowth": 1.12,
+ "speedGrowthPerWave": 0.004,
+ "maxSpeedMult": 1.5,
+ "bountyGrowthPerWave": 0.08,
+ "baseCount": 10,
+ "countPerWave": 0.34,
+ "maxCount": 40,
+ "bossEvery": 5,
+ "bossTitanEvery": 10,
+ "bossHpScale": 1.0,
+ "bossEscortFraction": 0.5,
+ "pool": [
+  {
+   "id": "grunt",
+   "fromWave": 1
+  },
+  {
+   "id": "runner",
+   "fromWave": 2
+  },
+  {
+   "id": "swarm",
+   "fromWave": 3
+  },
+  {
+   "id": "armored",
+   "fromWave": 4
+  },
+  {
+   "id": "tank",
+   "fromWave": 6
+  },
+  {
+   "id": "regenerator",
+   "fromWave": 7
+  },
+  {
+   "id": "shield",
+   "fromWave": 8
+  },
+  {
+   "id": "healer",
+   "fromWave": 9
+  },
+  {
+   "id": "fire_elemental",
+   "fromWave": 11
+  },
+  {
+   "id": "water_elemental",
+   "fromWave": 11
+  },
+  {
+   "id": "earth_elemental",
+   "fromWave": 12
+  },
+  {
+   "id": "air_elemental",
+   "fromWave": 12
+  },
+  {
+   "id": "splitter",
+   "fromWave": 13
+  },
+  {
+   "id": "berserker",
+   "fromWave": 14
+  },
+  {
+   "id": "crystal_beast",
+   "fromWave": 16
+  },
+  {
+   "id": "frost_beast",
+   "fromWave": 17
+  },
+  {
+   "id": "magma_beast",
+   "fromWave": 18
+  },
+  {
+   "id": "storm_beast",
+   "fromWave": 19
+  }
+ ]
+}

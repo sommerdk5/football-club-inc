@@ -1,0 +1,7 @@
+# Toolchain pinned for the project owner's machine (install Rokit, then run `rokit install`).
+# Not executed in the authoring environment; see docs/SETUP.md.
+[tools]
+rojo = "rojo-rbx/rojo@7.4.4"
+luau = "luau-lang/luau@0.650"
+selene = "Kampfkarren/selene@0.27.1"
+stylua = "JohnnyMorganz/StyLua@0.20.0"

@@ -1,0 +1,20 @@
+{
+ "_comment": "Match rules fixed by the 75 approved decisions (do not change without owner approval) plus technical limits.",
+ "gridWidth": 20,
+ "gridHeight": 20,
+ "entrance": [
+  10,
+  1
+ ],
+ "exit": [
+  11,
+  20
+ ],
+ "startLives": 50,
+ "maxPlayers": 10,
+ "minPlayersMultiplayer": 2,
+ "reconnectSeconds": 60,
+ "tickRate": 10,
+ "lobbyBoxes": 10,
+ "snapshotRate": 10
+}

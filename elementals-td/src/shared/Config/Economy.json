@@ -1,0 +1,17 @@
+{
+ "_comment": "Match economy. All values are hypotheses to be validated by tools/balance simulations and playtests.",
+ "startGold": 100,
+ "startIncome": 10,
+ "maxGold": 10000000,
+ "waveClearBonusBase": 5,
+ "waveClearBonusPerWave": 2,
+ "sentBountyFraction": 1.0,
+ "sentHpScalePerWave": 0.06,
+ "transportSeconds": 5,
+ "maxPerPurchase": 50,
+ "maxQueuedPerBoard": 600,
+ "maxAlivePerBoard": 300,
+ "juggleWalkFactor": 2.5,
+ "juggleWalkBonusCells": 30,
+ "juggleSpeedMult": 1.5
+}

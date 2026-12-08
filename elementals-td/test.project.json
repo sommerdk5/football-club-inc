@@ -1,0 +1,13 @@
+{
+  "name": "ElementalsTD-Tests",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Tests": { "$path": "tests" }
+    },
+    "ServerScriptService": {
+      "RunTests": { "$path": "testrunner/RunTests.server.luau" }
+    }
+  }
+}

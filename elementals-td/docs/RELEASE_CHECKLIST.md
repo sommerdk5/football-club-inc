@@ -1,0 +1,20 @@
+# Release gates (brief §22) – status 8 Dec 2026
+
+Nothing may be published until every gate is **Passed** with evidence and the owner has approved in writing.
+
+| # | Gate | Status | Evidence needed |
+|---|---|---|---|
+| 1 | No known critical bugs | Open – code never executed in Studio | Studio test run + playtest log |
+| 2 | No known exploits giving free currency or advantage | Partly designed (server authority, validation, ledger keys, rate limits) – untested | Exploit test session (manipulated remotes) |
+| 3 | Maze system prevents blocking and trapping | Logic + unit tests written; Python port verified | Luau suite green in Studio |
+| 4 | Match economy correct | Logic + unit tests written; Python simulations run | Luau suite green; playtest |
+| 5 | Multiplayer tested with several real clients | Not started | 2–10 real accounts in a published private place |
+| 6 | Match results recorded correctly | Idempotent hand-off + per-match id in profile – untested | DataStore test in private place |
+| 7 | Mobile and tablet tested in practice | Not started | Real phone + tablet sessions |
+| 8 | Matches end correctly | Logic + unit tests written | Studio + live |
+| 9 | Server load within documented limits | Not measured | MicroProfiler / Developer Console numbers in PERFORMANCE.md |
+| 10 | All assets have clear rights | Procedural parts only; no audio yet | Asset register |
+| 11 | Current Roblox publishing requirements verified | Not started | Experience questionnaire / maturity label, Creator Hub settings |
+| 12 | Independent reviewer approves the RC | Pre-RC review in REVIEW.md | Review of the actual RC |
+
+Rollback plan: see SETUP.md §8.

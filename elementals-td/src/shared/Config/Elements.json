@@ -1,0 +1,18 @@
+{
+ "_comment": "Element interaction. beats[A]=B means an A tower deals strongMult to B monsters, and a B tower deals weakMult to A monsters. Neutral monsters take 1.0 from everything.",
+ "elements": [
+  "Fire",
+  "Water",
+  "Earth",
+  "Air"
+ ],
+ "beats": {
+  "Water": "Fire",
+  "Fire": "Air",
+  "Air": "Earth",
+  "Earth": "Water"
+ },
+ "strongMult": 1.5,
+ "weakMult": 0.75,
+ "minDamageFraction": 0.2
+}

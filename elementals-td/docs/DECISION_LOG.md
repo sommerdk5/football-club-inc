@@ -1,0 +1,41 @@
+# Decision Log
+
+Two kinds of entries:
+* **D-xxx – Lead Architect decisions.** Reversible technical rules taken under brief §23 because they fill gaps without changing any of the 75 approved decisions. Each can be changed by editing config or one module.
+* **Q-xxx – Open questions for the project owner.** These touch gameplay feel, business model or approved rules. Defaults are in place so work is not blocked, but they need a yes/no.
+
+## Lead Architect decisions (in effect)
+
+| ID | Date | Decision | Rationale | Where |
+|---|---|---|---|---|
+| D-GRID | 08-12 | Entrance (10,1), exit (11,20); both unbuildable; 1-based cells. | Centred and 180° symmetric on an even-width grid. | Match.json |
+| D-MOVE | 08-12 | 4-directional movement, step cost 1, BFS distance field from the exit. Tie-break: keep heading, else S, E, W, N. | Diagonals allow corner-cutting between towers and make routes harder to read. BFS on 400 cells is trivial and fully deterministic. | Grid.luau |
+| D-TRAP | 08-12 | A tower cannot be placed on any monster's current or target cell, and every monster's target must still reach the exit. | Guarantees no trapping and no teleporting; route changes apply at the next cell boundary. | Placement.luau |
+| D-ROW | 08-12 | Row placement: straight line along the dominant drag axis, ≤20 cells, cells tried in order against the evolving state, invalid cells skipped and not charged, stop at first unaffordable cell. Per-cell results returned. | "Never pay for an invalid placement" (brief §6) without punishing a whole row for one bad cell. | Board.placeRow |
+| D-JUGGLE | 08-12 | A monster that has walked more than `pathLengthAtSpawn × 2.5 + 30` cells becomes "juggled": +50 % speed, no bounty. | Removes the payoff of sell/rebuild stalling while never trapping or teleporting. Combined with the 25 % sale loss. | Board.luau, Economy.json |
+| D-SETTLE | 08-12 | Income for wave n−1 is paid when wave n starts, once, to every living player, keyed `income:<n-1>`. Wave-clear bonus `(5+2n) × killed/spawned` is paid when all of wave n's monsters on that board are resolved, keyed `waveClear:<n>`. | Unambiguous with overlapping waves (brief §7); ledger keys make double payouts impossible. | Match.luau, Board.luau |
+| D-SEND-INCOME | 08-12 | The income bonus from sending is added at purchase and per copy (so "all opponents" gives bonus × opponents). | Decision 3 + 23: full price per opponent should earn full bonus per opponent. | Match.sendMonsters |
+| D-CAP | 08-12 | MAX = affordable count, capped at 50 per purchase and at the target's free capacity (600 alive + queued + in transit). Fixed quantities that cannot be afforded are rejected (no partial buy). | Technical safety limit (Decision 22) without ever charging for undelivered monsters. | Economy.json |
+| D-TRANSIT | 08-12 | If the target is eliminated during the 5 s transport, the monsters vanish; no refund; income already granted stays. | Simple, not exploitable (sending to a dying player gives exactly the same income as sending to anyone). | Match.deliverTransit |
+| D-TIE | 08-12 | Same-tick eliminations: forfeits rank last, then more remaining lives (least overkill), then higher income, else shared placement. If everyone left falls together the best of them wins / ties share 1st. | Fair, deterministic, explainable (brief §14). | Match.luau |
+| D-RECONNECT | 08-12 | Disconnected boards keep defending; after 60 s without return the player forfeits (eliminated, reason `disconnected`). "Back to lobby" while alive = immediate forfeit. | Brief §8 requires an explicit rule after the 60 s. Forfeit keeps matches moving and protects ranking. | Match.luau |
+| D-END | 08-12 | A match ends when ≤1 player is alive, or when no human is alive. Solo survival ends when the player falls. | Humans never wait for bot-only endings. | Match.checkEnd |
+| D-SENT-HP | 08-12 | Sent monsters get `1 + 0.06 × (currentWave − 1)` HP multiplier at purchase time. | Otherwise late-game sends become irrelevant against exponential defences. Value is a balance hypothesis. | Economy.json |
+| D-SPAWN | 08-12 | Two spawn lanes per board: wave monsters every 0.6 s, sent monsters every 0.3 s; at most 300 alive per board. | A large attack must not delay the automatic wave, and the cap protects server performance. | Board.step |
+| D-TOPOLOGY | 08-12 | One place; lobby servers + one reserved server per match; Studio runs matches in-process. | Isolation of matches (brief §8) with a single codebase; testable locally. | ARCHITECTURE §6 |
+| D-RNG | 08-12 | Park–Miller RNG for wave generation instead of `Random.new`. | Identical sequence in Python lets golden vectors cross-check Luau. | Rng.luau |
+| D-RATING | 08-12 | Rating = pairwise Elo across all placements, K/(n−1), provisional K for first 20 matches, repeat-opponent damping. | Dynamic, accounts for placement, opponent count and opponent rating (Decision 47). Post-alpha. | Rating.luau |
+| D-TESTS | 08-12 | Own 150-line test kit instead of TestEZ. | No external dependency; trivially replaceable. | tests/TestKit.luau |
+
+## Open questions for the project owner
+
+| ID | Question | Current default |
+|---|---|---|
+| Q-MIXED | Multiplayer boxes: may the host add AI bots to fill a box? If yes, should such matches be ranked? | Not offered in multiplayer boxes for the alpha; AI only in solo. If added later, matches with bots are unranked. |
+| Q-RANK | Decision 42 says *all* multiplayer matches affect rank. Safe anti-farming may need (a) a minimum of 3 humans for ranked, or (b) damping repeated groups (implemented), or (c) a minimum account age. Which may we use? | (b) only. Ranking is post-alpha. |
+| Q-ALPHA-SCOPE | Brief §20 aims for all 20 monsters and 6 AI levels in the alpha. Both are in config/code now; if playtests show problems we may need to ship fewer. Approve a possible reduction if needed? | Ship all 20 and all 6 unless a test fails. |
+| Q-BOSS-SEND | Guardian and Titan are reserved for boss waves (not purchasable). OK? | Yes, boss-only. 18 purchasable types. |
+| Q-FORFEIT | After the 60 s reconnect window: forfeit (current) or keep the board running as an AI-less punching bag until it dies? | Forfeit. |
+| Q-ROBLOX | Publishing needs: the Roblox group/account, a universe and place id, and explicit go-ahead. Who owns the universe? | Nothing has been published. |
+| Q-CURRENCY | Name of the cosmetic currency, cosmetic prices, final rank names, final logo/slogan. | Placeholders only ("Elements"); post-alpha. |
+| Q-AUDIO | There are no licensed audio or art assets. Commission originals, use Roblox-uploaded assets you own, or ship silent alpha? | Silent-capable audio system with empty asset slots. |
