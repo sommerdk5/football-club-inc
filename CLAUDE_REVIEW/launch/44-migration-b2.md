@@ -2,16 +2,25 @@
 
 **Til:** ejeren. **Hvor:** Replit → produktions-Repl'en → databaseværktøjet → **Production Database**, i SQL-vinduet. Det er det samme sted, som du kørte B1.
 **Grundlag:** dit B1-svar 8.12.2026. `neondb`; grundtabellerne findes (t/t); alle 0001- og 0002-objekter mangler; 0 af 3 kolonner. Begge migrationer skal altså køres: først 0001, så 0002.
-**SQL'en** er en ordret kopi af `lib/db/migrations/*.up.sql` og `*.down.sql` i den godkendte commit `1bbaaff`. Den eneste tilføjelse er en `SET LOCAL lock_timeout`-linje.
+**SQL'en** er en ordret kopi af `lib/db/migrations/*.up.sql` og `*.down.sql` i den godkendte commit `1bbaaff`, med to tilpasninger til Replits SQL-konsol:
+- `BEGIN;` og `COMMIT;` er fjernet, fordi Replit selv lægger en markeret blok i én transaktion og afviser egne `BEGIN`/`COMMIT`;
+- en `SET LOCAL lock_timeout`-linje er tilføjet.
 **Ingen agent har adgang til produktionsdatabasen.** Du kører hvert trin selv.
-**Testet 8.12.2026, men ikke på produktion.** Hele vejledningen er kørt på en lokal PostgreSQL 16 med produktionens skema fra `72d8c66` og syntetiske data:
+**Testet 8.12.2026 (to gange), men ikke på produktion.** Hele vejledningen er kørt på en lokal PostgreSQL 16 med produktionens skema fra `72d8c66` og syntetiske data:
 - trin 0–4 gav de forventede tal;
 - migrationerne kan køres to gange uden skade;
 - 4.4 fanger en ændret wallet;
 - lock timeout ruller tilbage efter 5 sekunder;
 - G3 (down) bevarer alle eksisterende rækker uændret, og op-migrationen kan køres igen bagefter.
 
-Testen dækker **ikke** Replits SQL-værktøj selv; derfor stopkriterierne om `DO $$` og flere sætninger.
+Anden test kørte de Replit-tilpassede blokke uden `BEGIN`/`COMMIT`:
+- som én samlet transaktion, sådan som Replit kører dem;
+- uden transaktion, hvor `SET LOCAL` kun giver en ufarlig advarsel;
+- afbrudt halvvejs og derefter kørt igen;
+- med en fejl midt i blokken, hvor intet blev efterladt;
+- med reserveblokkene.
+
+Alle varianter gav de samme korrekte tal, og intet eksisterende blev ændret. Testen dækker **ikke** Replits konsol selv.
 
 **Hvad migrationerne gør med eksisterende data:**
 - **0001** opretter kun én ny, tom tabel.
@@ -30,14 +39,13 @@ Ingen eksisterende række slettes, og ingen eksisterende værdi ændres. Wallets
 - Vælg et roligt tidspunkt. Det samlede vindue er ca. 45 minutter.
 - Selve låsene varer få sekunder. Den gamle server kører videre og ignorerer de nye objekter.
 
-**Sådan køres en blok i Replits SQL-konsol** (lært ved B2-kørslen 8.12.2026). Replit kører kun den sætning, markøren står i, medmindre du markerer flere. En blok med `BEGIN; … COMMIT;` skal derfor markeres i sin helhed:
-1. Tøm editoren helt, så der ikke står andet i den.
-2. Indsæt én blok fra denne fil, ordret og uændret.
-3. Markér alt i editoren med **Ctrl+A**, så markeringen går fra `BEGIN;` til og med `COMMIT;`.
+**Sådan køres en blok i Replits SQL-konsol** (rettet 8.12.2026 efter Replits svar "select multiple statements and run, SQL Console will automatically wrap them in a transaction"):
+1. Tøm editoren helt.
+2. Indsæt én blok fra denne fil, ordret.
+3. Markér alt med **Ctrl+A**.
 4. Tryk **Run** én gang.
-5. Tøm editoren igen, før du indsætter den næste blok eller kontrol.
 
-Enkelte `SELECT`-kontroller kan køres på samme måde.
+Replit lægger så hele markeringen i én transaktion: enten gennemføres alt, eller intet. Skriv **ikke** selv `BEGIN`, `COMMIT` eller `ROLLBACK`. Tøm editoren før næste blok.
 
 ---
 
@@ -117,13 +125,12 @@ Skriv de tre tal ned.
 
 ## Trin 1 – Backup (read-only skal slås FRA herfra)
 
-Slå **read-only fra** for Production Database i Replit (knappen **Enable Editing**). Kontrollér, at den er slået fra, *før* du kører 1.1. Ellers fejler blokken med "Cannot run modification statements in read-only mode", og så kan `ROLLBACK;` heller ikke køres.
+Slå **read-only fra** for Production Database i Replit (knappen **Enable Editing**). Kontrollér, at den er slået fra, *før* du kører 1.1. Ellers fejler blokken med "Cannot run modification statements in read-only mode".
 
 Backuppen er en fuld kopi af alle 7 tabeller i et separat skema, `fci_backup_20261208`. Kopien lægges ved siden af de rigtige tabeller, rører dem ikke og bruges ikke af serveren.
 
-**1.1 Opret kopierne.** Kør hele blokken på én gang:
+**1.1 Opret kopierne.** Markér hele blokken (Ctrl+A) og tryk Run:
 ```sql
-BEGIN;
 CREATE SCHEMA fci_backup_20261208;
 CREATE TABLE fci_backup_20261208.wallets         AS TABLE public.club_empire_shop_wallets;
 CREATE TABLE fci_backup_20261208.transactions    AS TABLE public.club_empire_shop_transactions;
@@ -132,7 +139,6 @@ CREATE TABLE fci_backup_20261208.ad_claims       AS TABLE public.club_empire_sho
 CREATE TABLE fci_backup_20261208.quotes          AS TABLE public.club_empire_shop_quotes;
 CREATE TABLE fci_backup_20261208.ad_nonces       AS TABLE public.club_empire_shop_ad_nonces;
 CREATE TABLE fci_backup_20261208.webhook_secrets AS TABLE public.club_empire_shop_webhook_secrets;
-COMMIT;
 ```
 **STOP** ved fejl. Hvis det skyldes, at "schema already exists", så send mig skærmbilledet; slet ikke noget.
 
@@ -155,9 +161,8 @@ Forventet: `live = backup` på alle 7 linjer, og samme tal som i 0.4. Et par fle
 
 ## Trin 2 – Migration 0001 (refusions-ledger)
 
-Kør hele blokken på én gang:
+Markér hele blokken (Ctrl+A) og tryk Run:
 ```sql
-BEGIN;
 SET LOCAL lock_timeout = '5s';
 
 CREATE TABLE IF NOT EXISTS club_empire_shop_adjustments (
@@ -191,8 +196,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS club_empire_shop_adjustments_cycle_unique
   ON club_empire_shop_adjustments USING btree (transaction_id, kind, cycle);
 CREATE INDEX IF NOT EXISTS club_empire_shop_adjustments_pending_idx
   ON club_empire_shop_adjustments USING btree (app_user_id, acknowledged_at);
-
-COMMIT;
 ```
 
 **Kontrol 2:**
@@ -206,19 +209,18 @@ SELECT to_regclass('public.club_empire_shop_adjustments') IS NOT NULL AS tabel_f
 Forventet: `t`, `0`, `3` (primærnøgle + 2 indekser) og `1`.
 
 **Stopkriterier:**
-- **Efter enhver fejl** i trin 1, 2 eller 3: kør `ROLLBACK;` alene som det første. Det er ufarligt. Det sikrer, at en halvfærdig blok ikke står åben i Replits værktøj. Send mig derefter skærmbilledet.
+- **Efter enhver fejl** i trin 1, 2 eller 3: Replit har rullet blokken tilbage. Kør ikke `ROLLBACK`. Kør kontrollen for trinnet (1.2, kontrol 2 eller 4.1), så vi ser tilstanden, og send mig begge skærmbilleder.
 - **"canceling statement due to lock timeout":** intet er ændret, fordi alt ruller tilbage. Vent 5 minutter og kør blokken igen. Fejler den igen: STOP.
-- **Fejl om `DO $$` eller "syntax error at or near $$":** Replits værktøj kan ikke køre blokken. STOP og send mig skærmbilledet; jeg giver dig en alternativ vej.
-- **"cannot insert multiple commands into a prepared statement"** eller lignende: Værktøjet kan ikke køre flere sætninger på én gang. STOP og send mig skærmbilledet.
+- **Fejl om `DO $$`, "unterminated dollar-quoted string" eller "syntax error at or near $$":** Replits konsol deler blokken forkert op. Kør kontrollen og send mig skærmbilledet. Brug derefter **reserveblokken** for samme trin (afsnittet "Reserve, hvis `DO $$` fejler" nederst), men kun efter mit OK.
+- **En ny besked om transaktioner eller markering:** STOP og send mig skærmbilledet.
 - **Enhver anden fejl, eller en kontrol der afviger:** STOP.
 
 ---
 
 ## Trin 3 – Migration 0002 (miljø, Remove Ads-ejerskab, aktivering)
 
-Kør hele blokken på én gang:
+Markér hele blokken (Ctrl+A) og tryk Run:
 ```sql
-BEGIN;
 SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE club_empire_shop_wallets ADD COLUMN IF NOT EXISTS environment varchar(20);
@@ -307,8 +309,6 @@ WHERE e.purchaser_key IS NOT NULL
   AND e.event_type IN ('INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE')
 ORDER BY e.purchaser_key, e.occurred_at, e.received_at
 ON CONFLICT (purchaser_key) DO NOTHING;
-
-COMMIT;
 ```
 Stopkriterierne er de samme som i trin 2. Ved fejl ruller hele blokken tilbage, og intet er ændret.
 
@@ -397,7 +397,6 @@ Ved `wallets`, `webhook_events` eller `ad_claims` er alt over 0 en **STOP**.
 
 **0002-down** (fra `1bbaaff`, ordret):
 ```sql
-BEGIN;
 DROP TABLE IF EXISTS club_empire_shop_webhook_health;
 DROP TABLE IF EXISTS club_empire_shop_activation;
 DROP TABLE IF EXISTS club_empire_shop_ownership_transfers;
@@ -407,13 +406,10 @@ DROP INDEX IF EXISTS club_empire_shop_webhook_events_purchaser_idx;
 ALTER TABLE club_empire_shop_ad_claims DROP COLUMN IF EXISTS purchaser_key;
 ALTER TABLE club_empire_shop_webhook_events DROP COLUMN IF EXISTS purchaser_key;
 ALTER TABLE club_empire_shop_wallets DROP COLUMN IF EXISTS environment;
-COMMIT;
 ```
 **0001-down** (fra `1bbaaff`, ordret):
 ```sql
-BEGIN;
 DROP TABLE IF EXISTS club_empire_shop_adjustments;
-COMMIT;
 ```
 **Brug aldrig down-scripts**, efter den nye server er deployet eller live-køb er aktiveret. Så skal vi først rulle serveren tilbage.
 
@@ -422,6 +418,127 @@ COMMIT;
 DROP SCHEMA fci_backup_20261208 CASCADE;
 ```
 Kør først den linje, når vi har aftalt det.
+
+---
+
+## Reserve, hvis `DO $$` fejler (kun efter mit OK)
+
+Disse blokke er identiske med trin 2 og trin 3, bortset fra ét punkt. `DO $$`-blokken er erstattet af den `ALTER TABLE`, som den ellers ville køre. Det er sikkert her, fordi fremmednøglerne hører til tabeller, som oprettes i samme blok.
+
+Hvis nøglen alligevel allerede findes, fejler blokken med "already exists", og Replit ruller hele blokken tilbage. Det er en STOP.
+
+**Reserve for trin 2 (0001):**
+```sql
+SET LOCAL lock_timeout = '5s';
+
+CREATE TABLE IF NOT EXISTS club_empire_shop_adjustments (
+  id varchar(48) PRIMARY KEY NOT NULL,
+  transaction_id varchar(255) NOT NULL,
+  app_user_id varchar(180) NOT NULL,
+  product_id varchar(200) NOT NULL,
+  kind varchar(10) NOT NULL,
+  cycle integer NOT NULL,
+  requested_amount integer NOT NULL,
+  applied_amount integer,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  withdrawn_at timestamp with time zone,
+  acknowledged_at timestamp with time zone
+);
+
+ALTER TABLE club_empire_shop_adjustments
+  ADD CONSTRAINT club_empire_shop_adjustments_app_user_id_club_empire_shop_walle
+  FOREIGN KEY (app_user_id) REFERENCES public.club_empire_shop_wallets(app_user_id)
+  ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE UNIQUE INDEX IF NOT EXISTS club_empire_shop_adjustments_cycle_unique
+  ON club_empire_shop_adjustments USING btree (transaction_id, kind, cycle);
+CREATE INDEX IF NOT EXISTS club_empire_shop_adjustments_pending_idx
+  ON club_empire_shop_adjustments USING btree (app_user_id, acknowledged_at);
+```
+**Reserve for trin 3 (0002):**
+```sql
+SET LOCAL lock_timeout = '5s';
+
+ALTER TABLE club_empire_shop_wallets ADD COLUMN IF NOT EXISTS environment varchar(20);
+ALTER TABLE club_empire_shop_webhook_events ADD COLUMN IF NOT EXISTS purchaser_key varchar(300);
+ALTER TABLE club_empire_shop_ad_claims ADD COLUMN IF NOT EXISTS purchaser_key varchar(300);
+
+CREATE INDEX IF NOT EXISTS club_empire_shop_webhook_events_purchaser_idx
+  ON club_empire_shop_webhook_events USING btree (purchaser_key, occurred_at);
+CREATE UNIQUE INDEX IF NOT EXISTS club_empire_shop_ad_claims_purchaser_daily_idx
+  ON club_empire_shop_ad_claims USING btree (purchaser_key, reward_day);
+
+CREATE TABLE IF NOT EXISTS club_empire_shop_ad_free_owners (
+  purchaser_key varchar(300) PRIMARY KEY NOT NULL,
+  app_user_id varchar(180) NOT NULL,
+  environment varchar(20) NOT NULL,
+  product_id varchar(200) NOT NULL,
+  original_app_user_id varchar(180) NOT NULL,
+  purchased_at timestamp with time zone NOT NULL,
+  owner_since timestamp with time zone NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+ALTER TABLE club_empire_shop_ad_free_owners
+  ADD CONSTRAINT club_empire_shop_ad_free_owners_app_user_id_club_empire_shop_wa
+  FOREIGN KEY (app_user_id) REFERENCES public.club_empire_shop_wallets(app_user_id)
+  ON DELETE NO ACTION ON UPDATE NO ACTION;
+CREATE INDEX IF NOT EXISTS club_empire_shop_ad_free_owners_user_idx
+  ON club_empire_shop_ad_free_owners USING btree (app_user_id);
+
+CREATE TABLE IF NOT EXISTS club_empire_shop_ownership_transfers (
+  event_id varchar(180) PRIMARY KEY NOT NULL,
+  environment varchar(20) NOT NULL,
+  from_app_user_ids text NOT NULL,
+  to_app_user_id varchar(180),
+  moved integer NOT NULL,
+  occurred_at timestamp with time zone NOT NULL,
+  received_at timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE INDEX IF NOT EXISTS club_empire_shop_ownership_transfers_env_idx
+  ON club_empire_shop_ownership_transfers USING btree (environment, occurred_at);
+
+CREATE TABLE IF NOT EXISTS club_empire_shop_activation (
+  environment varchar(20) PRIMARY KEY NOT NULL,
+  min_app_version varchar(20) NOT NULL,
+  activated_at timestamp with time zone NOT NULL,
+  activated_by varchar(120) NOT NULL,
+  revoked_at timestamp with time zone,
+  revoked_by varchar(120)
+);
+
+CREATE TABLE IF NOT EXISTS club_empire_shop_webhook_health (
+  environment varchar(20) PRIMARY KEY NOT NULL,
+  last_test_at timestamp with time zone,
+  last_event_at timestamp with time zone
+);
+
+-- Backfill (only NULLs). A wallet with any verified PRODUCTION event is
+-- PRODUCTION; otherwise one with SANDBOX events is SANDBOX (test economy).
+UPDATE club_empire_shop_wallets AS w
+SET environment = CASE
+  WHEN EXISTS (SELECT 1 FROM club_empire_shop_webhook_events e
+               WHERE e.app_user_id = w.app_user_id AND e.environment = 'PRODUCTION') THEN 'PRODUCTION'
+  ELSE 'SANDBOX' END
+WHERE w.environment IS NULL
+  AND EXISTS (SELECT 1 FROM club_empire_shop_webhook_events e WHERE e.app_user_id = w.app_user_id);
+
+UPDATE club_empire_shop_webhook_events
+SET purchaser_key = environment || ':' || transaction_id
+WHERE purchaser_key IS NULL
+  AND product_id IN ('dk.asstudio.footballclubinc.remove_ads', 'club_empire_remove_ads_v1');
+
+INSERT INTO club_empire_shop_ad_free_owners
+  (purchaser_key, app_user_id, environment, product_id, original_app_user_id, purchased_at, owner_since)
+SELECT DISTINCT ON (e.purchaser_key) e.purchaser_key, e.app_user_id, e.environment, e.product_id,
+  e.app_user_id, e.occurred_at, e.occurred_at
+FROM club_empire_shop_webhook_events e
+JOIN club_empire_shop_wallets w ON w.app_user_id = e.app_user_id
+WHERE e.purchaser_key IS NOT NULL
+  AND e.event_type IN ('INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE')
+ORDER BY e.purchaser_key, e.occurred_at, e.received_at
+ON CONFLICT (purchaser_key) DO NOTHING;
+```
+Kør samme kontroller bagefter som ellers: kontrol 2, og derefter 4.1–4.4.
 
 ---
 
