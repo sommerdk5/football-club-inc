@@ -1,35 +1,22 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"></head><body>
 <div class="c">
- <!-- 125 digit fills: past (B/W) -> present (colour) -->
- <svg width="1080" height="1350" viewBox="0 0 1080 1350">
-  <defs>
-   <clipPath id="d1"><text x="215" y="860" class="disp" font-size="760" text-anchor="middle">1</text></clipPath>
-   <clipPath id="d2"><text x="540" y="860" class="disp" font-size="760" text-anchor="middle">2</text></clipPath>
-   <clipPath id="d5"><text x="865" y="860" class="disp" font-size="760" text-anchor="middle">5</text></clipPath>
-   <linearGradient id="fadeb" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#03140c" stop-opacity="0"/><stop offset="1" stop-color="#03140c" stop-opacity=".95"/></linearGradient>
-  </defs>
-  <g clip-path="url(#d1)" opacity=".55"><image href="../assets/f20_bw.jpg" x="20" y="180" width="400" height="700" preserveAspectRatio="xMidYMid slice"/></g>
-  <g clip-path="url(#d2)" opacity=".45"><image href="../assets/f3.jpg" x="200" y="180" width="700" height="700" preserveAspectRatio="xMidYMid slice"/></g>
-  <g clip-path="url(#d5)" opacity=".45"><image href="../assets/f10.jpg" x="600" y="180" width="560" height="700" preserveAspectRatio="xMidYMid slice"/></g>
-  <rect width="1080" height="1350" fill="url(#fadeb)"/>
-  <g fill="none" stroke="#fff" stroke-width="3.2">
-   <text x="215" y="860" class="disp" font-size="760" text-anchor="middle">1</text>
-   <text x="540" y="860" class="disp" font-size="760" text-anchor="middle">2</text>
-   <text x="865" y="860" class="disp" font-size="760" text-anchor="middle">5</text>
-  </g>
- </svg>
- <img class="cut" src="../assets/p19_ball_bw.png" style="left:52px;top:430px;height:500px">
- <img class="cut fb" src="../assets/p13_hero.png" style="left:250px;top:330px;width:640px">
- <img class="cut" src="../assets/p14_runner.png" style="left:740px;top:400px;height:600px">
- <!-- outline fragment above the runner: he runs out of the 5 -->
- <svg width="1080" height="1350" style="clip-path:inset(0 0 0 0)"><g fill="none" stroke="#fff" stroke-width="3.2" style="clip-path:polygon(690px 0,1080px 0,1080px 620px,690px 620px)"><text x="865" y="860" class="disp" font-size="760" text-anchor="middle">5</text></g></svg>
- <div class="abs" style="left:0;right:0;top:900px;height:450px;background:linear-gradient(to bottom,rgba(3,20,12,0) 0%,rgba(3,20,12,.92) 30%,#03140c 100%)"></div>
+ <svg width="1080" height="1350" viewBox="0 0 1080 1350"><defs>
+  <clipPath id="d1"><text x="215" y="800" class="disp" font-size="800" text-anchor="middle" >1</text></clipPath><clipPath id="d2"><text x="540" y="800" class="disp" font-size="800" text-anchor="middle" >2</text></clipPath><clipPath id="d5"><text x="865" y="800" class="disp" font-size="800" text-anchor="middle" >5</text></clipPath></defs>
+  <g clip-path="url(#d1)" opacity=".5"><image href="../assets/f20_bw.jpg" x="40" y="200" width="380" height="620" preserveAspectRatio="xMidYMin slice"/></g>
+  <g clip-path="url(#d2)" opacity=".38"><image href="../assets/f3.jpg" x="230" y="200" width="640" height="620" preserveAspectRatio="xMidYMid slice"/></g>
+  <g clip-path="url(#d5)" opacity=".38"><image href="../assets/f10.jpg" x="640" y="200" width="460" height="620" preserveAspectRatio="xMidYMid slice"/></g>
+  <g fill="none" stroke="#fff" stroke-width="3.4"><text x="215" y="800" class="disp" font-size="800" text-anchor="middle" >1</text><text x="540" y="800" class="disp" font-size="800" text-anchor="middle" >2</text><text x="865" y="800" class="disp" font-size="800" text-anchor="middle" >5</text></g></svg>
+ <img class="cut" src="../assets/p18_keeper_bw.png" style="left:70px;top:400px;height:500px">
+ <img class="cut" src="../assets/p13_bust.png" style="left:285px;top:395px;width:560px;-webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent 100%)">
+ <img class="cut" src="../assets/p14_runner.png" style="left:760px;top:330px;height:580px">
+ <svg width="1080" height="1350"><g fill="none" stroke="#fff" stroke-width="3.4" style="clip-path:polygon(720px 0,1080px 0,1080px 560px,720px 560px)"><text x="865" y="800" class="disp" font-size="800" text-anchor="middle" >5</text></g></svg>
+ <div class="abs" style="left:0;right:0;top:860px;height:490px;background:linear-gradient(to bottom,rgba(3,20,12,0) 0%,rgba(3,20,12,.93) 32%,#03140c 100%)"></div>
  <div class="lockup" style="left:56px;top:52px"><div><div class="t1">SKALS FF</div><div class="t2">1902 — 2027</div></div></div>
  <div class="abs lbl" style="right:56px;top:66px;color:rgba(255,255,255,.75)">125 år</div>
- <div class="abs lbl" style="left:58px;top:962px;font-size:17px;color:rgba(255,255,255,.6)">Fortid · Nutid · Fremtid</div>
- <div class="abs disp" style="left:52px;top:994px;font-size:142px;white-space:nowrap">Fodboldopstart</div>
- <div class="headrow" style="left:52px;top:1116px"><div class="disp" style="font-size:142px;color:var(--clubhi)">2027</div>
-   <div style="padding-bottom:10px"><div class="rule" style="width:70px;margin-bottom:14px"></div><div class="serif" style="font-size:40px;color:var(--cream);line-height:1">Stolthed gennem<br>generationer</div></div></div>
+ <div class="abs lbl" style="left:56px;top:948px;font-size:17px;color:rgba(255,255,255,.6)">Fortid · Nutid · Fremtid</div>
+ <div class="abs disp" style="left:50px;top:980px;font-size:146px;white-space:nowrap;">Fodboldopstart</div>
+ <div class="headrow" style="left:50px;top:1105px"><div class="disp" style="font-size:146px;color:var(--clubhi);">2027</div>
+   <div style="padding-bottom:11px"><div class="rule" style="width:70px;margin-bottom:14px"></div><div class="serif" style="font-size:39px;color:var(--cream);line-height:1.05">Stolthed gennem<br>generationer</div></div></div>
  <div class="grain"></div><div class="vig"></div>
  <div class="credit">Foto: Mackenhauer Foto · Benjamin Christensen Foto</div>
 </div></body></html>
