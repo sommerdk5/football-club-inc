@@ -416,3 +416,10 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - gendannelse G1–G5.
 - Testet lokalt (PG16, skema 72d8c66, syntetiske data): alle forventede tal, idempotens, 4.4 fanger ændring, lock timeout ruller tilbage, down bevarer data. Ikke testet: Replits SQL-værktøj.
 - Ejeren kører B2 selv. Ingen agent rører produktion. STOP: vi venter på skærmbilleder af 4.1–4.4 før trin C.
+
+## 2026-12-08 – B2 trin 0 udført; 1.1 fejlede i read-only; nyt forsøg godkendt
+- Ejeren: T0 = 2026-12-08T22:37:06.393Z; Replit PITR aktiveret, op til 7 dage.
+- 0.4: ad_claims 0, ad_nonces 2, quotes 8, transactions 11, wallets 7, webhook_events 1, webhook_secrets 1. 0.5: 1, 0, 0.
+- 1.1 fejlede, mens read-only var slået til. ROLLBACK blev først afvist af read-only; efter Enable Editing returnerede ROLLBACK intet. Backup-skemaet findes ikke. Vurdering: intet blev skrevet.
+- Godkendt: 1.1 køres igen uændret, efter en read-only forkontrol (0 skemaer `fci_backup%`) og med Enable Editing slået til. Vejledning 44 har fået en note om Enable Editing (claude/launch-prep).
+- Forventet i trin 4 ud fra 0.5: 1 wallet får et miljø, 0 Remove Ads-events, 0 ejere.
