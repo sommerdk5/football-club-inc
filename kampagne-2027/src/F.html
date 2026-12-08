@@ -3,6 +3,7 @@
 .fig{position:absolute;filter:drop-shadow(0 18px 22px rgba(0,0,0,.6)) drop-shadow(0 0 2px rgba(0,0,0,.4))}
 .back{filter:brightness(.62) saturate(.85) drop-shadow(0 10px 16px rgba(0,0,0,.6))}
 .mid{filter:brightness(.86) drop-shadow(0 16px 22px rgba(0,0,0,.65))}
+.old{filter:saturate(.5) sepia(.18) contrast(1.05) brightness(.85) drop-shadow(0 16px 22px rgba(0,0,0,.65))}
 .fadeL{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 100%)}
 </style></head><body>
 <div class="c" style="background:radial-gradient(80% 55% at 50% 42%,#17673f 0%,#0a3a24 45%,#03140c 100%)">
@@ -11,20 +12,23 @@
  <div class="abs" style="left:0;top:0;width:1080px;height:300px;background:linear-gradient(to bottom,rgba(3,20,12,.85),rgba(3,20,12,0))"></div>
  <!-- whole squad, back row -->
  <img class="fig back" src="../assets/m_squad.png" style="left:110px;top:300px;width:860px">
- <!-- middle ring -->
- <img class="fig mid" src="../assets/m_keeperpunch.png" style="left:735px;top:150px;height:500px">
- <img class="fig mid" src="../assets/p16_celebrate.png" style="left:-10px;top:300px;height:420px">
- <img class="fig mid" src="../assets/m_blackplayer.png" style="left:640px;top:330px;height:470px">
+ <!-- middle ring: older generations (faded) + current -->
+ <img class="fig old" src="../assets/p20_captain.png" style="left:10px;top:250px;height:430px">
+ <img class="fig old" src="../assets/p16_celebrate.png" style="left:120px;top:330px;height:400px">
+ <img class="fig old" src="../assets/p15_hug.png" style="left:560px;top:250px;height:430px">
+ <img class="fig old" src="../assets/p19_ball.png" style="left:420px;top:300px;height:380px">
+ <img class="fig mid" src="../assets/m_keeperpunch.png" style="left:745px;top:150px;height:500px">
  <svg width="1080" height="1350" viewBox="0 0 1080 1350"><g fill="none" stroke="#fff" stroke-width="4.5">
   <text x="215" y="820" class="disp" font-size="780" text-anchor="middle">1</text>
   <text x="540" y="820" class="disp" font-size="780" text-anchor="middle">2</text>
   <text x="865" y="820" class="disp" font-size="780" text-anchor="middle">5</text></g></svg>
- <img class="fig" src="../assets/p13_bust.png" style="left:320px;top:400px;width:460px;-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 100%)">
+ <!-- centre: together -->
+ <img class="fig" src="../assets/p1_trophyteam.png" style="left:200px;top:470px;width:680px">
  <!-- front row -->
- <img class="fig fadeL" src="../assets/m_huddleL.png" style="left:-40px;top:640px;height:520px">
- <img class="fig fadeL" src="../assets/p10_backs.png" style="left:330px;top:700px;height:480px">
- <img class="fig fadeL" src="../assets/m_pair8.png" style="left:700px;top:640px;height:520px">
- <img class="fig fadeL" src="../assets/p14_runner.png" style="left:880px;top:700px;height:500px">
+ <img class="fig fadeL" src="../assets/m_huddleL.png" style="left:-60px;top:700px;height:480px">
+ <img class="fig fadeL" src="../assets/p10_backs.png" style="left:345px;top:790px;height:420px">
+ <img class="fig fadeL" src="../assets/m_pair8.png" style="left:720px;top:690px;height:490px">
+ <img class="fig fadeL" src="../assets/p14_runner.png" style="left:895px;top:730px;height:470px">
  <div class="abs" style="left:0;right:0;top:980px;height:370px;background:linear-gradient(to bottom,rgba(3,20,12,0),rgba(3,20,12,.9) 45%,#03140c)"></div>
  <!-- lockup -->
  <div class="abs" style="left:0;right:0;top:40px;text-align:center">
