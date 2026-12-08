@@ -1,0 +1,362 @@
+-- Small UI kit shared by all client controllers: theme, Locale wrapper, instance helpers,
+-- element icons and the responsive layout (design-pixel root frames scaled with UIScale).
+--
+-- Every ScreenGui made with Ui.screen() gets a root Frame sized 1/s of the screen and a UIScale s,
+-- so children are laid out in "design pixels" and scale uniformly (tap targets stay >= 44 px
+-- because s is never below MIN_SCALE and buttons are >= 56 design px).
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Locale = require(Shared:WaitForChild("Locale"))
+local Config = require(Shared:WaitForChild("Config"))
+
+local Ui = {}
+
+Ui.Theme = {
+	panel = Color3.fromRGB(255, 255, 255),
+	panelAlt = Color3.fromRGB(240, 244, 250),
+	text = Color3.fromRGB(36, 44, 62),
+	textDim = Color3.fromRGB(110, 120, 140),
+	accent = Color3.fromRGB(52, 132, 255),
+	good = Color3.fromRGB(56, 178, 96),
+	bad = Color3.fromRGB(228, 72, 72),
+	gold = Color3.fromRGB(240, 176, 30),
+	stroke = Color3.fromRGB(200, 210, 225),
+	neutral = Color3.fromRGB(200, 190, 170),
+}
+Ui.FONT = Enum.Font.GothamMedium
+Ui.FONT_BOLD = Enum.Font.GothamBold
+Ui.TAP = 56 -- design px; * MIN_SCALE (0.8) = 44.8 real px
+Ui.MIN_SCALE = 0.8
+Ui.MAX_SCALE = 1.25
+
+-- Glyphs double as the element "symbol" (Towers.json symbol: flame/drop/crystal/swirl).
+Ui.GLYPH = {
+	Fire = "🔥",
+	Water = "💧",
+	Earth = "💎",
+	Air = "🌀",
+	Neutral = "●",
+}
+
+-- ===== Locale ============================================================================
+
+local function fmt(s: string, params: { [string]: any }?): string
+	if not params then
+		return s
+	end
+	return (string.gsub(s, "{(%w+)}", function(k)
+		local v = params[k]
+		return if v ~= nil then tostring(v) else "{" .. k .. "}"
+	end))
+end
+
+-- Locale.t with an English fallback for keys not yet in Locale/en.luau (listed in the report).
+function Ui.t(key: string, params: { [string]: any }?, fallback: string?): string
+	local s = Locale.t(key, params)
+	if s == key and fallback then
+		return fmt(fallback, params)
+	end
+	return s
+end
+
+function Ui.errorText(reason: string?): string
+	if reason then
+		local key = "ERR_" .. reason
+		local s = Locale.t(key)
+		if s ~= key then
+			return s
+		end
+	end
+	return Locale.t("ERR_GENERIC")
+end
+
+function Ui.elementName(el: string?): string
+	if not el then
+		return ""
+	end
+	return Ui.t("ELEMENT_" .. string.upper(el), nil, el)
+end
+
+function Ui.formatTime(seconds: number): string
+	local s = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+function Ui.formatNumber(n: number): string
+	n = math.floor(n + 0.5)
+	if n >= 1e6 then
+		return string.format("%.1fM", n / 1e6)
+	elseif n >= 1e4 then
+		return string.format("%.1fk", n / 1e3)
+	end
+	return tostring(n)
+end
+
+-- ===== Colours =============================================================================
+
+local function rgb(t: { number }): Color3
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+function Ui.elementColor(el: string?): Color3
+	local t = el and Config.Towers.towers[el]
+	if t then
+		return rgb(t.color)
+	end
+	return Ui.Theme.neutral
+end
+
+function Ui.monsterColor(def: any): Color3
+	if def and def.model and def.model.color then
+		return rgb(def.model.color)
+	end
+	return Ui.Theme.neutral
+end
+
+-- Readable text colour on an element background (Air is very light).
+function Ui.onColor(c: Color3): Color3
+	local lum = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B
+	return if lum > 0.7 then Ui.Theme.text else Color3.new(1, 1, 1)
+end
+
+-- ===== Instance helpers ==================================================================
+
+function Ui.make(className: string, props: { [string]: any }?, parent: Instance?): any
+	local inst = Instance.new(className)
+	if props then
+		local target: any = inst
+		for k, v in props do
+			target[k] = v
+		end
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+function Ui.corner(parent: Instance, radius: number?)
+	return Ui.make("UICorner", { CornerRadius = UDim.new(0, radius or 10) }, parent)
+end
+
+function Ui.round(parent: Instance)
+	return Ui.make("UICorner", { CornerRadius = UDim.new(1, 0) }, parent)
+end
+
+function Ui.stroke(parent: Instance, color: Color3?, thickness: number?)
+	return Ui.make("UIStroke", {
+		Color = color or Ui.Theme.stroke,
+		Thickness = thickness or 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, parent)
+end
+
+function Ui.padding(parent: Instance, px: number)
+	return Ui.make("UIPadding", {
+		PaddingTop = UDim.new(0, px),
+		PaddingBottom = UDim.new(0, px),
+		PaddingLeft = UDim.new(0, px),
+		PaddingRight = UDim.new(0, px),
+	}, parent)
+end
+
+function Ui.list(parent: Instance, horizontal: boolean?, gap: number?, align: Enum.HorizontalAlignment?)
+	return Ui.make("UIListLayout", {
+		FillDirection = if horizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical,
+		Padding = UDim.new(0, gap or 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = align or Enum.HorizontalAlignment.Left,
+		VerticalAlignment = if horizontal then Enum.VerticalAlignment.Center else Enum.VerticalAlignment.Top,
+	}, parent)
+end
+
+function Ui.label(parent: Instance?, text: string, props: { [string]: any }?): TextLabel
+	local l = Ui.make("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Ui.FONT,
+		Text = text,
+		TextColor3 = Ui.Theme.text,
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 22),
+	})
+	if props then
+		local target: any = l
+		for k, v in props do
+			target[k] = v
+		end
+	end
+	l.Parent = parent
+	return l
+end
+
+function Ui.button(parent: Instance?, text: string, props: { [string]: any }?, onClick: (() -> ())?): TextButton
+	local b = Ui.make("TextButton", {
+		AutoButtonColor = true,
+		BackgroundColor3 = Ui.Theme.accent,
+		Font = Ui.FONT_BOLD,
+		Text = text,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextSize = 18,
+		TextWrapped = true,
+		Size = UDim2.fromOffset(120, Ui.TAP),
+	})
+	if props then
+		local target: any = b
+		for k, v in props do
+			target[k] = v
+		end
+	end
+	Ui.corner(b, 10)
+	if onClick then
+		b.Activated:Connect(onClick)
+	end
+	b.Parent = parent
+	return b
+end
+
+function Ui.setEnabled(b: TextButton, enabled: boolean)
+	b.Active = enabled
+	b.AutoButtonColor = enabled
+	b.BackgroundTransparency = if enabled then 0 else 0.55
+	b.TextTransparency = if enabled then 0 else 0.35
+end
+
+function Ui.panel(parent: Instance?, props: { [string]: any }?): Frame
+	local f = Ui.make("Frame", {
+		BackgroundColor3 = Ui.Theme.panel,
+		BackgroundTransparency = 0.04,
+		BorderSizePixel = 0,
+	})
+	if props then
+		local target: any = f
+		for k, v in props do
+			target[k] = v
+		end
+	end
+	Ui.corner(f, 14)
+	Ui.stroke(f)
+	f.Parent = parent
+	return f
+end
+
+-- Colour + shape + symbol icon for an element (Fire spire, Water dome, Earth block, Air ring).
+function Ui.elementIcon(parent: Instance?, el: string, size: number): Frame
+	local holder = Ui.make("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(size, size),
+	}, parent)
+	local color = Ui.elementColor(el)
+	local def = Config.Towers.towers[el]
+	local shapeName = def and def.shape or "dot"
+	local shape = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0.78, 0.78),
+	}, holder)
+	if shapeName == "spire" then
+		shape.Size = UDim2.fromScale(0.62, 0.62)
+		shape.Rotation = 45
+		Ui.corner(shape, 4)
+	elseif shapeName == "dome" then
+		Ui.round(shape)
+	elseif shapeName == "block" then
+		Ui.corner(shape, 3)
+	elseif shapeName == "ring" then
+		shape.BackgroundTransparency = 1
+		Ui.round(shape)
+		Ui.make("UIStroke", { Color = Color3.fromRGB(120, 170, 220), Thickness = math.max(3, size * 0.1) }, shape)
+	else
+		Ui.round(shape)
+	end
+	Ui.label(holder, Ui.GLYPH[el] or Ui.GLYPH.Neutral, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextSize = math.floor(size * 0.5),
+		ZIndex = 2,
+	})
+	return holder
+end
+
+-- ===== Responsive layout ==================================================================
+
+Ui.layout = { scale = 1, compact = false, touch = false, width = 1280, height = 760 }
+
+local roots: { { root: Frame, scale: UIScale } } = {}
+local layoutListeners: { (any) -> () } = {}
+
+local function computeLayout()
+	local cam = workspace.CurrentCamera
+	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 760)
+	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 760), Ui.MIN_SCALE, Ui.MAX_SCALE)
+	local L = Ui.layout
+	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	local compact = vp.Y < 560 or vp.X < 900
+	if L.scale == s and L.touch == touch and L.compact == compact and L.width == vp.X / s and L.height == vp.Y / s then
+		return
+	end
+	L.scale = s
+	L.touch = touch
+	L.compact = compact
+	L.width = vp.X / s
+	L.height = vp.Y / s
+	for _, r in roots do
+		r.scale.Scale = s
+		r.root.Size = UDim2.fromScale(1 / s, 1 / s)
+	end
+	for _, fn in layoutListeners do
+		task.spawn(fn, L)
+	end
+end
+
+function Ui.onLayout(fn: (any) -> ())
+	table.insert(layoutListeners, fn)
+	fn(Ui.layout)
+end
+
+-- Returns (screenGui, root). Build everything inside `root` in design pixels.
+function Ui.screen(name: string, displayOrder: number?): (ScreenGui, Frame)
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local gui = Ui.make("ScreenGui", {
+		Name = name,
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = displayOrder or 0,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+	}, playerGui)
+	local s = Ui.layout.scale
+	local root = Ui.make("Frame", {
+		Name = "Root",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1 / s, 1 / s),
+	}, gui)
+	local scale = Ui.make("UIScale", { Scale = s }, root)
+	table.insert(roots, { root = root, scale = scale })
+	return gui, root
+end
+
+local cameraConn: RBXScriptConnection? = nil
+local function watchCamera()
+	if cameraConn then
+		cameraConn:Disconnect()
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		cameraConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(computeLayout)
+	end
+	computeLayout()
+end
+
+function Ui.start(_ctx)
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	UserInputService.LastInputTypeChanged:Connect(computeLayout)
+	watchCamera()
+end
+
+return Ui

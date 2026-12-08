@@ -34,7 +34,6 @@ local MAX_STEPS = 5
 local STATE_INTERVAL = 0.25 -- 4 Hz
 local SNAPSHOT_INTERVAL = 1 / Config.Match.snapshotRate
 -- UnreliableRemoteEvent payloads are capped (~900 bytes): 1 + 3 + 64*12 = 772 bytes per packet.
-local SNAPSHOT_CHUNK = 64
 local POST_MATCH_SECONDS = 45
 local ROSTER_WAIT_SECONDS = 30
 local MAX_TICK_ERRORS = 20
@@ -184,6 +183,7 @@ end
 
 local function sendSnapshots(ctx: any)
 	local m = ctx.match
+	ctx.snapshotFrame = ((ctx.snapshotFrame or 0) + 1) % 65536
 	local cache: { [string]: { buffer } } = {}
 	local function packets(pid: string): { buffer }
 		local c = cache[pid]
@@ -194,16 +194,7 @@ local function sendSnapshots(ctx: any)
 		local p = m.players[pid]
 		local slot = ctx.slots[pid]
 		if p and slot then
-			local list = p.board.monsters
-			local n = #list
-			if n == 0 then
-				table.insert(c, Snapshot.encode({ { slot = slot, monsters = {} } }))
-			else
-				for i = 1, n, SNAPSHOT_CHUNK do
-					local chunk = table.move(list, i, math.min(i + SNAPSHOT_CHUNK - 1, n), 1, {})
-					table.insert(c, Snapshot.encode({ { slot = slot, monsters = chunk } }))
-				end
-			end
+			c = Snapshot.encodeBoard(slot, p.board.monsters, ctx.snapshotFrame)
 		end
 		cache[pid] = c
 		return c

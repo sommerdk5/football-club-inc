@@ -22,12 +22,43 @@ return function(T)
 		end)
 
 		it("ignores truncated buffers instead of erroring", function()
-			local buf = buffer.create(5)
-			buffer.writeu8(buf, 0, 3)
-			buffer.writeu8(buf, 1, 1)
-			buffer.writeu16(buf, 2, 100)
+			local buf = buffer.create(1 + 7 + 5)
+			buffer.writeu8(buf, 0, 1) -- one board
+			buffer.writeu8(buf, 1, 4) -- slot 4
+			buffer.writeu16(buf, 6, 100) -- claims 100 monsters, but only 5 bytes follow
 			local out = H.Snapshot.decode(buf)
-			expect(#out[1]).toBe(0)
+			expect(#out[4]).toBe(0)
+		end)
+
+		it("splits big boards into chunks below the unreliable size limit and reassembles them", function()
+			local mons = {}
+			for i = 1, 150 do
+				table.insert(mons, { id = i, typeId = "grunt", px = 5, py = 5, hp = 1, maxHp = 1, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false })
+			end
+			local bufs = H.Snapshot.encodeBoard(2, mons, 7)
+			expect(#bufs).toBe(3)
+			for _, b in bufs do
+				expect(buffer.len(b) <= 900).toBeTruthy()
+			end
+			local asm = H.Snapshot.newAssembler()
+			expect(next(asm.push(bufs[1]))).toBe(nil)
+			expect(next(asm.push(bufs[3]))).toBe(nil)
+			local done = asm.push(bufs[2])
+			expect(#done[2]).toBe(150)
+		end)
+
+		it("drops a frame with a lost chunk and accepts the next complete frame", function()
+			local mons = {}
+			for i = 1, 70 do
+				table.insert(mons, { id = i, typeId = "grunt", px = 5, py = 5, hp = 1, maxHp = 1, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false })
+			end
+			local asm = H.Snapshot.newAssembler()
+			local f1 = H.Snapshot.encodeBoard(1, mons, 10)
+			local f2 = H.Snapshot.encodeBoard(1, mons, 11)
+			asm.push(f1[1]) -- f1[2] lost
+			expect(next(asm.push(f2[1]))).toBe(nil)
+			expect(next(asm.push(f1[2]))).toBe(nil) -- stale chunk of the old frame is ignored
+			expect(#asm.push(f2[2])[1]).toBe(70)
 		end)
 	end)
 
