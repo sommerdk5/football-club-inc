@@ -9,13 +9,13 @@
  "hardGrowth": 1.12,
  "speedGrowthPerWave": 0.004,
  "maxSpeedMult": 1.5,
- "bountyGrowthPerWave": 0.08,
+ "bountyGrowthPerWave": 0.15,
  "baseCount": 10,
  "countPerWave": 0.34,
  "maxCount": 40,
  "bossEvery": 5,
  "bossTitanEvery": 10,
- "bossHpScale": 1.0,
+ "bossHpScale": 0.5,
  "bossEscortFraction": 0.5,
  "pool": [
   {

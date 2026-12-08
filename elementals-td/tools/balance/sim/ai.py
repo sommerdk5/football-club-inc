@@ -1,0 +1,247 @@
+"""Python port of src/shared/Logic/AI/init.luau (keep the two in sync, line by line).
+
+The AI only reads what a human could see (its own board, public lives/income, opponents'
+tower elements, the public next-wave preview) and only acts through match.command().
+Everything is deterministic given (difficulty profile, seed).
+"""
+from . import placement as P
+from . import towerstats as TS
+from .config import CFG
+from .rng import Rng
+
+QTY = (10, 5, 1)
+
+
+class AI:
+    def __init__(self, difficulty, seed, profile=None):
+        self.difficulty = difficulty
+        self.p = profile if profile is not None else CFG.AITemplates["difficulties"][difficulty]
+        self.rng = Rng(seed * 31 + 7)
+        p = self.p
+        names = p["templates"]
+        self.templateName = names[self.rng.range(1, len(names)) - 1]
+        self.cells = CFG.AITemplates["templates"][self.templateName]["cells"]
+        els = p["elements"]
+        if p["elementMode"] == "single":
+            self.element = els[self.rng.range(1, len(els)) - 1]
+        else:
+            self.element = els[0]
+        self.timer = p["thinkInterval"] * self.rng.float()  # stagger bots
+        self.placed = 0
+        self.lastLives = None
+        self.calmUntil = 0
+        self.spentBuild = 0
+        self.spentUpgrade = 0
+        self.rotate = 0
+        self.coverKey = None
+        self.cover = {}
+        self.firstFree = 1  # template index (1-based) of the first cell that may still be free
+
+    # --------------------------------------------------------------------- helpers
+    def _elementForNewTower(self, match):
+        p = self.p
+        mode = p["elementMode"]
+        if mode == "single":
+            return self.element
+        els = p["elements"]
+        if mode == "counter":
+            # Next wave is public (Decision 64): build the element that is strong vs its main element.
+            wave = match.next_wave()
+            weight = {}
+            for g in wave["groups"]:
+                d = CFG.monsterById[g["id"]]
+                if d["element"] != "Neutral":
+                    weight[d["element"]] = weight.get(d["element"], 0) + d["hp"] * g["count"]
+            bestEl, bestW = None, 0
+            for el in CFG.Elements["elements"]:
+                w = weight.get(el, 0)
+                if w > bestW:
+                    bestEl, bestW = el, w
+            if bestEl is not None:
+                for t_el in els:
+                    if CFG.Elements["beats"][t_el] == bestEl:
+                        return t_el
+        el = els[(self.placed % len(els))]
+        return el
+
+    def _coverage(self, board):
+        g = board.grid
+        key = (g.version, len(board.towers), board.stats["upgrades"])
+        if key == self.coverKey:
+            return self.cover
+        route = g.route()
+        pts = [g.coords(c) for c in route]
+        cover = {}
+        for t in board.towers:
+            r = t.row["range"]
+            r2 = r * r
+            n = 0
+            for (x, y) in pts:
+                dx, dy = x - t.x, y - t.y
+                if dx * dx + dy * dy <= r2:
+                    n += 1
+            cover[t.id] = n
+        self.coverKey = key
+        self.cover = cover
+        return cover
+
+    def _pickUpgrade(self, board):
+        p = self.p
+        cap = p["maxUpgradeLevel"]
+        cands = [t for t in board.towers if t.level < cap]
+        if not cands:
+            return None
+        mode = p["upgradeMode"]
+        if mode == "random":
+            return cands[self.rng.range(1, len(cands)) - 1]
+        cover = self._coverage(board)
+        best, bestKey = None, None
+        for t in cands:
+            c = cover.get(t.id, 0)
+            if c <= 0:
+                continue
+            if mode == "spread":
+                key = (-t.level, c, -t.id)
+            else:  # focus: most route cells covered first, lower level breaks ties
+                key = (c, -t.level, -t.id)
+            if bestKey is None or key > bestKey:
+                best, bestKey = t, key
+        return best
+
+    def _tryBuild(self, match, pid, board):
+        cells = self.cells
+        n = len(cells)
+        tries = 0
+        i = self.firstFree
+        allBuilt = True
+        while i <= n and tries < self.p["lookahead"]:
+            x, y = cells[i - 1]
+            idx = board.grid.index(x, y)
+            if idx not in board.towerByCell:
+                allBuilt = False
+                tries += 1
+                el = self._elementForNewTower(match)
+                ok, reason, _ = match.command(pid, dict(type="place", x=x, y=y, element=el))
+                if ok:
+                    self.placed += 1
+                    self.spentBuild += TS.build_cost()
+                    return True
+                if reason == P.NOT_ENOUGH_GOLD:
+                    return False
+                # MONSTER_ON_CELL (or anything else): skip for now, retry on a later think
+            elif allBuilt:
+                self.firstFree = i + 1
+            i += 1
+        return False
+
+    def _templateDone(self, board):
+        return self.firstFree > len(self.cells)
+
+    def _pickTarget(self, match, pid):
+        pol = self.p["targetPolicy"]
+        opp = [q for q in match.alive_players() if q != pid]
+        if not opp:
+            return None
+        if pol == "all":
+            return "ALL"
+        if pol == "random":
+            return opp[self.rng.range(1, len(opp)) - 1]
+        best, bestKey = None, None
+        for q in opp:
+            b = match.players[q].board
+            if pol == "weakest":
+                key = (-b.lives, -b.income)
+            else:  # leader
+                key = (b.income, b.lives)
+            if bestKey is None or key > bestKey:
+                best, bestKey = q, key
+        return best
+
+    def _pickMonster(self, match, target):
+        p = self.p
+        pool = p["sendPool"]
+        pol = p["monsterPolicy"]
+        if pol == "random":
+            return pool[self.rng.range(1, len(pool)) - 1]
+        if pol == "rotate":
+            self.rotate += 1
+            return pool[(self.rotate - 1) % len(pool)]
+        if pol == "counter" and target != "ALL":
+            # Count the target's tower elements (tower placements are public) and send a monster
+            # that resists the most common one; pool order breaks ties.
+            counts = {}
+            for t in match.players[target].board.towers:
+                counts[t.element] = counts.get(t.element, 0) + 1
+            top, topN = None, 0
+            for el in CFG.Elements["elements"]:
+                if counts.get(el, 0) > topN:
+                    top, topN = el, counts[el]
+            if top is not None:
+                for mid in pool:
+                    if CFG.Elements["beats"].get(CFG.monsterById[mid]["element"]) == top:
+                        return mid
+        return pool[0]
+
+    # --------------------------------------------------------------------- main loop
+    def update(self, match, pid, dt):
+        self.timer -= dt
+        if self.timer > 0:
+            return
+        self.timer += self.p["thinkInterval"]
+        self.think(match, pid)
+
+    def think(self, match, pid):
+        p = self.p
+        board = match.players[pid].board
+        if self.lastLives is not None and board.lives < self.lastLives:
+            self.calmUntil = match.time + p["panicSeconds"]
+        self.lastLives = board.lives
+        wave = match.waveIndex
+        canSend = (p["sendShare"] > 0 and wave >= p["sendStartWave"] and match.time >= self.calmUntil
+                   and len(match.alive_players()) > 1)
+        budget = 0
+        if canSend:
+            budget = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
+        actions = p["actionsPerThink"]
+        while actions > 0:
+            actions -= 1
+            if canSend and self._trySend(match, pid, board, budget):
+                budget = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
+                continue
+            reserve = max(0, budget) if canSend else 0
+            if not self._defend(match, pid, board, reserve):
+                break
+
+    def _trySend(self, match, pid, board, budget):
+        target = self._pickTarget(match, pid)
+        if target is None:
+            return False
+        mid = self._pickMonster(match, target)
+        nTargets = len(match.alive_players()) - 1 if target == "ALL" else 1
+        per = CFG.monsterById[mid]["cost"] * nTargets
+        for q in QTY:
+            if q <= self.p["sendChunk"] and per * q <= budget and per * q <= board.gold:
+                ok, _, _ = match.command(pid, dict(type="send", monster=mid, quantity=q, target=target))
+                return ok
+        return False
+
+    def _defend(self, match, pid, board, reserve):
+        p = self.p
+        spendable = board.gold - reserve
+        done = self._templateDone(board)
+        wantUpgrade = done or (match.waveIndex >= p["upgradeStartWave"]
+                               and self.spentUpgrade < p["upgradeShare"] * (self.spentBuild + self.spentUpgrade))
+        if wantUpgrade:
+            t = self._pickUpgrade(board)
+            if t is not None:
+                cost = TS.upgrade_cost(t.level)
+                if cost <= spendable:
+                    ok, _, _ = match.command(pid, dict(type="upgrade", x=t.x, y=t.y))
+                    if ok:
+                        self.spentUpgrade += cost
+                        return True
+                if done:
+                    return False  # saving up for the upgrade
+        if not done and spendable >= TS.build_cost():
+            return self._tryBuild(match, pid, board)
+        return False
