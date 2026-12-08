@@ -393,3 +393,16 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Alle punkter (D2, D5, F1–F7, L1–L4, TF-A-01..06, A-NAV-15) har status **Testet på fysisk iPhone** og **Endeligt godkendt af ejeren**.
 - Ejerspørgsmålene i tjekliste 32 er besvaret "ok": nuværende formuleringer, badge-trin, Senior-badges, Club-knapper og fodnote beholdes; HUD-genvejsknapper beholdes som i RC.
 - **Stadig ikke godkendt:** produktionsbuild 10, produktionsændringer (server, migrationer, RevenueCat, AdMob live, App Store Connect) og offentlig lancering. Hver kræver særskilt godkendelse.
+
+## Produktionspakke 2.0.0 (10) godkendt (ejeren, 8. dec 2026) – status: Beslutning godkendt
+- Ejeren: "Ja til det hele" til alle 18 beslutninger i `CLAUDE_REVIEW/launch/40-produktionspakke.md` §4 (claude/launch-prep, fe764d1). Dvs. bl.a.:
+  - tidsplan: indsendelse 11.12., senest 14.12., manuel release søndag 20.12.;
+  - politik §7 årlig gennemgang; "Last updated" = 8. december 2026; backup-udelukkelse beholdes;
+  - publicering på de faste URL'er;
+  - migrationstjek B1, og B2 med backup hvis de mangler;
+  - serverdeploy fra 1bbaaff, RevenueCat, aktivering min-version 2.0.0 efter Apples godkendelse;
+  - Test Store-nøglen roteres efter lancering;
+  - AdMob live inkl. GDPR-besked;
+  - build 10 + røgtest, ASC-tekster, App Privacy "Linked: Yes", screenshots;
+  - staging unpublish senest 31.12.
+- Hvert trin udføres stadig i rækkefølge med pakkens STOP-porte; trin der afhænger af et resultat (fx B2) fremlægges før udførelse.
