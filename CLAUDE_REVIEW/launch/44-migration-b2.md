@@ -30,6 +30,15 @@ Ingen eksisterende række slettes, og ingen eksisterende værdi ændres. Wallets
 - Vælg et roligt tidspunkt. Det samlede vindue er ca. 45 minutter.
 - Selve låsene varer få sekunder. Den gamle server kører videre og ignorerer de nye objekter.
 
+**Sådan køres en blok i Replits SQL-konsol** (lært ved B2-kørslen 8.12.2026). Replit kører kun den sætning, markøren står i, medmindre du markerer flere. En blok med `BEGIN; … COMMIT;` skal derfor markeres i sin helhed:
+1. Tøm editoren helt, så der ikke står andet i den.
+2. Indsæt én blok fra denne fil, ordret og uændret.
+3. Markér alt i editoren med **Ctrl+A**, så markeringen går fra `BEGIN;` til og med `COMMIT;`.
+4. Tryk **Run** én gang.
+5. Tøm editoren igen, før du indsætter den næste blok eller kontrol.
+
+Enkelte `SELECT`-kontroller kan køres på samme måde.
+
 ---
 
 ## Trin 0 – Forberedelse (læser kun; read-only må stå til)
