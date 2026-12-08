@@ -1,0 +1,22 @@
+@import url('fonts.css');
+:root{--g900:#03140c;--g800:#062417;--g700:#0a3522;--g600:#0f4a2f;--club:#1f8f52;--clubhi:#35c473;--white:#ffffff;--cream:#efe8d8;--gold:#cdb06a;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+.c{position:relative;width:1080px;height:1350px;overflow:hidden;background:radial-gradient(120% 80% at 50% 38%,#0f4a2f 0%,#072b1b 45%,#03140c 100%);font-family:'Barlow Condensed',sans-serif;color:#fff}
+.abs{position:absolute}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>")}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(110% 85% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.cut{position:absolute;filter:drop-shadow(0 24px 30px rgba(0,0,0,.55))}
+.disp{font-family:'Big Shoulders Display',sans-serif;font-weight:900;text-transform:uppercase;line-height:.84;letter-spacing:.005em}
+.lbl{font-family:'Barlow Condensed';font-weight:700;text-transform:uppercase;letter-spacing:.32em;font-size:22px}
+.serif{font-family:'Playfair Display',serif;font-style:italic;font-weight:400}
+.credit{position:absolute;bottom:16px;right:24px;font-family:'Barlow Condensed';font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.lockup{position:absolute;display:flex;align-items:center;gap:14px}
+.lockup .mark{width:58px;height:58px;border:2px solid rgba(255,255,255,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Big Shoulders Display';font-weight:900;font-size:19px;letter-spacing:.02em}
+.lockup .t1{font-family:'Big Shoulders Display';font-weight:900;font-size:30px;letter-spacing:.06em;line-height:1}
+.lockup .t2{font-family:'Barlow Condensed';font-weight:600;font-size:15px;letter-spacing:.3em;color:rgba(255,255,255,.7);line-height:1.4}
+.rule{height:2px;background:var(--gold)}
+svg{position:absolute;left:0;top:0;overflow:visible}
+.fb{-webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent 98%);mask-image:linear-gradient(to bottom,#000 62%,transparent 98%)}
+.fb2{-webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent 100%);mask-image:linear-gradient(to bottom,#000 80%,transparent 100%)}
+.headrow{position:absolute;display:flex;align-items:flex-end;gap:26px}
