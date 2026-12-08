@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import { DEPT } from '@/constants/tokens';
+import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Ellipse, G, Line, Polygon, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -9,17 +10,23 @@ import {
   SENIOR_ORIGIN, SERVICE_PLOTS, visiblePitchPlots, worldBounds, FIELD_COLUMNS, FIELD_STEP_X, FIELD_STEP_Y, FIELD_WIDTH,
   facilityGeometry, standGeometry, prismOutline, pointInPolygon, visualStages, academyLevel, pitchPlot,
   OFFICE_PLOTS, DISTRICT_TOP, type Bounds, type PitchPlot, type Point, type PitchGroup, trainingOrder, groupLabel, DEPT_SHORT,
+  groundsLayoutV2, type Rect as WorldRect,
 } from '@/game/grounds';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { money } from '@/context/GameContext';
 import { Arriver, Beacon, Ball, BuildPulse, Fan, Flag, Mover, Steward, TreeTop, Walker, useGroundClock } from '@/components/GroundsMotion';
-import { clubhouseRise, AcademyArt, ServiceBlock, SocialArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
+import { clubhouseRise, Entrance, AcademyArt, ServiceBlock, SocialArt, Box, ClubhouseArt, Floodlight, FoodArt, LockersArt, ParkingArt, ParkingDeck, PITCH_TURF, PitchDressing, PitchFence, PitchLights, ShopArt, P, quad } from '@/components/GroundsArt';
 import { OFFICES, ownsOffice, officeReason, type OfficeKey } from '@/game/offices';
 import { OfficeBuilding, OfficeLot, officeHeight } from '@/components/OfficeArt';
 import { GARDEN_ACCENTS, IsometricSprite } from '@/components/IsometricSprite';
 import { useGroundsCamera } from '@/components/GroundsCamera';
 import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows, StandFrontage } from '@/components/StadiumArt';
+import { clampLabelX, clampLabelY, iconSize, mapFont, mapTextWidth, plotLabelSize, plotSpan, tagSize, TEXT_ASCENT, TEXT_DESCENT } from '@/components/mapLabels';
+import { MapLabels } from '@/components/MapLabelContext';
+import { fs as textSize, typographyOn } from '@/components/typography';
 
-export const DEPT_COLORS = ['#F4C430', '#FF8A3D', '#E4482F', '#4F7CFF', '#14213D'];
+// A-DS-22: department colours come from the token (one place to change Talent; values = RC).
+export const DEPT_COLORS: string[] = [...DEPT];
 
 type FacKey = keyof Game['facilities'];
 type StandKey = typeof STANDS[number];
@@ -35,8 +42,14 @@ const CAR_COLORS = [CORAL, '#4F7CFF', GOLD, CHALK, '#2BB3A8'];
 const PLAYER_BUDGET = 48;
 const DETAIL = 0.55;
 
-function Tag({ x, y, text, fs, dark = true }: { x: number; y: number; text: string; fs: number; dark?: boolean }) {
+function Tag({ x: x0, y: y0, text, fs: fs0, dark = true }: { x: number; y: number; text: string; fs: number; dark?: boolean }) {
+  // D3 (ui.typographyV2): >= 12 pt on screen, hidden at far zoom, kept inside the map. OFF: RC.
+  const L = useContext(MapLabels);
+  const fs = tagSize(fs0, L.scale, L.on);
+  if (fs === null) return null;
   const w = text.length * fs * 0.58 + fs * 1.2, h = fs * 1.6;
+  const x = clampLabelX(x0, w, L.view, L.scale, L.on);
+  const y = clampLabelY(y0, h, 0, L.view, L.scale, L.on);
   return (
     <G>
       <Rect x={x - w / 2} y={y - h} width={w} height={h} rx={h / 2} fill={dark ? NAVY : CHALK} opacity={0.92} />
@@ -46,13 +59,18 @@ function Tag({ x, y, text, fs, dark = true }: { x: number; y: number; text: stri
 }
 
 /** Pitch sign: who actually trains here, colour-coded by department. */
-function TeamTag({ x, y, fs, groups, nameOf }: { x: number; y: number; fs: number; groups: PitchGroup[]; nameOf: (g: PitchGroup) => string }) {
-  if (!groups.length) return <Tag x={x} y={y} text="Open pitch" fs={fs} dark={false} />;
+function TeamTag({ x: x0, y: y0, fs: fs0, groups, nameOf }: { x: number; y: number; fs: number; groups: PitchGroup[]; nameOf: (g: PitchGroup) => string }) {
+  const L = useContext(MapLabels);
+  if (!groups.length) return <Tag x={x0} y={y0} text="Open pitch" fs={fs0} dark={false} />;
+  const fs = tagSize(fs0, L.scale, L.on);
+  if (fs === null) return null;
   const shown = groups.slice(0, 2);
   const text = shown.map(nameOf).join(' + ') + (groups.length > 2 ? ` +${groups.length - 2}` : '');
   const dot = fs * 0.42, gap = fs * 0.35;
   const dots = shown.length * (dot * 2 + gap);
   const w = text.length * fs * 0.58 + fs * 1.4 + dots, h = fs * 1.7;
+  const x = clampLabelX(x0, w, L.view, L.scale, L.on);
+  const y = clampLabelY(y0, h, fs * 0.12, L.view, L.scale, L.on);
   const lead = DEPT_COLORS[shown[0].department] ?? GOLD;
   return (
     <G>
@@ -82,12 +100,24 @@ function DotBadge({ x, y, fs, groups }: { x: number; y: number; fs: number; grou
 
 function Plot({ x, y, w, d, fs, label }: { x: number; y: number; w: number; d: number; fs: number; label?: string }) {
   const c = project(x + w / 2, y + d / 2), s = project(x + 0.3, y + 0.3);
+  // D3 (ui.typographyV2): the "+ label" at >= 12 pt if it fits the plot, else a "+" badge; kept inside the map.
+  const L = useContext(MapLabels);
+  const text = label ? `+ ${label}` : '';
+  const size = label ? plotLabelSize(text, fs * 0.85, L.scale, L.on, plotSpan(w, d)) : null;
+  const lx = size === null ? c.x : clampLabelX(c.x, text.length * size * 0.62, L.view, L.scale, L.on);
+  const ly = size === null ? c.y : clampLabelY(c.y + fs * 0.35, size * TEXT_ASCENT, size * TEXT_DESCENT, L.view, L.scale, L.on);
+  const r = iconSize(L.scale) / 2;
   return (
     <G>
       <Polygon points={quad(x, y, w, d)} fill={GOLD} opacity={0.18} stroke={NAVY} strokeOpacity={0.45} strokeDasharray="3,3" strokeWidth={0.8} />
       <Line x1={s.x} y1={s.y} x2={s.x} y2={s.y - 14} stroke="#FF8A3D" strokeWidth={1.4} />
       <Polygon points={`${s.x},${s.y - 14} ${s.x + 6},${s.y - 12} ${s.x},${s.y - 10}`} fill="#FF8A3D" />
-      {label && <SvgText x={c.x} y={c.y + fs * 0.35} fontSize={fs * 0.85} fontWeight="800" fill={NAVY} opacity={0.55} textAnchor="middle">{`+ ${label}`}</SvgText>}
+      {label && size !== null && <SvgText x={lx} y={ly} fontSize={size} fontWeight="800" fill={NAVY} opacity={0.55} textAnchor="middle">{text}</SvgText>}
+      {label && size === null && <G opacity={0.55}>
+        <Ellipse cx={c.x} cy={c.y} rx={r} ry={r} fill={NAVY} />
+        <Line x1={c.x - r * 0.5} y1={c.y} x2={c.x + r * 0.5} y2={c.y} stroke={CHALK} strokeWidth={r * 0.25} />
+        <Line x1={c.x} y1={c.y - r * 0.5} x2={c.x} y2={c.y + r * 0.5} stroke={CHALK} strokeWidth={r * 0.25} />
+      </G>}
     </G>
   );
 }
@@ -120,6 +150,10 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const { W, H } = mapSize(width, height);
   const state = groundsState(game);
   const count = state.pitchCount;
+  // TF-A-02 (grounds.layoutV2): roads and parking inside the land. OFF = the RC geometry below.
+  const layoutV2 = useFeatureFlag('grounds.layoutV2');
+  const parkingLevel = game.stadium.parking;
+  const lay = useMemo(() => (layoutV2 ? groundsLayoutV2(count, parkingLevel) : null), [layoutV2, count, parkingLevel]);
   const extent = Math.max(0, Math.log2(1 + Math.max(...Object.values(game.stadium), ...Object.values(game.facilities))) - 8) * 2;
   const bounds = useMemo(() => worldBounds(count, false, extent), [count, extent]);
   const homeCam = useMemo(() => fitCamera(coreBounds(count, extent), W, H), [count, W, H, extent]);
@@ -148,6 +182,10 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const s0 = cam.scale;
   const fs = Math.min(40, 9.5 / s0);
   const detail = s0 >= DETAIL;
+  // D3 (ui.typographyV2): map labels at >= 12 pt on screen, inside the visible map. OFF = RC.
+  const labelOn = typographyOn();
+  const labels = useMemo(() => ({ on: labelOn, scale: s0, view: labelOn ? cameraViewport({ x: cam.x, y: cam.y, scale: s0 }, W, H) : null }),
+    [labelOn, s0, cam.x, cam.y, W, H]);
   // Keep the phone overview clear; full team names return when zooming closer.
   // This only changes captions, never field ownership, actors or tap targets.
   const detailedTeamLabels = s0 >= 0.95;
@@ -186,6 +224,11 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
     const withBall = samples.length > 1 && balls < 12;
     if (withBall) balls++;
     const c = project(pl.x + 3, pl.y + 4), lab = project(pl.x + 3, pl.y);
+    // Caption under the pitch: floor and (review R1) clamped inside the visible map like the tags.
+    const caption = occ.players ? `${occ.players} training${occ.coaches ? ` · ${Math.min(2, occ.coaches)} coach${Math.min(2, occ.coaches) > 1 ? 'es' : ''}` : ''}` : `Field ${pl.first + 1} · open for new players`;
+    const capSize = mapFont(fs * 0.85, s0, labelOn);
+    const capX = clampLabelX(c.x, mapTextWidth(caption, capSize), labels.view, s0, labelOn);
+    const capY = clampLabelY(c.y + 30, capSize * TEXT_ASCENT, capSize * TEXT_DESCENT, labels.view, s0, labelOn);
     return (
       <G key={key}>
         <Polygon points={quad(pl.x - 0.5, pl.y - 0.5, 7, 9)} fill="#E8DDBF" />
@@ -216,8 +259,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
         })}
         {detailedTeamLabels ? <TeamTag x={lab.x} y={lab.y - 4} fs={fs} groups={occ.groups} nameOf={nameOf} />
           : <DotBadge x={c.x} y={c.y} fs={fs} groups={occ.groups} />}
-        {detailedTeamLabels && <SvgText x={c.x} y={c.y + 30} fontSize={fs * 0.85} fontWeight="700" fill={CHALK} textAnchor="middle">
-          {occ.players ? `${occ.players} training${occ.coaches ? ` · ${Math.min(2, occ.coaches)} coach${Math.min(2, occ.coaches) > 1 ? 'es' : ''}` : ''}` : `Field ${pl.first + 1} · open for new players`}
+        {detailedTeamLabels && <SvgText x={capX} y={capY} fontSize={capSize} fontWeight="700" fill={CHALK} textAnchor="middle">
+          {caption}
         </SvgText>}
       </G>
     );
@@ -460,7 +503,10 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   for (const base of SERVICE_PLOTS) {
     const sp = { ...base };
     const lv = st[sp.key];
-    if (sp.key === 'parking' && lv > 0) sp.d += Math.log2(lv + 1) * 0.8;
+    if (sp.key === 'parking' && lv > 0) {
+      if (lay) Object.assign(sp, lay.parking);
+      else sp.d += Math.log2(lv + 1) * 0.8;
+    }
     const top = project(sp.x + sp.w / 2, sp.y + sp.d / 2);
     if (sp.key === 'parking') {
       hit(sp.x, sp.y, sp.w, sp.d, stages.parking >= 4 ? 14 : 8, () => cb.current.onStadium?.('parking'));
@@ -503,7 +549,9 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   if (state.phase !== 'quiet' && state.stadiumBuilt) {
     if (state.phase === 'arriving' && state.cars > 0) {
       const n = Math.min(3, state.cars);
-      for (let i = 0; i < n; i++) moving.push(<Arriver key={`a${i}`} clk={clk} i={i} n={n} color={CAR_COLORS[(i + 1) % CAR_COLORS.length]} x0={-26} x1={-10} y={19.2 + (i % 2) * 0.6} />);
+      for (let i = 0; i < n; i++) moving.push(lay
+        ? <Arriver key={`a${i}`} clk={clk} i={i} n={n} color={CAR_COLORS[(i + 1) % CAR_COLORS.length]} x0={lay.cars.x0} x1={lay.cars.x1} y={lay.cars.lanes[i % 2]} />
+        : <Arriver key={`a${i}`} clk={clk} i={i} n={n} color={CAR_COLORS[(i + 1) % CAR_COLORS.length]} x0={-26} x1={-10} y={19.2 + (i % 2) * 0.6} />);
     }
     const walkers = Math.min(8, Math.ceil(state.attendance / 60));
     const a = project(-10, 15), b = project(O.x + 3, O.y + 9);
@@ -542,7 +590,7 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const officesOwned = OFFICE_PLOTS.filter(o => ownsOffice(game, o.key)).length;
   const cols = Math.min(FIELD_COLUMNS, Math.max(1, count)), rows = Math.max(1, Math.ceil(count / FIELD_COLUMNS));
   const landW = 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3, landD = -DISTRICT_TOP + Math.max(20, (rows - 1) * FIELD_STEP_Y + 11);
-  const trees: [number, number][] = [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [11, -8], [-19.4, 13], [-19.6, 19], [-1.8, 20], [-3, 6]];
+  const trees: [number, number][] = lay ? lay.trees : [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [11, -8], [-19.4, 13], [-19.6, 19], [-1.8, 20], [-3, 6]];
 
   const remaining = Math.max(0, Math.ceil(matchSeconds(game) - game.league.matchTimer));
   const status = state.phase === 'arriving' ? `Kick-off in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
@@ -567,17 +615,20 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
       <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} {...camera.panHandlers}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -W / 2, top: -H / 2, width: W * 2, height: H * 2 }, camera.style]}>
           <Svg width={W * 2} height={H * 2} viewBox={`${vp.x} ${vp.y} ${vp.width} ${vp.height}`}>
-            <Polygon points={quad(-20, DISTRICT_TOP, landW, landD)} fill="#CFE3B4" />
-            <Polygon points={[P(-20, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20, DISTRICT_TOP + landD, -12)].join(' ')} fill="#8FB070" />
-            <Polygon points={[P(-20 + landW, DISTRICT_TOP), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20 + landW, DISTRICT_TOP, -12)].join(' ')} fill="#6E9156" />
-            {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
-            {officesOwned > 0 && <Polygon points={quad(-19, -17.4, 30, 7.6)} fill="#DCD3BC" opacity={0.55} />}
-            {officesOwned > 0 ? <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#C7BDA3" /> : <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#B9D59F" />}
-            <Polygon points={quad(2.9, -17.2, 0.9, 8.2)} fill="#C7BDA3" />
-            <Polygon points={quad(-2.6, -9.6, 1.4, 7.4)} fill="#E8DDBF" />
-            <Polygon points={quad(-20, -2.2, landW, 1.2)} fill="#E8DDBF" />
-            <Polygon points={quad(-2.6, -1, 1.4, landD - 8)} fill="#E8DDBF" />
-            <Polygon points={quad(-27, 19, 26, 1.6)} fill="#4A5163" />
+            <MapLabels.Provider value={labels}>
+            {lay ? <GroundPlaneV2 lay={lay} officesOwned={officesOwned} primary={game.club.primary} secondary={game.club.secondary} detail={detail} /> : <>
+              <Polygon points={quad(-20, DISTRICT_TOP, landW, landD)} fill="#CFE3B4" />
+              <Polygon points={[P(-20, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20, DISTRICT_TOP + landD, -12)].join(' ')} fill="#8FB070" />
+              <Polygon points={[P(-20 + landW, DISTRICT_TOP), P(-20 + landW, DISTRICT_TOP + landD), P(-20 + landW, DISTRICT_TOP + landD, -12), P(-20 + landW, DISTRICT_TOP, -12)].join(' ')} fill="#6E9156" />
+              {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
+              {officesOwned > 0 && <Polygon points={quad(-19, -17.4, 30, 7.6)} fill="#DCD3BC" opacity={0.55} />}
+              {officesOwned > 0 ? <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#C7BDA3" /> : <Polygon points={quad(-19, -13.6, 21, 0.8)} fill="#B9D59F" />}
+              <Polygon points={quad(2.9, -17.2, 0.9, 8.2)} fill="#C7BDA3" />
+              <Polygon points={quad(-2.6, -9.6, 1.4, 7.4)} fill="#E8DDBF" />
+              <Polygon points={quad(-20, -2.2, landW, 1.2)} fill="#E8DDBF" />
+              <Polygon points={quad(-2.6, -1, 1.4, landD - 8)} fill="#E8DDBF" />
+              <Polygon points={quad(-27, 19, 26, 1.6)} fill="#4A5163" />
+            </>}
             {pitchNodes}
             {s0 > 0.3 && trees.map(([x, y], i) => {
               const p = project(x, y);
@@ -586,18 +637,19 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             {solids.map((s) => s.node)}
             {moving}
             {pulseNodes}
+            </MapLabels.Provider>
           </Svg>
         </Animated.View>
       </View>
 
       <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 10, backgroundColor: '#14213DE8', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 6, maxWidth: W - 20 }}>
-        <Text style={{ color: GOLD, fontFamily: 'Inter_700Bold', fontSize: 9, letterSpacing: 1.4 }}>
+        <Text style={{ color: GOLD, fontFamily: 'Inter_700Bold', fontSize: textSize(9), letterSpacing: 1.4 }}>
           {count} FIELD{count === 1 ? '' : 'S'} · {state.playerCount} PLAYERS · {state.coachCount} COACHES
         </Text>
         <Text numberOfLines={1} style={{ color: '#FFF8EC', fontFamily: 'Inter_700Bold', fontSize: 13 }}>{status}</Text>
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: 10, right: 10, bottom: W < 420 ? 98 : 100, alignItems: 'flex-end' }}>
-        <Text style={{ color: NAVY, fontFamily: 'Inter_600SemiBold', fontSize: 11, backgroundColor: '#FFFBF0D9', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden', textAlign: 'right' }}>Drag to explore · pinch to zoom · tap to upgrade</Text>
+        <Text style={{ color: NAVY, fontFamily: 'Inter_600SemiBold', fontSize: textSize(11), backgroundColor: '#FFFBF0D9', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden', textAlign: 'right' }}>Drag to explore · pinch to zoom · tap to upgrade</Text>
       </View>
       <View style={{ position: 'absolute', right: 8, bottom: 48, flexDirection: 'row', backgroundColor: '#14213DE8', borderRadius: 16 }}>
         <CtlButton icon="remove" label="Zoom out" onPress={() => camera.zoomBy(1 / 1.5)} />
@@ -645,4 +697,27 @@ function districtTitle(groups: PitchGroup[]) {
   if (!d.length) return 'Open training fields';
   if (d.length === 1) return `${DEPT_SHORT[d[0]]} training ground`;
   return d.length === 2 ? `${DEPT_SHORT[d[0]]} & ${DEPT_SHORT[d[1]]} fields` : `${DEPT_SHORT[d[0]]} – ${DEPT_SHORT[d[d.length - 1]]} fields`;
+}
+
+const rq = (r: WorldRect) => quad(r.x, r.y, r.w, r.d);
+/** TF-A-02 (grounds.layoutV2): the same ground plane, with every road, path and lot inside the land. */
+function GroundPlaneV2({ lay, officesOwned, primary, secondary, detail }: { lay: ReturnType<typeof groundsLayoutV2>; officesOwned: number; primary: string; secondary: string; detail: boolean }) {
+  const { land, road } = lay;
+  const x1 = land.x + land.w, y1 = land.y + land.d;
+  return (
+    <G>
+      <Polygon points={rq(land)} fill="#CFE3B4" />
+      <Polygon points={[P(land.x, y1), P(x1, y1), P(x1, y1, -12), P(land.x, y1, -12)].join(' ')} fill="#8FB070" />
+      <Polygon points={[P(x1, land.y), P(x1, y1), P(x1, y1, -12), P(x1, land.y, -12)].join(' ')} fill="#6E9156" />
+      {/* Office quarter: paved plaza, street between rows and a link path to the clubhouse road */}
+      {officesOwned > 0 && <Polygon points={rq(lay.plaza)} fill="#DCD3BC" opacity={0.55} />}
+      <Polygon points={rq(lay.officeStreet)} fill={officesOwned > 0 ? '#C7BDA3' : '#B9D59F'} />
+      <Polygon points={rq(lay.officeLink)} fill="#C7BDA3" />
+      {lay.paths.map((r, i) => <Polygon key={i} points={rq(r)} fill="#E8DDBF" />)}
+      {/* Access road: a driveway from the gate at the land's west edge to the promenade. */}
+      <Polygon points={rq(road)} fill="#4A5163" />
+      {detail && <Polygon points={quad(road.x + 0.6, road.y + road.d / 2 - 0.04, road.w - 1.2, 0.08)} fill="#E8DDBF" opacity={0.55} />}
+      <Entrance x={lay.entrance.x} y0={lay.entrance.y0} y1={lay.entrance.y1} primary={primary} secondary={secondary} detail={detail} />
+    </G>
+  );
 }

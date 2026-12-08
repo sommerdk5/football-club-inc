@@ -248,6 +248,8 @@ Den første reelle migrationstest på det oprindelige bundle-ID må ikke vente t
 | A-NAV-11 | Butikkens logik (`CashShop.tsx`), produkter, priser, Restore og Test Store-/sandbox-adfærd ændres ikke; kun præsentationen restyles | P12 B11; BL designbeslutning 6 | [Godkendt 5.12.2026] |
 | A-NAV-12 | Hver pengepakke viser "≈ N min of income", beregnet dynamisk fra pakkedata (A-CFG-19) og aktuel indtjening. "What this can buy now" (dynamiske investeringseksempler) er del B | BL designbeslutning 6 ("godkendt som princip"); P12d §3.1 (WP17 "delvis"); DH pkt. 4 | [Godkendt 5.12.2026] (princip) |
 | A-NAV-13 | Eksisterende indgang til Shop i Business må bevares | A-INV-09 | [Afventer ejer] |
+| A-NAV-14 | Pakkelinjen lyder "≈ N min of passive income", ved gulvsatsen "≈ N min at min. passive rate". Kun ordlyd; beløb uændret. Flag `shop.passiveIncomeText` (kræver `shop.minutesOfIncome`) | plan/17 A3; BL "Forbedringer før lancering godkendt" (6.12.2026) | [Godkendt 6.12.2026] |
+| A-NAV-15 | Shop-beskeder og grå knappers begrundelser vises i almindeligt spillersprog uden udviklerord ("RevenueCat", "webhook", "quote service", "locked … quote", "locked reward service", "Test Store"); kendte RC-tekster mappes til en spillertekst med samme betydning, ukendte med en udviklerterm til en generisk besked. Kun visning: den gemte fejltilstand, købs-, quote- og restore-stier er uændrede. Flag `shop.playerMessages` (WP17, `serverMayDisable`, uafhængigt af `shop.minutesOfIncome`); OFF = RC 1.2.0-tekst. Kode `components/shopErrorText.ts`, check `game/shop-error-text.check.ts` | Produktreview 2.0.0 pkt. 7 (D4); review R2/R3 (`reviews/REVIEW-review-defect-fixes-cf7fca7.md`); BL "fejlrettelser fra produktgennemgangen" (TF-B) | [Fejlrettelse fra produktreview, koordinator 6.12.2026; flagets lanceringsstatus godkendes af ejeren efter TF-B] (fejlrettelse; iPhone-test i TF-B, testflight/32 §2) |
 | A-NAV-20 | Kort visningsnavn **"FC Inc."** under app-ikonet; det fulde App Store-navn bevares (App Store Connect røres ikke). Teknisk vej (Expo-navn/`CFBundleDisplayName`) afklares i WP06; RC har i dag `"name": "Football Club Inc"` (`app.json:3` [V]) | BL "Afsluttende beslutninger" pkt. 7; BL "Plan/12c godkendt" (må indgå i TF1) | [Godkendt 5.12.2026] |
 
 **Tabel 5.1.1 – Placering af nuværende More-indhold** (RC `app/(tabs)/more.tsx:159-207` [V])
@@ -385,6 +387,14 @@ Kunsten til de seks trin afventer visuel godkendelse (BP3; P12b §8).
 | A-UX-52 | Kalenderen afledes kun af kampdage spillet i appen; den forudsiger eller afvikler intet offline | A-INV-01 | [Godkendt 5.12.2026] |
 
 (Tællerne og sæsonetiketterne bag kalenderen er specificeret i §7.1.)
+
+### 6.7 Sæsonbanner (flag `ui.seasonBanner`; kun visning)
+
+| ID | Krav | Kilde | Status |
+|---|---|---|---|
+| A-UX-60 | Sæsonbanneret viser sæsonresultatet ("Season N finished"); oprykning, nedrykning og mesterskab går forud for "X retired". Pensioneringer og sidste kamps resultat vises på en nedtonet linje, aldrig tabt. Hændelser, rækkefølge, timer og reklamer uændrede | plan/17 A1; BL "Forbedringer før lancering godkendt" (6.12.2026) | [Godkendt 6.12.2026] |
+| A-UX-61 | CHAMPIONS-variant for 1.-plads i Division 1 og større oprykningsvariant (trofæ-/pilmotiv, success-haptik). Reduce Motion: kun fade ≤ 120 ms; VoiceOver annoncerer udfaldet | plan/17 A2; samme BL-post | [Godkendt 6.12.2026] |
+| A-UX-62 | En præmie under 1 % af sidste kampdags netto må nedtones visuelt, men **aldrig skjules** (står først på sin linje og i VoiceOver-teksten) | plan/17 A4 med ejerens justering; samme BL-post | [Godkendt 6.12.2026] |
 
 ---
 

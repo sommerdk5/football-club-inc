@@ -10,6 +10,10 @@
 //  - Nothing here writes the game or `ls`.
 
 import { DEPARTMENTS } from '../config';
+import { clubClock, clubHistorySeasons, clubSeasonOfYouthAt, countersHaveClk, legacyHistorySeasons, legacyMatchesValue, seasonLabel, seasonShort, seniorMatchesPlayed, youthMatchesPlayed, youthSeasonAmbiguous, youthPartLabel } from '../calendar';
+import { clubCalendarOn, matchCountersOn } from '../calendarFlags';
+import { isFeatureEnabled } from '../contracts/featureFlags';
+import { teamPlayed } from '../save/clk';
 import { canPromote, clubStrength, leagueEligibility, matchSeconds, nextOpponent, ordinal, sortTable, winChance, type Game, type Player } from '../engine';
 import { poolClubColor, poolClubLabel } from './clubs';
 import { LEAGUE_CONFIG, LEAGUE_NAMES, YOUTH_DEPTS, rounds, type LeagueConfig } from './config';
@@ -46,6 +50,56 @@ export const formatLabel = (d: number, cfg: LeagueConfig = CFG) => {
   return `${n}v${n}`;
 };
 export const leagueName = (d: number) => LEAGUE_NAMES[d] ?? 'League';
+
+// ---------------------------------------------------------------------------
+// Public season numbers (WP05: A-FIX-01-04, flag calendar.clubCalendar)
+// ---------------------------------------------------------------------------
+/** How season keys are shown. With calendar.clubCalendar ON, "Season N" is the senior season
+ *  (club year) everywhere and youth season keys are converted by clubSeasonOfYouth; OFF returns
+ *  every key unchanged (RC 1.2.0). Build once per view: O(checkpoints). */
+export type SeasonDisplay = {
+  on: boolean;
+  /** Public season of a youth season key (`at`: the club season of its last or first matchday). */
+  youth(ys: number, at?: 'end' | 'start'): number;
+  /** Public season of a department's season key (Senior keys are senior seasons already). */
+  dept(d: number, key: number, at?: 'end' | 'start'): number;
+  /** "S8"; "S8 · Y31" when two finished youth seasons ended in club season 8; "Pre" = pre-season. */
+  short(d: number, key: number): string;
+  /** "Season 8" / "Pre-season" for a public season number. */
+  label(season: number): string;
+  /** Public season now (youth leagues and Senior): the senior season, 0 in pre-season. */
+  current: number;
+};
+
+const RC_SEASONS = (ls: LeagueState): SeasonDisplay => ({
+  on: false, youth: ys => ys, dept: (_d, key) => key, short: (_d, key) => `S${key}`, label: n => `Season ${n}`, current: ls.cal.season,
+});
+
+/** A-FIX-04: the ONE helper that turns youth season keys (ls.cal.season and everything stamped
+ *  with it: team history, trophies, records, stints, playoffs, youth scorer seasons) into the
+ *  public season number. ls.cal.season stays the internal key; nothing is renumbered. */
+export function seasonDisplay(g: Game): SeasonDisplay {
+  const ls = usableLeague(g);
+  if (!ls) return { on: false, youth: ys => ys, dept: (_d, key) => key, short: (_d, key) => `S${key}`, label: n => `Season ${n}`, current: g.league.season };
+  if (!clubCalendarOn()) return RC_SEASONS(ls);
+  const clock = clubClock(g, CFG);
+  const youth = (ys: number, at: 'end' | 'start' = 'end') => clubSeasonOfYouthAt(clock, ys, at);
+  const dept = (d: number, key: number, at: 'end' | 'start' = 'end') => (d >= YOUTH_DEPTS ? key : youth(key, at));
+  return {
+    on: true, youth, dept, label: seasonLabel, current: clock.season,
+    short: (d, key) => {
+      const n = dept(d, key);
+      return d < YOUTH_DEPTS && n > 0 && youthSeasonAmbiguous(clock, key) ? `${seasonShort(n)} · Y${key}` : seasonShort(n);
+    },
+  };
+}
+
+/** Round 3 D5 (calendar.youthSeasonLabel): the youth part of a League label. With the flag the
+ *  youth key is shown on purpose, as "Youth season N" next to the senior season (A-FIX-02 wording),
+ *  never as "Season N"; without it "Youth round x/10" as before. */
+const youthProgressLabel = (ls: LeagueState, short = false) => youthPartLabel(ls.cal.season, ls.cal.round, rounds(CFG), undefined, short);
+/** A-FIX-04 helper (plan/12 R1): public season of youth season `ys`. */
+export const clubSeasonOfYouth = (g: Game, ys: number, at: 'end' | 'start' = 'end') => seasonDisplay(g).youth(ys, at);
 /** The team's slot/role label of this season, e.g. "Youth A" (letters follow the standing). */
 export const slotName = (t: Pick<ClubTeam, 'd' | 's'>) => (t.d === 4 ? 'Senior' : `${DEPARTMENTS[t.d]} ${teamLetter(t.s)}`);
 /** Permanent full name for sentences, e.g. "Oldwharf Youth Oaks" (Senior: "Senior"). */
@@ -800,6 +854,12 @@ function nextMatchOf(g: Game, ls: LeagueState, D: DivState, id: number, strength
 
 export type DeptLeagueView = {
   d: number; league: string; format: string; season: number; round: number; rounds: number; players: number;
+  /** WP05 (calendar.clubCalendar on only): "Season 8 · Youth round 4/10" / "Pre-season · Youth round 4/10";
+   *  with calendar.youthSeasonLabel (round 3 D5): "Season 8 · Youth season 13 · Round 4/10". */
+  seasonText?: string;
+  /** Short form of seasonText for narrow screens: "Season 8 · Y13 · Round 4/10" (= seasonText
+   *  without calendar.youthSeasonLabel). Set together with seasonText. */
+  seasonTextShort?: string;
   teams: TeamSummary[]; warnings: WalkoverRisk[];
   tables: { teamId: number; label: string; rows: TableRow[]; legend: { up: string; down: string }; next: NextMatch | null }[];
   /** Development League teams of the department, as one compact section. */
@@ -819,6 +879,7 @@ export function departmentLeague(g: Game, d: number): DeptLeagueView | null {
   const rosters = allocate(g, d, order, CFG.allocation, CFG.format[d]);
   const inputs = strengthInputs(g);
   const need = CFG.format[d];
+  const sd = seasonDisplay(g);
   const groups = new Map<number, DivState>();
   for (const D of ls.divs) if (D.d === d) groups.set(D.m.find(x => x > 0)!, D);
   const teams: TeamSummary[] = [];
@@ -840,7 +901,7 @@ export function departmentLeague(g: Game, d: number): DeptLeagueView | null {
     const development = registered && isDevelopment(div, t);
     const status = development ? `${DEV_LABEL} · ${ordinal(pos!)} of ${n}`
       : registered ? `Division ${div} · ${ordinal(pos!)} of ${n}`
-      : roster >= need ? `Friendlies until Season ${ls.cal.season + 1}` : `Needs ${need - roster} more ${need - roster === 1 ? 'player' : 'players'} to play`;
+      : roster >= need ? (sd.on ? 'Friendlies until the next youth season' : `Friendlies until Season ${ls.cal.season + 1}`) : `Needs ${need - roster} more ${need - roster === 1 ? 'player' : 'players'} to play`;
     teams.push({
       id: t.id, d, s: t.s, ...rowIdentity(ls, t), registered, div, pos, n, form: t.form, roster, need, status,
       ambition: teamAmbition(ls, t, CFG, reg, { pos, n }).text,
@@ -858,7 +919,12 @@ export function departmentLeague(g: Game, d: number): DeptLeagueView | null {
   const devTeams = teams.filter(t => t.development);
   const devForm = devTeams.map(t => t.form.slice(-1)).join('');
   const dev = devTeams.length ? { teams: devTeams, w: (devForm.match(/[WX]/g) ?? []).length, d: (devForm.match(/D/g) ?? []).length, l: (devForm.match(/[LF]/g) ?? []).length } : null;
-  return { d, league: leagueName(d), format: formatLabel(d), season: ls.cal.season, round: ls.cal.round, rounds: rounds(CFG), players: players.length, teams, warnings, tables, dev, playoff: ladderPlayoffView(g, d) };
+  const view: DeptLeagueView = { d, league: leagueName(d), format: formatLabel(d), season: sd.current, round: ls.cal.round, rounds: rounds(CFG), players: players.length, teams, warnings, tables, dev, playoff: ladderPlayoffView(g, d) };
+  if (sd.on) {
+    view.seasonText = `${sd.label(sd.current)} · ${youthProgressLabel(ls)}`;
+    view.seasonTextShort = `${sd.label(sd.current)} · ${youthProgressLabel(ls, true)}`;
+  }
+  return view;
 }
 
 export type RecentRow = { key: string; res: Res; score: string; opponent: string; home: boolean; label: string; walkover: boolean; friendly: boolean; a11y: string };
@@ -875,7 +941,9 @@ export type TeamDetail = {
   events: TeamEvent[];
   /** "Was Youth B last season" right after a letter change. */
   formerly: string | null;
-  totals: { played: number; w: number; d: number; l: number; titles: number; promotions: number; bestDiv: number };
+  /** `walkovers` (WP05, fix.matchCounters): walkovers received or conceded; they are in W/L but
+   *  not in `played`. */
+  totals: { played: number; w: number; d: number; l: number; titles: number; promotions: number; bestDiv: number; walkovers?: number };
   senior: boolean;
   /** Honours of finished seasons, newest first (core seasonHonours: titles, "Champions –
    *  promotion blocked", promotions, Development group wins, Ladder Playoff won/lost). */
@@ -893,6 +961,7 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
   const t = findTeam(ls, id);
   if (!t) return null;
   if (t.d === 4) return seniorDetail(g, ls, t);
+  const sd = seasonDisplay(g);
   const D = ls.divs.find(x => x.m.includes(id)) ?? null;
   const reg = registeredIds(ls);
   const rosters = allocate(g, t.d, leagueOrder(ls, t.d, reg), CFG.allocation, CFG.format[t.d]);
@@ -921,20 +990,23 @@ export function teamDetail(g: Game, id: number): TeamDetail | null {
     const devWin = h[8] & SEASON_FLAGS.devGroupWin ? 'GROUP WIN' : null;
     const extra = h[8] & SEASON_FLAGS.champion && h[8] & SEASON_FLAGS.blocked ? ' · promotion blocked'
       : h[8] & SEASON_FLAGS.enteredLadder ? ' · won the Ladder Playoff' : h[8] & SEASON_FLAGS.droppedToDevelopment ? ' · lost the Ladder Playoff' : '';
-    return { key: `${h[0]}`, season: h[0], text: `${where} · ${ordinal(h[2])} · ${h[3]}W ${h[4]}D ${h[5]}L · ${pts} pts${extra}`, tag: tag ?? devWin, tone: tone ?? (devWin ? 'gold' : null) };
+    return { key: `${h[0]}`, season: sd.youth(h[0]), text: `${where} · ${ordinal(h[2])} · ${h[3]}W ${h[4]}D ${h[5]}L · ${pts} pts${extra}`, tag: tag ?? devWin, tone: tone ?? (devWin ? 'gold' : null) };
   });
-  const status = D ? (isDevelopment(D.div, t) ? `${leagueName(t.d)} · ${DEV_LABEL}` : `${leagueName(t.d)} · Division ${D.div}`) : t.x !== undefined ? `Team dissolved in Season ${t.x}`
-    : roster.length >= CFG.format[t.d] ? `Plays friendlies until Season ${ls.cal.season + 1}, then enters Division ${CFG.divisions[t.d]}`
+  const status = D ? (isDevelopment(D.div, t) ? `${leagueName(t.d)} · ${DEV_LABEL}` : `${leagueName(t.d)} · Division ${D.div}`) : t.x !== undefined ? `Team dissolved in ${sd.label(sd.youth(t.x))}`
+    : roster.length >= CFG.format[t.d] ? `Plays friendlies until ${sd.on ? 'the next youth season' : `Season ${ls.cal.season + 1}`}, then enters Division ${CFG.divisions[t.d]}`
     : `Needs ${CFG.format[t.d] - roster.length} more players to play (${formatLabel(t.d)})`;
   return {
-    id, d: t.d, ...rowIdentity(ls, t), slot: slotName(t), league: leagueName(t.d), format: formatLabel(t.d), season: ls.cal.season, div: D ? D.div : null, pos, n,
+    id, d: t.d, ...rowIdentity(ls, t), slot: slotName(t), league: leagueName(t.d), format: formatLabel(t.d), season: sd.current, div: D ? D.div : null, pos, n,
     played, toPlay: D ? Math.max(0, rounds(CFG) - ls.cal.round) : 0, pts: row ? points(row) : 0, form: t.form, registered: !!D, status,
     strength, divAvg: pool.length ? pool.reduce((a, b) => a + b, 0) / pool.length : null, roster: roster.length, need: CFG.format[t.d],
     table: D ? youthTable(g, ls, D) : [], legend: D ? zoneLegend(t.d, D.div) : null, next: D ? nextMatchOf(g, ls, D, id, strength) : null,
-    recent, history, events: teamEvents(g, id), formerly: formerLetter(g, id),
+    recent, history, events: teamEvents(g, id).map(e => ({ ...e, season: sd.youth(e.season, 'start') })), formerly: formerLetter(g, id),
     ambition: !UI_EXTRAS.nextAmbition || t.x !== undefined ? null : teamAmbition(ls, t, CFG, reg, { pos, n }).text,
-    totals: { played: t.tot[0] + t.tot[1] + t.tot[2], w: t.tot[0], d: t.tot[1], l: t.tot[2], titles: t.ttl[0], promotions: t.ttl[1], bestDiv: t.best },
-    senior: false, honours: honoursOf(t), playoff: teamPlayoff(g, ls, t),
+    totals: matchCountersOn()
+      // A-FIX-12: walkovers are results (W/D/L, points, titles) but not played matches.
+      ? { played: teamPlayed(t), w: t.tot[0], d: t.tot[1], l: t.tot[2], titles: t.ttl[0], promotions: t.ttl[1], bestDiv: t.best, walkovers: t.fo[0] + t.fo[1] }
+      : { played: t.tot[0] + t.tot[1] + t.tot[2], w: t.tot[0], d: t.tot[1], l: t.tot[2], titles: t.ttl[0], promotions: t.ttl[1], bestDiv: t.best },
+    senior: false, honours: honoursOf(t).map(h => ({ ...h, season: sd.youth(h.season) })), playoff: teamPlayoff(g, ls, t),
   };
 }
 
@@ -964,7 +1036,7 @@ function seniorDetail(g: Game, ls: LeagueState, t: ClubTeam): TeamDetail {
     next: el.eligible ? { round: L.round + 1, opponent: opp.name, home: true, winPct: winChance(g), walkover: false } : null,
     recent, history, events: [], formerly: null,
     ambition: !UI_EXTRAS.nextAmbition ? null : teamAmbition(ls, t, CFG, registeredIds(ls), { senior: { eligible: el.eligible, division: L.division } }).text,
-    totals: { played: L.history.length * g.config.matchesPerSeason + L.round, w: 0, d: 0, l: 0, titles: t.ttl[0], promotions: t.ttl[1], bestDiv: L.best },
+    totals: { played: matchCountersOn() ? seniorMatchesPlayed(g) : L.history.length * g.config.matchesPerSeason + L.round, w: 0, d: 0, l: 0, titles: t.ttl[0], promotions: t.ttl[1], bestDiv: L.best },
     senior: true, honours: [], playoff: null,
   };
 }
@@ -1001,7 +1073,7 @@ export function growTheMatchday(g: Game): GrowStep[] {
 export type TrophyItem = { key: string; kind: 'title' | 'promotion'; title: string; sub: string; count: number; reserve: boolean; team: string };
 export type RecordItem = { key: string; label: string; value: string; sub: string };
 export type GoalItem = { key: string; title: string; detail: string; done: boolean; progress: string };
-export type BadgeItem = { key: string; title: string; tier: number; tiers: number; next: string | null; value: number };
+export type BadgeItem = { key: string; title: string; tier: number; tiers: number; next: string | null; value: number; /** badges.extended only: Senior-only ladder. */ group?: 'senior' };
 export type TrophyView = {
   titles: number; promotions: number; matches: number; seasons: number;
   /** C5: locked club goals (Junior Double / Treble / Crown) with best progress so far. */
@@ -1014,17 +1086,40 @@ export type TrophyView = {
   empty: boolean;
 };
 
-export function trophyCabinet(g: Game): TrophyView | null {
+/** L4 (round 3, flag badges.extended): longer badge ladders. Tiers are only APPENDED to the existing
+ *  ladders, so a tier reached before can never be lost; the Senior-only ladders count the
+ *  permanent archive (ls.arc.tro), which only ever grows. Pride only: nothing is paid or stored. */
+export const BADGE_TIERS = {
+  titles: [1, 5, 25, 100], promotions: [1, 10, 50, 200], matches: [100, 1000, 10000, 50000], seasons: [5, 25, 100, 500],
+} as const;
+export const BADGE_TIERS_EXTENDED = {
+  titles: [...BADGE_TIERS.titles, 250, 500, 1000],
+  promotions: [...BADGE_TIERS.promotions, 500, 1000],
+  matches: [...BADGE_TIERS.matches, 100000, 250000],
+  seasons: [...BADGE_TIERS.seasons, 1000],
+  seniorTitles: [1, 5, 10, 20, 30, 50, 100],
+  div1Titles: [1, 2, 3, 5, 10, 25],
+  div1Arrivals: [1, 3, 5, 10, 25, 50],
+} as const;
+export const badgesExtendedOn = () => isFeatureEnabled('badges.extended');
+
+export function trophyCabinet(g: Game, opts: { extendedBadges?: boolean } = {}): TrophyView | null {
+  const extended = opts.extendedBadges ?? badgesExtendedOn();
   const ls = usableLeague(g);
   if (!ls) return null;
   const nameOf = (id: number) => { const t = id > 0 ? findTeam(ls, id) : undefined; return t ? teamName(ls, t) : 'Former team'; };
   const reserveOf = (id: number) => (findTeam(ls, id)?.s ?? 0) > 0;
+  const sd = seasonDisplay(g);
+  const lastText = new Map<string, string>();
   const items: (TrophyItem & { d: number; last: number })[] = ls.arc.tro.filter(c => c[1] !== TROPHY_KIND.devGroup).map(c => {
-    const [id, kind, d, div, count, first, last] = c;
+    const [id, kind, d, div, count, first, lastKey] = c;
     const title = kind === TROPHY_KIND.title ? (div === 1 ? `${leagueName(d)} champions` : `Division ${div} title`) : `Promoted from Div ${div}`;
+    // S10: Senior trophies carry senior seasons, youth trophies youth keys (shown as club seasons).
+    const key = `${id}:${kind}:${d}:${div}`, last = sd.dept(d, lastKey), lastShort = sd.short(d, lastKey);
+    lastText.set(key, lastShort);
     return {
-      key: `${id}:${kind}:${d}:${div}`, d, last, kind: kind === TROPHY_KIND.title ? 'title' : 'promotion', title,
-      sub: `${nameOf(id)} · ${count > 1 ? `${count}× · S${first}–S${last}` : `S${last}`}`, count, reserve: kind === TROPHY_KIND.title && reserveOf(id), team: nameOf(id),
+      key, d, last, kind: kind === TROPHY_KIND.title ? 'title' : 'promotion', title,
+      sub: `${nameOf(id)} · ${count > 1 ? `${count}× · ${sd.short(d, first)}–${lastShort}` : lastShort}`, count, reserve: kind === TROPHY_KIND.title && reserveOf(id), team: nameOf(id),
     };
   });
   const shelves = DEPT_ORDER.map(d => ({
@@ -1033,8 +1128,15 @@ export function trophyCabinet(g: Game): TrophyView | null {
   })).filter(s => s.items.length > 0);
   const titles = items.filter(x => x.kind === 'title').reduce((n, x) => n + x.count, 0);
   const promotions = items.filter(x => x.kind === 'promotion').reduce((n, x) => n + x.count, 0);
-  const youthMatches = ls.teams.reduce((n, t) => n + t.tot[0] + t.tot[1] + t.tot[2], 0);
-  const seniorMatches = g.league.history.length * g.config.matchesPerSeason + g.league.round;
+  // A-FIX-10/11/12 (fix.matchCounters): senior = (season - 1) x matchesPerSeason + round, youth =
+  // permanent played-match counter in `clk` (walkovers excluded). Off, or no filled `clk` (review
+  // R1: the sum over today's teams can drop when old teams are pruned): exact RC formulas.
+  const counters = matchCountersOn() && countersHaveClk(g);
+  const youthMatches = counters ? youthMatchesPlayed(g) : ls.teams.reduce((n, t) => n + t.tot[0] + t.tot[1] + t.tot[2], 0);
+  const seniorMatches = counters ? seniorMatchesPlayed(g) : g.league.history.length * g.config.matchesPerSeason + g.league.round;
+  // A-FIX-13: "Club history" counts senior seasons; a tier reached under the old rule stays reached.
+  const historySeasons = counters ? clubHistorySeasons(g) : ls.arc.seasons;
+  const historyKept = counters ? legacyHistorySeasons(g) : 0;
   const latestItem = [...items].sort((a, b) => b.last - a.last || Number(a.kind === 'promotion') - Number(b.kind === 'promotion'))[0];
 
   const records: RecordItem[] = [];
@@ -1044,13 +1146,14 @@ export function trophyCabinet(g: Game): TrophyView | null {
     return best as { v: [number, number, number, number, number]; d: number } | null;
   };
   const bw = bestOf('bigWin');
-  if (bw) records.push({ key: 'bigWin', label: 'Biggest win', value: `${Math.floor(bw.v[4] / 100)}–${bw.v[4] % 100}`, sub: `${nameOf(bw.v[1])} · S${bw.v[2]} MD ${bw.v[3]}` });
+  const when = (r: { v: number[]; d: number }) => sd.short(r.d, r.v[2]);
+  if (bw) records.push({ key: 'bigWin', label: 'Biggest win', value: `${Math.floor(bw.v[4] / 100)}–${bw.v[4] % 100}`, sub: `${nameOf(bw.v[1])} · ${when(bw)} ${sd.on ? `· Youth round ${bw.v[3]}` : `MD ${bw.v[3]}`}` });
   const ws = bestOf('winStreak');
-  if (ws) records.push({ key: 'winStreak', label: 'Longest winning run', value: plural(ws.v[0], 'win'), sub: `${nameOf(ws.v[1])} · S${ws.v[2]}` });
+  if (ws) records.push({ key: 'winStreak', label: 'Longest winning run', value: plural(ws.v[0], 'win'), sub: `${nameOf(ws.v[1])} · ${when(ws)}` });
   const ub = bestOf('unbeaten');
-  if (ub) records.push({ key: 'unbeaten', label: 'Longest unbeaten run', value: plural(ub.v[0], 'match', 'matches'), sub: `${nameOf(ub.v[1])} · S${ub.v[2]}` });
+  if (ub) records.push({ key: 'unbeaten', label: 'Longest unbeaten run', value: plural(ub.v[0], 'match', 'matches'), sub: `${nameOf(ub.v[1])} · ${when(ub)}` });
   const sp = bestOf('seasonPts');
-  if (sp) records.push({ key: 'seasonPts', label: 'Most points in a season', value: `${sp.v[0]} pts`, sub: `${nameOf(sp.v[1])} · S${sp.v[2]}` });
+  if (sp) records.push({ key: 'seasonPts', label: 'Most points in a season', value: `${sp.v[0]} pts`, sub: `${nameOf(sp.v[1])} · ${when(sp)}` });
   records.push(...scorerRecords(g));
   const senior = ls.arc.best[4];
   if (senior.length) records.push({ key: 'senior', label: 'Highest Senior finish', value: `${ordinal(senior[1])} · Div ${senior[0]}`, sub: `Season ${senior[2]}` });
@@ -1066,25 +1169,39 @@ export function trophyCabinet(g: Game): TrophyView | null {
   const bestTop = Math.max(0, ...[...perSeason.values()].map(e => e.top.size));
   const whenWon = (n: number) => [...perSeason.entries()].filter(([, e]) => e.won.size >= n).map(([s]) => s).sort((a, b) => a - b)[0];
   const whenTop = [...perSeason.entries()].filter(([, e]) => e.top.size >= YOUTH_DEPTS).map(([s]) => s).sort((a, b) => a - b)[0];
+  // The goals count one youth season; the text names the club season it ended in.
+  const wonIn = (ys: number) => `Won in ${sd.label(sd.youth(ys))}`;
   const goals: GoalItem[] = UI_EXTRAS.goals ? [
-    { key: 'double', title: 'Junior Double', detail: 'Win two youth leagues in the same season', done: bestWon >= 2, progress: bestWon >= 2 ? `Won in Season ${whenWon(2)}` : `Best: ${bestWon} of 2 in one season` },
-    { key: 'treble', title: 'Junior Treble', detail: 'Win three youth leagues in the same season', done: bestWon >= 3, progress: bestWon >= 3 ? `Won in Season ${whenWon(3)}` : `Best: ${bestWon} of 3 in one season` },
-    { key: 'crown', title: 'Junior Crown', detail: 'Win Division 1 of all four youth leagues in the same season', done: bestTop >= YOUTH_DEPTS, progress: whenTop ? `Won in Season ${whenTop}` : `Best: ${bestTop} of 4 in one season` },
+    { key: 'double', title: 'Junior Double', detail: 'Win two youth leagues in the same season', done: bestWon >= 2, progress: bestWon >= 2 ? wonIn(whenWon(2)) : `Best: ${bestWon} of 2 in one season` },
+    { key: 'treble', title: 'Junior Treble', detail: 'Win three youth leagues in the same season', done: bestWon >= 3, progress: bestWon >= 3 ? wonIn(whenWon(3)) : `Best: ${bestWon} of 3 in one season` },
+    { key: 'crown', title: 'Junior Crown', detail: 'Win Division 1 of all four youth leagues in the same season', done: bestTop >= YOUTH_DEPTS, progress: whenTop ? wonIn(whenTop) : `Best: ${bestTop} of 4 in one season` },
   ] : [];
-  const ladderOf = (key: string, title: string, value: number, tiers: number[], unit: string): BadgeItem => {
-    const tier = tiers.filter(x => value >= x).length;
+  const ladderOf = (key: string, title: string, value: number, tiers: number[], unit: string, kept = 0): BadgeItem => {
+    const tier = Math.max(tiers.filter(x => value >= x).length, tiers.filter(x => kept >= x).length);
     return { key, title, tier, tiers: tiers.length, value, next: tier < tiers.length ? `${value}/${tiers[tier]} ${unit}` : null };
   };
+  const T = extended ? BADGE_TIERS_EXTENDED : BADGE_TIERS;
   const badges: BadgeItem[] = UI_EXTRAS.badges ? [
-    ladderOf('titles', 'Title collector', titles, [1, 5, 25, 100], 'titles'),
-    ladderOf('promotions', 'Climber', promotions, [1, 10, 50, 200], 'promotions'),
-    ladderOf('matches', 'Matchday regular', youthMatches + seniorMatches, [100, 1000, 10000, 50000], 'matches'),
-    ladderOf('seasons', 'Club history', ls.arc.seasons, [5, 25, 100, 500], 'seasons'),
+    ladderOf('titles', 'Title collector', titles, [...T.titles], 'titles'),
+    ladderOf('promotions', 'Climber', promotions, [...T.promotions], 'promotions'),
+    // Review R3: a tier reached while walkovers still counted is kept (no payout: badges pay nothing).
+    ladderOf('matches', 'Matchday regular', youthMatches + seniorMatches, [...T.matches], 'matches', counters ? legacyMatchesValue(g) : 0),
+    ladderOf('seasons', 'Club history', historySeasons, [...T.seasons], 'seasons', historyKept),
   ] : [];
+  if (UI_EXTRAS.badges && extended) {
+    // Senior-only ladders (permanent archive; youth trophies are automatic and do not count here).
+    const sen = ls.arc.tro.filter(c => c[2] === YOUTH_DEPTS);
+    const n = (kind: number, div?: number) => sen.filter(c => c[1] === kind && (div === undefined || c[3] === div)).reduce((x, c) => x + c[4], 0);
+    for (const b of [
+      ladderOf('seniorTitles', 'Senior champions', n(TROPHY_KIND.title), [...BADGE_TIERS_EXTENDED.seniorTitles], 'Senior titles'),
+      ladderOf('div1Titles', 'Top-flight champions', n(TROPHY_KIND.title, 1), [...BADGE_TIERS_EXTENDED.div1Titles], 'Division 1 titles'),
+      ladderOf('div1Arrivals', 'Top-flight arrivals', n(TROPHY_KIND.promotion, 2), [...BADGE_TIERS_EXTENDED.div1Arrivals], 'promotions to Division 1'),
+    ]) badges.push({ ...b, group: 'senior' });
+  }
   return {
     goals, badges,
-    titles, promotions, matches: youthMatches + seniorMatches, seasons: ls.arc.seasons,
-    latest: latestItem ? `${latestItem.title} · ${latestItem.team} · S${latestItem.last}` : null,
+    titles, promotions, matches: youthMatches + seniorMatches, seasons: historySeasons,
+    latest: latestItem ? `${latestItem.title} · ${latestItem.team} · ${lastText.get(latestItem.key)}` : null,
     shelves, records, empty: items.length === 0,
   };
 }
@@ -1135,9 +1252,11 @@ export function careerOf(g: Game, playerId: number): CareerView | null {
   const seasonKey = cur[0] === 4 ? g.league.season : ls.cal.season;
   const season = c.cs[0] === seasonKey && c.cs[1] > 0 ? `This season: ${goalsIn(c.cs[2], c.cs[1])}` : null;
   const homegrown = isHomegrown(c);
+  const sd = seasonDisplay(g);
   const stints = c.st.map((s, i) => {
     const t = s[1] > 0 ? findTeam(ls, s[1]) : undefined;
-    return { key: `${i}:${s[0]}`, dept: DEPARTMENTS[s[0]], team: t ? (t.d === 4 ? 'Senior' : `first team ${teamName(ls, t)}`) : null, from: s[2], apps: s[3], goals: s[4] };
+    // S6: stints are stamped with the youth key (also Senior stints): shown as the club season.
+    return { key: `${i}:${s[0]}`, dept: DEPARTMENTS[s[0]], team: t ? (t.d === 4 ? 'Senior' : `first team ${teamName(ls, t)}`) : null, from: sd.youth(s[2], 'start'), apps: s[3], goals: s[4] };
   });
   const a11y = `${homegrown ? 'Homegrown. ' : ''}Career: ${trail.replace(/ → /g, ', then ')}. ${plural(apps, 'league match', 'league matches')}, ${plural(goals, 'goal')}.`;
   return { homegrown, fullPath, trail, apps, goals, stints, season, a11y };
@@ -1160,7 +1279,7 @@ export function topScorerRace(g: Game, d: number): TopScorerLine | null {
   const c = seasonTopScorer(ls, d, key);
   if (!c) return null;
   const text = goalsIn(c.cs[2], c.cs[1]);
-  return { key: `race:${d}`, d, dept: DEPARTMENTS[d], season: key, name: c.n, playerId: c.id, goals: c.cs[2], apps: c.cs[1], text, current: true,
+  return { key: `race:${d}`, d, dept: DEPARTMENTS[d], season: seasonDisplay(g).dept(d, key), name: c.n, playerId: c.id, goals: c.cs[2], apps: c.cs[1], text, current: true,
     a11y: `Top scorer so far this season in ${DEPARTMENTS[d]}: ${c.n}, ${text}.` };
 }
 
@@ -1169,9 +1288,10 @@ export function topScorers(g: Game): { races: TopScorerLine[]; winners: TopScore
   const ls = usableLeague(g);
   if (!ls || !UI_EXTRAS.topScorer) return null;
   const races = DEPT_ORDER.map(d => topScorerRace(g, d)).filter((x): x is TopScorerLine => !!x);
-  const winners = [...(ls.tsc ?? [])].reverse().slice(0, 10).map(([season, d, pid, goals, apps, , name]): TopScorerLine => {
-    const text = goalsIn(goals, apps);
-    return { key: `${season}:${d}`, d, dept: DEPARTMENTS[d], season, name, playerId: pid, goals, apps, text, current: false,
+  const sd = seasonDisplay(g);
+  const winners = [...(ls.tsc ?? [])].reverse().slice(0, 10).map(([key, d, pid, goals, apps, , name]): TopScorerLine => {
+    const text = goalsIn(goals, apps), season = sd.dept(d, key);
+    return { key: `${key}:${d}`, d, dept: DEPARTMENTS[d], season, name, playerId: pid, goals, apps, text, current: false,
       a11y: `Top Scorer of the Season, ${DEPARTMENTS[d]}, season ${season}: ${name}, ${text}.` };
   });
   return { races, winners, rule: TOP_SCORER_RULE };
@@ -1187,10 +1307,11 @@ export function scorerRecords(g: Game): RecordItem[] {
   const ls = usableLeague(g);
   if (!ls || !UI_EXTRAS.topScorer) return [];
   const out: RecordItem[] = [];
+  const sd = seasonDisplay(g);
   ls.rec.forEach((R, d) => {
     const v = R.scorer;
     if (!v || !v.length) return;
-    out.push({ key: `scorer:${d}`, label: `Most goals in a season · ${DEPARTMENTS[d]}`, value: plural(v[0], 'goal'), sub: `${playerNameIn(ls, v[1])} · S${v[2]} · ${plural(v[4], 'match', 'matches')}` });
+    out.push({ key: `scorer:${d}`, label: `Most goals in a season · ${DEPARTMENTS[d]}`, value: plural(v[0], 'goal'), sub: `${playerNameIn(ls, v[1])} · ${sd.short(d, v[2])} · ${plural(v[4], 'match', 'matches')}` });
   });
   return out;
 }
@@ -1291,7 +1412,8 @@ export type PlayoffView = {
 export function cooldownText(ls: LeagueState, t: Pick<ClubTeam, 't' | 'cd'>): string | null {
   if (CFG.devSwap !== 'playoff' || t.t !== 1 || t.cd === undefined || t.cd < ls.cal.season) return null;
   const n = t.cd - ls.cal.season + 1;
-  return `Can challenge again in ${plural(n, 'season')}`;
+  // Counted in youth seasons (the playoff is a youth tournament): named so with the club calendar.
+  return `Can challenge again in ${plural(n, clubCalendarOn() ? 'youth season' : 'season')}`;
 }
 
 /** One stored playoff result (ls.po tuple) as text. Names are the permanent full names. */
@@ -1325,7 +1447,9 @@ export function ladderPlayoffView(g: Game, d: number): PlayoffView | null {
   if (!ls || d >= YOUTH_DEPTS || CFG.devSwap !== 'playoff') return null;
   const season = ls.cal.season;
   const po = (ls.po ?? []).filter(p => p[1] === d);
-  const last = po.length ? playoffResult(ls, po[po.length - 1]) : null;
+  const lastRaw = po.length ? playoffResult(ls, po[po.length - 1]) : null;
+  // S2: played at the end of a youth season, shown under the club season it ended in.
+  const last = lastRaw ? { ...lastRaw, season: seasonDisplay(g).youth(lastRaw.season) } : null;
   const act = activeTeams(ls, d);
   const cooldowns = act.filter(t => t.t === 1).map(t => ({ id: t.id, name: teamName(ls, t), text: cooldownText(ls, t) })).filter((x): x is { id: number; name: string; text: string } => x.text !== null);
   let fixture: PlayoffView['fixture'] = null;
@@ -1356,7 +1480,8 @@ function teamPlayoff(g: Game, ls: LeagueState, t: ClubTeam): TeamDetail['playoff
   const v = ladderPlayoffView(g, t.d);
   const fixture = v?.fixture && (v.fixture.challengerId === t.id || v.fixture.holderId === t.id) ? v.fixture.text : null;
   const mine = (ls.po ?? []).filter(p => p[2] === t.id || p[3] === t.id);
-  const result = mine.length ? playoffResult(ls, mine[mine.length - 1]) : null;
+  const resultRaw = mine.length ? playoffResult(ls, mine[mine.length - 1]) : null;
+  const result = resultRaw ? { ...resultRaw, season: seasonDisplay(g).youth(resultRaw.season) } : null;
   const cooldown = cooldownText(ls, t);
   return fixture || result || cooldown ? { fixture, result, cooldown } : null;
 }

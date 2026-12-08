@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Config } from '@/game/config';
 import { MILESTONES } from '@/game/engine';
 import { simulate, simulateSeasonsCarry, type SimRow } from '@/game/sim';
@@ -10,6 +11,12 @@ import { useColors } from '@/hooks/useColors';
 import { Bar, Btn, Card, F, Muted, Screen, Seg } from '@/components/ui';
 import { ClubForm } from '@/components/ClubForm';
 import { TestSaveEntry } from '@/components/testSaveEntry';
+import { router } from 'expo-router';
+import { HISTORY_ROUTE, historySlotShowsHub, moreSlotFor, sectionsFor } from '@/components/navShell';
+import { HistoryScreen } from '@/components/history/HistoryScreen';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { PRIVACY_POLICY_URL } from '@/game/contracts/privacy';
+import { fs } from '@/components/typography';
 
 function confirm(title: string, body: string, onYes: () => void) {
   if (Platform.OS === 'web') {
@@ -129,7 +136,7 @@ function SeasonSim() {
       {(running || done > 0) && <Bar value={done / 100} color={c.primary} />}
       {shown.length > 0 && (
         <View style={{ flexDirection: 'row' }}>
-          {['#', 'Div', 'Pos', 'Cash', 'Fans', 'Str', 'Hours'].map((h, i) => <Text key={h} style={{ flex: i === 3 ? 1.4 : 1, fontFamily: F.b, fontSize: 11, color: c.mutedForeground }}>{h}</Text>)}
+          {['#', 'Div', 'Pos', 'Cash', 'Fans', 'Str', 'Hours'].map((h, i) => <Text key={h} style={{ flex: i === 3 ? 1.4 : 1, fontFamily: F.b, fontSize: fs(11), color: c.mutedForeground }}>{h}</Text>)}
         </View>
       )}
       {shown.map((r) => (
@@ -144,10 +151,29 @@ function SeasonSim() {
 }
 
 export default function MoreRoute() {
-  return <PauseWhenBlurred><MoreScreen /></PauseWhenBlurred>;
+  // WP06 (A-NAV-01/04/05): with nav.tabsV2 ON this tab slot is History; More content moves to
+  // /settings behind the gear. OFF = the RC More screen.
+  const tabsV2 = useFeatureFlag('nav.tabsV2');
+  const historyHub = useFeatureFlag('history.hub'); // WP14a hub in the History slot
+  if (historySlotShowsHub(tabsV2, historyHub)) return <PauseWhenBlurred><HistoryScreen /></PauseWhenBlurred>;
+  return <PauseWhenBlurred><MoreScreen screen={moreSlotFor(tabsV2)} /></PauseWhenBlurred>;
 }
 
-function MoreScreen() {
+const TITLES = { rcMore: 'More', settings: 'Settings', history: 'History' } as const;
+
+/** Settings (A-NAV-04) is a stack screen: plain scroll body under the native header (no HUD twice). */
+function SettingsBody({ children }: { title: string; children: React.ReactNode }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 40, gap: 12 }} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
+// `beforeDanger`: round 3 F7 (app/settings.tsx) places the Support card here; undefined = RC.
+export function MoreScreen({ screen = 'rcMore', beforeDanger }: { screen?: 'rcMore' | 'settings' | 'history'; beforeDanger?: React.ReactNode }) {
   const c = useColors();
   const { dispatch, setSpeed, devAdvance, reset } = useGameActions();
   const { speed } = useGameUi();
@@ -155,15 +181,23 @@ function MoreScreen() {
   const game = useGameSelector((g) => g, sameIgnoringTick);
   const [editing, setEditing] = useState(false);
   const milestones = useMemo(() => MILESTONES, []);
+  const privacyPolicy = useFeatureFlag('settings.privacyPolicy');
+  const historyHub = useFeatureFlag('history.hub');
+  const sections = sectionsFor(screen, { privacyPolicy, historyHub });
+  const Container = screen === 'settings' ? SettingsBody : Screen;
   return (
-    <Screen title="More">
-      <Card title="Club identity" right={!editing ? <Btn small kind="ghost" label="Edit" onPress={() => setEditing(true)} testID="edit-club" /> : undefined}>
+    <Container title={TITLES[screen]}>
+      {sections.includes('identity') && <Card title="Club identity" right={!editing ? <Btn small kind="ghost" label="Edit" onPress={() => setEditing(true)} testID="edit-club" /> : undefined}>
         {editing ? (
           <ClubForm initial={game.club} submitLabel="Save club" onSubmit={(club) => { dispatch({ type: 'club', club }); setEditing(false); }} onSkip={undefined} />
         ) : <Muted>{game.club.name} ({game.club.shortName}) · {game.club.crest} crest</Muted>}
-      </Card>
+      </Card>}
 
-      <Card title="Milestones">
+      {sections.includes('historyLink') && <Card title="History">
+        <Muted>Milestones, trophies and records are in History.</Muted>
+        <Btn label="Open History ›" kind="ghost" small testID="more-history" onPress={() => router.push(HISTORY_ROUTE)} />
+      </Card>}
+      {sections.includes('milestones') && <Card title="Milestones">
         {milestones.map((m) => {
           const done = game.claimed.includes(m.id);
           const ok = m.eligible(game);
@@ -179,9 +213,10 @@ function MoreScreen() {
             </View>
           );
         })}
-      </Card>
+      </Card>}
+      {/* WP14 seam: the History hub (history.hub, A-NAV-05/06) renders here when screen === 'history'. */}
 
-      {__DEV__ && (
+      {sections.includes('developer') && __DEV__ && (
         <>
           <Card title="Developer: speed and time">
             <Muted>Session only. Speed resets when the app restarts.</Muted>
@@ -198,12 +233,19 @@ function MoreScreen() {
         </>
       )}
 
-      {TestSaveEntry && <TestSaveEntry />}
+      {sections.includes('testSave') && TestSaveEntry && <TestSaveEntry />}
 
-      <Card title="Danger zone">
+      {sections.includes('privacy') && <Card title="Privacy">
+        <Muted>How Football Club Inc. handles data, ads and purchases.</Muted>
+        <Btn testID="privacy-policy" kind="ghost" label="Privacy policy" onPress={() => { Linking.openURL(PRIVACY_POLICY_URL).catch(() => {}); }} />
+      </Card>}
+
+      {beforeDanger}
+
+      {sections.includes('danger') && <Card title="Danger zone">
         <Muted>Wipes your club and starts over. This cannot be undone.</Muted>
         <Btn testID="reset" kind="danger" label="Reset club" onPress={() => confirm('Reset club?', 'All progress and current cash, including unspent Club Cash, will be lost.', reset)} />
-      </Card>
-    </Screen>
+      </Card>}
+    </Container>
   );
 }

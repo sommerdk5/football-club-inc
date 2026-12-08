@@ -5,7 +5,9 @@ import { validNationality } from './playerNames';
 import { OFFICES, OFFICE_KEYS, officeBoost, officeDiscount, officePrice, officeReason, ownsOffice, runningCostFactor, type OfficeKey, type OfficeOwnership } from './offices';
 // Youth league system (L1). Touch points are marked "League (L1)" below; see game/league/hook.ts.
 import { LEAGUE_CONFIG } from './league/config';
-import { createLeague } from './league/core';
+import { createLeague, deptPlayers } from './league/core';
+import { clkMaintainedOn, lastMatchCreditOn } from './calendarFlags';
+import { CLK_SECTION, clkAfterStep, clkCatchUp, type ClkFilled, type ClkV1 } from './save/clk';
 import { cloneSharingLeague, leagueStep, leagueSyncSlots } from './league/hook';
 import { settleLeagueMilestones } from './league/milestones';
 import { migrateLeagueOnLoad } from './league/migrate';
@@ -21,7 +23,7 @@ export const STANDS = ['north', 'south', 'east', 'west'] as const;
 /** Seniors carry an age (from promotion) and an announced-retirement flag; juniors do not age. */
 export type Player = { id: number; name: string; nationality?: string; department: number; team: number; level: number; age?: number; retiring?: boolean };
 export const GOODS = [
-  { key: 'water', name: 'Water', kind: 'food' }, { key: 'soda', name: 'Soda', kind: 'food' }, { key: 'beer', name: 'Beer', kind: 'food' },
+  { key: 'water', name: 'Water', kind: 'food' }, { key: 'soda', name: 'Soda', kind: 'food' }, { key: 'beer', name: 'Lemonade', kind: 'food' },
   { key: 'hotdog', name: 'Hot dogs', kind: 'food' }, { key: 'burger', name: 'Burgers', kind: 'food' },
   { key: 'scarf', name: 'Scarves', kind: 'shop' }, { key: 'cap', name: 'Caps', kind: 'shop' }, { key: 'shirt', name: 'Club shirts', kind: 'shop' },
 ] as const;
@@ -74,6 +76,10 @@ export type Game = {
   /** Balance migrations applied to this save's stored config (see BALANCE_REVISION).
    *  Absent in saves written before 1.2, which means revision 0. */
   balanceRevision?: number;
+  /** WP05 / A-SAV-06: club calendar and counter section (game/save/clk.ts). Written by the save
+   *  framework; filled and kept up to date by advance() only while a WP05 flag is on. Any shape
+   *  may be loaded: only a valid rev 1 value is ever read. */
+  clk?: unknown;
 } & LeagueFields; // League (L1): optional additive `ls` (league state) and `lsq` (quarantined copies).
 export type Action =
   | { type: 'office'; key: OfficeKey }
@@ -639,6 +645,11 @@ export function advance(input: Game, seconds: number, offline = false, accountin
   const offlineFloor = Math.min(0, g.cash);
   // Event-based accounting: money accrues for the current roster until each
   // recruit or match event, which then changes the state. Matches never run offline.
+  // WP05 (flags calendar.clubCalendar / fix.matchCounters): fill or catch up `clk` once, then
+  // update it on every played matchday below. Flags off: `clk` is never touched (RC behaviour).
+  const clkOn = clkMaintainedOn() && CLK_SECTION.valid(g.clk);
+  if (clkOn) g.clk = clkCatchUp(g.clk as ClkV1, g);
+  const creditXi = lastMatchCreditOn();
   let iterations = 0;
   while (remaining > 0 && iterations++ < 500000) {
     const auto = g.facilities.recruitment > 0 && !g.recruitmentPaused && !recruitReason(g);
@@ -675,13 +686,18 @@ export function advance(input: Game, seconds: number, offline = false, accountin
       }
     }
     let seniorPlayed = false;
+    let xi: Player[] | undefined;
     if (leagueActive && g.league.matchTimer + 1e-8 >= matchSeconds(g)) {
       g.league.matchTimer = 0;
+      // B1/B1b (fix.lastMatchCredit): the XI as it kicks off, before retirements/departures.
+      if (creditXi && g.ls) xi = deptPlayers(g, 4).slice(0, 11).map(p => ({ ...p }));
       playMatchday(g, g.activeSeconds - remaining);
       seniorPlayed = true;
     }
     // League (L1): youth matchday on the shared clock (active time only). Writes only g.ls.
-    if (!offline && g.ls) g.ls = leagueStep(g, g.activeSeconds - remaining, matchSeconds(g), leagueActive, seniorPlayed);
+    const prevLs = g.ls;
+    if (!offline && g.ls) g.ls = leagueStep(g, g.activeSeconds - remaining, matchSeconds(g), leagueActive, seniorPlayed, LEAGUE_CONFIG, xi, g.activeSeconds - remaining - step);
+    if (clkOn && (seniorPlayed || g.ls !== prevLs)) g.clk = clkAfterStep(g.clk as ClkFilled, prevLs, g, leagueActive);
   }
   if (!offline && seconds > 0) recordCashShopRateSample(g);
   // League (L1): identities for new team slots, Senior mirror (same object if unchanged).

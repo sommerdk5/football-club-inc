@@ -258,3 +258,87 @@ export function mapSize(width: number, height: number) {
   const H = Math.round(Math.max(landscape ? 280 : 340, Math.min(landscape ? 560 : 720, target, W * 1.5)));
   return { W, H };
 }
+
+// ---------------------------------------------------------------------------------------------
+// TF-A-02 (flag grounds.layoutV2): roads, paths and parking inside the club's land. Display only:
+// the plots, what is built, costs and capacity are unchanged. With the flag OFF Grounds.tsx keeps
+// the RC geometry (roads past the west/south edge, parking growing over the access road).
+// ---------------------------------------------------------------------------------------------
+/** Axis-aligned rectangle in world units (x east, y south), the same shape `quad` draws. */
+export type Rect = { x: number; y: number; w: number; d: number };
+/** Gap kept between anything drawn on the land and the land's edge. */
+export const LAND_MARGIN = 0.2;
+/** Parking stage 3+ draws a 0.4-deep hedge on its north and south sides (GroundsArt.ParkingArt). */
+export const PARKING_HEDGE = 0.4;
+/** The parking plot itself (SERVICE_PLOTS) is unchanged; only how far its drawing grows. */
+const PARKING_BASE = SERVICE_PLOTS.find(p => p.key === 'parking')!;
+/** Headquarters is the eastern-most building plot (x 4.4–9.4): the land always contains it. */
+const HQ_PLOT = OFFICE_PLOTS.find(p => p.key === 'headquarters')!;
+
+/** RC land plane (Grounds.tsx): x from -20, y from DISTRICT_TOP, grows with field columns/rows. */
+export function landRectRC(pitches: number): Rect {
+  const cols = Math.min(FIELD_COLUMNS, Math.max(1, pitches)), rows = Math.max(1, Math.ceil(pitches / FIELD_COLUMNS));
+  return { x: -20, y: DISTRICT_TOP, w: 20 + (cols - 1) * FIELD_STEP_X + FIELD_WIDTH + 3, d: -DISTRICT_TOP + Math.max(20, (rows - 1) * FIELD_STEP_Y + 11) };
+}
+
+export const rectInside = (inner: Rect, outer: Rect, margin = 0) =>
+  inner.x >= outer.x + margin - 1e-9 && inner.y >= outer.y + margin - 1e-9
+  && inner.x + inner.w <= outer.x + outer.w - margin + 1e-9 && inner.y + inner.d <= outer.y + outer.d - margin + 1e-9;
+export const rectsOverlap = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.d && a.y + a.d > b.y;
+
+export type GroundsLayoutV2 = {
+  land: Rect;
+  /** Paved access road: enters at the land's west edge (a gated driveway) and ends at the promenade. */
+  road: Rect;
+  /** Where the road meets the edge of the land: gate posts stand either side. */
+  entrance: { x: number; y0: number; y1: number; posts: Rect[] };
+  /** Light footpaths: clubhouse road (west–east), the north link, the promenade along the fields. */
+  paths: Rect[];
+  /** Office quarter: plaza (only when an office is owned), street, link path. */
+  plaza: Rect; officeStreet: Rect; officeLink: Rect;
+  /** Drawn parking area for this level. Grows south to the road, then west, then stops. */
+  parking: Rect;
+  /** Animated arrival lanes (GroundsMotion.Arriver): x from x0 to x1, car body CAR_W × CAR_D. */
+  cars: { x0: number; x1: number; lanes: number[] };
+  trees: [number, number][];
+};
+export const CAR_W = 0.9, CAR_D = 0.5;
+/** Gate posts (GroundsArt.Entrance): size and distance from the land edge. */
+export const ENTRANCE_POST = 0.15, ENTRANCE_INSET = 0.1;
+
+export function groundsLayoutV2(pitches: number, parkingLevel: number): GroundsLayoutV2 {
+  const rc = landRectRC(pitches);
+  // With one field column the RC land ends at x = 9, inside the HQ plot: widen it just enough.
+  const east = Math.max(rc.x + rc.w, HQ_PLOT.x + HQ_PLOT.w + 1);
+  const land: Rect = { ...rc, w: east - rc.x };
+  const south = land.y + land.d;
+  const rows = Math.max(1, Math.ceil(pitches / FIELD_COLUMNS));
+  // The road runs just inside the south-west corner of the one-row land (south edge y = 20).
+  const road: Rect = { x: land.x, y: 18.5, w: -1.2 - land.x, d: 1.3 };
+  const promenadeEnd = Math.max(road.y + road.d, (rows - 1) * FIELD_STEP_Y + FIELD_DEPTH + 1);
+  const paths: Rect[] = [
+    { x: land.x, y: -2.2, w: land.w, d: 1.2 },
+    { x: -2.6, y: -9.6, w: 1.4, d: 7.4 },
+    { x: -2.6, y: -1, w: 1.4, d: Math.min(promenadeEnd, south - LAND_MARGIN) + 1 },
+  ];
+  const plaza: Rect = { x: -19, y: -17.4, w: Math.min(30, east - LAND_MARGIN + 19), d: 7.6 };
+  // Parking: same plot and the same growth curve as RC (log2(level + 1) × 0.8), but the growth goes
+  // south only until the hedge would touch the road, then west until the land edge, then stops.
+  const growth = parkingLevel > 0 ? Math.log2(parkingLevel + 1) * 0.8 : 0;
+  const p = PARKING_BASE;
+  const south0 = Math.max(0, road.y - PARKING_HEDGE - 0.05 - (p.y + p.d));
+  const dExtra = Math.min(growth, south0);
+  // West limit: the hedge stays east of the gate posts (they stand ENTRANCE_INSET in from the edge).
+  const westRoom = Math.max(0, p.x - (land.x + ENTRANCE_INSET + ENTRANCE_POST + LAND_MARGIN + PARKING_HEDGE));
+  const wExtra = Math.min((growth - dExtra) * 1.5, westRoom);
+  const parking: Rect = { x: p.x - wExtra, y: p.y, w: p.w + wExtra, d: p.d + dExtra };
+  const lane = road.y + (road.d - 2 * CAR_D - 0.1) / 2;
+  // Cars appear just inside the gate, so the gate posts (drawn on the ground layer) never sit on top of them.
+  const cars = { x0: road.x + ENTRANCE_INSET + ENTRANCE_POST + 0.05, x1: -10, lanes: [lane, lane + CAR_D + 0.1] };
+  const trees: [number, number][] = [[-19, -8], [-14, -8.2], [-9.5, -8], [-2.5, -8], [Math.min(11, east - 0.8), -8],
+    [-19.4, 13], [-17.6, 13.3], [-4.2, 17.2], [-3, 6]];
+  return { land, road, entrance: { x: land.x, y0: road.y, y1: road.y + road.d, posts: [
+    { x: land.x + ENTRANCE_INSET, y: road.y - ENTRANCE_POST, w: ENTRANCE_POST, d: ENTRANCE_POST },
+    { x: land.x + ENTRANCE_INSET, y: road.y + road.d, w: ENTRANCE_POST, d: ENTRANCE_POST }] }, paths, plaza,
+    officeStreet: { x: -19, y: -13.6, w: 21, d: 0.8 }, officeLink: { x: 2.9, y: -17.2, w: 0.9, d: 8.2 }, parking, cars, trees };
+}

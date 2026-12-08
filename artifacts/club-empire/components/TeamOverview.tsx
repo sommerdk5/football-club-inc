@@ -3,10 +3,12 @@
 // section (paged, 20 at a time). Data: teamOverview() (memoised, stable across ticks); each
 // section is React.memo on that data, so collapsed sections never re-render on the tick.
 import React, { memo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { Card, F, Muted, tap } from '@/components/ui';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { fitName, NAME_ROOM, NAME_SCALE_CAP, nameScale, teamA11yName } from '@/components/nameFit';
 import { DEPT_COLORS } from '@/components/Grounds';
 import { countRender } from '@/components/renderCount';
 import { RoleChip } from '@/components/league';
@@ -97,19 +99,23 @@ const DeptSection = memo(function DeptSection({ dep, open, onToggle, renderRoste
 
 const TeamRow = memo(function TeamRow({ t, renderRoster, renderTrain }: { t: OverviewTeam; renderRoster?: Roster; renderTrain?: Train }) {
   const c = useColors();
+  const nameFit = useFeatureFlag('ui.nameFit'); // TF-A-06: two lines instead of an ellipsis; OFF = RC
+  const win = useWindowDimensions();
+  // Development rows: indented and a wider "D · Dev" chip, so up to 3 lines.
+  const fit = nameFit ? fitName(t.name, 15, NAME_ROOM.overview(win.width, t.role === 'Dev'), nameScale(win.fontScale), t.role === 'Dev' ? 3 : 2) : null;
   const [open, setOpen] = useState(false);
   return (
     <View style={{ borderTopWidth: 1, borderColor: c.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}>
         <Pressable testID={`overview-team-${t.id}`} accessibilityRole="button" accessibilityState={{ expanded: open }}
-          accessibilityLabel={`${t.full}${t.role ? (t.role === 'Dev' ? ', Development League' : `, role ${t.slot}`) : ''}. ${t.status}. ${t.players} players${t.short ? `, needs ${t.need}` : ''}.`}
+          accessibilityLabel={`${nameFit && t.role ? teamA11yName(t.full, t.slot, t.role === 'Dev') : `${t.full}${t.role ? (t.role === 'Dev' ? ', Development League' : `, role ${t.slot}`) : ''}`}. ${t.status}. ${t.players} players${t.short ? `, needs ${t.need}` : ''}.`}
           accessibilityHint="Shows the players and the Train team action" onPress={() => { tap(); setOpen(!open); }}
           style={({ pressed }) => ({ flex: 1, paddingVertical: 6, gap: 2, opacity: pressed ? 0.7 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ flexShrink: 1, fontFamily: F.b, fontSize: 15, color: c.foreground }} numberOfLines={1}>{t.name}</Text>
-            <RoleChip role={t.role} />
+            <Text maxFontSizeMultiplier={fit ? NAME_SCALE_CAP : undefined} style={{ flexShrink: 1, fontFamily: F.b, fontSize: fit ? fit.size : 15, color: c.foreground }} numberOfLines={fit ? fit.lines : 1}>{t.name}</Text>
+            <RoleChip role={t.role} slot={t.slot} />
           </View>
-          <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }} numberOfLines={1}>
+          <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }} numberOfLines={nameFit ? 2 : 1}>
             {t.status} · <Text style={{ color: t.short ? c.destructive : c.mutedForeground }}>{t.players}/{t.need} players</Text>
           </Text>
         </Pressable>

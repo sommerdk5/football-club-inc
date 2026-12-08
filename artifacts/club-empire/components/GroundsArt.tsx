@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { Ellipse, G, Line, Polygon, Rect } from 'react-native-svg';
-import { project, type Tier } from '@/game/grounds';
+import { ENTRANCE_INSET, ENTRANCE_POST, project, type Tier } from '@/game/grounds';
 import { CrestMark, NameSign } from '@/components/ClubBrand';
 import { IsometricSprite, hasSprite, spriteRise } from '@/components/IsometricSprite';
 
@@ -108,6 +108,19 @@ export function PlantedPath({ x, y, w, detail = true }: { x: number; y: number; 
       return <Ellipse key={i} cx={q.x} cy={q.y} rx={1.1} ry={0.6} fill={i % 3 ? '#F08CB6' : GOLD} opacity={0.9} />;
     })}
   </G>;
+}
+
+/** TF-A-02 (grounds.layoutV2): club gateway where the access road enters the land (west edge).
+ *  Two posts beside the road and a sign bar above it, so the road reads as a driveway, not a cut-off. */
+export function Entrance({ x, y0, y1, primary, secondary, detail }: { x: number; y0: number; y1: number; primary: string; secondary: string; detail: boolean }) {
+  const t = ENTRANCE_POST, px = x + ENTRANCE_INSET;
+  return (
+    <G>
+      <Box x={px} y={y0 - t} w={t} d={t} h={12} wall={CONCRETE} roof={primary} line={false} />
+      <Box x={px} y={y1} w={t} d={t} h={12} wall={CONCRETE} roof={primary} line={false} />
+      {detail && <Box x={px} y={y0 - t} w={t} d={y1 - y0 + 2 * t} h={2.4} z={10.5} wall={primary} roof={secondary} line={false} />}
+    </G>
+  );
 }
 
 function Lamp({ x, y, h = 16, glow }: { x: number; y: number; h?: number; glow?: boolean }) {

@@ -46,12 +46,17 @@ function retire(ls: LeagueState, c: Career, cfg: LeagueConfig) {
  * -> club team id of this matchday's allocation. `old` = players are pre-league players.
  */
 export function reconcileCareers(g: Game, ls: LeagueState, cfg: LeagueConfig, teamOf: Map<number, number>, old = false) {
+  syncCareers(g, ls, cfg, teamOf, old);
+  retireMissing(g, ls, cfg);
+}
+
+/** First half of reconcileCareers (B1/B1b, A-FIX-22): careers for new players, new stints and
+ *  peak levels. Adds only: departed players keep their career until retireMissing. */
+export function syncCareers(g: Game, ls: LeagueState, cfg: LeagueConfig, teamOf: Map<number, number>, old = false) {
   const o = old || ls.car === undefined;
   const car = ls.car ?? [];
   const byId = new Map(car.map(c => [c.id, c]));
-  const present = new Set<number>();
   for (const p of g.players) {
-    present.add(p.id);
     const d = p.department, team = teamOf.get(p.id) ?? 0;
     let c = byId.get(p.id);
     if (!c) {
@@ -69,8 +74,15 @@ export function reconcileCareers(g: Game, ls: LeagueState, cfg: LeagueConfig, te
       c.cs = [seasonKey(g, ls, d), 0, 0];
     } else if (last[1] === 0 && team) last[1] = team;
   }
+  ls.car = car;
+}
+
+/** Second half of reconcileCareers: careers of players no longer at the club go to the alumni
+ *  (in career order). */
+export function retireMissing(g: Game, ls: LeagueState, cfg: LeagueConfig) {
+  const present = new Set(g.players.map(p => p.id));
   const kept: Career[] = [];
-  for (const c of car) if (present.has(c.id)) kept.push(c); else retire(ls, c, cfg);
+  for (const c of ls.car ?? []) if (present.has(c.id)) kept.push(c); else retire(ls, c, cfg);
   ls.car = kept;
 }
 

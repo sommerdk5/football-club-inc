@@ -6,10 +6,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   TEST_AD_REWARD_CASH,
 } from '@workspace/api-zod';
-import { act, advance, createGame, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
+import { act, advance, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
 import { formatMoney } from '@/game/money';
 import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
-import { loadSave, SAVE_KEY, startNewClub as startNewClubSlot, UnreadableSaveError, type SaveStorage } from '@/game/savePersistence';
+import { newClub, SAVE_KEY, type SaveStorage } from '@/game/savePersistence';
+import { classifyLoadError, createClub, loadClub, saveOptions } from '@/context/clubLoad';
+import { applySquadPreTick, flushSquadQueue } from '@/context/squadQueueAdapter';
+import { NewerSaveScreen } from '@/components/NewerSaveScreen';
 import { gameSaveStorage } from '@/game/testSaveGate';
 import { gameNow, refreshGameClock } from '@/components/gameClock';
 import { applyShopClawback, applyShopCredit, applyShopRestore, type ShopLedgerKind } from '@/game/shopCredit';
@@ -17,14 +20,19 @@ import { rewardSourceAllowed, SPONSOR_MESSAGE_COOLDOWN_MS } from '@/components/a
 import { getAdState, markGameplayInteraction } from '@/components/adState';
 import { getLiveAdsEnabled } from '@/components/ads';
 import { createSelection, createStore, shareStructure, type Equality, type Store } from '@/game/gameStore';
-import { matchdayMoments, matchdayResults, matchdaySummary, milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
+import { milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
+import { isFeatureEnabled } from '@/game/contracts/featureFlags';
+import { bannerUpdate, selectBanner } from '@/components/matchdayBanner';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
 type Action = Parameters<typeof act>[1];
 type Status = 'loading' | 'ready' | 'error';
-/** 'matchday' (L1-b, U2): ONE banner for a whole shared matchday (youth + Senior). */
-export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' | 'matchday'; summary?: MatchdaySummary };
+/** 'matchday' (L1-b, U2): ONE banner for a whole shared matchday (youth + Senior).
+ *  'champions' and `retired` only with flag ui.seasonBanner (components/seasonBanner.ts, plan/17 A1/A2). */
+export type Banner = { key: number; event: GameEvent; match?: GameEvent; kind: 'match' | 'promoted' | 'relegated' | 'season' | 'champions' | 'matchday'; summary?: MatchdaySummary; retired?: GameEvent[];
+  /** Flag ui.matchdayBanner only: wall-clock time the banner was raised (stale results are never shown). */
+  at?: number };
 
 /** Stable for the provider's lifetime: callbacks and the live game store. */
 interface GameActions {
@@ -50,6 +58,8 @@ interface GameUiState {
   status: Status;
   error: string | null;
   canStartNewClub: boolean;
+  /** A-SAV-05: the save needs a newer app version (nothing was written; no "Start new club"). */
+  newerSave: boolean;
   recoveryNotice: string | null;
   onboarded: boolean;
   message: string | null;
@@ -101,6 +111,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState<string | null>(null);
   const [canStartNewClub, setCanStartNewClub] = useState(false);
+  const [newerSave, setNewerSave] = useState(false);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
   const dismissRecoveryNotice = useCallback(() => setRecoveryNotice(null), []);
   const freshClubRequested = useRef(false);
@@ -134,7 +145,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const claimedRef = useRef<readonly string[] | null>(null);
   const warnShownFor = useRef<Game | null>(null);
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dismissBanner = useCallback(() => { setBanner(null); if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
+  /** Banner showing now (kind + when), for the season-first rule of ui.matchdayBanner. */
+  const bannerNow = useRef<{ kind: Banner['kind']; at: number } | null>(null);
+  const dismissBanner = useCallback(() => { setBanner(null); bannerNow.current = null; if (bannerTimer.current) clearTimeout(bannerTimer.current); }, []);
 
   const notify = useCallback((m: string) => {
     setMessage(m);
@@ -197,6 +210,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setStatus('loading');
     setError(null);
     setCanStartNewClub(false);
+    setNewerSave(false);
     const warn = (what: string, cause: unknown) => console.warn(what, cause);
     (async () => {
       try {
@@ -204,8 +218,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         saveStorage.current = await gameSaveStorage(AsyncStorage);
         const fresh = freshClubRequested.current;
         freshClubRequested.current = false;
+        // save.partASections (WP04, via the adapter): OFF = the RC calls exactly.
+        const options = saveOptions();
         const [loaded, onb, timeSource] = await Promise.all([
-          fresh ? null : loadSave(saveStorage.current, Date.now(), warn), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
+          loadClub(saveStorage.current, fresh, Date.now(), warn, options), AsyncStorage.getItem(ONBOARD_KEY), refreshGameClock(),
         ]);
         let g: Game;
         let summary: OfflineSummary | null = null;
@@ -222,11 +238,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           }
         } else if (fresh) {
           // Explicit choice on the error screen: the unreadable save is preserved first.
-          const started = await startNewClubSlot(saveStorage.current, gameNow());
+          const started = await createClub(saveStorage.current, true, gameNow(), options);
           g = started.game;
           if (started.preservedKey) notice = 'A new club was started. Your unreadable save is kept on this device and was not deleted.';
         } else {
-          g = createGame(gameNow());
+          // First start (R3): newClub, so a framework club starts on the current schema.
+          g = (await createClub(saveStorage.current, false, gameNow(), options)).game;
         }
         if (cancelled) return;
         await persistSettlement(g, (snapshot) => saveStorage.current.setItem(SAVE_KEY, snapshot));
@@ -246,8 +263,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         // Never overwrite an unreadable save. A new club is only offered once
         // the unreadable save has been preserved under its own key.
-        setError(e instanceof Error ? e.message : 'Save could not be read.');
-        setCanStartNewClub(e instanceof UnreadableSaveError && e.preservedKey !== null);
+        const failure = classifyLoadError(e);
+        setError(failure.message);
+        setCanStartNewClub(failure.canStartNewClub);
+        setNewerSave(failure.kind === 'newer');
         setStatus('error');
       }
     })();
@@ -264,7 +283,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const now = performance.now();
       const dt = Math.min(5, Math.max(0, (now - lastTick.current) / 1000));
       lastTick.current = now;
-      const next = advance(g, dt * speed);
+      // WP16: staged squad actions are committed before a matchday tick (identity until combined).
+      const next = advance(applySquadPreTick(g, dt * speed), dt * speed);
       const due = performance.now() - lastSave.current > 5000;
       commit(next, due);
     }, 1000);
@@ -279,7 +299,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       active.current = s === 'active';
       if (!active.current && wasActive) {
         resumeGeneration.current++;
-        if (!settling.current) save();
+        if (!settling.current) {
+          // WP16: commit staged squad actions, then save at once (identity until combined).
+          const g = gameRef.current;
+          const flushed = g ? flushSquadQueue(g) : g;
+          if (flushed && flushed !== g) commit(flushed, false);
+          save();
+        }
       } else if (active.current && !wasActive) {
         const generation = ++resumeGeneration.current;
         settling.current = true;
@@ -331,27 +357,30 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (game.eventId === seenRef.current && !newMatchday) return;
     const fresh = game.events.filter((e) => e.id > seenRef.current);
     seenRef.current = game.eventId;
-    const rev = [...fresh].reverse();
-    const season = rev.find((e) => e.kind === 'season');
-    const match = rev.find((e) => e.kind === 'match');
     const warns = fresh.filter((e) => e.kind === 'warning');
-    // A finished Senior season keeps its own banner variants; otherwise a matchday with more
-    // than the Senior match alone becomes the combined matchday banner.
-    const summary = newMatchday && !season ? matchdaySummary(matchdayResults(game), md, matchdayMoments(game)) : null;
-    const combined = summary && (summary.results > 1 || !match) ? summary : null;
-    const main = season ?? match;
-    if (combined || main) {
-      const kind: Banner['kind'] = combined ? 'matchday' : !season ? 'match' : season.text.startsWith('Promoted') ? 'promoted' : season.text.startsWith('Relegated') ? 'relegated' : 'season';
-      const event: GameEvent = combined ? (match ?? { id: -md, kind: 'match', title: combined.headline, text: combined.consequence ?? '' }) : main!;
-      setBanner({ key: combined ? 1e9 + md : main!.id, event, match: season ? match : undefined, kind, summary: combined ?? undefined });
-      if (Platform.OS !== 'web') {
-        const won = combined ? combined.w > combined.l : match?.title.startsWith('Win');
-        if (kind === 'promoted' || ((kind === 'match' || kind === 'matchday') && won)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        else if (kind === 'relegated') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-        else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    // Selection (components/matchdayBanner.ts, unchanged): ui.seasonBanner OFF = the newest season
+    // event (RC); ON = the season-finished event outranks "X retired" (A1). Same events, same timer.
+    const seasonV2 = isFeatureEnabled('ui.seasonBanner');
+    const spec = selectBanner(game, fresh, md, newMatchday, seasonV2);
+    // ui.matchdayBanner (F2): a result never replaces a season banner that is still showing, and
+    // the banner carries its wall-clock time so a stale result is never shown. OFF: as before.
+    const strip = isFeatureEnabled('ui.matchdayBanner');
+    const now = Date.now();
+    if (spec) {
+      // Flag OFF: always shown (as before). ON: a result arriving while a season banner shows is
+      // dropped from view, but the timer restarts exactly as before (ad pacing = RC, review m1).
+      const u = bannerUpdate(bannerNow.current, spec, now, strip);
+      bannerNow.current = u.current;
+      if (u.show) {
+        setBanner(strip ? { ...spec.banner, at: now } : spec.banner);
+        if (Platform.OS !== 'web') {
+          if (spec.haptic === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          else if (spec.haptic === 'warning') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+          else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        }
       }
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
-      bannerTimer.current = setTimeout(() => setBanner(null), season ? 7000 : combined ? 6000 : 4800);
+      bannerTimer.current = setTimeout(() => { setBanner(null); bannerNow.current = null; }, u.timerMs);
     }
     if (warns.length) {
       notify(warns[warns.length - 1].text + (warns.length > 1 ? ` (+${warns.length - 1} more)` : ''));
@@ -390,14 +419,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (settling.current) return;
     const g = gameRef.current;
     if (!g) return;
-    commit(advance(g, seconds), true);
+    commit(advance(applySquadPreTick(g, seconds), seconds), true);
     notify(`Advanced ${fmtDuration(seconds)}`);
   }, [commit, notify]);
 
   const reset = useCallback(() => {
     if (settling.current) return;
     const previous = gameRef.current;
-    const fresh = createGame(gameNow());
+    const fresh = newClub(gameNow(), saveOptions());
     fresh.shopReceiptIds = previous?.shopReceiptIds ?? [];
     fresh.testAdClaimedAt = previous?.testAdClaimedAt ?? 0;
     commit(fresh, true);
@@ -459,12 +488,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     applyVerifiedShopCredit, claimSponsorMessage, dismissBanner, dismissOfflineSummary,
   }), [store, startNewClub, dismissRecoveryNotice, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, dismissBanner, dismissOfflineSummary]);
   const ui = useMemo<GameUiState>(() => ({
-    status, error, canStartNewClub, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource,
-  }), [status, error, canStartNewClub, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource]);
+    status, error, canStartNewClub, newerSave, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource,
+  }), [status, error, canStartNewClub, newerSave, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource]);
 
   return (
     <ActionsCtx.Provider value={actions}>
-      <UiStateCtx.Provider value={ui}>{children}</UiStateCtx.Provider>
+      <UiStateCtx.Provider value={ui}>{status === 'error' && newerSave ? <NewerSaveScreen message={error} onRetry={retry} /> : children}</UiStateCtx.Provider>
     </ActionsCtx.Provider>
   );
 }

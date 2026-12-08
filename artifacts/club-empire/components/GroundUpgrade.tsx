@@ -7,8 +7,11 @@ import { type GroundTarget, type FacilityKey } from '@/game/grounds';
 import { money, useGameActions, useGameSelector } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { Btn, F, Muted } from '@/components/ui';
+import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { OfficeDetail } from '@/components/OfficePanel';
 import { OFFICES } from '@/game/offices';
+import { fs } from '@/components/typography';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 
 export type UpgradeTarget = GroundTarget | { kind: 'build-stadium' };
 const FACILITY_NAMES: Record<FacilityKey, string> = {
@@ -25,17 +28,20 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
   // Closed: select a constant so the always-mounted sheet never re-renders on the tick.
   // Open: follow the live game (it shows available cash).
   const game = useGameSelector((g) => (target ? g : null));
+  // N-2 (onboarding.roadFirst): title-case "Open Stadium" on the flag-ON path; OFF keeps the RC text.
+  const roadFirst = useFeatureFlag('onboarding.roadFirst');
   if (!game || !target) return null;
   // The Recruitment Office is a one-time office now; its old facility tap routes here.
   const officeKey = target.kind === 'office' ? target.key : target.kind === 'facility' && target.key === 'recruitment' ? 'recruitment' : null;
   if (officeKey) {
     const o = OFFICES.find(x => x.key === officeKey)!;
     return <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+      <SurfaceStatusBar surface="dimmedModal" />
       <View style={{ flex: 1, backgroundColor: `${c.foreground}88`, justifyContent: 'flex-end' }}>
         <Pressable testID="ground-upgrade-backdrop" accessibilityRole="button" accessibilityLabel="Close office" onPress={onClose} style={{ flex: 1 }} />
         <View accessibilityViewIsModal style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, maxHeight: '85%' }}>
           <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
-            <Text style={{ color: c.primary, fontFamily: F.b, fontSize: 11, letterSpacing: 1.5 }}>CLUB OFFICE · GAME CASH</Text>
+            <Text style={{ color: c.primary, fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.5 }}>CLUB OFFICE · GAME CASH</Text>
             <Text accessibilityRole="header" style={{ color: c.foreground, fontFamily: F.b, fontSize: 24 }}>{o.name}</Text>
             <OfficeDetail office={officeKey} />
             <Btn kind="ghost" testID="ground-upgrade-close" label="Back to club grounds" onPress={onClose} />
@@ -73,11 +79,12 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
             : 'Uses the same upgrades, prices and running costs as Business. The club world reflects what you actually own.';
 
   return <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+    <SurfaceStatusBar surface="dimmedModal" />
     <View style={{ flex: 1, backgroundColor: `${c.foreground}88`, justifyContent: 'flex-end' }}>
       <Pressable testID="ground-upgrade-backdrop" accessibilityRole="button" accessibilityLabel="Close upgrade" onPress={onClose} style={{ flex: 1 }} />
       <View accessibilityViewIsModal style={{ backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, maxHeight: '80%', gap: 14 }}>
         <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
-          <Text style={{ color: c.primary, fontFamily: F.b, fontSize: 11, letterSpacing: 1.5 }}>CLUB INVESTMENT · GAME CASH</Text>
+          <Text style={{ color: c.primary, fontFamily: F.b, fontSize: fs(11), letterSpacing: 1.5 }}>CLUB INVESTMENT · GAME CASH</Text>
           <Text accessibilityRole="header" style={{ color: c.foreground, fontFamily: F.b, fontSize: 24 }}>{title}</Text>
           <Muted>{detail}</Muted>
           <Text style={{ color: c.foreground, fontFamily: F.s, fontSize: 15 }}>{building ? game.stadiumOwned ? 'Already built' : 'Not built yet' : `Owned: ${level}`}{capacity !== undefined ? ` · supports ${capacity} players` : ''}</Text>
@@ -88,7 +95,7 @@ export function GroundUpgrade({ target, onClose }: { target: UpgradeTarget | nul
           <Btn testID={building ? 'ground-build-stadium' : `ground-upgrade-${target.key}`} label={building ? 'Build stadium' : facility ? 'Buy upgrade' : 'Build / upgrade'} sub={money(price)}
             disabled={Boolean(reason)} reason={reason}
             onPress={() => { dispatch(action); onClose(); }} />
-          {stadiumNeeded && <Btn testID="ground-go-build-stadium" kind="dark" label="Open stadium" onPress={() => { onClose(); router.push({ pathname: '/business', params: { tab: 'stadium' } }); }} />}
+          {stadiumNeeded && <Btn testID="ground-go-build-stadium" kind="dark" label={roadFirst ? 'Open Stadium' : 'Open stadium'} onPress={() => { onClose(); router.push({ pathname: '/business', params: { tab: 'stadium' } }); }} />}
           <Btn kind="ghost" testID="ground-upgrade-close" label="Back to club grounds" onPress={onClose} />
         </ScrollView>
       </View>

@@ -7,16 +7,17 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Tabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { tabsFor } from '@/components/navShell';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
+import { TabBarKindContext } from '@/components/ui';
 
-const TABS: { name: string; title: string; sf: SFSymbol; sfOn: SFSymbol; feather: keyof typeof Feather.glyphMap }[] = [
-  { name: 'index', title: 'Club', sf: 'sportscourt', sfOn: 'sportscourt.fill', feather: 'home' },
-  { name: 'squad', title: 'Squad', sf: 'person.3', sfOn: 'person.3.fill', feather: 'users' },
-  { name: 'league', title: 'League', sf: 'trophy', sfOn: 'trophy.fill', feather: 'award' },
-  { name: 'business', title: 'Business', sf: 'building.2', sfOn: 'building.2.fill', feather: 'briefcase' },
-  { name: 'more', title: 'More', sf: 'ellipsis.circle', sfOn: 'ellipsis.circle.fill', feather: 'more-horizontal' },
-];
+// Tab bar definitions live in components/navShell.ts: RC_TABS (flag OFF, unchanged RC 1.2.0) and
+// PART_A_TABS (nav.tabsV2 ON: League table icon, History in the fifth slot; A-NAV-01/02, WP06).
+type Tab = { name: string; title: string; sf: SFSymbol; sfOn: SFSymbol; feather: keyof typeof Feather.glyphMap };
+const useTabs = () => tabsFor(useFeatureFlag('nav.tabsV2')) as readonly Tab[];
 
 function NativeTabLayout() {
+  const TABS = useTabs();
   return (
     <NativeTabs>
       {TABS.map((t) => (
@@ -30,6 +31,7 @@ function NativeTabLayout() {
 }
 
 function ClassicTabLayout() {
+  const TABS = useTabs();
   const colors = useColors();
   const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
@@ -68,7 +70,9 @@ function ClassicTabLayout() {
   );
 }
 
+// Round 3 (ui.hudUnified): Screen reads which tab bar covers it to size its bottom space
+// (components/dockLayout.ts). The provider renders nothing; with the flag OFF nothing reads it.
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) return <NativeTabLayout />;
-  return <ClassicTabLayout />;
+  if (isLiquidGlassAvailable()) return <TabBarKindContext.Provider value="native"><NativeTabLayout /></TabBarKindContext.Provider>;
+  return <TabBarKindContext.Provider value="classic"><ClassicTabLayout /></TabBarKindContext.Provider>;
 }

@@ -1,0 +1,15 @@
+{
+  // Typecheck for the check files (game/**/*.check.ts), which tsconfig.json excludes.
+  // Same compiler options as the app plus Node types (checks run in Node via scripts/run-checks.mjs,
+  // which runs this as its "typecheck:checks" stage). Owner: WP03.
+  // Temporary allowlist of existing RC check files with errors: CHECKS_TYPECHECK_ALLOWLIST in
+  // scripts/run-checks.mjs (documented in CLAUDE_REVIEW/impl/wp03-rapport.md).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "typeRoots": ["../../scripts/node_modules/@types", "./node_modules/@types"]
+  },
+  "include": ["game/**/*.check.ts", "../../tests/save/*.d.ts", "../../tests/rc120/*.d.mts", "expo-env.d.ts"],
+  "exclude": ["node_modules", "game/fixtures/**/*.check.ts"]
+}

@@ -87,3 +87,21 @@ Sessionerne er: koordinator, Dev-1, Dev-2, Test, plus Review, når de første PR
 | 5.12.2026 | Review r2 | WP04 `d59662e` GODKEND (8061285), WP02 `3e143fd` GODKEND (53fe2b3), WP05 `1c7062a` GODKEND MED RETTELSER (0a099ff) |
 | 5.12.2026 | WP05 R1 | Rettes i WP05: uden `clk` falder visningerne tilbage til en monoton beregning/RC-formler; WP04-registeret ændres ikke |
 | 5.12.2026 | WP05 R3 | Opnåede milepæle bevares: "Matchday regular" falder aldrig et trin; ingen udbetaling |
+| 5.12.2026 | **Batch 1 merget** til `claude/next-integration` (`3c64be2`) under ejerens brede godkendelse (BESLUTNINGSLOG 7f2b840): WP04 `d59662e` → WP02 `a425c92` → WP03 `91c9c26`. Kode identisk med testet kandidat `22c65e2` (T1 `--require-db` 54/0/1, T2 54/0/1, migrations PASS). |
+| 5.12.2026 | Batch 2 | Kandidat bygges af Test på `claude/batch2-candidate` (ikke integration) med konfliktløsninger, når reviewrettelserne er inde |
+
+## Pakke 2 samlet (6. dec 2026)
+- `claude/batch2-candidate` @31c5796 flettet ind i `claude/next-integration` som **77794eb** (--no-ff, kodetræ identisk med kandidaten; kun CLAUDE_REVIEW afviger).
+- Grundlag: REVIEW-batch2-candidate-31c5796 GODKEND; T1 72/0/1; T2 (`--require-db --with-bundle-export`) 73/0/1 inkl. test-save-build-guard export. Ikke kørt lokalt: nattens 20-seed sweep (kendt seed 15838 fejler indtil fix-cal-next).
+- TF-A-commit = 77794eb (udfyldt i testflight/30-tf-a-hjemme.md). Bygges af ejeren (ejerens forhåndsgodkendelse).
+- Næste: fix-cal-next (review i gang), wp-season-banner (review i gang), review-defect-fixes (dev i gang), production-profile c24eb17 GODKEND (merges efter banner, så flaglisten kan afstemmes).
+
+## Sæsonbanner + produktionsprofil samlet (6. dec 2026)
+- Merget: `claude/wp-season-banner` d0639c8 (REVIEW d32824d + d0639c8 GODKEND) og `claude/production-profile` c24eb17 (REVIEW GODKEND); R3: begge nye flag tilføjet produktionslisten.
+- T1 efter merge (`--skip-shop`): 74/0/1. T2 køres før TF-B.
+- Åbent: TF-B skal have build 9 → produktionsprofilen skal op på build ≥ 10 (ejerens krav om iPhone-test af alle ændringer). Ejerbeslutninger: D2 (4 flag uden UI fjernes fra lister?), D5 (sæsontal 13→8: What's New-linje?).
+
+## Fejlrettelser + kampdagsfix samlet (6. dec 2026)
+- `claude/review-defect-fixes` 292dd64 merget (92078f6; T1 77/0/1). `claude/fix-cal-next` 82daba2 merget (bcd78e1; REVIEW 82daba2 GODKEND).
+- Efter bcd78e1: T1 `--skip-shop` 78/0/1; `LEAGUE_FUZZ=2000` seeds 1–20 (n×7919) alle grønne lokalt, inkl. seed 15838.
+- Næste: TF-B-forberedelse (build 9; produktion → build ≥ 10), T2 på TF-B-commit. Afventer ejer: D2, D5, F1–F7, L1–L4.
