@@ -542,6 +542,62 @@ Kør samme kontroller bagefter som ellers: kontrol 2, og derefter 4.1–4.4.
 
 ---
 
+## Trin 2 i enkelte sætninger (godkendt 8.12.2026 efter fejl i Replit)
+
+**Hvad skete der:** Ved første forsøg på trin 2 fik ejeren fejlen `relation "club_empire_shop_adjustments" does not exist`, og tabellen findes ikke. Lokalt giver præcis den fejl sig, når man kun kører blokkens **sidste** sætning (`CREATE INDEX`). Replit kørte altså ikke hele blokken. Intet blev ændret.
+
+**Løsningen** er reserveblokkens fire sætninger, kørt **én ad gangen**, med en kontrol efter hver. Sætningerne er ordret fra reserveblokken. `SET LOCAL lock_timeout` er udeladt, fordi den ikke virker uden for en transaktion.
+
+Hver sætning tåler at blive kørt igen, undtagen 2b, som så siger "already exists" og intet gør. En afbrudt rækkefølge kan derfor fortsættes, hvor den slap. Den nye tabel er tom, og den nuværende server bruger den ikke.
+
+**Fremgangsmåde for hver sætning:** tøm editoren → indsæt **kun** den ene sætning → Ctrl+A → Run → tøm editoren → indsæt kontrollen → Ctrl+A → Run.
+
+**Kontrol efter hver sætning:**
+```sql
+SELECT to_regclass('public.club_empire_shop_adjustments') IS NOT NULL AS tabel_findes,
+       (SELECT count(*) FROM pg_constraint WHERE conname = 'club_empire_shop_adjustments_app_user_id_club_empire_shop_walle') AS fremmednoegle,
+       (SELECT count(*) FROM pg_indexes WHERE tablename = 'club_empire_shop_adjustments') AS indekser;
+```
+
+**2a** – opret tabellen. Forventet kontrol: `t | 0 | 1`.
+```sql
+CREATE TABLE IF NOT EXISTS club_empire_shop_adjustments (
+  id varchar(48) PRIMARY KEY NOT NULL,
+  transaction_id varchar(255) NOT NULL,
+  app_user_id varchar(180) NOT NULL,
+  product_id varchar(200) NOT NULL,
+  kind varchar(10) NOT NULL,
+  cycle integer NOT NULL,
+  requested_amount integer NOT NULL,
+  applied_amount integer,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  withdrawn_at timestamp with time zone,
+  acknowledged_at timestamp with time zone
+);
+```
+**2b** – fremmednøglen. Forventet kontrol: `t | 1 | 1`.
+```sql
+ALTER TABLE club_empire_shop_adjustments
+  ADD CONSTRAINT club_empire_shop_adjustments_app_user_id_club_empire_shop_walle
+  FOREIGN KEY (app_user_id) REFERENCES public.club_empire_shop_wallets(app_user_id)
+  ON DELETE NO ACTION ON UPDATE NO ACTION;
+```
+**2c** – første indeks. Forventet kontrol: `t | 1 | 2`.
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS club_empire_shop_adjustments_cycle_unique
+  ON club_empire_shop_adjustments USING btree (transaction_id, kind, cycle);
+```
+**2d** – andet indeks. Forventet kontrol: `t | 1 | 3`.
+```sql
+CREATE INDEX IF NOT EXISTS club_empire_shop_adjustments_pending_idx
+  ON club_empire_shop_adjustments USING btree (app_user_id, acknowledged_at);
+```
+Kør derefter **Kontrol 2** fra trin 2. Forventet: `t | 0 | 3 | 1`.
+
+**STOP** ved enhver fejl eller afvigende kontrol. Hvis 2b siger "already exists", og kontrollen viser `1`, er nøglen der allerede, og du fortsætter med 2c. **Trin 3 køres ikke**, før jeg har set kontrol 2 og givet dig trin 3 i samme form.
+
+---
+
 ## Log (udfyld undervejs)
 
 | Trin | Tidspunkt (UTC) | Resultat | OK |
