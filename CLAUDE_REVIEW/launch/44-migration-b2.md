@@ -598,6 +598,202 @@ Kør derefter **Kontrol 2** fra trin 2. Forventet: `t | 0 | 3 | 1`.
 
 ---
 
+## Trin 3 i enkelte sætninger (godkendt 8.12.2026)
+
+Trin 3 køres på samme måde som 0001: 15 sætninger, én ad gangen. Sætningerne er ordret fra reserveblokken for 0002, altså 1bbaaff uden `DO $$`, uden kommentarer og uden `SET LOCAL`.
+
+**Sikkerhed:**
+- 3a–3l tilføjer kun tomme kolonner, indekser og nye tabeller.
+- 3m–3o udfylder kun **tomme** felter og indsætter kun i den nye ejertabel.
+- Ingen eksisterende værdi ændres, og ingen række slettes.
+- Alle sætninger kan køres igen uden skade. Undtagelsen er 3g, som så siger "already exists" og intet gør.
+- En afbrudt rækkefølge fortsættes, hvor den slap.
+
+**Fremgangsmåde for hver sætning:** tøm editoren → indsæt **kun** den ene sætning → Ctrl+A → Run → tøm → indsæt kontrollen → Ctrl+A → Run → sammenlign.
+
+**K1 (struktur), efter 3a–3l.** Kolonner: kolonner | indekser | tabeller | fremmednoegle.
+```sql
+SELECT
+  (SELECT count(*) FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND (table_name, column_name) IN (('club_empire_shop_wallets','environment'),
+                                        ('club_empire_shop_webhook_events','purchaser_key'),
+                                        ('club_empire_shop_ad_claims','purchaser_key'))) AS kolonner,
+  (SELECT count(*) FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname IN ('club_empire_shop_webhook_events_purchaser_idx',
+                        'club_empire_shop_ad_claims_purchaser_daily_idx',
+                        'club_empire_shop_ad_free_owners_user_idx',
+                        'club_empire_shop_ownership_transfers_env_idx')) AS indekser,
+  (SELECT count(*) FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_name IN ('club_empire_shop_ad_free_owners','club_empire_shop_ownership_transfers',
+                         'club_empire_shop_activation','club_empire_shop_webhook_health')) AS tabeller,
+  (SELECT count(*) FROM pg_constraint
+    WHERE conname = 'club_empire_shop_ad_free_owners_app_user_id_club_empire_shop_wa') AS fremmednoegle;
+```
+
+**K2 (data), efter 3m–3o.** Kolonner: wallets_i_alt | wallets_med_miljoe | events_med_noegle | ejere.
+```sql
+SELECT
+  (SELECT count(*) FROM club_empire_shop_wallets) AS wallets_i_alt,
+  (SELECT count(*) FROM club_empire_shop_wallets WHERE environment IS NOT NULL) AS wallets_med_miljoe,
+  (SELECT count(*) FROM club_empire_shop_webhook_events WHERE purchaser_key IS NOT NULL) AS events_med_noegle,
+  (SELECT count(*) FROM club_empire_shop_ad_free_owners) AS ejere;
+```
+De forventede K2-tal bygger på 0.4 og 0.5: 7 wallets og forudsigelsen 1, 0, 0. Er der kommet nye wallets eller events siden T0, kan tallene afvige en smule. **STOP** og send mig det, før du fortsætter.
+
+**3a** – ny kolonne `wallets.environment` (tom). Forventet K1: `1 | 0 | 0 | 0`.
+```sql
+ALTER TABLE club_empire_shop_wallets ADD COLUMN IF NOT EXISTS environment varchar(20);
+```
+
+**3b** – ny kolonne `webhook_events.purchaser_key` (tom). Forventet K1: `2 | 0 | 0 | 0`.
+```sql
+ALTER TABLE club_empire_shop_webhook_events ADD COLUMN IF NOT EXISTS purchaser_key varchar(300);
+```
+
+**3c** – ny kolonne `ad_claims.purchaser_key` (tom). Forventet K1: `3 | 0 | 0 | 0`.
+```sql
+ALTER TABLE club_empire_shop_ad_claims ADD COLUMN IF NOT EXISTS purchaser_key varchar(300);
+```
+
+**3d** – indeks på webhook_events. Forventet K1: `3 | 1 | 0 | 0`.
+```sql
+CREATE INDEX IF NOT EXISTS club_empire_shop_webhook_events_purchaser_idx
+  ON club_empire_shop_webhook_events USING btree (purchaser_key, occurred_at);
+```
+
+**3e** – unikt indeks på ad_claims (eksisterende rækker er tomme, så ingen konflikt). Forventet K1: `3 | 2 | 0 | 0`.
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS club_empire_shop_ad_claims_purchaser_daily_idx
+  ON club_empire_shop_ad_claims USING btree (purchaser_key, reward_day);
+```
+
+**3f** – ny tabel ad_free_owners. Forventet K1: `3 | 2 | 1 | 0`.
+```sql
+CREATE TABLE IF NOT EXISTS club_empire_shop_ad_free_owners (
+  purchaser_key varchar(300) PRIMARY KEY NOT NULL,
+  app_user_id varchar(180) NOT NULL,
+  environment varchar(20) NOT NULL,
+  product_id varchar(200) NOT NULL,
+  original_app_user_id varchar(180) NOT NULL,
+  purchased_at timestamp with time zone NOT NULL,
+  owner_since timestamp with time zone NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+```
+
+**3g** – fremmednøgle på ad_free_owners. Forventet K1: `3 | 2 | 1 | 1`.
+```sql
+ALTER TABLE club_empire_shop_ad_free_owners
+  ADD CONSTRAINT club_empire_shop_ad_free_owners_app_user_id_club_empire_shop_wa
+  FOREIGN KEY (app_user_id) REFERENCES public.club_empire_shop_wallets(app_user_id)
+  ON DELETE NO ACTION ON UPDATE NO ACTION;
+```
+
+**3h** – indeks på ad_free_owners. Forventet K1: `3 | 3 | 1 | 1`.
+```sql
+CREATE INDEX IF NOT EXISTS club_empire_shop_ad_free_owners_user_idx
+  ON club_empire_shop_ad_free_owners USING btree (app_user_id);
+```
+
+**3i** – ny tabel ownership_transfers. Forventet K1: `3 | 3 | 2 | 1`.
+```sql
+CREATE TABLE IF NOT EXISTS club_empire_shop_ownership_transfers (
+  event_id varchar(180) PRIMARY KEY NOT NULL,
+  environment varchar(20) NOT NULL,
+  from_app_user_ids text NOT NULL,
+  to_app_user_id varchar(180),
+  moved integer NOT NULL,
+  occurred_at timestamp with time zone NOT NULL,
+  received_at timestamp with time zone DEFAULT now() NOT NULL
+);
+```
+
+**3j** – indeks på ownership_transfers. Forventet K1: `3 | 4 | 2 | 1`.
+```sql
+CREATE INDEX IF NOT EXISTS club_empire_shop_ownership_transfers_env_idx
+  ON club_empire_shop_ownership_transfers USING btree (environment, occurred_at);
+```
+
+**3k** – ny tabel activation (forbliver tom = live-køb slukket). Forventet K1: `3 | 4 | 3 | 1`.
+```sql
+CREATE TABLE IF NOT EXISTS club_empire_shop_activation (
+  environment varchar(20) PRIMARY KEY NOT NULL,
+  min_app_version varchar(20) NOT NULL,
+  activated_at timestamp with time zone NOT NULL,
+  activated_by varchar(120) NOT NULL,
+  revoked_at timestamp with time zone,
+  revoked_by varchar(120)
+);
+```
+
+**3l** – ny tabel webhook_health. Forventet K1: `3 | 4 | 4 | 1`.
+```sql
+CREATE TABLE IF NOT EXISTS club_empire_shop_webhook_health (
+  environment varchar(20) PRIMARY KEY NOT NULL,
+  last_test_at timestamp with time zone,
+  last_event_at timestamp with time zone
+);
+```
+
+**3m** – udfyld `environment` på wallets, kun hvor den er tom og wallet har events. Forventet K2: `7 | 1 | 0 | 0`.
+```sql
+UPDATE club_empire_shop_wallets AS w
+SET environment = CASE
+  WHEN EXISTS (SELECT 1 FROM club_empire_shop_webhook_events e
+               WHERE e.app_user_id = w.app_user_id AND e.environment = 'PRODUCTION') THEN 'PRODUCTION'
+  ELSE 'SANDBOX' END
+WHERE w.environment IS NULL
+  AND EXISTS (SELECT 1 FROM club_empire_shop_webhook_events e WHERE e.app_user_id = w.app_user_id);
+```
+
+**3n** – udfyld `purchaser_key` på Remove Ads-events, kun hvor den er tom. Forventet K2: `7 | 1 | 0 | 0`.
+```sql
+UPDATE club_empire_shop_webhook_events
+SET purchaser_key = environment || ':' || transaction_id
+WHERE purchaser_key IS NULL
+  AND product_id IN ('dk.asstudio.footballclubinc.remove_ads', 'club_empire_remove_ads_v1');
+```
+
+**3o** – opret Remove Ads-ejere ud fra eksisterende køb. Forventet K2: `7 | 1 | 0 | 0`.
+```sql
+INSERT INTO club_empire_shop_ad_free_owners
+  (purchaser_key, app_user_id, environment, product_id, original_app_user_id, purchased_at, owner_since)
+SELECT DISTINCT ON (e.purchaser_key) e.purchaser_key, e.app_user_id, e.environment, e.product_id,
+  e.app_user_id, e.occurred_at, e.occurred_at
+FROM club_empire_shop_webhook_events e
+JOIN club_empire_shop_wallets w ON w.app_user_id = e.app_user_id
+WHERE e.purchaser_key IS NOT NULL
+  AND e.event_type IN ('INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE')
+ORDER BY e.purchaser_key, e.occurred_at, e.received_at
+ON CONFLICT (purchaser_key) DO NOTHING;
+```
+
+**Derefter:** kør 4.1, 4.2, 4.3 og 4.4 fra trin 4 (som én sætning hver), og slå Enable Editing fra (4.5).
+
+Forventet:
+- **4.1:** 5 × `t` og `3`.
+- **4.2:** `0 | 0 | 0`.
+- **4.3:** `1 | ? | ? | 0 | 0`, hvor production + sandbox = 1.
+- **4.4:** `0` på alle 7 linjer.
+
+**Stopkriterier:**
+- **Enhver fejl eller afvigende kontrol:** STOP og send mig skærmbilledet.
+- **3g siger "already exists", og K1 viser `1` i fremmednoegle:** nøglen findes allerede, og du fortsætter med 3h.
+- **En ALTER (3a–3c, 3g) kører i over et minut uden svar:** send mig et skærmbillede.
+
+**Testet lokalt:**
+- **Produktionsform** (7 wallets, 1 event, 0001 kørt): sætning for sætning gav præcis de forventede K1- og K2-tal ovenfor.
+- **Rigere data** (Remove Ads-køb, refusion, køb uden wallet, ejerskifte): udfyldningen passede med 0.5-forudsigelsen.
+- **4.4:** 0 på alle 7 tabeller.
+- **Gentagen kørsel:** kun 3g fejler, og det sker ufarligt.
+
+Ikke testet: Replits konsol selv.
+
+---
+
 ## Log (udfyld undervejs)
 
 | Trin | Tidspunkt (UTC) | Resultat | OK |
