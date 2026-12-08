@@ -1,0 +1,293 @@
+--!nonstrict
+-- ReconnectService: MemoryStore bookkeeping + every TeleportService call.
+--   * "ETD_Reconnect_<env>"  userId          -> { matchId, accessCode, expires }   TTL reconnectSeconds+30
+--   * "ETD_MatchCfg_<env>"   privateServerId -> match config written by the lobby  TTL 1 h
+--     (the match server reads its roster from here, keyed by game.PrivateServerId, so it never has
+--     to trust client-relayed teleport data; teleport data is only a fallback).
+--   * Lobby servers: a joining player with a live reconnect entry is teleported back to the match.
+--   * Teleports retry (max 3) on TeleportInitFailed / call errors, then run a fallback.
+-- Every MemoryStore / Teleport call is pcall'd. None of this works in Studio (in-process matches).
+local Players = game:GetService("Players")
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Net = require(script.Parent.Net)
+local Util = require(script.Parent.Util)
+
+local ReconnectService = {}
+
+local ENTRY_TTL = Config.Match.reconnectSeconds + 30
+local CONFIG_TTL = 3600
+local MAX_TELEPORT_ATTEMPTS = 3
+local RETRYABLE = {
+	[Enum.TeleportResult.Failure] = true,
+	[Enum.TeleportResult.Flooded] = true,
+}
+
+local entries = nil -- MemoryStoreSortedMap
+local configs = nil -- MemoryStoreSortedMap
+local started = false
+
+type PendingTeleport = {
+	placeId: number,
+	options: TeleportOptions?,
+	attempts: number,
+	onFail: ((Player, string) -> ())?,
+}
+local pending: { [Player]: PendingTeleport } = {}
+
+-- ===== MemoryStore ===========================================================================
+
+local function ensureMaps(): boolean
+	if entries and configs then
+		return true
+	end
+	local ok, err = pcall(function()
+		local env = Util.dataEnv()
+		entries = MemoryStoreService:GetSortedMap("ETD_Reconnect_" .. env)
+		configs = MemoryStoreService:GetSortedMap("ETD_MatchCfg_" .. env)
+	end)
+	if not ok then
+		warn("[Reconnect] MemoryStore unavailable:", err)
+	end
+	return ok
+end
+
+function ReconnectService.setEntry(userId: number, matchId: string, accessCode: string, graceSeconds: number)
+	if not ensureMaps() then
+		return
+	end
+	local value = { matchId = matchId, accessCode = accessCode, expires = os.time() + graceSeconds }
+	task.spawn(Util.retry, "Reconnect.set", 3, function()
+		entries:SetAsync(tostring(userId), value, ENTRY_TTL)
+	end)
+end
+
+function ReconnectService.clearEntry(userId: number)
+	if not ensureMaps() then
+		return
+	end
+	task.spawn(Util.retry, "Reconnect.clear", 3, function()
+		entries:RemoveAsync(tostring(userId))
+	end)
+end
+
+local function getEntry(userId: number): any?
+	if not ensureMaps() then
+		return nil
+	end
+	local ok, value = Util.retry("Reconnect.get", 2, function()
+		return entries:GetAsync(tostring(userId))
+	end)
+	if ok and type(value) == "table" and type(value.accessCode) == "string" and type(value.expires) == "number" then
+		return value
+	end
+	return nil
+end
+
+function ReconnectService.storeMatchConfig(privateServerId: string, cfg: any): boolean
+	if not ensureMaps() then
+		return false
+	end
+	local ok = Util.retry("Reconnect.storeCfg", 3, function()
+		configs:SetAsync(privateServerId, cfg, CONFIG_TTL)
+	end)
+	return ok
+end
+
+-- Called by the match server; retries a few times because the lobby writes it just before
+-- teleporting.
+function ReconnectService.readMatchConfig(privateServerId: string): any?
+	if not ensureMaps() then
+		return nil
+	end
+	for _ = 1, 5 do
+		local ok, value = pcall(function()
+			return configs:GetAsync(privateServerId)
+		end)
+		if ok and type(value) == "table" then
+			return value
+		end
+		task.wait(2)
+	end
+	return nil
+end
+
+-- ===== Teleports ============================================================================
+
+local function fail(player: Player, reason: string)
+	local rec = pending[player]
+	pending[player] = nil
+	warn(string.format("[Reconnect] teleport failed for %d: %s", player.UserId, reason))
+	if rec and rec.onFail then
+		task.spawn(rec.onFail, player, reason)
+	end
+end
+
+local function attempt(players: { Player }, placeId: number, options: TeleportOptions?): (boolean, string?)
+	local lastErr = nil
+	for i = 1, MAX_TELEPORT_ATTEMPTS do
+		local present = {}
+		for _, p in players do
+			if p.Parent == Players then
+				table.insert(present, p)
+			end
+		end
+		if #present == 0 then
+			return true, nil -- nobody left to move
+		end
+		local ok, err = pcall(function()
+			return TeleportService:TeleportAsync(placeId, present, options)
+		end)
+		if ok then
+			return true, nil
+		end
+		lastErr = tostring(err)
+		warn(string.format("[Reconnect] TeleportAsync attempt %d failed: %s", i, lastErr))
+		if i < MAX_TELEPORT_ATTEMPTS then
+			task.wait(2 ^ i)
+		end
+	end
+	return false, lastErr
+end
+
+-- Teleports `players` (yields). onFail(player, reason) runs for each player that could not be
+-- moved after all retries (including asynchronous TeleportInitFailed failures).
+function ReconnectService.teleport(players: { Player }, placeId: number, options: TeleportOptions?, onFail: ((Player, string) -> ())?): boolean
+	for _, p in players do
+		pending[p] = { placeId = placeId, options = options, attempts = 1, onFail = onFail }
+	end
+	local ok, err = attempt(players, placeId, options)
+	if not ok then
+		for _, p in players do
+			if pending[p] then
+				fail(p, err or "teleport error")
+			end
+		end
+	end
+	return ok
+end
+
+local function onInitFailed(player: Player, result: Enum.TeleportResult, message: string, placeId: number, options: TeleportOptions?)
+	local rec = pending[player]
+	if not rec then
+		return
+	end
+	if RETRYABLE[result] and rec.attempts < MAX_TELEPORT_ATTEMPTS then
+		rec.attempts += 1
+		task.delay(2 ^ rec.attempts, function()
+			if player.Parent ~= Players or pending[player] ~= rec then
+				return
+			end
+			local ok, err = pcall(function()
+				return TeleportService:TeleportAsync(rec.placeId, { player }, rec.options or options)
+			end)
+			if not ok then
+				fail(player, tostring(err))
+			end
+		end)
+	else
+		fail(player, tostring(result) .. " " .. tostring(message))
+	end
+end
+
+-- Lobby -> fresh reserved match server. opts = { kind, ai, difficulty }. Yields.
+-- Returns (ok, reason).
+function ReconnectService.launchMatch(players: { Player }, opts: any, onFail: ((Player, string) -> ())?): (boolean, string?)
+	local ok, accessCode, privateServerId = Util.retry("Reconnect.reserve", 3, function()
+		return TeleportService:ReserveServer(game.PlaceId)
+	end)
+	if not ok or type(accessCode) ~= "string" then
+		return false, "RESERVE_FAILED"
+	end
+	local matchId = HttpService:GenerateGUID(false)
+	local roster, ids = {}, {}
+	for _, p in players do
+		table.insert(roster, { userId = p.UserId, name = p.DisplayName })
+		table.insert(ids, p.UserId)
+	end
+	local cfg = {
+		matchId = matchId,
+		accessCode = accessCode,
+		roster = roster,
+		mode = opts.kind,
+		ai = opts.ai,
+		difficulty = opts.difficulty,
+	}
+	if type(privateServerId) == "string" and privateServerId ~= "" then
+		ReconnectService.storeMatchConfig(privateServerId, cfg)
+	end
+	for _, p in players do
+		-- Covers a client crash during the teleport; the match server clears it on arrival.
+		ReconnectService.setEntry(p.UserId, matchId, accessCode, Config.Match.reconnectSeconds)
+	end
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerAccessCode = accessCode
+	options:SetTeleportData({ matchId = matchId, roster = ids, mode = opts.kind, ai = opts.ai, difficulty = opts.difficulty })
+	local function failed(player: Player, reason: string)
+		ReconnectService.clearEntry(player.UserId)
+		if onFail then
+			onFail(player, reason)
+		end
+	end
+	local sent = ReconnectService.teleport(players, game.PlaceId, options, failed)
+	return sent, if sent then nil else "TELEPORT_FAILED"
+end
+
+-- Match server -> a public lobby server of the same place. If that fails, the player is
+-- kicked with a friendly message: rejoining the experience lands them in a lobby anyway.
+function ReconnectService.toLobby(players: { Player })
+	task.spawn(ReconnectService.teleport, players, game.PlaceId, nil, function(player)
+		if player.Parent == Players then
+			player:Kick("Could not return to the lobby. Please rejoin Elementals TD.")
+		end
+	end)
+end
+
+-- ===== Lobby: send returning players back to their running match ============================
+
+local function checkReturningPlayer(player: Player)
+	local entry = getEntry(player.UserId)
+	if not entry or entry.expires < os.time() or player.Parent ~= Players then
+		return
+	end
+	Net.notify(player, "RECONNECTING_TO_MATCH")
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerAccessCode = entry.accessCode
+	ReconnectService.teleport({ player }, game.PlaceId, options, function(p)
+		ReconnectService.clearEntry(p.UserId)
+		Net.notify(p, "RECONNECT_FAILED")
+	end)
+end
+
+function ReconnectService.isTeleporting(player: Player): boolean
+	return pending[player] ~= nil
+end
+
+-- serverMode: "lobby" | "match"
+function ReconnectService.start(serverMode: string)
+	if started then
+		return
+	end
+	started = true
+	if Util.isStudio then
+		return -- Teleport/MemoryStore are not used in Studio (matches run in-process)
+	end
+	TeleportService.TeleportInitFailed:Connect(onInitFailed)
+	Players.PlayerRemoving:Connect(function(player)
+		pending[player] = nil
+	end)
+	if serverMode == "lobby" then
+		Players.PlayerAdded:Connect(function(player)
+			checkReturningPlayer(player)
+		end)
+		for _, p in Players:GetPlayers() do
+			task.spawn(checkReturningPlayer, p)
+		end
+	end
+end
+
+return ReconnectService
