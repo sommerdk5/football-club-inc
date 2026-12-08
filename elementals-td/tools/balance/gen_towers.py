@@ -20,14 +20,14 @@ LEVEL_COSTS = [10, 15, 25, 40, 60, 90, 135, 200, 300, 450]
 DAMAGE_GROWTH = 1.52  # per level; roughly tracks cost growth so gold-efficiency stays flat-ish
 
 BASE = {
-    "Fire": dict(damage=11.0, cooldown=1.0, range=2.75,
+    "Fire": dict(damage=10.5, cooldown=1.0, range=2.75,
                  special=dict(kind="splash_burn", splashRadius=1.0, splashPct=0.5,
                               burnDps=0.25, burnDuration=3.0)),
-    "Water": dict(damage=12.8, cooldown=1.0, range=2.75,
+    "Water": dict(damage=12.2, cooldown=1.0, range=2.75,
                   special=dict(kind="slow", slowPct=0.25, slowDuration=2.0)),
-    "Earth": dict(damage=22.4, cooldown=2.0, range=3.0,
+    "Earth": dict(damage=21.0, cooldown=1.8, range=3.0,
                   special=dict(kind="pierce", armorPierce=0.5)),
-    "Air": dict(damage=6.6, cooldown=0.5, range=3.0,
+    "Air": dict(damage=7.0, cooldown=0.5, range=3.0,
                 special=dict(kind="chain", chainTargets=1, chainPct=0.6, chainRange=1.5)),
 }
 

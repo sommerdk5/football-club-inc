@@ -35,6 +35,7 @@ class AI:
         self.rotate = 0
         self.coverKey = None
         self.cover = {}
+        self.bursting = False
         self.firstFree = 1  # template index (1-based) of the first cell that may still be free
 
     # --------------------------------------------------------------------- helpers
@@ -157,9 +158,17 @@ class AI:
                 best, bestKey = q, key
         return best
 
+    def _pool(self, match):
+        # sendPlan: list of {fromWave, pool}; the last entry whose fromWave <= current wave applies.
+        pool = None
+        for entry in self.p["sendPlan"]:
+            if entry["fromWave"] <= match.waveIndex:
+                pool = entry["pool"]
+        return pool or self.p["sendPlan"][0]["pool"]
+
     def _pickMonster(self, match, target):
         p = self.p
-        pool = p["sendPool"]
+        pool = self._pool(match)
         pol = p["monsterPolicy"]
         if pol == "random":
             return pool[self.rng.range(1, len(pool)) - 1]
@@ -205,6 +214,14 @@ class AI:
             ttw = match.time_to_next_wave()
             lead = CFG.Economy["transportSeconds"]
             inWindow = lead - 1 <= ttw <= lead + p["sendWindow"]
+        if canSend and not self.bursting:
+            # Save up for a big push: start sending once the budget reaches burstPerWave * wave,
+            # then keep sending until the budget is spent.
+            budget0 = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
+            if budget0 >= p["burstPerWave"] * max(1, wave):
+                self.bursting = True
+        if not self.bursting:
+            inWindow = False
         budget = 0
         if canSend:
             budget = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
@@ -214,6 +231,8 @@ class AI:
             if canSend and inWindow and self._trySend(match, pid, board, budget):
                 budget = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
                 continue
+            if canSend and inWindow:
+                self.bursting = False  # push finished (budget spent or nothing affordable)
             reserve = max(0, budget) if canSend else 0
             if not self._defend(match, pid, board, reserve):
                 break

@@ -2836,5 +2836,353 @@
    ]
   }
  },
- "difficulties": {}
+ "difficulties": {
+  "Beginner": {
+   "actionsPerThink": 1,
+   "burstPerWave": 0,
+   "elementMode": "single",
+   "elements": [
+    "Fire",
+    "Water",
+    "Earth",
+    "Air"
+   ],
+   "lookahead": 2,
+   "maxUpgradeLevel": 3,
+   "monsterPolicy": "random",
+   "panicSeconds": 0,
+   "sendChunk": 1,
+   "sendPlan": [
+    {
+     "fromWave": 1,
+     "pool": [
+      "grunt",
+      "runner",
+      "swarm"
+     ]
+    }
+   ],
+   "sendShare": 0.05,
+   "sendStartWave": 10,
+   "sendTiming": "stream",
+   "sendWindow": 3,
+   "targetPolicy": "random",
+   "templates": [
+    "lines"
+   ],
+   "thinkInterval": 1.0,
+   "upgradeMode": "random",
+   "upgradeShare": 0.1,
+   "upgradeStartWave": 8
+  },
+  "Easy": {
+   "actionsPerThink": 1,
+   "burstPerWave": 0,
+   "elementMode": "single",
+   "elements": [
+    "Fire",
+    "Water",
+    "Earth",
+    "Air"
+   ],
+   "lookahead": 4,
+   "maxUpgradeLevel": 5,
+   "monsterPolicy": "random",
+   "panicSeconds": 0,
+   "sendChunk": 5,
+   "sendPlan": [
+    {
+     "fromWave": 1,
+     "pool": [
+      "grunt",
+      "runner",
+      "swarm",
+      "armored",
+      "tank"
+     ]
+    }
+   ],
+   "sendShare": 0.1,
+   "sendStartWave": 6,
+   "sendTiming": "stream",
+   "sendWindow": 3,
+   "targetPolicy": "random",
+   "templates": [
+    "loose_rows"
+   ],
+   "thinkInterval": 1.0,
+   "upgradeMode": "random",
+   "upgradeShare": 0.15,
+   "upgradeStartWave": 6
+  },
+  "Normal": {
+   "actionsPerThink": 2,
+   "burstPerWave": 0,
+   "elementMode": "cycle",
+   "elements": [
+    "Fire",
+    "Earth"
+   ],
+   "lookahead": 6,
+   "maxUpgradeLevel": 7,
+   "monsterPolicy": "rotate",
+   "panicSeconds": 0,
+   "sendChunk": 5,
+   "sendPlan": [
+    {
+     "fromWave": 1,
+     "pool": [
+      "grunt",
+      "armored"
+     ]
+    },
+    {
+     "fromWave": 10,
+     "pool": [
+      "tank",
+      "armored",
+      "fire_elemental",
+      "earth_elemental"
+     ]
+    },
+    {
+     "fromWave": 20,
+     "pool": [
+      "tank",
+      "crystal_beast",
+      "storm_beast"
+     ]
+    }
+   ],
+   "sendShare": 0.15,
+   "sendStartWave": 4,
+   "sendTiming": "wave",
+   "sendWindow": 3,
+   "targetPolicy": "weakest",
+   "templates": [
+    "medium_rows"
+   ],
+   "thinkInterval": 0.8,
+   "upgradeMode": "spread",
+   "upgradeShare": 0.25,
+   "upgradeStartWave": 4
+  },
+  "Hard": {
+   "actionsPerThink": 3,
+   "burstPerWave": 10,
+   "elementMode": "cycle",
+   "elements": [
+    "Fire",
+    "Water",
+    "Earth",
+    "Air"
+   ],
+   "lookahead": 12,
+   "maxUpgradeLevel": 8,
+   "monsterPolicy": "counter",
+   "panicSeconds": 15,
+   "sendChunk": 10,
+   "sendPlan": [
+    {
+     "fromWave": 1,
+     "pool": [
+      "grunt",
+      "armored",
+      "runner"
+     ]
+    },
+    {
+     "fromWave": 8,
+     "pool": [
+      "tank",
+      "earth_elemental",
+      "regenerator",
+      "armored",
+      "fire_elemental",
+      "air_elemental"
+     ]
+    },
+    {
+     "fromWave": 15,
+     "pool": [
+      "tank",
+      "earth_elemental",
+      "healer",
+      "water_elemental",
+      "crystal_beast",
+      "storm_beast"
+     ]
+    },
+    {
+     "fromWave": 22,
+     "pool": [
+      "crystal_beast",
+      "frost_beast",
+      "magma_beast",
+      "storm_beast"
+     ]
+    }
+   ],
+   "sendShare": 0.2,
+   "sendStartWave": 3,
+   "sendTiming": "wave",
+   "sendWindow": 3,
+   "targetPolicy": "weakest",
+   "templates": [
+    "medium_wallwise",
+    "tight_rows"
+   ],
+   "thinkInterval": 0.7,
+   "upgradeMode": "focus",
+   "upgradeShare": 0.3,
+   "upgradeStartWave": 3
+  },
+  "Expert": {
+   "actionsPerThink": 5,
+   "burstPerWave": 15,
+   "elementMode": "cycle",
+   "elements": [
+    "Fire",
+    "Water",
+    "Earth",
+    "Air"
+   ],
+   "lookahead": 12,
+   "maxUpgradeLevel": 10,
+   "monsterPolicy": "counter",
+   "panicSeconds": 20,
+   "sendChunk": 10,
+   "sendPlan": [
+    {
+     "fromWave": 1,
+     "pool": [
+      "grunt",
+      "armored",
+      "runner"
+     ]
+    },
+    {
+     "fromWave": 8,
+     "pool": [
+      "tank",
+      "earth_elemental",
+      "regenerator",
+      "armored",
+      "fire_elemental",
+      "air_elemental"
+     ]
+    },
+    {
+     "fromWave": 15,
+     "pool": [
+      "tank",
+      "earth_elemental",
+      "healer",
+      "water_elemental",
+      "crystal_beast",
+      "storm_beast"
+     ]
+    },
+    {
+     "fromWave": 22,
+     "pool": [
+      "crystal_beast",
+      "frost_beast",
+      "magma_beast",
+      "storm_beast"
+     ]
+    }
+   ],
+   "sendShare": 0.25,
+   "sendStartWave": 2,
+   "sendTiming": "wave",
+   "sendWindow": 3,
+   "targetPolicy": "weakest",
+   "templates": [
+    "tight_wallwise",
+    "tight_rows"
+   ],
+   "thinkInterval": 0.6,
+   "upgradeMode": "focus",
+   "upgradeShare": 0.35,
+   "upgradeStartWave": 3
+  },
+  "Legendary": {
+   "actionsPerThink": 8,
+   "burstPerWave": 15,
+   "elementMode": "counter",
+   "elements": [
+    "Fire",
+    "Water",
+    "Earth",
+    "Air"
+   ],
+   "lookahead": 12,
+   "maxUpgradeLevel": 10,
+   "monsterPolicy": "counter",
+   "panicSeconds": 20,
+   "sendChunk": 10,
+   "sendPlan": [
+    {
+     "fromWave": 1,
+     "pool": [
+      "grunt",
+      "armored",
+      "runner"
+     ]
+    },
+    {
+     "fromWave": 8,
+     "pool": [
+      "tank",
+      "earth_elemental",
+      "regenerator",
+      "armored",
+      "fire_elemental",
+      "air_elemental"
+     ]
+    },
+    {
+     "fromWave": 15,
+     "pool": [
+      "tank",
+      "earth_elemental",
+      "healer",
+      "water_elemental",
+      "crystal_beast",
+      "storm_beast"
+     ]
+    },
+    {
+     "fromWave": 22,
+     "pool": [
+      "crystal_beast",
+      "frost_beast",
+      "magma_beast",
+      "storm_beast"
+     ]
+    }
+   ],
+   "sendShare": 0.3,
+   "sendStartWave": 1,
+   "sendTiming": "wave",
+   "sendWindow": 3,
+   "targetPolicy": "weakest",
+   "templates": [
+    "tight_wallwise"
+   ],
+   "thinkInterval": 0.5,
+   "upgradeMode": "focus",
+   "upgradeShare": 0.35,
+   "upgradeStartWave": 3
+  }
+ },
+ "order": [
+  "Beginner",
+  "Easy",
+  "Normal",
+  "Hard",
+  "Expert",
+  "Legendary"
+ ]
 }

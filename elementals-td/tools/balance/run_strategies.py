@@ -7,7 +7,7 @@ Usage:
   python3 tools/balance/run_strategies.py --quick         # fewer seeds
   python3 tools/balance/run_strategies.py --only duel     # one experiment (solo|duel|ffa|focus|allvs)
   python3 tools/balance/run_strategies.py --set '{"Economy":{"sentHpScalePerWave":0.3}}'
-Timestep: --dt (default 0.2 s; the game runs 0.1 s). See README for the dt check.
+Timestep: --dt (default 0.1 s = the game tick). See README for the dt check.
 """
 import argparse
 import itertools
@@ -113,7 +113,7 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--seeds", type=int, default=None)
     ap.add_argument("--only", default=None)
-    ap.add_argument("--dt", type=float, default=0.2)
+    ap.add_argument("--dt", type=float, default=0.1)
     ap.add_argument("--set", default=None)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()

@@ -6,7 +6,7 @@
  "hardAfterWave": 30,
  "hpLinear": 0.3,
  "hpQuadratic": 0.012,
- "hardGrowth": 1.12,
+ "hardGrowth": 1.25,
  "speedGrowthPerWave": 0.004,
  "maxSpeedMult": 1.5,
  "bountyGrowthPerWave": 0.15,

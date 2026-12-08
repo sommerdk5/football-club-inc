@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fixed AI maze templates (Decision 57): generate, validate and write the `templates` section
-of src/shared/Config/AITemplates.json.
+"""Fixed AI maze templates (Decision 57) and the six AI difficulty profiles: generate, validate
+and write src/shared/Config/AITemplates.json (this script is its source of truth).
 
 A template is an ordered build list of [x, y] cells. The generator here is only an offline
 authoring aid: the game reads the fixed lists from JSON. Validation (run on every call):
@@ -11,7 +11,7 @@ authoring aid: the game reads the fixed lists from JSON. Validation (run on ever
   * no duplicates, no entrance/exit cell, all in bounds.
 
 Usage:  python3 tools/balance/templates.py            # validate + print table
-        python3 tools/balance/templates.py --write    # also (re)write templates into AITemplates.json
+        python3 tools/balance/templates.py --write    # also (re)write AITemplates.json
 """
 import json
 import pathlib
@@ -155,6 +155,69 @@ def definitions():
     }
 
 
+# ---------------------------------------------------------------- difficulty profiles
+# Difficulties differ ONLY in decision quality: template, build order, element choice, upgrade
+# policy, what/when/whom they send, reaction speed. Same economy and rules as humans.
+CHEAP = ["grunt", "runner", "swarm"]
+SMART_PLAN = [
+    dict(fromWave=1, pool=["grunt", "armored", "runner"]),
+    dict(fromWave=8, pool=["tank", "earth_elemental", "regenerator", "armored", "fire_elemental", "air_elemental"]),
+    dict(fromWave=15, pool=["tank", "earth_elemental", "healer", "water_elemental", "crystal_beast", "storm_beast"]),
+    dict(fromWave=22, pool=["crystal_beast", "frost_beast", "magma_beast", "storm_beast"]),
+]
+ALL_EL = ["Fire", "Water", "Earth", "Air"]
+
+
+def difficulties():
+    common = dict(lookahead=12, sendWindow=3, maxUpgradeLevel=10, panicSeconds=0, burstPerWave=0,
+                  sendTiming="wave", upgradeStartWave=3)
+    d = {
+        "Beginner": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=2, templates=["lines"],
+                         elementMode="single", elements=ALL_EL,
+                         upgradeMode="random", maxUpgradeLevel=3, upgradeShare=0.1, upgradeStartWave=8,
+                         sendShare=0.05, sendStartWave=10, sendChunk=1, sendTiming="stream",
+                         sendPlan=[dict(fromWave=1, pool=CHEAP)], monsterPolicy="random", targetPolicy="random"),
+        "Easy": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=4, templates=["loose_rows"],
+                     elementMode="single", elements=ALL_EL,
+                     upgradeMode="random", maxUpgradeLevel=5, upgradeShare=0.15, upgradeStartWave=6,
+                     sendShare=0.1, sendStartWave=6, sendChunk=5, sendTiming="stream",
+                     sendPlan=[dict(fromWave=1, pool=CHEAP + ["armored", "tank"])], monsterPolicy="random",
+                     targetPolicy="random"),
+        "Normal": dict(thinkInterval=0.8, actionsPerThink=2, lookahead=6, templates=["medium_rows"],
+                       elementMode="cycle", elements=["Fire", "Earth"],
+                       upgradeMode="spread", maxUpgradeLevel=7, upgradeShare=0.25, upgradeStartWave=4,
+                       sendShare=0.15, sendStartWave=4, sendChunk=5,
+                       sendPlan=[dict(fromWave=1, pool=["grunt", "armored"]),
+                                 dict(fromWave=10, pool=["tank", "armored", "fire_elemental", "earth_elemental"]),
+                                 dict(fromWave=20, pool=["tank", "crystal_beast", "storm_beast"])],
+                       monsterPolicy="rotate", targetPolicy="weakest"),
+        "Hard": dict(thinkInterval=0.7, actionsPerThink=3, templates=["medium_wallwise", "tight_rows"],
+                     elementMode="cycle", elements=["Fire", "Water", "Earth", "Air"],
+                     upgradeMode="focus", maxUpgradeLevel=8, upgradeShare=0.3,
+                     sendShare=0.2, sendStartWave=3, sendChunk=10, burstPerWave=10,
+                     sendPlan=SMART_PLAN, monsterPolicy="counter", targetPolicy="weakest", panicSeconds=15),
+        "Expert": dict(thinkInterval=0.6, actionsPerThink=5, templates=["tight_wallwise", "tight_rows"],
+                       elementMode="cycle", elements=["Fire", "Water", "Earth", "Air"],
+                       upgradeMode="focus", upgradeShare=0.35,
+                       sendShare=0.25, sendStartWave=2, sendChunk=10, burstPerWave=15,
+                       sendPlan=SMART_PLAN, monsterPolicy="counter", targetPolicy="weakest", panicSeconds=20),
+        "Legendary": dict(thinkInterval=0.5, actionsPerThink=8, templates=["tight_wallwise"],
+                          elementMode="counter", elements=["Fire", "Water", "Earth", "Air"],
+                          upgradeMode="focus", upgradeShare=0.35,
+                          sendShare=0.3, sendStartWave=1, sendChunk=10, burstPerWave=15,
+                          sendPlan=SMART_PLAN, monsterPolicy="counter", targetPolicy="weakest", panicSeconds=20),
+    }
+    out = {}
+    for name, v in d.items():
+        row = dict(common)
+        row.update(v)
+        out[name] = {k: row[k] for k in sorted(row)}
+    return out
+
+
+ORDER = ["Beginner", "Easy", "Normal", "Hard", "Expert", "Legendary"]
+
+
 # ---------------------------------------------------------------- validation
 def validate(name, cells):
     g = new_grid()
@@ -201,7 +264,8 @@ def main():
                             "lists generated/validated by tools/balance/templates.py; profiles are tuned by "
                             "tools/balance/run_ai.py. Values are balance hypotheses.")
         data["templates"] = out
-        data.setdefault("difficulties", {})
+        data["order"] = ORDER
+        data["difficulties"] = difficulties()
         p.write_text(json.dumps(data, indent=1) + "\n")
         print("wrote", p)
     return rows

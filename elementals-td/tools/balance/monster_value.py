@@ -31,7 +31,7 @@ from sim.match import Match  # noqa: E402
 
 MINUTES = (5, 10, 20, 30)
 BUDGET = {5: 150, 10: 400, 20: 1200, 30: 2500}
-DT = 0.2
+DT = 0.1
 
 
 def reference(seed, minute, defender="balanced"):
