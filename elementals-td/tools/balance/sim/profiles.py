@@ -7,7 +7,7 @@ BASE = dict(
     templates=["tight_wallwise"], elementMode="cycle", elements=["Fire", "Water", "Earth", "Air"],
     upgradeMode="focus", maxUpgradeLevel=10, upgradeShare=0.35, upgradeStartWave=3,
     sendShare=0.0, sendStartWave=1, sendChunk=10, sendPool=["grunt"], monsterPolicy="first",
-    targetPolicy="weakest", panicSeconds=0,
+    targetPolicy="weakest", panicSeconds=0, sendTiming="wave", sendWindow=3,
 )
 
 ALL_SENDABLE = ["grunt", "runner", "swarm", "armored", "tank", "regenerator", "healer", "shield",

@@ -199,13 +199,19 @@ class AI:
         wave = match.waveIndex
         canSend = (p["sendShare"] > 0 and wave >= p["sendStartWave"] and match.time >= self.calmUntil
                    and len(match.alive_players()) > 1)
+        inWindow = True
+        if p["sendTiming"] == "wave":
+            # Time the attack so it lands together with the next automatic wave.
+            ttw = match.time_to_next_wave()
+            lead = CFG.Economy["transportSeconds"]
+            inWindow = lead - 1 <= ttw <= lead + p["sendWindow"]
         budget = 0
         if canSend:
             budget = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
         actions = p["actionsPerThink"]
         while actions > 0:
             actions -= 1
-            if canSend and self._trySend(match, pid, board, budget):
+            if canSend and inWindow and self._trySend(match, pid, board, budget):
                 budget = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
                 continue
             reserve = max(0, budget) if canSend else 0

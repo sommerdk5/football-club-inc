@@ -2,10 +2,10 @@
 """Which monster is the best buy? For every purchasable monster, spend the same gold budget on it
 against reference defenders and measure what the attacker gets for that gold.
 
-Method: run a solo defensive AI (profiles.make()) for seed s up to minute T, snapshot (deepcopy)
+Method: run a "balanced" strategy AI for seed s up to 5 s before minute T, snapshot (deepcopy)
 the match, inject floor(budget / cost) purchases of monster X as a sent attack (same hpMult
 rule as Match.sendMonsters), simulate 240 s, and compare against the same snapshot without the
-attack. Metrics per 100 gold spent:
+attack (so the attack arrives together with the automatic wave). Metrics per 100 gold spent:
   lives  = lives taken from the defender
   bounty = gold the defender earned from killing the attack (bounty "gifted" back)
   income = permanent income the attacker gained
@@ -30,18 +30,20 @@ from sim.config import CFG  # noqa: E402
 from sim.match import Match  # noqa: E402
 
 MINUTES = (5, 10, 20, 30)
-BUDGET = {5: 100, 10: 250, 20: 600, 30: 1200}
+BUDGET = {5: 150, 10: 400, 20: 1200, 30: 2500}
 DT = 0.2
 
 
-def reference(seed, minute, defender="defensive"):
+def reference(seed, minute, defender="balanced"):
     reset_ids()
     m = Match(seed)
     m.add_player("def", dict(controller=AI("ref", seed, profiles.strategies()[defender]), isBot=True))
     m.add_player("att", dict(isBot=True))  # passive dummy so sends have a target/source
     m.players["att"].board.lives = 10 ** 9  # lab only: the dummy never dies
     m.start()
-    while m.time < minute * 60 - 1e-9 and m.phase == "running":
+    # stop 5 s (transport time) before the wave that starts at `minute`, so the attack lands with it
+    t_stop = minute * 60 - CFG.Economy["transportSeconds"]
+    while m.time < t_stop - 1e-9 and m.phase == "running":
         m.step(DT)
     return m
 
@@ -59,27 +61,27 @@ def measure(args):
         m = copy.deepcopy(base)
         att = m.players["att"].board
         att.gold = 10 ** 6  # the dummy only exists to pay
+        spent = 0
         if variant == "attack":
             sent = 0
             while sent < qty:
-                q = min(50, qty - sent)
-                # use the exact command path; quantity must be 1/5/10/MAX
-                for step in (10, 5, 1):
-                    if q >= step:
-                        ok, why, _ = m.command("att", dict(type="send", monster=mid, quantity=step, target="def"))
-                        assert ok, why
-                        sent += step
-                        break
+                q = qty - sent
+                step = 10 if q >= 10 else (5 if q >= 5 else 1)  # quantity must be 1/5/10/MAX
+                ok, why, data = m.command("att", dict(type="send", monster=mid, quantity=step, target="def"))
+                if not ok:  # TARGET_FULL: board capacity (maxQueuedPerBoard) reached
+                    break
+                sent += step
+                spent += data["cost"]
+            att_spent = spent
         b = m.players["def"].board
         l0, k0 = b.lives, b.stats["goldFromSentKills"]
         t_end = m.time + 240
         while m.time < t_end - 1e-9 and m.phase == "running":
             m.step(DT)
         out[variant] = (l0 - max(0, b.lives), b.stats["goldFromSentKills"] - k0, b.eliminated)
-    spent = qty * d["cost"]
     lives = out["attack"][0] - out["base"][0]
-    return dict(seed=seed, minute=minute, id=mid, spent=spent, lives=lives,
-                bounty=out["attack"][1], income=qty * d["income"])
+    return dict(seed=seed, minute=minute, id=mid, spent=att_spent, lives=lives,
+                bounty=out["attack"][1], income=att_spent // d["cost"] * d["income"])
 
 
 def run(seeds=3, overrides=None, monsters=None):
