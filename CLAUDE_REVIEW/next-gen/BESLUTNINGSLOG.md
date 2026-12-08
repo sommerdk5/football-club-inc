@@ -423,3 +423,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - 1.1 fejlede, mens read-only var slået til. ROLLBACK blev først afvist af read-only; efter Enable Editing returnerede ROLLBACK intet. Backup-skemaet findes ikke. Vurdering: intet blev skrevet.
 - Godkendt: 1.1 køres igen uændret, efter en read-only forkontrol (0 skemaer `fci_backup%`) og med Enable Editing slået til. Vejledning 44 har fået en note om Enable Editing (claude/launch-prep).
 - Forventet i trin 4 ud fra 0.5: 1 wallet får et miljø, 0 Remove Ads-events, 0 ejere.
+
+## 2026-12-08 – B2 1.1 forsøg 2: Replit kører kun markeret tekst
+- Forkontrol: 0 backup-skemaer, Enable Editing slået til. Replit svarede "To run statements in a transaction - select multiple statements and run". Blokken blev altså ikke kørt samlet.
+- Godkendt fremgangsmåde: tøm editoren, indsæt én blok ordret, Ctrl+A, Run. Gentag forkontrollen først (0). SQL'en er uændret. Vejledning 44 er opdateret med fremgangsmåden.
+- Begrundelse for, at det er sikkert: 1.1 kan kontrolleres i 1.2. 0001 og 0002 bruger kun IF NOT EXISTS og ON CONFLICT DO NOTHING, og udfyldningen rører kun NULL-værdier. Selv en delvis kørsel kan derfor fuldføres ved at køre blokken igen uden skade på eksisterende data.
