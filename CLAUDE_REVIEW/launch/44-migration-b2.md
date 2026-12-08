@@ -108,7 +108,7 @@ Skriv de tre tal ned.
 
 ## Trin 1 – Backup (read-only skal slås FRA herfra)
 
-Slå **read-only fra** for Production Database i Replit.
+Slå **read-only fra** for Production Database i Replit (knappen **Enable Editing**). Kontrollér, at den er slået fra, *før* du kører 1.1. Ellers fejler blokken med "Cannot run modification statements in read-only mode", og så kan `ROLLBACK;` heller ikke køres.
 
 Backuppen er en fuld kopi af alle 7 tabeller i et separat skema, `fci_backup_20261208`. Kopien lægges ved siden af de rigtige tabeller, rører dem ikke og bruges ikke af serveren.
 
