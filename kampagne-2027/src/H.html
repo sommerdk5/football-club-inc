@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.fig{position:absolute;filter:drop-shadow(0 18px 22px rgba(0,0,0,.6)) drop-shadow(0 0 2px rgba(0,0,0,.4))}
+.back{filter:brightness(.6) saturate(.85) drop-shadow(0 10px 16px rgba(0,0,0,.6))}
+.arch{filter:contrast(1.08) brightness(.92) drop-shadow(0 16px 22px rgba(0,0,0,.7))}
+.fadeB{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 100%)}
+</style></head><body>
+<div class="c" style="background:radial-gradient(80% 55% at 50% 45%,#17673f 0%,#0a3a24 45%,#03140c 100%)">
+ <!-- home ground from above -->
+ <div class="abs" style="left:0;top:0;width:1080px;height:700px;background:url(../assets/f_aerial.jpg) center 40%/cover;opacity:.38;filter:saturate(.7);-webkit-mask-image:linear-gradient(to bottom,#000 40%,transparent 100%)"></div>
+ <!-- archive generations -->
+ <img class="fig arch fadeB" src="../assets/a70_team.png" style="left:-20px;top:130px;width:520px;opacity:.9">
+ <div class="abs" style="left:560px;top:110px;width:540px;height:400px;background:url(../assets/a90_champagne.jpg) center 20%/cover;opacity:.6;-webkit-mask-image:radial-gradient(70% 70% at 55% 45%,#000 45%,transparent 100%)"></div>
+ <div class="abs" style="left:0;top:0;width:1080px;height:230px;background:linear-gradient(to bottom,rgba(3,20,12,.92),rgba(3,20,12,0))"></div>
+ <!-- 125: community inside the digits -->
+ <svg width="1080" height="1350" viewBox="0 0 1080 1350"><defs>
+  <clipPath id="all"><text x="540" y="830" class="disp" font-size="780" text-anchor="middle" letter-spacing="8">125</text></clipPath>
+  <linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#062417" stop-opacity=".85"/><stop offset=".45" stop-color="#062417" stop-opacity=".55"/><stop offset="1" stop-color="#062417" stop-opacity="0"/></linearGradient></defs>
+  <g clip-path="url(#all)"><image href="../assets/f_community.jpg" x="-160" y="230" width="1400" height="1050" preserveAspectRatio="xMidYMid slice" opacity=".55" style="filter:saturate(.75)"/><rect x="0" y="150" width="1080" height="420" fill="url(#sk)"/></g>
+  <g fill="none" stroke="#fff" stroke-width="4.5"><text x="540" y="830" class="disp" font-size="780" text-anchor="middle" letter-spacing="8">125</text></g></svg>
+ <!-- stepping out of the numbers -->
+ <img class="fig arch" src="../assets/a80_players.png" style="left:-10px;top:430px;height:440px">
+ <img class="fig" src="../assets/n_captain.png" style="left:815px;top:390px;height:540px">
+ <!-- together: arm in arm -->
+ <img class="fig" src="../assets/n_lineup.png" style="left:110px;top:520px;width:880px;-webkit-mask-image:linear-gradient(to bottom,#000 82%,transparent 100%)">
+ <div class="abs" style="left:0;right:0;top:990px;height:360px;background:linear-gradient(to bottom,rgba(3,20,12,0),rgba(3,20,12,.9) 45%,#03140c)"></div>
+ <div class="abs" style="left:0;right:0;top:36px;text-align:center">
+   <div class="disp" style="font-size:44px;letter-spacing:.08em">SKALS FF</div>
+   <div style="display:flex;justify-content:center;align-items:center;gap:16px;margin-top:6px"><div class="rule" style="width:60px"></div><div class="lbl" style="font-size:18px;color:var(--gold)">1902 — 2027</div><div class="rule" style="width:60px"></div></div>
+ </div>
+ <div class="abs disp" style="left:0;right:0;top:1040px;text-align:center;font-size:150px;text-shadow:0 8px 30px rgba(0,0,0,.6)">Fodboldopstart</div>
+ <div class="abs" style="left:0;right:0;top:1166px;display:flex;justify-content:center;align-items:center;gap:26px">
+   <div class="rule" style="width:90px"></div><div class="disp" style="font-size:96px;color:var(--clubhi)">2027</div><div class="rule" style="width:90px"></div></div>
+ <div class="abs serif" style="left:0;right:0;top:1262px;text-align:center;font-size:32px;color:var(--cream)">Stolthed gennem generationer</div>
+ <div class="grain"></div><div class="vig"></div>
+ <div class="credit">Foto: Mackenhauer Foto · arkiv.dk · Skals FF</div>
+</div></body></html>
