@@ -387,3 +387,9 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - "godkendt build TF-B": version 2.0.0 (9), commit **`1bbaaff`**, gren `claude/next-integration`. Build-vejledning 31 og iPhone-tjekliste 32 følges.
 - Den godkendte kode og konfiguration fastholdes; ingen ændringer før build.
 - **Ikke godkendt:** produktionsbuild 10, produktionsændringer og offentlig lancering.
+
+## TF-B testet og 2.0.0-funktioner endeligt godkendt (ejeren, 8. dec 2026) – status: Endeligt godkendt af ejeren
+- TF-B 2.0.0 (9) fra `1bbaaff` er testet på ejerens fysiske iPhone. Ejeren: "Jeg godkender det hele. jeg har testet på iphone. ok for det hele og endelig godkendt".
+- Alle punkter (D2, D5, F1–F7, L1–L4, TF-A-01..06, A-NAV-15) har status **Testet på fysisk iPhone** og **Endeligt godkendt af ejeren**.
+- Ejerspørgsmålene i tjekliste 32 er besvaret "ok": nuværende formuleringer, badge-trin, Senior-badges, Club-knapper og fodnote beholdes; HUD-genvejsknapper beholdes som i RC.
+- **Stadig ikke godkendt:** produktionsbuild 10, produktionsændringer (server, migrationer, RevenueCat, AdMob live, App Store Connect) og offentlig lancering. Hver kræver særskilt godkendelse.
