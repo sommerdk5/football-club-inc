@@ -428,3 +428,16 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Forkontrol: 0 backup-skemaer, Enable Editing slået til. Replit svarede "To run statements in a transaction - select multiple statements and run". Blokken blev altså ikke kørt samlet.
 - Godkendt fremgangsmåde: tøm editoren, indsæt én blok ordret, Ctrl+A, Run. Gentag forkontrollen først (0). SQL'en er uændret. Vejledning 44 er opdateret med fremgangsmåden.
 - Begrundelse for, at det er sikkert: 1.1 kan kontrolleres i 1.2. 0001 og 0002 bruger kun IF NOT EXISTS og ON CONFLICT DO NOTHING, og udfyldningen rører kun NULL-værdier. Selv en delvis kørsel kan derfor fuldføres ved at køre blokken igen uden skade på eksisterende data.
+
+## 2026-12-08 – B2: blokke tilpasset Replits SQL-konsol
+- Replit afviser egne BEGIN/COMMIT: "select multiple statements and run, SQL Console will automatically wrap them in a transaction(batch)". Forkontrol 0, Enable Editing slået til, intet skrevet.
+- Beslutning: `BEGIN;` og `COMMIT;` er fjernet fra 1.1, 0001, 0002 og down-blokkene. Resten er ordret fra 1bbaaff, plus `SET LOCAL lock_timeout`, som virker i Replits transaktion. Fremgangsmåden er: tøm editoren, indsæt, Ctrl+A, Run. Kør ikke ROLLBACK; efter en fejl køres trinnets kontrol.
+- Reserveblokke uden `DO $$` er tilføjet. De bruges kun efter lederens OK, hvis Replit ikke kan køre `DO $$`.
+- Gentestet lokalt:
+  - som én samlet transaktion og uden transaktion;
+  - afbrudt halvvejs og kørt igen;
+  - med en fejl midt i blokken, så alt rulles tilbage;
+  - med lock timeout;
+  - med reserveblokkene.
+  Alle tal var korrekte, og 4.4 gav 0 på alle 7 tabeller. Ikke testet: Replits konsol selv.
+- Godkendt for ejeren: 1.1 køres med den nye fremgangsmåde.
