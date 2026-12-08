@@ -450,3 +450,10 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - Det er acceptabelt uden atomicitet: tabellen er ny og tom, sætningerne kan køres igen, og den gamle server bruger ikke tabellen.
 - Testet lokalt: hver sætning og kontrol, gentagen kørsel og at fremmednøglen virker.
 - STOP-port: trin 3 (0002) fremlægges først, når kontrol 2 = t, 0, 3, 1.
+
+## 2026-12-08 – B2: 0001 gennemført; 0002 fremlagt i enkelte sætninger
+- Ejeren har kørt 0001 som 2a–2d, og alle kontroller stemte. Kontrol 2 gav t, 0, 3, 1.
+- 0002 er fremlagt som 15 sætninger (3a–3o) med kontroller: K1 for struktur og K2 for data. Sætningerne er ordret fra reserveblokken (1bbaaff uden DO $$, kommentarer og SET LOCAL).
+- Forventet i produktion: K1 går fra 1|0|0|0 til 3|4|4|1. K2 er 7|1|0|0 efter 3m–3o, ud fra 0.4/0.5. Derefter køres 4.1–4.4 og 4.5.
+- Testet lokalt i produktionsform og med rigere data, inkl. 4.4 og gentagen kørsel.
+- STOP-port: Ejeren sender 4.1–4.4, før trin C.
