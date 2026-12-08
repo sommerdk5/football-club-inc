@@ -441,3 +441,12 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - med reserveblokkene.
   Alle tal var korrekte, og 4.4 gav 0 på alle 7 tabeller. Ikke testet: Replits konsol selv.
 - Godkendt for ejeren: 1.1 køres med den nye fremgangsmåde.
+
+## 2026-12-08 – B2: 1.1/1.2 OK; 0001-blok fejlede; 0001 køres i enkelte sætninger
+- 1.1 og 1.2 er gennemført af ejeren: 7 backup-tabeller, 30 rækker = 0.4.
+- Trin 2-blokken fejlede med `relation "club_empire_shop_adjustments" does not exist`; tabellen findes ikke. Lokalt genskabt: fejlen opstår præcis, når kun blokkens sidste sætning køres. Replit kørte altså ikke hele markeringen. Intet ændret.
+- Beslutning: 0001 køres som reserveblokkens 4 sætninger, én ad gangen, med kontrol efter hver.
+  - `SET LOCAL` er udeladt, fordi den ikke virker uden transaktion.
+  - Det er acceptabelt uden atomicitet: tabellen er ny og tom, sætningerne kan køres igen, og den gamle server bruger ikke tabellen.
+- Testet lokalt: hver sætning og kontrol, gentagen kørsel og at fremmednøglen virker.
+- STOP-port: trin 3 (0002) fremlægges først, når kontrol 2 = t, 0, 3, 1.
