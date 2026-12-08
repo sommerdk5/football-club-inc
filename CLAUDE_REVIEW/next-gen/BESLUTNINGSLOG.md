@@ -406,3 +406,13 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - build 10 + røgtest, ASC-tekster, App Privacy "Linked: Yes", screenshots;
   - staging unpublish senest 31.12.
 - Hvert trin udføres stadig i rækkefølge med pakkens STOP-porte; trin der afhænger af et resultat (fx B2) fremlægges før udførelse.
+
+## 2026-12-08 – B1-resultat og B2-vejledning fremlagt
+- B1 (ejeren, read-only): `neondb`, grundtabeller findes, alle 0001/0002-objekter mangler, 0 af 3 kolonner, ingen drizzle-journal. Begge migrationer skal køres.
+- B2-vejledning `CLAUDE_REVIEW/launch/44-migration-b2.md` (claude/launch-prep, 15e8b3f):
+  - backup = kopi-skema `fci_backup_20261208` + T0 til Replit-gendannelse;
+  - 0001 og 0002 ordret fra 1bbaaff + `SET LOCAL lock_timeout = '5s'`;
+  - verifikation 4.1–4.4 inkl. rækkevis jsonb-sammenligning mod backup;
+  - gendannelse G1–G5.
+- Testet lokalt (PG16, skema 72d8c66, syntetiske data): alle forventede tal, idempotens, 4.4 fanger ændring, lock timeout ruller tilbage, down bevarer data. Ikke testet: Replits SQL-værktøj.
+- Ejeren kører B2 selv. Ingen agent rører produktion. STOP: vi venter på skærmbilleder af 4.1–4.4 før trin C.
