@@ -2,9 +2,12 @@
 --
 -- PC (mouse): hover shows a ghost + predicted route (green ok / red with reason). Left click
 --   places; hold-and-drag places a straight row (placeRow). Without an element selected, click
---   selects an own tower. Esc (or X) leaves build mode / clears the selection. Keys 1-4 pick elements.
+--   selects an own tower, else opens the info card of the monster under the pointer (any viewed
+--   board), else closes both. Esc (or X) leaves build mode / closes the card / clears the
+--   selection. Keys 1-4 pick elements.
 -- Touch: build mode is explicit (an element button is selected).
---   * one finger tap        -> place (build mode) or select a tower (no build mode)
+--   * one finger tap        -> place (build mode); no build mode: select a tower, else open the
+--                              monster info card (generous touch hit radius), else close both
 --   * one finger drag       -> build mode: aim (ghost follows, places on release if valid) or,
 --                              with Row mode on, a row; no build mode: pan the camera
 --   * two fingers           -> always camera (pan + pinch zoom); never places anything
@@ -24,6 +27,8 @@ local Ui = require(script.Parent.Ui)
 local InputController = {}
 
 local TAP_SLOP = 14 -- px before a touch counts as a drag
+local PICK_RADIUS_MOUSE = 16 -- px minimum hit radius for monster picks
+local PICK_RADIUS_TOUCH = 32 -- px (64 px wide target, above the 44 px touch minimum)
 
 local ctx: any
 local tooltip: TextLabel
@@ -198,6 +203,25 @@ local function selectAt(x: number?, y: number?)
 	end
 end
 
+-- Tap/click outside build mode: own tower first (exact cell), then the nearest monster under the
+-- pointer, else close the tower panel and the monster card. `viewportPos` is in
+-- GetMouseLocation space (touch positions are converted by the caller).
+local function tapWorld(viewportPos: Vector2, x: number?, y: number?, touch: boolean)
+	local S = ctx.State
+	if x and y and S.towerAt(S.you, x, y) then
+		selectAt(x, y)
+		return
+	end
+	local slot, id = ctx.BoardRenderer.pickMonster(viewportPos, if touch then PICK_RADIUS_TOUCH else PICK_RADIUS_MOUSE)
+	if slot and id then
+		S.setPickedMonster({ slot = slot, id = id })
+		ctx.Audio.play("ui_select")
+	else
+		S.setSelection(nil)
+		S.setPickedMonster(nil)
+	end
+end
+
 function InputController.cancel()
 	mouseDrag = nil
 	gesture = nil
@@ -324,7 +348,7 @@ local function onTouchEnded(input: InputObject)
 				place(x, y)
 			end
 		else
-			selectAt(x, y)
+			tapWorld(pos + GuiService:GetGuiInset(), x, y, true)
 		end
 	elseif g == "aim" then
 		if current and current.okCount > 0 and x and y then
@@ -382,6 +406,8 @@ function InputController.start(c)
 			if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.X then
 				if S.buildElement then
 					S.setBuild(nil)
+				elseif S.pickedMonster then
+					S.setPickedMonster(nil)
 				else
 					S.setSelection(nil)
 				end
@@ -395,7 +421,7 @@ function InputController.start(c)
 				mouseDrag = hover
 				refreshPreview()
 			else
-				selectAt(if hover then hover[1] else nil, if hover then hover[2] else nil)
+				tapWorld(lastPointer, if hover then hover[1] else nil, if hover then hover[2] else nil, false)
 			end
 		end
 	end)

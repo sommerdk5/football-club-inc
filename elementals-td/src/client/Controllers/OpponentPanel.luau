@@ -12,6 +12,7 @@ local list: ScrollingFrame
 local rows: { [string]: any } = {}
 local title: TextLabel
 
+-- Also used by the "Watch" button of the attack-sent toast (Hud).
 local function inspect(id: string)
 	local S = ctx.State
 	if id == S.you then
@@ -27,6 +28,8 @@ local function inspect(id: string)
 	end
 	ctx.Audio.play("ui_click")
 end
+
+OpponentPanel.inspect = inspect
 
 local function ensureRow(id: string, order: number)
 	local r = rows[id]

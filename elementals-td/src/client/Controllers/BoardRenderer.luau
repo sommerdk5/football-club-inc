@@ -6,7 +6,8 @@
 --     and models/proxies are pooled (TowerModels), so steady state creates no Instances.
 --   * monsters of boards with live snapshots: pooled Parts (shared free list, trimmed after a
 --     grace period), interpolated, ALL moved with ONE BulkMoveTo per frame; parts that reached
---     their target are skipped until the next snapshot. Bosses get a gold ground ring.
+--     their target are skipped until the next snapshot. Bosses get a gold ground ring; the monster
+--     whose info card is open (State.pickedMonster) gets a blue ground disc.
 --   * cosmetic attack cues (AttackCues, high quality only)
 --   * my predicted route (or the candidate route while previewing a placement)
 --   * placement ghosts, range disc, selection ring, outline of my board
@@ -336,6 +337,7 @@ type MRec = {
 	dur: number,
 	flags: number,
 	hp: number,
+	hpCode: number,
 	stamp: number,
 	settled: boolean,
 }
@@ -351,6 +353,9 @@ local partLookVersion: { [Part]: number } = {}
 local createdThisSnapshot = 0
 local surplusSince = 0
 local activeMonsters = 0
+local pickedRec: MRec? = nil -- monster with the open info card (gets a disc + a bar at any zoom)
+local pickDisc: Part
+local PICK_COLOR = Color3.fromRGB(52, 132, 255)
 
 local SLOW_COLOR = Color3.fromRGB(150, 210, 255)
 local BURN_COLOR = Color3.fromRGB(255, 140, 60)
@@ -424,6 +429,11 @@ local function release(b: Board, id: number)
 		aura.Transparency = 1
 		table.insert(freeAuras, aura)
 		rec.aura = nil
+	end
+	if rec == pickedRec then
+		pickedRec = nil
+		pickDisc.CFrame = PARK
+		pickDisc.Transparency = 1
 	end
 	b.active[id] = nil
 	b.count -= 1
@@ -507,6 +517,7 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 					rec.dur = dur
 					rec.settled = false
 					rec.hp = m.hp
+					rec.hpCode = m.hpCode or 0
 					rec.stamp = stamp
 					styleMonster(rec, m.flags or 0)
 				end
@@ -549,6 +560,11 @@ local function renderMonsters(now: number)
 						n += 1
 						moveParts[n] = aura
 						moveCFrames[n] = AURA_ROT + (pos - rec.look.lift + Vector3.new(0, 0.1, 0))
+					end
+					if rec == pickedRec then
+						n += 1
+						moveParts[n] = pickDisc
+						moveCFrames[n] = AURA_ROT + (pos - rec.look.lift + Vector3.new(0, 0.14, 0))
 					end
 				end
 			end
@@ -605,9 +621,13 @@ local function destroyFreeMonsterParts()
 	surplusSince = 0
 end
 
--- Health bars: pooled BillboardGuis, only for damaged monsters on the focused board when zoomed
--- in (bosses always, they matter at any zoom).
+-- Health bars: pooled BillboardGuis on the focused board only. Priority order within the
+-- quality budget (BAR_LIMIT): the picked monster and bosses first - always, at any zoom and even
+-- at full HP, with a pixel minimum size so they stay readable when zoomed out (playtest 1) -
+-- then damaged normal monsters, only when zoomed in (BAR_ZOOM).
 local bars: { any } = {}
+local BAR_GREEN = Color3.fromRGB(90, 210, 110)
+local BAR_BOSS = Color3.fromRGB(235, 80, 60)
 
 local function makeBars()
 	for i = 1, BAR_POOL do
@@ -621,13 +641,50 @@ local function makeBars()
 		bg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
 		bg.BorderSizePixel = 0
 		bg.Parent = g
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Looks.BOSS_AURA_COLOR
+		stroke.Thickness = 2
+		stroke.Enabled = false
+		stroke.Parent = bg
 		local fill = Instance.new("Frame")
 		fill.Size = UDim2.fromScale(1, 1)
-		fill.BackgroundColor3 = Color3.fromRGB(90, 210, 110)
+		fill.BackgroundColor3 = BAR_GREEN
 		fill.BorderSizePixel = 0
 		fill.Parent = bg
 		g.Parent = fxFolder
-		bars[i] = { gui = g, fill = fill, hp = -1, look = nil }
+		bars[i] = { gui = g, fill = fill, stroke = stroke, hp = -1, look = nil, style = "" }
+	end
+end
+
+local function showBar(bar: any, rec: MRec)
+	if bar.gui.Adornee ~= rec.part then
+		bar.gui.Adornee = rec.part
+	end
+	local look = rec.look
+	local style = if look.boss then "boss" elseif rec == pickedRec then "picked" else "normal"
+	if bar.look ~= look or bar.style ~= style then
+		bar.look = look
+		bar.style = style
+		bar.gui.StudsOffsetWorldSpace = Vector3.new(0, look.halfHeight + 0.6, 0)
+		if style == "boss" then
+			bar.gui.Size = UDim2.new(3.6, 40, 0.4, 6) -- studs + pixel minimum: readable at any zoom
+		elseif style == "picked" then
+			bar.gui.Size = UDim2.new(2.2, 26, 0.28, 4)
+		else
+			bar.gui.Size = UDim2.fromScale(2.2, 0.28)
+		end
+		bar.gui.AlwaysOnTop = style ~= "normal"
+		bar.stroke.Enabled = style ~= "normal"
+		bar.stroke.Color = if style == "boss" then Looks.BOSS_AURA_COLOR else PICK_COLOR
+		bar.fill.BackgroundColor3 = if style == "boss" then BAR_BOSS else BAR_GREEN
+	end
+	if not bar.gui.Enabled then
+		bar.gui.Enabled = true
+	end
+	local hp = math.max(0.03, rec.hp or 1)
+	if bar.hp ~= hp then
+		bar.hp = hp
+		bar.fill.Size = UDim2.fromScale(hp, 1)
 	end
 end
 
@@ -639,29 +696,27 @@ function BoardRenderer.updateBars()
 	local slot = State.slotOf(State.viewing or State.you)
 	local b = slot and boards[slot]
 	if b and b.count > 0 then
+		-- 1. Picked monster and bosses: always.
+		-- (a picked monster on the other live board gets no bar: bars follow the focused board)
+		local picked = pickedRec
 		for _, rec in b.active do
 			if i >= limit then
 				break
 			end
-			local look = rec.look
-			if rec.hp and rec.hp < 0.995 and (zoomed or look.boss) then
+			if rec == picked or rec.look.boss then
 				i += 1
-				local bar = bars[i]
-				if bar.gui.Adornee ~= rec.part then
-					bar.gui.Adornee = rec.part
+				showBar(bars[i], rec)
+			end
+		end
+		-- 2. Damaged normal monsters when zoomed in.
+		if zoomed then
+			for _, rec in b.active do
+				if i >= limit then
+					break
 				end
-				if bar.look ~= look then
-					bar.look = look
-					bar.gui.StudsOffsetWorldSpace = Vector3.new(0, look.halfHeight + 0.6, 0)
-					bar.gui.Size = UDim2.fromScale(if look.boss then 3.6 else 2.2, if look.boss then 0.4 else 0.28)
-				end
-				if not bar.gui.Enabled then
-					bar.gui.Enabled = true
-				end
-				local hp = math.max(0.03, rec.hp)
-				if bar.hp ~= hp then
-					bar.hp = hp
-					bar.fill.Size = UDim2.fromScale(hp, 1)
+				if rec ~= picked and not rec.look.boss and rec.hp and rec.hp < 0.995 then
+					i += 1
+					showBar(bars[i], rec)
 				end
 			end
 		end
@@ -673,6 +728,54 @@ function BoardRenderer.updateBars()
 			bar.gui.Adornee = nil
 		end
 	end
+end
+
+-- Screen-space monster pick for the info card (mouse and touch). `pos` is in viewport pixels
+-- (GetMouseLocation space). Hit radius = the monster's projected size * 1.3, at least
+-- `minRadius` px (generous on touch). Parts are not raycast (CanQuery stays off for speed).
+function BoardRenderer.pickMonster(pos: Vector2, minRadius: number): (number?, number?)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return nil, nil
+	end
+	local bestSlot, bestId, bestD = nil, nil, math.huge
+	for slot, b in boards do
+		if b.count > 0 then
+			for id, rec in b.active do
+				local p = rec.part.Position
+				local sp, onScreen = cam:WorldToViewportPoint(p)
+				if onScreen then
+					local centre = Vector2.new(sp.X, sp.Y)
+					local d = (centre - pos).Magnitude
+					if d < bestD then
+						local top = cam:WorldToViewportPoint(p + Vector3.new(0, rec.look.halfHeight + 0.4, 0))
+						local r = math.max(minRadius, (Vector2.new(top.X, top.Y) - centre).Magnitude * 1.3)
+						if d <= r then
+							bestSlot, bestId, bestD = slot, id, d
+						end
+					end
+				end
+			end
+		end
+	end
+	return bestSlot, bestId
+end
+
+local function setPicked(pick: any)
+	local b = pick and boards[pick.slot]
+	local rec = b and b.active[pick.id]
+	pickedRec = rec
+	if rec then
+		local size = math.max(rec.look.size.X, rec.look.size.Z) + 0.8
+		pickDisc.Size = Vector3.new(0.1, size, size)
+		pickDisc.Material = if Quality.low then Enum.Material.SmoothPlastic else Enum.Material.Neon
+		pickDisc.Transparency = 0.45
+		rec.settled = false -- moved (with the disc) in the next frame
+	else
+		pickDisc.CFrame = PARK
+		pickDisc.Transparency = 1
+	end
+	BoardRenderer.updateBars()
 end
 
 local function clearMonsters()
@@ -934,6 +1037,7 @@ function BoardRenderer.start(c)
 	rangeDisc = newPart(fxFolder, Enum.PartType.Cylinder, Color3.new(1, 1, 1), 1)
 	selectRing = newPart(fxFolder, Enum.PartType.Cylinder, Color3.fromRGB(52, 132, 255), 1)
 	selectRing.Size = Vector3.new(0.1, 4.6, 4.6)
+	pickDisc = newPart(fxFolder, Enum.PartType.Cylinder, PICK_COLOR, 1)
 	makeBars()
 
 	local State = ctx.State
@@ -971,6 +1075,7 @@ function BoardRenderer.start(c)
 	end)
 	State.on("selection", refreshSelection)
 	State.on("snapshot", onSnapshot)
+	State.on("monsterPick", setPicked)
 	State.on("view", function()
 		onView()
 		BoardRenderer.updateBars()

@@ -4,8 +4,15 @@
 -- Every ScreenGui made with Ui.screen() gets a root Frame sized 1/s of the screen and a UIScale s,
 -- so children are laid out in "design pixels" and scale uniformly (tap targets stay >= 44 px
 -- because s is never below MIN_SCALE and buttons are >= 56 design px).
+--
+-- Chat (playtest 1): ScreenGuis use CoreUISafeInsets, which keeps clear of the Roblox top bar but
+-- not of the default chat window (top-left below the top bar). Ui.layout.chatRight / chatBottom
+-- give the design-px area the chat window may cover on wide screens; HUD and lobby lay out
+-- around it. On compact (phone) layouts the chat is an overlay the player opens on demand, so
+-- nothing is reserved there (0).
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local TextChatService = game:GetService("TextChatService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -357,7 +364,42 @@ end
 
 -- ===== Responsive layout ==================================================================
 
-Ui.layout = { scale = 1, compact = false, touch = false, width = 1280, height = 760 }
+Ui.layout = { scale = 1, compact = false, touch = false, width = 1280, height = 760, chatRight = 0, chatBottom = 0 }
+
+-- Default TextChatService window plus margin, in real px, when its size cannot be read.
+local CHAT_FALLBACK = Vector2.new(430, 260)
+local CHAT_MARGIN = 8
+
+-- Bottom-right corner (real px, measured from the top-left of the screen area below the inset)
+-- of the chat window if it sits at the top-left (default); Vector2.zero if there is none.
+local function chatCorner(): Vector2
+	local okCfg, cfg = pcall(function()
+		return TextChatService.ChatWindowConfiguration
+	end)
+	if not okCfg or not cfg then
+		return CHAT_FALLBACK -- legacy chat also sits top-left
+	end
+	local okEnabled, enabled = pcall(function()
+		return cfg.Enabled
+	end)
+	if okEnabled and enabled == false then
+		return Vector2.zero
+	end
+	local okAlign, h, v = pcall(function()
+		return cfg.HorizontalAlignment, cfg.VerticalAlignment
+	end)
+	if okAlign and (h == Enum.HorizontalAlignment.Right or v == Enum.VerticalAlignment.Bottom) then
+		return Vector2.zero -- moved away from our top-left area
+	end
+	local okAbs, pos, size = pcall(function()
+		return cfg.AbsolutePosition, cfg.AbsoluteSize
+	end)
+	if okAbs and typeof(pos) == "Vector2" and typeof(size) == "Vector2" and size.X > 0 and size.Y > 0 then
+		-- Conservative: the inset is not subtracted from the bottom edge.
+		return Vector2.new(pos.X + size.X + CHAT_MARGIN, pos.Y + size.Y + CHAT_MARGIN)
+	end
+	return CHAT_FALLBACK
+end
 
 local roots: { { root: Frame, scale: UIScale } } = {}
 local layoutListeners: { (any) -> () } = {}
@@ -369,7 +411,18 @@ local function computeLayout()
 	local L = Ui.layout
 	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	local compact = vp.Y < 560 or vp.X < 900
-	if L.scale == s and L.touch == touch and L.compact == compact and L.width == vp.X / s and L.height == vp.Y / s then
+	local chat = if compact then Vector2.zero else chatCorner()
+	local chatRight = math.ceil(chat.X / s)
+	local chatBottom = math.ceil(chat.Y / s)
+	if
+		L.scale == s
+		and L.touch == touch
+		and L.compact == compact
+		and L.width == vp.X / s
+		and L.height == vp.Y / s
+		and L.chatRight == chatRight
+		and L.chatBottom == chatBottom
+	then
 		return
 	end
 	L.scale = s
@@ -377,6 +430,8 @@ local function computeLayout()
 	L.compact = compact
 	L.width = vp.X / s
 	L.height = vp.Y / s
+	L.chatRight = chatRight
+	L.chatBottom = chatBottom
 	for _, r in roots do
 		r.scale.Scale = s
 		r.root.Size = UDim2.fromScale(1 / s, 1 / s)
@@ -427,7 +482,27 @@ end
 function Ui.start(_ctx)
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	UserInputService.LastInputTypeChanged:Connect(computeLayout)
+	-- Re-layout when the chat window is resized, moved, enabled or disabled.
+	pcall(function()
+		local cfg = TextChatService.ChatWindowConfiguration
+		for _, prop in { "AbsoluteSize", "AbsolutePosition", "Enabled", "HorizontalAlignment", "VerticalAlignment" } do
+			pcall(function()
+				cfg:GetPropertyChangedSignal(prop):Connect(computeLayout)
+			end)
+		end
+	end)
 	watchCamera()
+end
+
+-- x position (design px) for a panel of width w centred on the screen but kept right of the
+-- chat window (when it reaches down to `top`).
+function Ui.centreX(w: number, top: number): number
+	local L = Ui.layout
+	local x = L.width / 2 - w / 2
+	if L.chatRight > 0 and top < L.chatBottom then
+		x = math.max(x, L.chatRight + 8)
+	end
+	return math.max(8, math.min(x, L.width - 8 - w))
 end
 
 return Ui

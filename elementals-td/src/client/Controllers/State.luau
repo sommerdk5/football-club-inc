@@ -4,7 +4,8 @@
 -- Topics: "mode" (lobby|match), "lobby", "init", "state", "event" (ev), "tower" (ownerId),
 --         "snapshot" (decoded, at), "results", "notify" (payload), "view" (playerId),
 --         "target" (id|"ALL"), "build" (element?), "selection" (sel?), "rowMode" (bool),
---         "settings" (settings table, after the server's ProfileSettings)
+--         "settings" (settings table, after the server's ProfileSettings),
+--         "monsterPick" (pick?: { slot, id } of the monster whose info card is open)
 --
 -- Settings: State.settings mirrors the profile's { musicVolume, sfxVolume, musicMuted, sfxMuted,
 -- tutorialSeen } (ProfileSettings). Audio owns saving; State.saveSettings routes to it.
@@ -38,6 +39,7 @@ State.target = "ALL"
 State.buildElement = nil :: string?
 State.rowMode = false
 State.selection = nil :: any -- { x, y } of my selected tower
+State.pickedMonster = nil :: any -- { slot, id } of the monster shown in the info card
 State.eliminated = false
 State.results = nil :: any
 State.ranked = false -- O-4: this match counts for rank (all-human lineup)
@@ -45,6 +47,7 @@ State.settings = { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMu
 State.wantNewMatch = false -- "New match" pressed: the lobby highlights / auto-joins a free box
 
 local nextWaveDeadline = 0
+local settingsCtx: any = nil -- set in State.start; used by State.saveSettings
 local listeners: { [string]: { (...any) -> () } } = {}
 
 function State.on(topic: string, fn: (...any) -> ()): () -> ()
@@ -190,6 +193,7 @@ function State.setBuild(element: string?)
 	State.buildElement = element
 	if element then
 		State.setSelection(nil)
+		State.setPickedMonster(nil)
 	end
 	State.fire("build", element)
 end
@@ -201,7 +205,43 @@ end
 
 function State.setSelection(sel: any)
 	State.selection = sel
+	if sel then
+		State.setPickedMonster(nil) -- one info panel at a time: tower OR monster
+	end
 	State.fire("selection", sel)
+end
+
+-- Monster info card (playtest 1): pick = { slot, id } or nil. Picking a monster clears the
+-- tower selection; selecting a tower or entering build mode closes the card.
+function State.setPickedMonster(pick: any)
+	local cur = State.pickedMonster
+	if pick == nil and cur == nil then
+		return
+	end
+	if pick and cur and pick.slot == cur.slot and pick.id == cur.id then
+		return
+	end
+	State.pickedMonster = pick
+	if pick and State.selection then
+		State.selection = nil
+		State.fire("selection", nil)
+	end
+	State.fire("monsterPick", pick)
+end
+
+-- Live snapshot record ({ id, typeId, x, y, hp, flags, hpCode }) of a monster, or nil once it
+-- died, leaked or its board is no longer sent.
+function State.monsterRecord(slot: number?, id: number?): any
+	local list = slot and State.snapshots[slot]
+	if not list or not id then
+		return nil
+	end
+	for _, m in list do
+		if m.id == id then
+			return m
+		end
+	end
+	return nil
 end
 
 function State.setMode(mode: string)
@@ -230,6 +270,7 @@ local function resetMatch()
 	State.buildElement = nil
 	State.rowMode = false
 	State.selection = nil
+	State.pickedMonster = nil
 	State.eliminated = false
 	State.results = nil
 	State.ranked = false
@@ -411,8 +452,6 @@ end
 -- ===== Settings ===========================================================================
 -- Audio owns the settings (panel, SaveSettings, applying volumes). State only mirrors the
 -- server's ProfileSettings for other controllers (topic "settings") and routes saves to Audio.
-
-local settingsCtx: any = nil
 
 function State.onProfileSettings(p: any)
 	if type(p) ~= "table" then
