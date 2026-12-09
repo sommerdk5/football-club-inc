@@ -508,3 +508,14 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - **D2 (ejeren):** 0001 og 0002 er kørt i development (`heliumdb`) med COMMIT. Development og production har nu begge fingeraftrykket 12|83|da9bb1e7…|28|6844c4f5…|21|1252affe…. Production er uændret, og Enable Editing er slået fra.
 - **Beslutning:** D3 er godkendt: Republish fra `release-2.0.0` = `1bbaaff`. Replit forventes ikke at vise nogen migrationer. Viser den SQL, er reglen Cancel og STOP.
 - **Derefter:** C1.5–C1.9 i fil 45 og STOP før C2.1.
+
+## 2026-12-09 – C1 deployet; C2.1 og AdMob-gennemgang godkendt sideløbende med overvågning
+- **Ejeren:** Republish fra release-2.0.0 = 1bbaaff, uden migrationer. Kontrollerne viste:
+  - healthz OK;
+  - status inkl. `flag_off`;
+  - `derivedIp: "public"`;
+  - fingeraftrykket uændret;
+  - aktivering 0.
+  Status kl. 23.09. Overvågningen (C1.9) pågår.
+- **Beslutning:** C2.1 (RevenueCat) og D-gennemgangen (AdMob D-a til D-h) er godkendt sideløbende med C1.9. Begge er kun at se, uden ændringer. Ved et problem i overvågningen stopper alt, og rollback går forud.
+- **Næste STOP:** Ejeren sender C1.9-resultatet, C2.1 og D-a til D-h.
