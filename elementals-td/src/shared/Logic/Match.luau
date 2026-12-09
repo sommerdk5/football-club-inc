@@ -39,9 +39,16 @@ function Match.new(options: Options)
 		outbox = {} :: { any },
 		results = nil :: any,
 		resultsRecorded = false,
+		ranked = false, -- decided at start(); see Match.isRankedLineup
 		nextPlacementEliminated = 0,
 	}
 	return setmetatable(self, Match)
+end
+
+-- Owner decision (9 Dec, #4): only matches between at least two humans and no AI are ranked.
+-- Solo vs AI and multiplayer with AI fillers are unranked.
+function Match.isRankedLineup(humans: number, bots: number): boolean
+	return humans >= 2 and bots == 0
 end
 
 function Match.addPlayer(self: any, id: string, spec: PlayerSpec)
@@ -69,7 +76,8 @@ function Match.start(self: any)
 	assert(self.phase == "lobby")
 	assert(#self.order >= 1, "no players")
 	self.phase = "running"
-	self:emit("*", { t = "matchStarted", firstWaveAt = self.nextWaveAt })
+	self.ranked = Match.isRankedLineup(self:humanCount(false), #self.order - self:humanCount(false))
+	self:emit("*", { t = "matchStarted", firstWaveAt = self.nextWaveAt, ranked = self.ranked })
 end
 
 function Match.emit(self: any, to: string, ev: any)
@@ -115,7 +123,7 @@ end
 -- ===== Commands (the only way players and bots change the game) =======================
 
 local function sentHpMult(self: any): number
-	return 1 + Config.Economy.sentHpScalePerWave * math.max(0, self.waveIndex - 1)
+	return Waves.sentHpMult(self.waveIndex)
 end
 
 function Match.sendMonsters(self: any, attackerId: string, typeId: string, quantity: any, target: string)
@@ -488,7 +496,7 @@ function Match.buildResults(self: any): any
 		end
 		return a.id < b.id
 	end)
-	return { duration = self.time, waves = self.waveIndex, seed = self.seed, players = list }
+	return { duration = self.time, waves = self.waveIndex, seed = self.seed, ranked = self.ranked == true, players = list }
 end
 
 -- Idempotent hand-off of results to persistence: returns the results only the first time.

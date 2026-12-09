@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Waves = require(Shared.Logic.Waves)
 
 local Ui = require(script.Parent.Ui)
 
@@ -57,7 +58,7 @@ end
 
 local function sentHp(def: any): number
 	local wave = ctx.State.wave or 0
-	return math.floor(def.hp * (1 + Config.Economy.sentHpScalePerWave * math.max(0, wave - 1)) + 0.5)
+	return math.floor(def.hp * Waves.sentHpMult(wave) + 0.5)
 end
 
 local function targetCount(): number

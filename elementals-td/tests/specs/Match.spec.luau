@@ -167,6 +167,26 @@ return function(T)
 			end
 		end)
 
+		it("only all-human matches with 2+ players are ranked (owner decision #4)", function()
+			expect(H.Match.isRankedLineup(2, 0)).toBe(true)
+			expect(H.Match.isRankedLineup(10, 0)).toBe(true)
+			expect(H.Match.isRankedLineup(1, 0)).toBe(false) -- solo survival
+			expect(H.Match.isRankedLineup(1, 3)).toBe(false) -- solo vs AI
+			expect(H.Match.isRankedLineup(2, 8)).toBe(false) -- friends + AI fillers
+			local m = H.newMatch(2)
+			expect(m.ranked).toBe(true)
+			local withBot = H.Match.new({ seed = 1 })
+			withBot:addPlayer("p1", {})
+			withBot:addPlayer("p2", {})
+			withBot:addPlayer("bot1", { isBot = true })
+			withBot:start()
+			expect(withBot.ranked).toBe(false)
+			withBot.players.p2.board.lives = 0
+			withBot.players.bot1.board.lives = 0
+			withBot:step(H.DT)
+			expect(withBot.results.ranked).toBe(false)
+		end)
+
 		it("rejects commands from players not in the match", function()
 			local m = H.newMatch(2)
 			local ok, why = m:command("intruder", { type = "place", x = 3, y = 3, element = "Fire" })

@@ -4,6 +4,17 @@ Two kinds of entries:
 * **D-xxx – Lead Architect decisions.** Reversible technical rules taken under brief §23 because they fill gaps without changing any of the 75 approved decisions. Each can be changed by editing config or one module.
 * **Q-xxx – Open questions for the project owner.** These touch gameplay feel, business model or approved rules. Defaults are in place so work is not blocked, but they need a yes/no.
 
+## Owner decisions – 9 Dec 2026 (binding, same status as the 75 decisions)
+
+| ID | Decision | Consequence in the project |
+|---|---|---|
+| O-1 | No public alpha with the 78/22 element imbalance. All four elements competitive while keeping their identity. Same prices for all elements; balance only via damage, range, attack speed, specials and element strengths/weaknesses. Test elements vs each other, mixes, mazes, economic/offensive strategies, early/mid/late game, 2/4/6/8/10 players. ~45–55 % between comparable strategies is a first guide, not to be reached by making elements alike. | Track A; `tools/balance/run_matrix.py`; release gate. Replaces Q-ELEMENT-2P. |
+| O-2 | Sent monsters follow the wave difficulty curve (approved rule change). Balance HP/traits, price, income bonus, tower growth, waves and match time together; avoid unstoppable attacks and irrelevant sends. | `Waves.sentHpMult(wave) = Waves.hpMult(wave) × Economy.sentHpWaveFactor` used by server, shop UI and sim. Replaces D-SENT-HP and Q-SENT. |
+| O-3 | Keep attacking the weakest player as is: no protection, no comeback bonus, no limits by remaining lives, no penalty for repeated targeting. Observe in real playtests only. | No change. Closes Q-PILEON. |
+| O-4 | Host may fill free box seats with AI, choosing count and each bot's difficulty (all six levels). Ranked only for all-human multiplayer; solo vs AI and multiplayer with AI are unranked; UI shows ranked/unranked before start. AI follows the same rules. Investigate stats/XP/achievements in AI matches without farming. | `Match.isRankedLineup`, `results.ranked`; remotes `LobbyConfigureBox`; Track B. Closes Q-MIXED. |
+| O-5 | Original audio identity (no copying of Warcraft III or other games): bright, lively, adventurous strategic fantasy; music for lobby, prep, battle, hard waves, boss, victory/defeat; element sound identities (Fire flames/explosions, Water water/frost/ice, Earth heavy stone impacts, Air wind/fast/electric); listed SFX; separate adjustable and mutable music/SFX. Sound plan + system now; production briefs where files cannot be made here; rights documented before release. Internal Studio test may be silent; public alpha should have its own audio. | Track E; `docs/AUDIO_PLAN.md`. Closes Q-AUDIO. |
+| O-6 | Owner: Roblox group **AS Studio** (if it can be created or already exists under the owner's control). AS Studio is the umbrella brand; Elementals TD keeps its own identity, data and code base. Nothing is published without explicit approval. | Release guide updated; no publishing from here. Closes Q-ROBLOX (pending group creation). |
+
 ## Lead Architect decisions (in effect)
 
 | ID | Date | Decision | Rationale | Where |
@@ -20,7 +31,7 @@ Two kinds of entries:
 | D-TIE | 08-12 | Same-tick eliminations: forfeits rank last, then more remaining lives (least overkill), then higher income, else shared placement. If everyone left falls together the best of them wins / ties share 1st. | Fair, deterministic, explainable (brief §14). | Match.luau |
 | D-RECONNECT | 08-12 | Disconnected boards keep defending; after 60 s without return the player forfeits (eliminated, reason `disconnected`). "Back to lobby" while alive = immediate forfeit. | Brief §8 requires an explicit rule after the 60 s. Forfeit keeps matches moving and protects ranking. | Match.luau |
 | D-END | 08-12 | A match ends when ≤1 player is alive, or when no human is alive. Solo survival ends when the player falls. | Humans never wait for bot-only endings. | Match.checkEnd |
-| D-SENT-HP | 08-12, tuned 09-12 | Sent monsters get `1 + 0.6 × (currentWave − 1)` HP at purchase time, and pay the defender 50 % of their normal bounty. | Simulations: with 0.06 sends never cost a single life; full bounty refunded most of the attacker's cost. Hypothesis – the balance agent recommends tying sent HP to the wave HP curve instead (Q-SENT). | Economy.json |
+| D-SENT-HP (superseded by O-2) | 08-12, tuned 09-12 | Sent monsters get `1 + 0.6 × (currentWave − 1)` HP at purchase time, and pay the defender 50 % of their normal bounty. | Simulations: with 0.06 sends never cost a single life; full bounty refunded most of the attacker's cost. Hypothesis – the balance agent recommends tying sent HP to the wave HP curve instead (Q-SENT). | Economy.json |
 | D-SPAWN | 08-12 | Two spawn lanes per board: wave monsters every 0.6 s, sent monsters every 0.3 s; at most 300 alive per board. | A large attack must not delay the automatic wave, and the cap protects server performance. | Board.step |
 | D-TOPOLOGY | 08-12 | One place; lobby servers + one reserved server per match; Studio runs matches in-process. | Isolation of matches (brief §8) with a single codebase; testable locally. | ARCHITECTURE §6 |
 | D-RNG | 08-12 | Park–Miller RNG for wave generation instead of `Random.new`. | Identical sequence in Python lets golden vectors cross-check Luau. | Rng.luau |

@@ -13,7 +13,9 @@ Remotes.C2S = table.freeze({
 	LobbyJoinBox = "LobbyJoinBox", -- (boxId: number)
 	LobbyLeaveBox = "LobbyLeaveBox", -- ()
 	LobbyStart = "LobbyStart", -- () host only
-	LobbyStartSolo = "LobbyStartSolo", -- ({ ai: number (0..9), difficulty: string })
+	LobbyStartSolo = "LobbyStartSolo", -- ({ ai: number (0..9), difficulty: string } | { ai: { string } } per-bot difficulties)
+	LobbyConfigureBox = "LobbyConfigureBox", -- host only: ({ ai: { difficulty: string } })  AI fillers for free seats
+	SaveSettings = "SaveSettings", -- ({ musicVolume: 0..1, sfxVolume: 0..1, musicMuted: bool, sfxMuted: bool, tutorialSeen: bool })
 	MatchCommand = "MatchCommand", -- ({ seq: number, type: string, ... })  see Match.command
 	MatchPostChoice = "MatchPostChoice", -- ("rematch" | "newMatch" | "lobby" | "spectate")
 	ClientReady = "ClientReady", -- ()
@@ -28,6 +30,7 @@ Remotes.S2C = table.freeze({
 	CommandResult = "CommandResult", -- ({ seq, ok, reason?, data? })
 	MatchResults = "MatchResults", -- (Results)
 	Notify = "Notify", -- ({ key: string, params: {}? })  localised toast
+	ProfileSettings = "ProfileSettings", -- (same shape as SaveSettings) sent once the profile is loaded
 })
 
 -- UnreliableRemoteEvents, server -> client (high-frequency, loss-tolerant)
@@ -41,6 +44,8 @@ Remotes.RATE = table.freeze({
 	LobbyLeaveBox = { rate = 2, burst = 4 },
 	LobbyStart = { rate = 1, burst = 2 },
 	LobbyStartSolo = { rate = 1, burst = 2 },
+	LobbyConfigureBox = { rate = 3, burst = 6 },
+	SaveSettings = { rate = 1, burst = 3 },
 	MatchCommand = { rate = 15, burst = 30 },
 	MatchPostChoice = { rate = 1, burst = 3 },
 	ClientReady = { rate = 1, burst = 2 },

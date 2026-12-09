@@ -117,6 +117,21 @@ return function(T)
 			expect(m.players.p2.board:liveCount()).toBe(0)
 		end)
 
+		it("sent monsters follow the wave difficulty curve (owner decision #2)", function()
+			for _, wave in { 0, 1, 10, 30, 40 } do
+				local m = H.newMatch(2)
+				m.waveIndex = wave
+				m.players.p1.board.gold = 1000
+				m:command("p1", { type = "send", monster = "grunt", quantity = 1, target = "p2" })
+				local expected = H.Waves.hpMult(math.max(1, wave)) * C.Economy.sentHpWaveFactor
+				expect(m.transit[1].hpMult).toBeNear(expected, 1e-9)
+			end
+			-- Late game the sent monster keeps pace with the waves (ratio constant, not shrinking).
+			local r30 = H.Waves.sentHpMult(30) / H.Waves.hpMult(30)
+			local r40 = H.Waves.sentHpMult(40) / H.Waves.hpMult(40)
+			expect(r40).toBeNear(r30, 1e-9)
+		end)
+
 		it("never charges for monsters a full board could not take", function()
 			local m = H.newMatch(2)
 			local b = m.players.p1.board

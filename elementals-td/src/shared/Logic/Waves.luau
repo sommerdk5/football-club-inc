@@ -37,6 +37,13 @@ function Waves.hpMult(n: number): number
 	return m
 end
 
+-- HP multiplier for monsters a player SENDS while wave `currentWave` is the latest started wave.
+-- Owner decision (9 Dec, #2): sent monsters follow the same difficulty curve as automatic waves,
+-- so attacks stay relevant late in the match. Before the first wave, wave 1 applies.
+function Waves.sentHpMult(currentWave: number): number
+	return Waves.hpMult(math.max(1, currentWave)) * Config.Economy.sentHpWaveFactor
+end
+
 function Waves.speedMult(n: number): number
 	local W = Config.Waves
 	return math.min(1 + W.speedGrowthPerWave * (n - 1), W.maxSpeedMult)
