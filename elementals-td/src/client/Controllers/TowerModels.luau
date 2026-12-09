@@ -1,21 +1,31 @@
--- Procedural tower models built from primitive Parts (no external assets), pooled.
+-- Procedural tower models built from primitive Parts (no external assets, no meshes; decision
+-- D-MODELS), pooled.
 --
 -- Two levels of detail (REVIEW M5):
---   * full model  - own board and the inspected board. 4-9 Parts, one SurfaceGui (symbol, level,
---                   pips; only rendered up close via MaxDistance) and one small level badge
---                   (BillboardGui, readable at the default zoom, shown from level 2).
+--   * full model  - own board and the inspected board. A plinth (PrimaryPart, carries the GUIs)
+--                   plus a per-element, per-level set of pieces (see geometry() below), one
+--                   SurfaceGui (symbol, level, pips; only rendered up close via MaxDistance) and
+--                   one small level badge (BillboardGui, readable at the default zoom, from level 2).
 --   * proxy       - every other board. ONE Part in the element's silhouette family, tinted by
 --                   level. No GUIs.
 -- Both kinds are pooled: a released model is unparented and reused for the next tower of the same
--- element (moved with PivotTo), so switching the inspected board does not create Instances in
--- steady state.
+-- element, so switching the inspected board does not create Instances in steady state. Pieces of
+-- a full model are reused in order when its level changes; surplus pieces are unparented and kept
+-- in the handle for the next level change.
 --
 -- Element identity (colour + shape + symbol, see docs/VISUAL_IDENTITY.md):
---   Fire  = orange stepped spire (diamond) + flame orb, 🔥
---   Water = blue dome + drop, 💧
---   Earth = brown block + green crystal, 💎
---   Air   = pale ring on a pole + swirl core, 🌀
--- Levels: brighter tint, Neon accent from tint >= 0.5, pips + number on the plinth, badge number.
+--   Fire  = stepped orange spire (diamond) on a charred brazier, glowing core, embers, 🔥
+--   Water = translucent blue dome in a basin, ice spire + drop, flowing rings, ice shards, 💧
+--   Earth = heavy stone blocks + green crystal, boulders, outer crystals, 💎
+--   Air   = floating upright hexagonal ring + core, light pylons, electric sparks, 🌀
+--
+-- Growth over the 10 levels (every element follows the same schedule so levels compare across
+-- elements): height grows ~5% per level, width ~2%, colours lerp towards white with Towers.json
+-- `tint`, small accents switch to Neon from tint >= 0.5 (level 6), and pieces are added:
+--   L1 4 parts (plinth + 3) | L2 5 | L3 7 | L4 8 | L5 10 | L6 10 (energised) | L7 12 | L8 14 |
+--   L9 15 | L10 16 (Air: 8 9 11 12 14 14 16 16 16 16 - its ring is 6 parts from level 1).
+-- Low quality: a reduced variant of at most 6 parts (core silhouette only, no transparency, plain
+-- materials except the Neon accent).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -31,15 +41,11 @@ local WHITE = Color3.new(1, 1, 1)
 local PARK = CFrame.new(0, -500, 0)
 local PIVOT = CFrame.new(0, PLINTH_H / 2, 0) -- plinth centre relative to the cell centre
 local UPRIGHT = Looks.UPRIGHT
+local FACE_Z = Looks.FACE_Z
 local DIAG = Looks.DIAG
-
--- Height (above the board surface) of the point attacks come from; also used for the badge.
-TowerModels.MUZZLE = {
-	Fire = PLINTH_H + 4.35,
-	Water = PLINTH_H + 2.55,
-	Earth = PLINTH_H + 2.8,
-	Air = PLINTH_H + 3.4,
-}
+local PT = Enum.PartType
+local MAT = Enum.Material
+local V = Vector3.new
 
 local FULL_POOL_MAX = 60 -- per element, unparented models kept for reuse
 local PROXY_POOL_MAX = 400
@@ -73,57 +79,303 @@ local function part(parent: Instance?, shape: Enum.PartType, size: Vector3, cf: 
 	p.Size = size
 	p.CFrame = cf
 	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
+	p.Material = material or MAT.SmoothPlastic
 	p.Parent = parent
 	return p
 end
 
+-- ===== geometry ==========================================================================
+
+-- Palette (element colours come from Towers.json via Ui.elementColor).
+local C = {
+	char = Color3.fromRGB(120, 58, 42), -- Fire brazier
+	flameRed = Color3.fromRGB(225, 62, 38),
+	ember = Color3.fromRGB(255, 170, 60),
+	fireCore = Color3.fromRGB(255, 205, 80),
+	ice = Color3.fromRGB(200, 240, 255),
+	drop = Color3.fromRGB(150, 215, 255),
+	stone = Color3.fromRGB(150, 112, 72), -- Earth
+	stoneDark = Color3.fromRGB(128, 96, 64),
+	rock = Color3.fromRGB(140, 132, 120),
+	gem = Color3.fromRGB(210, 255, 150),
+	airRing = Color3.fromRGB(214, 240, 255):Lerp(Color3.fromRGB(120, 180, 235), 0.45),
+	steel = Color3.fromRGB(190, 205, 220),
+	airCore = Color3.fromRGB(170, 225, 255),
+	spark = Color3.fromRGB(255, 245, 160),
+}
+
+-- A piece leaning outwards: placed `r` studs from the centre in direction `angle` (radians,
+-- about the vertical axis), centre height `y`, top tilted outwards by `tilt` radians.
+local function outward(angle: number, r: number, y: number, tilt: number): CFrame
+	return CFrame.Angles(0, angle, 0) * CFrame.new(r, y, 0) * CFrame.Angles(0, 0, -tilt)
+end
+
+-- Returns the piece list for one element and level (plinth excluded; positions relative to the
+-- cell centre on the board surface) and the height of the top of the model. Pure function of
+-- (element, level, low); called only when a model's level or the quality changes.
+-- Piece = { shape, size, cf, color, material, alpha }.
+local function geometry(element: string, level: number, low: boolean): ({ any }, number)
+	local row = Config.towerLevel(element, level)
+	local t = row and row.tint or (level - 1) / 9
+	local g = 1 + (level - 1) * 0.05 -- height growth
+	local w = 1 + (level - 1) * 0.02 -- width growth
+	local glow = if t >= 0.5 then MAT.Neon else MAT.SmoothPlastic -- small accents from level 6
+	local color = Ui.elementColor(element)
+	local out = {}
+	local function add(keepLow: boolean, shape: Enum.PartType, size: Vector3, cf: CFrame, col: Color3, mat: Enum.Material?, alpha: number?)
+		if low and not keepLow then
+			return
+		end
+		local m = mat or MAT.SmoothPlastic
+		if low and m ~= MAT.Neon then
+			m = MAT.SmoothPlastic -- low quality: plain materials, no transparency
+		end
+		table.insert(out, { shape = shape, size = size, cf = cf, color = col, material = m, alpha = if low then 0 else (alpha or 0) })
+	end
+	local function body(c: Color3): Color3
+		return c:Lerp(WHITE, t * 0.3)
+	end
+	local function accent(c: Color3): Color3
+		return c:Lerp(WHITE, t * 0.25)
+	end
+	local y = PLINTH_H
+	local top = y
+
+	if element == "Fire" then
+		-- Brazier, stepped spire, glowing core (Neon at every level: the fire core is the motif).
+		add(true, PT.Block, V(2.5 * w, 0.7, 2.5 * w), CFrame.new(0, y + 0.35, 0) * DIAG, body(C.char), MAT.Slate)
+		local baseTop = y + 0.7
+		y = baseTop
+		add(true, PT.Block, V(1.6 * w, 1.6 * g, 1.6 * w), CFrame.new(0, y + 0.8 * g, 0) * DIAG, body(color))
+		y += 1.6 * g
+		if level >= 2 then
+			add(true, PT.Block, V(1.0 * w, 1.2 * g, 1.0 * w), CFrame.new(0, y + 0.6 * g, 0) * DIAG, body(color:Lerp(C.flameRed, 0.45)))
+			y += 1.2 * g
+		end
+		local d = 0.8 + 0.05 * level
+		local coreY = y + d / 2 + 0.05
+		add(true, PT.Ball, V(d, d, d), CFrame.new(0, coreY, 0), accent(C.fireCore), MAT.Neon)
+		top = coreY + d / 2
+		-- Embers standing on the brazier corners (L3: left/right, L5: front/back).
+		local eh = 0.65 + 0.03 * level
+		if level >= 3 then
+			for _, a in { 0, math.pi } do
+				add(false, PT.Block, V(0.35, eh, 0.35), outward(a, 1.35 * w, baseTop + eh / 2, 0.15) * DIAG, accent(C.ember), glow)
+			end
+		end
+		if level >= 4 then -- collar around the spire
+			add(true, PT.Cylinder, V(0.18, 2.4 * w, 2.4 * w), CFrame.new(0, baseTop + 0.8 * g, 0) * UPRIGHT, body(C.flameRed:Lerp(C.char, 0.3)))
+		end
+		if level >= 5 then
+			for _, a in { math.pi / 2, -math.pi / 2 } do
+				add(false, PT.Block, V(0.35, eh, 0.35), outward(a, 1.35 * w, baseTop + eh / 2, 0.15) * DIAG, accent(C.ember), glow)
+			end
+		end
+		-- Flame tongues flaring out of the upper spire (L7: left/right, L8: front/back).
+		local tongueY = baseTop + 1.6 * g + 0.35
+		if level >= 7 then
+			for _, a in { 0, math.pi } do
+				add(false, PT.Block, V(0.32, 1.1 * g, 0.32), outward(a, 0.75 * w, tongueY, 0.35), accent(C.ember:Lerp(C.flameRed, 0.3)), glow)
+			end
+		end
+		if level >= 8 then
+			for _, a in { math.pi / 2, -math.pi / 2 } do
+				add(false, PT.Block, V(0.32, 1.1 * g, 0.32), outward(a, 0.75 * w, tongueY, 0.35), accent(C.ember:Lerp(C.flameRed, 0.3)), glow)
+			end
+		end
+		if level >= 9 then -- ring of heat around the core (thin, translucent, not Neon)
+			add(false, PT.Cylinder, V(0.12, 1.9, 1.9), CFrame.new(0, coreY, 0) * UPRIGHT, accent(C.ember), MAT.SmoothPlastic, 0.35)
+		end
+		if level >= 10 then -- flame tip above the core
+			add(false, PT.Block, V(0.35, 0.9, 0.35), CFrame.new(0, top + 0.5, 0) * DIAG, accent(C.fireCore), MAT.Neon)
+			top += 0.95
+		end
+	elseif element == "Water" then
+		add(true, PT.Cylinder, V(0.55, 3.1 * w, 3.1 * w), CFrame.new(0, y + 0.275, 0) * UPRIGHT, body(color:Lerp(WHITE, 0.45)))
+		local dd = 2.4 * (1 + (level - 1) * 0.03)
+		local domeY = y + 0.55
+		add(true, PT.Ball, V(dd, dd, dd), CFrame.new(0, domeY, 0), body(color), MAT.Glass, 0.2)
+		y = domeY + dd / 2
+		if level >= 2 then -- ice spire rising out of the dome
+			add(true, PT.Block, V(0.55 * w, 1.5 * g, 0.55 * w), CFrame.new(0, y - 0.3 + 0.75 * g, 0) * DIAG, body(C.ice), MAT.Ice)
+			y += 1.5 * g - 0.3
+		end
+		local d = 0.75 + 0.04 * level
+		local dropY = y + d / 2 + 0.05
+		add(true, PT.Ball, V(d, d, d), CFrame.new(0, dropY, 0), accent(C.drop), glow)
+		top = dropY + d / 2
+		-- Ice shards on the basin rim (L3, L5), on the diagonals.
+		local sh = 1.0 + 0.04 * level
+		if level >= 3 then
+			for _, a in { math.pi / 4, math.pi * 5 / 4 } do
+				add(false, PT.Block, V(0.35, sh, 0.35), outward(a, 1.25 * w, PLINTH_H + 0.55 + sh / 2 - 0.1, 0.3), body(C.ice), MAT.Ice)
+			end
+		end
+		if level >= 4 then -- flowing ring around the dome's equator
+			add(true, PT.Cylinder, V(0.14, 3.5 * w, 3.5 * w), CFrame.new(0, domeY, 0) * UPRIGHT, accent(C.drop), MAT.SmoothPlastic, 0.35)
+		end
+		if level >= 5 then
+			for _, a in { math.pi * 3 / 4, -math.pi / 4 } do
+				add(false, PT.Block, V(0.35, sh, 0.35), outward(a, 1.25 * w, PLINTH_H + 0.55 + sh / 2 - 0.1, 0.3), body(C.ice), MAT.Ice)
+			end
+		end
+		-- Tall ice spires on the axes (L7: left/right, L8: front/back).
+		local sp = 1.6 * g
+		if level >= 7 then
+			for _, a in { 0, math.pi } do
+				add(false, PT.Block, V(0.45, sp, 0.45), outward(a, 1.4 * w, PLINTH_H + 0.45 + sp / 2, 0.12), body(C.ice), MAT.Ice)
+			end
+		end
+		if level >= 8 then
+			for _, a in { math.pi / 2, -math.pi / 2 } do
+				add(false, PT.Block, V(0.45, sp, 0.45), outward(a, 1.4 * w, PLINTH_H + 0.45 + sp / 2, 0.12), body(C.ice), MAT.Ice)
+			end
+		end
+		if level >= 9 then -- second, tilted ring floating above the dome
+			add(false, PT.Cylinder, V(0.12, 2.4, 2.4), CFrame.new(0, domeY + dd / 2 + 0.2, 0) * CFrame.Angles(0.25, 0, 0) * UPRIGHT,
+				accent(C.drop), MAT.SmoothPlastic, 0.4)
+		end
+		if level >= 10 then -- small glowing halo around the drop
+			add(false, PT.Cylinder, V(0.1, d + 0.7, d + 0.7), CFrame.new(0, dropY, 0) * UPRIGHT, accent(C.drop), MAT.Neon, 0.2)
+		end
+	elseif element == "Earth" then
+		add(true, PT.Block, V(3.0 * w, 1.0, 3.0 * w), CFrame.new(0, y + 0.5, 0), body(C.stone), MAT.Slate)
+		local baseTop = y + 1.0
+		local bh = 0.9 * g
+		add(true, PT.Block, V(2.2 * w, bh, 2.2 * w), CFrame.new(0, baseTop + bh / 2, 0) * CFrame.Angles(0, 0.12, 0), body(C.stoneDark), MAT.Slate)
+		local bodyTop = baseTop + bh
+		local ch = 2.0 * g
+		local crystalY = bodyTop + ch / 2 - 0.2
+		add(true, PT.Block, V(0.95 * w, ch, 0.95 * w), CFrame.new(0, crystalY, 0) * DIAG, accent(color), glow)
+		top = crystalY + ch / 2
+		if level >= 2 then -- leaning side crystal
+			add(true, PT.Block, V(0.55, 1.1 * g, 0.55), CFrame.new(0.75, bodyTop + 0.4, 0.3) * DIAG * CFrame.Angles(0, 0, math.rad(-20)),
+				body(color:Lerp(WHITE, 0.2)))
+		end
+		-- Boulders on the base corners (L3: front, L5: back).
+		if level >= 3 then
+			for _, sx in { -1, 1 } do
+				add(false, PT.Block, V(0.8, 0.7, 0.8), CFrame.new(sx * 1.1 * w, baseTop + 0.25, 1.1 * w) * CFrame.Angles(0, 0.4 * sx, 0), body(C.rock), MAT.Slate)
+			end
+		end
+		if level >= 4 then -- battlement slab on top of the stone body
+			add(true, PT.Block, V(2.6 * w, 0.3, 2.6 * w), CFrame.new(0, bodyTop - 0.05, 0) * DIAG, body(C.stone:Lerp(WHITE, 0.15)), MAT.Slate)
+		end
+		if level >= 5 then
+			for _, sx in { -1, 1 } do
+				add(false, PT.Block, V(0.8, 0.7, 0.8), CFrame.new(sx * 1.1 * w, baseTop + 0.25, -1.1 * w) * CFrame.Angles(0, -0.4 * sx, 0), body(C.rock), MAT.Slate)
+			end
+		end
+		-- Outer crystals leaning out of the slab (L7, L8), on the diagonals.
+		local oh = 1.4 * g
+		if level >= 7 then
+			for _, a in { math.pi / 4, math.pi * 5 / 4 } do
+				add(false, PT.Block, V(0.5, oh, 0.5), outward(a, 1.05 * w, bodyTop + oh / 2 - 0.1, 0.35), body(color:Lerp(WHITE, 0.1)))
+			end
+		end
+		if level >= 8 then
+			for _, a in { math.pi * 3 / 4, -math.pi / 4 } do
+				add(false, PT.Block, V(0.5, oh, 0.5), outward(a, 1.05 * w, bodyTop + oh / 2 - 0.1, 0.35), body(color:Lerp(WHITE, 0.1)))
+			end
+		end
+		if level >= 9 then -- tall rear crystal
+			add(false, PT.Block, V(0.6, 1.8 * g, 0.6), CFrame.new(-0.55, bodyTop + 0.9 * g - 0.2, -0.5) * DIAG * CFrame.Angles(0, 0, math.rad(12)),
+				body(color))
+		end
+		if level >= 10 then -- floating gem above the main crystal
+			add(false, PT.Block, V(0.55, 0.75, 0.55), CFrame.new(0, top + 0.6, 0) * DIAG, accent(C.gem), MAT.Neon)
+			top += 0.95
+		end
+	else -- Air
+		local r = 1.3 * w
+		local centreY = y + 1.0 + r + 0.12 * (level - 1)
+		local centre = CFrame.new(0, centreY, 0)
+		local ringCol = body(if level >= 9 then C.airRing:Lerp(C.airCore, 0.5) else C.airRing)
+		if low then
+			-- One upright disc instead of six segments (the far-board proxy shape, plus a core).
+			add(true, PT.Cylinder, V(0.35, 2 * r + 0.4, 2 * r + 0.4), centre * FACE_Z, ringCol)
+		else
+			local thick = if level >= 9 then 0.5 else 0.42
+			local ringMat = if level >= 10 then MAT.Neon else MAT.SmoothPlastic -- thin: electric at L10
+			for i = 0, 5 do
+				local a = i * math.pi / 3
+				add(false, PT.Block, V(r * 1.25, thick, thick),
+					centre * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2), ringCol, ringMat)
+			end
+		end
+		local d = 0.75 + 0.03 * level
+		add(true, PT.Ball, V(d, d, d), centre, accent(C.airCore), glow)
+		top = centreY + r + 0.25
+		if level >= 2 then -- light pylon holding the ring
+			local len = centreY - r - 0.15 - y
+			add(true, PT.Cylinder, V(len, 0.35, 0.35), CFrame.new(0, y + len / 2, 0) * UPRIGHT, body(C.steel))
+		end
+		-- Electric sparks on the ring (L3: left/right, L5: upper diagonals).
+		if level >= 3 then
+			for _, a in { 0, math.pi } do
+				add(false, PT.Ball, V(0.4, 0.4, 0.4), centre * CFrame.new(math.cos(a) * (r + 0.15), math.sin(a) * (r + 0.15), 0), accent(C.spark), glow)
+			end
+		end
+		if level >= 4 then -- horizontal halo through the ring: gyroscope look
+			add(true, PT.Cylinder, V(0.1, 2.3 * w, 2.3 * w), centre * UPRIGHT, accent(C.airCore), MAT.SmoothPlastic, 0.45)
+		end
+		if level >= 5 then
+			for _, a in { math.pi / 3, math.pi * 2 / 3 } do
+				add(false, PT.Ball, V(0.4, 0.4, 0.4), centre * CFrame.new(math.cos(a) * (r + 0.15), math.sin(a) * (r + 0.15), 0), accent(C.spark), glow)
+			end
+		end
+		if level >= 7 then -- two light pylons on the rear plinth corners (Neon tips from L8)
+			local ph = 2.0 * g
+			for _, sx in { -1, 1 } do
+				add(false, PT.Cylinder, V(ph, 0.25, 0.25), CFrame.new(sx * 1.45, y + ph / 2, -1.2) * UPRIGHT,
+					if level >= 8 then accent(C.spark) else body(C.steel), if level >= 8 then MAT.Neon else MAT.SmoothPlastic)
+			end
+		end
+	end
+	return out, top
+end
+
+-- Top-of-model height per element and level (high quality), for attack cues and the badge.
+local TOP: { [string]: { number } } = {}
+for _, element in { "Fire", "Water", "Earth", "Air" } do
+	TOP[element] = {}
+	for level = 1, 10 do
+		local _, top = geometry(element, level, false)
+		TOP[element][level] = top
+	end
+end
+
+-- Height (above the board surface) of the point attacks come from.
+function TowerModels.muzzle(element: string, level: number?): number
+	local list = TOP[element]
+	if not list then
+		return 3
+	end
+	return (list[math.clamp(level or 1, 1, 10)] or 3) - 0.3
+end
+
+-- Level-1 values (kept for callers that do not know the level).
+TowerModels.MUZZLE = {
+	Fire = TowerModels.muzzle("Fire", 1),
+	Water = TowerModels.muzzle("Water", 1),
+	Earth = TowerModels.muzzle("Earth", 1),
+	Air = TowerModels.muzzle("Air", 1),
+}
+
+-- ===== full models =======================================================================
+
 -- Builds a full model at the park position, unparented. Returns the handle
--- { model, element, tintParts = {{part, base}}, accent, accentBase, levelLabel, pips, badge, badgeLabel, guis }.
+-- { model, plinth, element, cf, parts, level, low, levelLabel, pips, badge, badgeLabel, gui }.
+-- Pieces are created by applyLevel.
 local function build(element: string): any
-	local cf = PARK
 	local model = Instance.new("Model")
 	model.Name = element
 	local color = Ui.elementColor(element)
-	local h = { model = model, tintParts = {}, element = element, level = nil, badgeOn = false }
+	local h = { model = model, element = element, parts = {}, level = nil, low = nil, cf = PARK, badgeOn = false }
 
-	local plinth = part(model, Enum.PartType.Block, Vector3.new(PLINTH_W, PLINTH_H, PLINTH_W),
-		cf * PIVOT, color:Lerp(WHITE, 0.7))
+	local plinth = part(model, PT.Block, V(PLINTH_W, PLINTH_H, PLINTH_W), PARK * PIVOT, color:Lerp(WHITE, 0.7))
 	model.PrimaryPart = plinth
-	local top = PLINTH_H
-
-	local function tinted(p: Part)
-		table.insert(h.tintParts, { part = p, base = p.Color })
-		return p
-	end
-
-	if element == "Fire" then
-		tinted(part(model, Enum.PartType.Block, Vector3.new(2.3, 1.4, 2.3), cf * CFrame.new(0, top + 0.7, 0) * DIAG, color))
-		tinted(part(model, Enum.PartType.Block, Vector3.new(1.6, 1.3, 1.6), cf * CFrame.new(0, top + 2.05, 0) * DIAG, color:Lerp(Color3.fromRGB(230, 60, 40), 0.3)))
-		tinted(part(model, Enum.PartType.Block, Vector3.new(0.9, 1.2, 0.9), cf * CFrame.new(0, top + 3.3, 0) * DIAG, color:Lerp(Color3.fromRGB(230, 60, 40), 0.5)))
-		h.accent = part(model, Enum.PartType.Ball, Vector3.new(1.1, 1.1, 1.1), cf * CFrame.new(0, top + 4.35, 0), Color3.fromRGB(255, 200, 70))
-	elseif element == "Water" then
-		tinted(part(model, Enum.PartType.Cylinder, Vector3.new(0.6, 3.2, 3.2), cf * CFrame.new(0, top + 0.3, 0) * UPRIGHT, color:Lerp(WHITE, 0.35)))
-		tinted(part(model, Enum.PartType.Ball, Vector3.new(2.8, 2.8, 2.8), cf * CFrame.new(0, top + 0.6, 0), color))
-		h.accent = part(model, Enum.PartType.Ball, Vector3.new(0.9, 0.9, 0.9), cf * CFrame.new(0, top + 2.55, 0), Color3.fromRGB(150, 215, 255))
-	elseif element == "Earth" then
-		tinted(part(model, Enum.PartType.Block, Vector3.new(2.8, 1.8, 2.8), cf * CFrame.new(0, top + 0.9, 0), Color3.fromRGB(150, 112, 72)))
-		h.accent = part(model, Enum.PartType.Block, Vector3.new(0.95, 2.0, 0.95), cf * CFrame.new(0, top + 2.8, 0) * DIAG, color)
-		tinted(part(model, Enum.PartType.Block, Vector3.new(0.55, 1.1, 0.55),
-			cf * CFrame.new(0.75, top + 2.2, 0.3) * DIAG * CFrame.Angles(0, 0, math.rad(-20)), color:Lerp(WHITE, 0.2)))
-	else -- Air
-		tinted(part(model, Enum.PartType.Cylinder, Vector3.new(2.2, 0.5, 0.5), cf * CFrame.new(0, top + 1.1, 0) * UPRIGHT, Color3.fromRGB(190, 205, 220)))
-		local r = 1.3
-		local centre = cf * CFrame.new(0, top + 3.4, 0)
-		local ringColor = color:Lerp(Color3.fromRGB(120, 180, 235), 0.45)
-		for i = 0, 5 do
-			local a = i * math.pi / 3
-			tinted(part(model, Enum.PartType.Block, Vector3.new(1.62, 0.42, 0.42),
-				centre * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2), ringColor))
-		end
-		h.accent = part(model, Enum.PartType.Ball, Vector3.new(0.75, 0.75, 0.75), centre, Color3.fromRGB(170, 225, 255))
-	end
-	h.accentBase = h.accent.Color
+	h.plinth = plinth
 
 	-- Close-up detail: symbol + level number + pips on the plinth face that looks at the camera
 	-- (+Z = Back). 4 GUI objects; the engine skips it beyond MaxDistance.
@@ -159,10 +411,11 @@ local function build(element: string): any
 	})
 
 	-- Default-zoom level readability: small number badge above the tower (level >= 2 only, so a
-	-- fresh maze is not covered in "1"s). Dark pill, white number, element-coloured rim.
+	-- fresh maze is not covered in "1"s). Dark pill, white number, element-coloured rim. Its
+	-- height follows the model's top (set in applyLevel).
 	local badge = Instance.new("BillboardGui")
 	badge.Size = UDim2.fromOffset(22, 17)
-	badge.StudsOffsetWorldSpace = Vector3.new(0, (TowerModels.MUZZLE[element] or 4) + 0.9 - PLINTH_H / 2, 0)
+	badge.StudsOffsetWorldSpace = V(0, TowerModels.muzzle(element, 1) + 1.2 - PLINTH_H / 2, 0)
 	badge.LightInfluence = 0
 	badge.MaxDistance = if lowQuality then BADGE_DIST.low else BADGE_DIST.high
 	badge.Enabled = false
@@ -186,15 +439,56 @@ local function build(element: string): any
 	return h
 end
 
+local function destroyHandle(h: any)
+	handles[h] = nil
+	for _, p in h.parts do
+		p:Destroy() -- includes unparented spare pieces
+	end
+	h.model:Destroy()
+end
+
+-- Writes the piece list onto the handle's pooled pieces (reused in order; created when missing;
+-- surplus pieces are unparented and kept).
+local function applyPieces(h: any, list: { any })
+	local parts = h.parts
+	for i, s in list do
+		local p = parts[i]
+		if not p then
+			p = part(nil, s.shape, s.size, h.cf * s.cf, s.color, s.material)
+			parts[i] = p
+		else
+			if p.Shape ~= s.shape then
+				p.Shape = s.shape
+			end
+			p.Size = s.size
+			p.CFrame = h.cf * s.cf
+			p.Color = s.color
+			p.Material = s.material
+		end
+		p.Transparency = s.alpha
+		if p.Parent ~= h.model then
+			p.Parent = h.model
+		end
+	end
+	for i = #list + 1, #parts do
+		local p = parts[i]
+		if p.Parent then
+			p.Parent = nil
+		end
+	end
+end
+
 -- Returns a full model handle placed on `cf` (cell centre at board-surface height).
--- The caller must call applyLevel afterwards.
+-- The caller must call applyLevel afterwards (pieces are positioned there).
 function TowerModels.acquireFull(element: string, cf: CFrame, parent: Instance): any
 	local pool = fullPool[element] or fullPool.Earth
 	local h = table.remove(pool)
 	if not h then
 		h = build(element)
 	end
-	h.model:PivotTo(cf * PIVOT)
+	h.cf = cf
+	h.level = nil -- forces applyLevel to place the pieces
+	h.plinth.CFrame = cf * PIVOT
 	h.model.Parent = parent
 	return h
 end
@@ -206,29 +500,26 @@ function TowerModels.releaseFull(h: any)
 	if pool and #pool < FULL_POOL_MAX then
 		table.insert(pool, h)
 	else
-		handles[h] = nil
-		h.model:Destroy()
+		destroyHandle(h)
 	end
 end
 
 -- showBadge: whether the level badge may be shown for this tower (own board always; the
--- inspected board only in high quality).
+-- inspected board only in high quality). Rebuilds the pieces when the level or the quality
+-- variant changed; otherwise only toggles the badge.
 function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
-	local row = Config.towerLevel(h.element, level)
-	local tint = row and row.tint or (level - 1) / 9
-	local pips = math.clamp(row and row.pips or level, 0, 10)
-	if h.level ~= level then
-		for _, tp in h.tintParts do
-			tp.part.Color = tp.base:Lerp(WHITE, tint * 0.3)
-		end
-		-- Energised accent: brighter colour, Neon only on the small top piece (never hides cells).
-		h.accent.Color = h.accentBase:Lerp(WHITE, tint * 0.25)
-		h.accent.Material = if tint >= 0.5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	if h.level ~= level or h.low ~= lowQuality then
+		local row = Config.towerLevel(h.element, level)
+		local pips = math.clamp(row and row.pips or level, 0, 10)
+		local list, top = geometry(h.element, level, lowQuality)
+		applyPieces(h, list)
 		local text = tostring(level)
 		h.levelLabel.Text = text
 		h.badgeLabel.Text = text
 		h.pips.Text = PIP_TEXT[pips] or ""
+		h.badge.StudsOffsetWorldSpace = V(0, top + 0.9 - PLINTH_H / 2, 0)
 		h.level = level
+		h.low = lowQuality
 	end
 	local on = showBadge and level >= 2
 	if h.badgeOn ~= on then
@@ -240,14 +531,14 @@ end
 -- ===== proxies ===========================================================================
 
 local function newProxy(): Part
-	return part(nil, Enum.PartType.Block, Vector3.one, PARK, WHITE)
+	return part(nil, PT.Block, Vector3.one, PARK, WHITE)
 end
 
 local function styleProxy(p: Part, element: string, level: number, cf: CFrame)
 	local spec = Looks.PROXY[Looks.towerShape(element)] or Looks.PROXY.block
 	local row = Config.towerLevel(element, level)
 	local tint = row and row.tint or (level - 1) / 9
-	local size = spec.size + Vector3.new(0, spec.grow * (level - 1), 0)
+	local size = spec.size + V(0, spec.grow * (level - 1), 0)
 	if p.Shape ~= spec.type then
 		p.Shape = spec.type
 	end
@@ -283,8 +574,7 @@ end
 function TowerModels.clearPools()
 	for _, pool in fullPool do
 		for _, h in pool do
-			handles[h] = nil
-			h.model:Destroy()
+			destroyHandle(h)
 		end
 		table.clear(pool)
 	end
@@ -294,6 +584,8 @@ function TowerModels.clearPools()
 	table.clear(proxyPool)
 end
 
+-- Models in use switch to the other variant at their next applyLevel (the renderer re-queues
+-- the full-detail boards on a quality change).
 function TowerModels.setQuality(low: boolean)
 	if lowQuality == low then
 		return

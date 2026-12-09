@@ -117,7 +117,7 @@ local function spawnCue(slot: number, t: any, m: any, chainTo: any?)
 	if not st then
 		return
 	end
-	local from = Layout.cellToWorld(slot, t.x, t.y) + Vector3.new(0, TowerModels.MUZZLE[t.element] or 3, 0)
+	local from = Layout.cellToWorld(slot, t.x, t.y) + Vector3.new(0, TowerModels.muzzle(t.element, t.level), 0)
 	local hitAt = Layout.cellToWorld(slot, m.x, m.y) + HIT_LIFT
 	bolt(from, hitAt, st.thick, st.color)
 	if st.impact > 0 then
