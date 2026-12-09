@@ -234,6 +234,15 @@ Enkelte `429` er normalt.
 
 ---
 
+**Resultat af C1 (ejeren, 9.12.2026, status kl. 23.09):**
+- **D3:** Republish fra `release-2.0.0` (`1bbaaff`) gennemført uden migrationer.
+- **C1.5:** Status OK, inkl. `flag_off`.
+- **C1.6:** `derivedIp: "public"`.
+- **C1.7:** Fingeraftrykket er uændret, og aktiveringen er 0.
+- **C1.9:** Overvågningen pågår.
+
+**C2.1 og AdMob-gennemgangen er godkendt sideløbende med C1.9.** Begge dele er kun at se. Viser overvågningen et problem, stopper alt, og rollback (C1.8) går forud.
+
 ## C2 – RevenueCat før indsendelsen (tilpasset 9.12.2026 til den eksisterende opsætning)
 
 C0.5 viste, at `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` **allerede findes** i Production app secrets. Vi opretter derfor **ingen ny secret og ingen dublet-webhook**. I stedet bekræfter vi, at den eksisterende opsætning virker, og at sandbox- og production-secret'en er forskellige. Først derefter slås live-flaget til (lås 1).
@@ -313,6 +322,25 @@ Forventet: `0`.
 **Rollback for C2:** Fjern `ENABLE_APPLE_PRODUCTION_PURCHASES`, og tryk Republish. Så lukker lås 1. Webhooks og secrets bliver, som de er.
 
 **STOP – send mig C2.2–C2.5.**
+
+---
+
+## D-gennemgang – AdMob (kun se; ændr intet). Godkendt 9.12.2026 sideløbende med C1.9 og C2.1
+
+Pakke 40, trin D, og runbookens §4 er grundlaget. Notér og tag skærmbilleder, men **tryk ikke Publish, Pause, Save eller noget, der ændrer noget**.
+
+| # | Hvor | Forventet |
+|---|---|---|
+| D-a | AdMob → Apps | iOS-appen `ca-app-pub-9821583598062006~3746399116` findes og er aktiv |
+| D-b | Appen → Ad units | Interstitial `ca-app-pub-9821583598062006/6180990767` og rewarded `ca-app-pub-9821583598062006/1942362858`, begge aktive |
+| D-c | Rewarded-enheden → Server-side verification | Callback-URL = `https://club-empire.replit.app/api/shop/webhook/admob` |
+| D-d | Privacy & messaging → GDPR | Status for appens GDPR-besked: **publiceret** eller kladde/mangler. Notér også, hvilken privatlivs-URL beskeden bruger |
+| D-e | Browser: `https://as-studio.dk/app-ads.txt` | Indeholder linjen `google.com, pub-9821583598062006, DIRECT, f08c47fec0942fa0` |
+| D-f | AdMob → Apps → app-ads.txt-status | "Verified" (eller hvad der står) |
+| D-g | AdMob → Settings → Test devices | Er dine egne enheder registreret? (ja/nej; registrér ikke nu) |
+| D-h | AdMob → Payments | Er betalingsprofil og skat udfyldt? (ja/nej) |
+
+**STOP – send mig D-a til D-h.** Derefter laver jeg en vejledning til netop de ændringer, der mangler, med en STOP-port for hver ("godkendt AdMob live").
 
 ---
 
