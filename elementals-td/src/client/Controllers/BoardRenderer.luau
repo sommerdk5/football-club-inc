@@ -8,6 +8,10 @@
 --     grace period), interpolated, ALL moved with ONE BulkMoveTo per frame; parts that reached
 --     their target are skipped until the next snapshot. Bosses get a gold ground ring; the monster
 --     whose info card is open (State.pickedMonster) gets a blue ground disc.
+--   * status visuals from the snapshot flags (playtest 1): slowed = icy tint + frost sparkles,
+--     burning = orange tint + flame particles, shielded = translucent + ForceField bubble,
+--     juggled = subtle violet tint. Particles/bubbles are pooled, high quality only and capped
+--     (STATUS_FX_LIMIT); low quality keeps the colour tints only.
 --   * cosmetic attack cues (AttackCues, high quality only)
 --   * my predicted route (or the candidate route while previewing a placement)
 --   * placement ghosts, range disc, selection ring, outline of my board
@@ -35,6 +39,7 @@ local TRIM_PER_FRAME = 8
 local BAR_POOL = 60
 local BAR_LIMIT = { high = 60, low = 24 }
 local BAR_ZOOM = 60 -- health bars only when the camera is closer than this (keeps noise down)
+local STATUS_FX_LIMIT = 40 -- particle emitters + shield bubbles in use at once (high quality)
 local VIEW_GRACE = 4 -- s the previously inspected board keeps its full models
 local BUILD_BUDGET = { high = 0.0015, low = 0.001 } -- s per frame for tower LOD work
 local BUILD_MAX = { high = 32, low = 12 } -- tower LOD changes per frame
@@ -340,6 +345,9 @@ type MRec = {
 	hpCode: number,
 	stamp: number,
 	settled: boolean,
+	frost: ParticleEmitter?,
+	burn: ParticleEmitter?,
+	bubble: Part?,
 }
 type Board = { slot: number, active: { [number]: MRec }, count: number, lastAt: number, stamp: number }
 
@@ -360,6 +368,114 @@ local PICK_COLOR = Color3.fromRGB(52, 132, 255)
 local SLOW_COLOR = Color3.fromRGB(150, 210, 255)
 local BURN_COLOR = Color3.fromRGB(255, 140, 60)
 local SHIELD_COLOR = Color3.fromRGB(235, 245, 255)
+local JUGGLE_COLOR = Color3.fromRGB(170, 140, 220)
+local BUBBLE_COLOR = Color3.fromRGB(150, 220, 255)
+
+-- ===== status effects (pooled) ===========================================================
+
+local freeEmitters: { [string]: { ParticleEmitter } } = { frost = {}, burn = {} }
+local freeBubbles: { Part } = {}
+local statusFx = 0
+
+local function newEmitter(kind: string): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.LightInfluence = 0
+	e.SpreadAngle = Vector2.new(180, 180)
+	if kind == "frost" then
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(Color3.fromRGB(200, 235, 255))
+		e.LightEmission = 0.5
+		e.Rate = 9
+		e.Lifetime = NumberRange.new(0.5, 0.9)
+		e.Speed = NumberRange.new(0.3, 0.8)
+		e.Acceleration = Vector3.new(0, -1.5, 0)
+		e.Size = NumberSequence.new(0.35, 0)
+	else
+		e.Texture = "rbxasset://textures/particles/fire_main.dds"
+		e.Color = ColorSequence.new(Color3.fromRGB(255, 190, 70), Color3.fromRGB(255, 80, 30))
+		e.LightEmission = 0.8
+		e.Rate = 14
+		e.Lifetime = NumberRange.new(0.25, 0.45)
+		e.Speed = NumberRange.new(1, 2)
+		e.Acceleration = Vector3.new(0, 4, 0)
+		e.Size = NumberSequence.new(0.6, 0.1)
+		e.Transparency = NumberSequence.new(0.2, 1)
+	end
+	return e
+end
+
+local function acquireEmitter(kind: string, part: Part): ParticleEmitter?
+	if statusFx >= STATUS_FX_LIMIT then
+		return nil
+	end
+	local e = table.remove(freeEmitters[kind]) or newEmitter(kind)
+	statusFx += 1
+	e.Parent = part
+	e.Enabled = true
+	return e
+end
+
+local function releaseEmitter(kind: string, e: ParticleEmitter)
+	e.Enabled = false
+	e:Clear()
+	e.Parent = fxFolder
+	statusFx -= 1
+	table.insert(freeEmitters[kind], e)
+end
+
+local function acquireBubble(size: number): Part?
+	if statusFx >= STATUS_FX_LIMIT then
+		return nil
+	end
+	local p = table.remove(freeBubbles)
+	if not p then
+		p = newPart(monsterFolder, Enum.PartType.Ball, BUBBLE_COLOR, 1)
+		p.Material = Enum.Material.ForceField
+	end
+	statusFx += 1
+	p.Size = Vector3.new(size, size, size)
+	p.Transparency = 0
+	return p
+end
+
+local function releaseBubble(p: Part)
+	p.CFrame = PARK
+	p.Transparency = 1
+	statusFx -= 1
+	table.insert(freeBubbles, p)
+end
+
+-- Adds/removes the pooled effects of one monster (only when its flags or the quality change).
+local function setStatusFx(rec: any, slowed: boolean, burning: boolean, shielded: boolean)
+	local allow = not Quality.low
+	if slowed and allow then
+		if not rec.frost then
+			rec.frost = acquireEmitter("frost", rec.part)
+		end
+	elseif rec.frost then
+		releaseEmitter("frost", rec.frost)
+		rec.frost = nil
+	end
+	if burning and allow then
+		if not rec.burn then
+			rec.burn = acquireEmitter("burn", rec.part)
+		end
+	elseif rec.burn then
+		releaseEmitter("burn", rec.burn)
+		rec.burn = nil
+	end
+	if shielded and allow then
+		if not rec.bubble then
+			local size = math.max(rec.look.size.X, rec.look.size.Y, rec.look.size.Z) + 0.9
+			rec.bubble = acquireBubble(size)
+			rec.settled = false -- placed with the monster in the next frame
+		end
+	elseif rec.bubble then
+		releaseBubble(rec.bubble)
+		rec.bubble = nil
+	end
+end
 
 local function boardData(slot: number): Board
 	local b = boards[slot]
@@ -435,6 +551,7 @@ local function release(b: Board, id: number)
 		pickDisc.CFrame = PARK
 		pickDisc.Transparency = 1
 	end
+	setStatusFx(rec, false, false, false)
 	b.active[id] = nil
 	b.count -= 1
 	activeMonsters -= 1
@@ -449,10 +566,15 @@ local function styleMonster(rec: MRec, flags: number)
 	local look = rec.look
 	local color = look.color
 	if bit32.band(flags, 1) ~= 0 then
-		color = color:Lerp(SLOW_COLOR, 0.4)
+		color = color:Lerp(SLOW_COLOR, 0.5)
 	end
-	if bit32.band(flags, 2) ~= 0 then
-		color = color:Lerp(BURN_COLOR, 0.4)
+	local slowed = bit32.band(flags, 1) ~= 0
+	local burning = bit32.band(flags, 2) ~= 0
+	if burning then
+		color = color:Lerp(BURN_COLOR, 0.45)
+	end
+	if bit32.band(flags, 8) ~= 0 then
+		color = color:Lerp(JUGGLE_COLOR, 0.25) -- juggled: subtle
 	end
 	local shielded = bit32.band(flags, 4) ~= 0
 	if shielded and Quality.low then
@@ -460,6 +582,7 @@ local function styleMonster(rec: MRec, flags: number)
 	end
 	rec.part.Color = color
 	rec.part.Transparency = if shielded and not Quality.low then 0.3 else 0
+	setStatusFx(rec, slowed, burning, shielded)
 end
 
 local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [number]: { any } }?)
@@ -561,6 +684,12 @@ local function renderMonsters(now: number)
 						moveParts[n] = aura
 						moveCFrames[n] = AURA_ROT + (pos - rec.look.lift + Vector3.new(0, 0.1, 0))
 					end
+					local bubble = rec.bubble
+					if bubble then
+						n += 1
+						moveParts[n] = bubble
+						moveCFrames[n] = CFrame.new(pos)
+					end
 					if rec == pickedRec then
 						n += 1
 						moveParts[n] = pickDisc
@@ -617,6 +746,10 @@ local function destroyFreeMonsterParts()
 		p:Destroy()
 	end
 	table.clear(freeAuras)
+	for _, p in freeBubbles do
+		p:Destroy()
+	end
+	table.clear(freeBubbles)
 	table.clear(recPool)
 	surplusSince = 0
 end
@@ -984,6 +1117,7 @@ local function step()
 	c.Cues = cues
 	c.TowerQueue = #queue - queueHead + 1
 	c.FreeMonsterParts = #freeParts
+	c.StatusFx = statusFx
 end
 
 local function onQuality(low: boolean)

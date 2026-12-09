@@ -19,6 +19,8 @@ local ORDER = {
 	"Hud",
 	"InputController",
 	"TowerMenu",
+	"MonsterCard",
+	"BossBar",
 	"MonsterShop",
 	"OpponentPanel",
 	"NextWavePanel",
