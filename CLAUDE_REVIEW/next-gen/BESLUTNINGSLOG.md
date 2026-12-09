@@ -485,3 +485,14 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   2. sandbox-test, hvor webhook_health kun må vise SANDBOX (viser den PRODUCTION, er de to secrets ens → STOP);
   3. production-test;
   4. først derefter ENABLE_APPLE_PRODUCTION_PURCHASES=true. Forventet status: not_activated.
+
+## 2026-12-09 – STOP ved C1.4: Replit foreslog DROP TABLE
+- **Hændelse:** C1.1–C1.3 er OK (release-2.0.0 = 1bbaaff, install og build OK). Ved Republish (ca. kl. 22.13) foreslog Replit migrationer med DROP TABLE af de fem B2-tabeller og advarede om datatab. Ejeren trykkede Cancel; intet blev godkendt.
+- **Sandsynlig årsag:** Development-databasen har stadig 72d8c66-skemaet; B2 blev kun kørt i produktion. C0.3 blev sandsynligvis kørt mod produktion; det er ikke bevist endnu.
+- **Ny vejledning 46:**
+  - D0: kontrol af, at produktion er intakt (identitet, fingeraftryk, 4.4, aktivering 0, status uændret).
+  - D1: identifikation af development i både værktøj og Shell (backup-skemaet findes kun i produktion) + fingeraftryk.
+  - D2: efter godkendelse køres de originale 0001/0002-filer i development med psql i Shell, med et værn, der afviser at køre mod en database med backup-skemaet.
+  - D3: Republish igen; Cancel og STOP ved enhver SQL.
+- **Testet lokalt:** gammelt og nyt fingeraftryk, migrationsfilerne og værnet.
+- **Ingen ændringer:** ingen push og ingen publicering, før ejeren har sendt D0/D1 og fået godkendelse.
