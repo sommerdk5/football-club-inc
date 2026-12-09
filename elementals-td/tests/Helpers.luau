@@ -19,6 +19,16 @@ H.Snapshot = require(Shared.Net.Snapshot)
 local DT = 1 / H.Config.Match.tickRate
 H.DT = DT
 
+-- Roblox stops a script that runs ~10 s without yielding. Long simulations call this in their
+-- loops; it yields at most every 0.2 s of CPU time.
+local lastYield = os.clock()
+function H.yield()
+	if os.clock() - lastYield > 0.2 then
+		task.wait()
+		lastYield = os.clock()
+	end
+end
+
 function H.newGrid()
 	local M = H.Config.Match
 	return H.Grid.new(M.gridWidth, M.gridHeight, M.entrance, M.exit)
@@ -28,6 +38,7 @@ end
 function H.run(match, seconds: number)
 	local steps = math.floor(seconds / DT + 0.5)
 	for _ = 1, steps do
+		H.yield()
 		match:step(DT)
 		if match.phase ~= "running" then
 			break

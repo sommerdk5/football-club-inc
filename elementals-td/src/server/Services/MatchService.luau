@@ -18,6 +18,7 @@ local HttpService = game:GetService("HttpService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Snapshot = require(Shared.Net.Snapshot)
+local Layout = require(Shared.Logic.Layout)
 local MatchLogic = require(Shared.Logic.Match)
 local Waves = require(Shared.Logic.Waves)
 
@@ -37,7 +38,9 @@ local SNAPSHOT_INTERVAL = 1 / Config.Match.snapshotRate
 local POST_MATCH_SECONDS = 45
 local ROSTER_WAIT_SECONDS = 30
 local MAX_TICK_ERRORS = 20
-local PARK_CFRAME = CFrame.new(-800, 400, -800)
+-- Avatars are parked anchored just below the middle of the board field: hidden under the
+-- ground, but close enough that content streaming (if enabled) still covers every board.
+local PARK_CFRAME = CFrame.new((Layout.boardCenter(1) + Layout.boardCenter(Config.Match.maxPlayers)) / 2 - Vector3.new(0, 30, 0))
 
 local serverMode = "lobby" -- "lobby" (Studio in-process matches) | "match" (reserved server)
 local contexts: { any } = {}
@@ -121,10 +124,10 @@ local function detach(ctx: any, player: Player)
 	end
 end
 
-local function towersOf(board: any): { any }
-	local list = {}
+-- Appends one board's towers to a flat list; every entry carries its owner (client contract).
+local function towersOf(board: any, owner: string, list: { any }): { any }
 	for _, t in board.towers do
-		table.insert(list, { id = t.id, x = t.x, y = t.y, element = t.element, level = t.level })
+		table.insert(list, { owner = owner, id = t.id, x = t.x, y = t.y, element = t.element, level = t.level })
 	end
 	return list
 end
@@ -133,7 +136,7 @@ local function initPayload(ctx: any, pid: string): any
 	local m = ctx.match
 	local towers = {}
 	for _, id in m.order do
-		towers[id] = towersOf(m.players[id].board)
+		towersOf(m.players[id].board, id, towers)
 	end
 	return {
 		matchId = ctx.id,
@@ -146,7 +149,7 @@ local function initPayload(ctx: any, pid: string): any
 		wave = m.waveIndex,
 		nextWaveIn = m:timeToNextWave(),
 		phase = m.phase,
-		towers = towers, -- current towers per player, so a rejoining client can rebuild its view
+		towers = towers, -- flat { owner, id, x, y, element, level } list so a rejoining client can rebuild its view
 	}
 end
 
@@ -206,7 +209,8 @@ local function sendSnapshots(ctx: any)
 				remote:FireClient(player, buf)
 			end
 			local view = ctx.views[player]
-			if view and view ~= pid then
+			-- The inspected opponent board is sent at half rate to save bandwidth (REVIEW M4).
+			if view and view ~= pid and ctx.snapshotFrame % 2 == 0 then
 				for _, buf in packets(view) do
 					remote:FireClient(player, buf)
 				end

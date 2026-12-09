@@ -15,6 +15,6 @@ Nothing may be published until every gate is **Passed** with evidence and the ow
 | 9 | Server load within documented limits | Not measured | MicroProfiler / Developer Console numbers in PERFORMANCE.md |
 | 10 | All assets have clear rights | Procedural parts only; no audio yet | Asset register |
 | 11 | Current Roblox publishing requirements verified | Not started | Experience questionnaire / maturity label, Creator Hub settings |
-| 12 | Independent reviewer approves the RC | Pre-RC review in REVIEW.md | Review of the actual RC |
+| 12 | Independent reviewer approves the RC | Pre-RC review done 9 Dec (REVIEW.md): ready for a first Studio run, **not** for release; C1/M2/M3 fixed since | Review of the actual RC |
 
 Rollback plan: see SETUP.md §8.

@@ -96,6 +96,7 @@ return function(T)
 		it("gold never goes negative over a long mixed match", function()
 			local m = H.newMatch(2, 7)
 			for _ = 1, 600 do
+				H.yield()
 				m:command("p1", { type = "send", monster = "grunt", quantity = "MAX", target = "p2" })
 				m:command("p2", { type = "place", x = math.random(1, 20), y = math.random(1, 20), element = "Fire" })
 				m:step(H.DT * 5)

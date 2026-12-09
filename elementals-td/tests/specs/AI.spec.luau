@@ -27,6 +27,7 @@ return function(T)
 				local m = botMatch({ d }, 3, nil)
 				local b = m.players.bot1.board
 				for _ = 1, 10 * 60 * 6 do -- six minutes
+					H.yield()
 					m:step(H.DT)
 					expect(b.gold >= 0).toBeTruthy()
 					expect(b.grid.dist[b.grid.entrance] < math.huge).toBeTruthy()
@@ -41,6 +42,7 @@ return function(T)
 		it("a 10-bot match (one of each level, plus extras) finishes", function()
 			local m = botMatch({ "Beginner", "Easy", "Normal", "Hard", "Expert", "Legendary", "Normal", "Hard", "Easy", "Expert" }, 11, 3 * 3600)
 			while m.phase == "running" do
+				H.yield()
 				m:step(H.DT)
 			end
 			expect(m.phase).toBe("ended")

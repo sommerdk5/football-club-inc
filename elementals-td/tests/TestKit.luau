@@ -72,6 +72,9 @@ function TestKit.run(): (number, number, { string })
 	local passed, failed, failures = 0, 0, {}
 	for _, suite in suites do
 		for _, case in suite.cases do
+			if task then
+				task.wait() -- yield between cases so long suites never hit the script timeout
+			end
 			local ok, err = pcall(case.fn)
 			if ok then
 				passed += 1
