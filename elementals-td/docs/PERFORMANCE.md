@@ -8,7 +8,7 @@
 * Route recomputation is a 400-cell BFS only on place/sell.
 * Hard caps: 300 alive monsters per board, 600 alive+queued+in-transit, 50 per purchase.
 * Network: monster snapshots 12 bytes/monster, chunks of ≤64 monsters (≤776 bytes) over UnreliableRemoteEvent, only for the boards a client views; state at 4 Hz; events batched per tick.
-* Client: pooled monster parts (≤300 per board), bulk position updates, health bars only when zoomed in.
+* Client: see "Client budget" below (level of detail per board, pooled parts, one BulkMoveTo per frame, adaptive quality).
 
 ## Worst case to measure (per match server)
 10 boards × 300 monsters × ~150 towers, 30+ minute matches, simultaneous "send to all" from every player.
@@ -16,3 +16,35 @@ Rough bandwidth estimate (to be confirmed): a client viewing two full boards rec
 
 ## Measurements required before release (gate 9)
 Server heartbeat time (MicroProfiler / Developer Console → Server Stats) for the worst case; server memory; per-client network receive (Developer Console → Network); client FPS on a low-end phone, a tablet and a PC. Record numbers and set budgets here.
+
+## Client budget (targets – to be MEASURED, not achieved)
+
+Owner: client performance track. Everything below is a design target derived from reading the code; none of it has been measured. Fill the "measured" column from Studio (MicroProfiler, Developer Console → Memory/Render) and real devices before release.
+
+### How the client bounds its cost (REVIEW M5)
+* **Level of detail per board.** Full tower models (4–9 Parts, one SurfaceGui with 4 objects shown only within 70 studs, one level badge from level 2) exist only for **my board** and the **inspected board** (State.viewing), plus a 4 s grace period for the board just left. Every other board shows **one Part per tower** in the element's silhouette (spire/diamond, dome/ball, block, upright ring/disc), tinted by level, no GUIs. Chosen over "outline only" because the overview of opponents' mazes is competitive information and costs one Part per tower.
+* **No hitches when switching boards.** Tower data for all boards is always in State. Upgrades/downgrades are queued and processed with a per-frame budget (high: ≤ 32 towers and ≤ 1.5 ms; low: ≤ 12 and ≤ 1 ms). The old representation stays visible until the new one exists. Full models and proxies are pooled (unparented, reused with PivotTo); pools are capped (60 full models per element, 400 proxies) and destroyed when leaving the match. Own-board place/upgrade/sell is applied immediately.
+* **Monsters.** One Part per monster (+ one gold ground ring per boss), pooled in a shared free list (a board that is no longer viewed returns its parts immediately; the surplus above 160 / 100 free parts is destroyed 8 per frame after 10 s). At most 48 new Parts are created per snapshot (a huge wave fills in over a few snapshots). All moving parts are moved with **one `workspace:BulkMoveTo` per frame**; parts that reached their interpolation target are skipped until the next snapshot. Facing is computed per snapshot, not per frame.
+* **No per-frame allocations** in the render step: reused arrays for BulkMoveTo, pooled monster records, no closures/tables per frame (CFrame values for moved parts are unavoidable). Health bars (pooled BillboardGuis) update at snapshot rate only, only on the focused board, only when zoomed in (bosses always).
+* **Attack cues** (cosmetic): only the focused board, scan ≤ 10 Hz, ≤ 10 cues per scan, fixed pool of 40 Parts created at start, 0.12 s lifetime, off in low quality.
+* **Route line**: merged straight runs (one Part per straight segment); redrawn only when the route, its colour or the quality changes (previously redrawn on every snapshot while the mouse was off the board).
+* `CastShadow = false` on every client-created Part (towers, proxies, monsters, cues, route).
+
+### Adaptive quality (`src/client/Controllers/Quality.luau`)
+* **Low** when: LocalPlayer attribute `ETD_Quality = "low"` (`"high"` forces high); or touch without mouse and min(viewport) < 600 px (phone); or the averaged frame time (≈1 s EMA of Heartbeat dt) stays above **20 ms** for 4 s during a match after a 6 s warm-up. Auto-low is one-way per session (no flapping).
+* **Low quality changes**: no attack cues; SmoothPlastic instead of Glass on monsters and instead of Neon on boss rings; shield shown as an opaque colour shift instead of transparency; opaque, thinner route line; ≤ 24 health bars instead of 60; level badges only on my board; SurfaceGui/badge draw distances 50/150 instead of 70/175; smaller tower-LOD budget; fewer spare monster parts kept.
+* **Diagnostics**: `workspace.ETD_Client` carries attributes `FrameMs`, `Quality`, `Reason`, `FullTowers`, `ProxyTowers`, `Monsters`, `Cues`, `TowerQueue`, `FreeMonsterParts`, refreshed every 2 s (client-side only).
+
+### Targets (to measure)
+| Metric | Target | Where to measure | Measured |
+|---|---|---|---|
+| Client frame time, PC, 10 boards late game (≈171 towers each, 300 monsters on own + inspected) | ≤ 16.7 ms (60 FPS) | MicroProfiler / `FrameMs` | – |
+| Client frame time, mid-range phone, same scene, low quality | ≤ 33 ms (30 FPS), no frame > 100 ms when switching boards | device + `FrameMs` | – |
+| Render step `ETD_Monsters` (monsters + cues + LOD queue) | ≤ 2 ms PC, ≤ 4 ms phone | MicroProfiler label `ETD_Monsters` | – |
+| Client-created Parts, 10 boards late game | ≈ 1 900 (2 full boards) + ≈ 1 400 proxies + ≤ 600 monsters + 100 fx ≈ **4 000** (was ≈ 12 000 + 600) | `workspace.ETD_Client` descendants | – |
+| Client GUI objects on towers | ≈ 342 × 8 (2 boards; only badges render at default zoom) (was ≈ 22 000) | Developer Console → Memory → Gui | – |
+| Hitch when switching the inspected board | no frame > 50 ms PC / 100 ms phone; full detail within ≈ 0.5 s | MicroProfiler | – |
+| Client memory after a 45 min match | no growth after the first 10 min (pools capped) | Developer Console → Memory | – |
+| Network receive per client (server-side, REVIEW M4) | ≤ 50 KB/s | Developer Console → Network | – |
+
+Test scene: 10-player solo-vs-AI match (9 Legendary bots) run past wave 30, a second client sending MAX of a cheap monster to the test player, flicking between opponents in the Players panel every second for 30 s, on a PC and on the slowest supported phone.

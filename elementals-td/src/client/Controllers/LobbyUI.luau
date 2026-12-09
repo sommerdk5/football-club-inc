@@ -500,7 +500,7 @@ function LobbyUI.start(c)
 	S.on("lobby", function()
 		refreshBoxes()
 		refreshVisible()
-		if gui.Enabled and not tutorial.Visible and Players.LocalPlayer:GetAttribute("TutorialSeen") ~= true and tutPage == 1 then
+		if gui.Enabled and not tutorial.Visible and Players.LocalPlayer:GetAttribute("TutorialSeen") ~= true and S.settings.tutorialSeen ~= true and tutPage == 1 then
 			LobbyUI.openTutorial()
 		end
 	end)

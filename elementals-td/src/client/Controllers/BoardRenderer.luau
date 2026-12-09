@@ -365,8 +365,13 @@ local function boardData(slot: number): Board
 	return b
 end
 
+-- Low quality drops only Glass (transparency/refraction cost); other materials keep their
+-- texture so e.g. the plated Armored still reads differently from the Tank.
 local function materialFor(look: any): Enum.Material
-	return if Quality.low then Enum.Material.SmoothPlastic else look.material
+	if Quality.low and look.material == Enum.Material.Glass then
+		return Enum.Material.SmoothPlastic
+	end
+	return look.material
 end
 
 local function applyLook(part: Part, look: any)

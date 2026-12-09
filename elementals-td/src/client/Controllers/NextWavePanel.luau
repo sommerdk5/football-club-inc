@@ -48,17 +48,9 @@ local function refresh()
 			LayoutOrder = i,
 		}, list)
 		Ui.corner(row, 10)
-		local swatch = Ui.make("Frame", {
-			Position = UDim2.fromOffset(8, 10),
-			Size = UDim2.fromOffset(40, 40),
-			BackgroundColor3 = Ui.monsterColor(def),
-		}, row)
-		Ui.round(swatch)
-		Ui.label(swatch, Ui.GLYPH[g.element] or Ui.GLYPH.Neutral, {
-			Size = UDim2.fromScale(1, 1),
-			TextSize = 20,
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
+		-- Same silhouette / colour / symbol vocabulary as the 3D monster (Looks).
+		local swatch = Ui.monsterIcon(row, def or { id = g.id, element = g.element }, 44)
+		swatch.Position = UDim2.fromOffset(6, 10)
 		local name = (g.name or g.id) .. "  ×" .. tostring(g.count)
 		if g.isBoss then
 			name ..= "  ·  " .. Ui.t("BOSS", nil, "BOSS")

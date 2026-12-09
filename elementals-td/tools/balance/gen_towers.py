@@ -40,19 +40,23 @@ VISUAL = {
 
 
 def special_for(element, lvl, base=None):
+    """Level scaling of the special. Every scaled value starts from the base table, so tuning
+    experiments can override it (run_matrix.py --tower-base)."""
     s = dict((base or BASE)[element]["special"])
     k = lvl - 1
     if s["kind"] == "splash_burn":
         # burnDps is a fraction of the hit damage per second
-        s["splashRadius"] = round(1.0 + 0.05 * k, 2)
-        s["burnDuration"] = round(3.0 + 0.1 * k, 2)
+        s["splashRadius"] = round(s["splashRadius"] + s.pop("splashRadiusPerLevel", 0.05) * k, 2)
+        s["burnDuration"] = round(s["burnDuration"] + 0.1 * k, 2)
     elif s["kind"] == "slow":
-        s["slowPct"] = round(min(0.25 + 0.02 * k, 0.43), 2)
-        s["slowDuration"] = round(2.0 + 0.1 * k, 2)
+        cap = s.pop("slowCap", 0.43)
+        s["slowPct"] = round(min(s["slowPct"] + s.pop("slowPerLevel", 0.02) * k, cap), 2)
+        s["slowDuration"] = round(s["slowDuration"] + 0.1 * k, 2)
     elif s["kind"] == "pierce":
-        s["armorPierce"] = round(min(0.5 + 0.04 * k, 0.86), 2)
+        cap = s.pop("pierceCap", 0.86)
+        s["armorPierce"] = round(min(s["armorPierce"] + s.pop("piercePerLevel", 0.04) * k, cap), 2)
     elif s["kind"] == "chain":
-        s["chainTargets"] = 1 + k // 3  # 1,1,1,2,2,2,3,3,3,4
+        s["chainTargets"] = s["chainTargets"] + k // s.pop("chainEveryLevels", 3)  # 1,1,1,2,2,2,3,3,3,4
     return s
 
 
@@ -68,8 +72,8 @@ def build(base_table=None, level_costs=None, damage_growth=None, damage_scale=1.
         total = 0
         for lvl in range(1, 11):
             total += level_costs[lvl - 1]
-            dmg = round(base["damage"] * damage_scale * growth ** (lvl - 1), 1)
-            rng = round(base["range"] + 0.1 * (lvl - 1), 2)
+            dmg = round(base["damage"] * damage_scale * base.get("damageGrowth", growth) ** (lvl - 1), 1)
+            rng = round(base["range"] + base.get("rangePerLevel", 0.1) * (lvl - 1), 2)
             levels.append(dict(
                 level=lvl,
                 cost=level_costs[lvl - 1],

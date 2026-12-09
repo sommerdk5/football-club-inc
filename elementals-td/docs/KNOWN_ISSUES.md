@@ -5,16 +5,23 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 ## Open – must be solved before public release
 | ID | Issue | Plan |
 |---|---|---|
-| REVIEW M1 | A player who leaves the match server before it ends (forfeit/eliminated → lobby) usually holds their profile lock in the lobby, so the match server skips saving their result. | Per-user results inbox (separate DataStore key) merged by whichever server owns the profile. |
-| REVIEW M4 | Snapshot bandwidth at the 300-monster cap (~78 KB/s before the 5 Hz inspect change; still ~50+ KB/s for own full board). | Measure first; then smaller ids/positions, delta encoding, or a lower cap. |
-| REVIEW M5 | All towers on all ten boards are rendered as full models – heavy on phones late game. | Full models only for own + inspected board; simple markers elsewhere. |
+| REVIEW M4 | Snapshot bandwidth: estimated worst case now ~39 KB/s per player (was ~78). Not measured. | Measure in Studio; proposed 7-byte monster record (-42 %) is ready to apply if needed. |
 | REVIEW M6 | Balance: sends rarely decide games; 2-player mono-element imbalance (Air 78 % vs Water 22 %); AI order not monotone in 10-player FFA; Beginner AI likely too strong for new players. Based on 4–6 seeds. | Owner questions Q-ELEMENT-2P, Q-SENT, Q-PILEON; real playtest data. |
 | — | Nothing has run in Studio; live teleport, MemoryStore, DataStore locking untested. | M1–M3 in PLAN.md. |
-| — | No audio assets (system is silent until asset ids are filled in). | Q-AUDIO. |
-| — | Settings (music/SFX volume) and "tutorial seen" are client attributes only, not saved. | Store in profile. |
-| — | "New match" currently behaves like "Back to lobby". | Matchmake into a free box. |
+| — | No audio files yet: 11 music + 85 SFX must be produced by a composer/sound designer under a written rights contract and uploaded by AS Studio (AUDIO_PLAN.md §9). The system runs silently until then. | Owner commissions audio (O-5). |
+| — | A reserved match server shuts down when its last human leaves: if every human disconnects (always the case in solo vs AI), the match is recorded as aborted and the 60 s reconnect cannot work. | Decide: accept for solo, or keep solo matches in the lobby server. |
+| — | If a match server crashes without a clean shutdown, results of players still in it are lost. | Periodic checkpoint to the inbox (post-alpha). |
+| — | Element symbols are emoji and render differently per platform; ~340 level badges late game may be heavy on phones. | Replace with uploaded icons (needs artist); measure. |
+| — | Balance retuning for O-1/O-2 in progress (baseline: Air 94 % vs Water 22 % in 2p; offensive play 0/66 FFA wins). | Track A. |
 | — | Only one map; logo not designed. | Phase 4/7. |
 | — | 12 minor review items (edge panning dead code, juggle limit vs. legitimate mid-wave rebuilding, farmable solo wins, client-relayed teleport fallback, …). | See REVIEW.md "Minor". |
+
+## Fixed on 9 Dec (tracks B–E)
+* **M1** – results of early leavers: per-user results inbox, merged by the profile-lock owner; exactly once via match ids (MULTIPLAYER.md).
+* **M5** – full tower models only for own + inspected board, one-part proxies elsewhere, pooled and rate-limited switching; adaptive low-quality mode.
+* Settings and tutorial flag saved in the profile; mute toggles.
+* "New match" auto-joins a free waiting box; client teleport data no longer trusted for rosters; lobby races (leave/configure during start, stuck teleports, restarted reserved servers).
+* Edge panning works (m1).
 
 ## Fixed after the review
 * **C1** – rejoin lost all towers: server now sends a flat tower list with `owner` (`MatchService.initPayload`).

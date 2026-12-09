@@ -482,8 +482,20 @@ end
 
 local function onPlayerAdded(player: Player)
 	local userId = player.UserId
-	if profiles[userId] then
-		return
+	local existing = profiles[userId]
+	if existing then
+		if not (existing.released or existing.removed) then
+			return -- already loaded for this session
+		end
+		-- Fast rejoin to the same server while the old session is still being flushed: wait for it,
+		-- then load afresh (the lock was just released).
+		local deadline = os.clock() + 30
+		while profiles[userId] == existing and os.clock() < deadline do
+			task.wait(0.2)
+		end
+		if profiles[userId] ~= nil or player.Parent ~= Players then
+			return
+		end
 	end
 	local prof: Profile = {
 		userId = userId,

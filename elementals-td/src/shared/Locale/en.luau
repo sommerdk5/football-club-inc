@@ -137,4 +137,7 @@ return {
 	ERR_NO_FREE_SEATS = "Not enough free seats for that many AI players",
 	LINEUP_CHANGED = "A player left - the match was not started",
 	MATCH_ALREADY_OVER = "That match is already over",
+	AUDIO_MUTED = "muted",
+	AUDIO_ON = "On",
+	AUDIO_OFF = "Off",
 }

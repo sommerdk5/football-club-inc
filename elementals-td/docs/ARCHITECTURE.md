@@ -113,6 +113,8 @@ Server → client: `LobbyState`, `MatchInit`, `MatchEvents` (batched each tick, 
 
 Player ids inside a match are `tostring(UserId)`; bots are `"bot1".."bot9"`.
 
+Added 9 Dec: `LobbyConfigureBox({ai = {difficulty…}})` (host adds AI fillers), `SaveSettings` / `ProfileSettings` (audio volumes, mutes, tutorial flag). `LobbyState` boxes carry `bots`, `humans`, `ranked`; `MatchInit` and `MatchResults` carry `ranked`. Full lobby/AI/ranked/results flow: `MULTIPLAYER.md`.
+
 ## 6. Place topology (Decisions 26, 62, 63, brief §8)
 
 One place file, two runtime modes decided at boot:
@@ -128,6 +130,9 @@ Reconnect: the lobby stores `matchId → accessCode` and `userId → matchId` in
 Controllers are plain modules started by `init.client.luau`. The client never decides anything: it renders server state, shows previews computed with the shared `Placement.check` against its last known state, and sends intents. The camera is an RTS-style angled top-down camera (`CameraType.Scriptable`); the avatar is parked and hidden during matches (Decision 36). Touch: one finger tap = place/select, one-finger drag from a selected tower button = row placement, two fingers = pan/zoom; camera drag and placement are separate gestures (brief §9).
 
 ## 8. Persistence (alpha scope)
+
+Results reach the profile exactly once through either a direct write (this server holds the lock) or a per-user results inbox merged by the lock owner; see `MULTIPLAYER.md`.
+
 
 `ProfileService` uses DataStoreService with session locking via `UpdateAsync`, a schema `version` field with migrations, retry with backoff, and per-match idempotency (`lastMatchIds` ring buffer) so a match result is applied at most once. Datastore names carry an environment suffix (`_dev`, `_test`, `_prod`) from a server attribute so dev/test/prod data never mix. Only gameplay statistics are stored; no personal data.
 

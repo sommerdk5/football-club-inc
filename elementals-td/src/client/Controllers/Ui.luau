@@ -12,6 +12,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Locale = require(Shared:WaitForChild("Locale"))
 local Config = require(Shared:WaitForChild("Config"))
 
+local Looks = require(script.Parent.Looks)
+
 local Ui = {}
 
 Ui.Theme = {
@@ -281,6 +283,75 @@ function Ui.elementIcon(parent: Instance?, el: string, size: number): Frame
 		TextSize = math.floor(size * 0.5),
 		ZIndex = 2,
 	})
+	return holder
+end
+
+-- Monster icon in the same vocabulary as the 3D look (Looks.monster): body colour, silhouette
+-- family (ball / block / diamond / disc / puck / column / wedge / spike), element-coloured rim
+-- + element symbol, and a gold rim + crown for bosses.
+function Ui.monsterIcon(parent: Instance?, def: any, size: number): Frame
+	local holder = Ui.make("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(size, size),
+	}, parent)
+	local look = def and Looks.monster[def.id]
+	local family = look and look.family or "ball"
+	local boss = look ~= nil and look.boss == true
+	local element = def and def.element or "Neutral"
+	local shape = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = Ui.monsterColor(def),
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0.86, 0.86),
+	}, holder)
+	if family == "ball" then
+		Ui.round(shape)
+	elseif family == "block" then
+		Ui.corner(shape, math.max(2, size // 10))
+	elseif family == "diamond" or family == "spike" then
+		shape.Size = UDim2.fromScale(0.64, 0.64)
+		shape.Rotation = 45
+		Ui.corner(shape, if family == "diamond" then 4 else 0)
+	elseif family == "disc" then
+		shape.BackgroundTransparency = 1
+		Ui.round(shape)
+	elseif family == "puck" then
+		shape.Size = UDim2.fromScale(0.9, 0.58)
+		Ui.round(shape)
+	elseif family == "column" then
+		shape.Size = UDim2.fromScale(0.52, 0.9)
+		Ui.corner(shape, math.max(3, size // 6))
+	elseif family == "wedge" then
+		shape.Size = UDim2.fromScale(0.8, 0.5)
+		shape.Rotation = -25
+		Ui.corner(shape, 3)
+	end
+	local rim = if boss then Ui.Theme.gold elseif family == "disc" then Ui.monsterColor(def):Lerp(Color3.fromRGB(120, 170, 220), 0.4)
+		else Ui.elementColor(element):Lerp(Color3.new(0, 0, 0), 0.2)
+	Ui.make("UIStroke", {
+		Color = rim,
+		Thickness = if boss or family == "disc" then math.max(3, size * 0.08) else 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, shape)
+	Ui.label(holder, Ui.GLYPH[element] or Ui.GLYPH.Neutral, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextSize = math.floor(size * 0.45),
+		ZIndex = 2,
+	})
+	if boss then
+		Ui.label(holder, "♛", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.fromOffset(size, math.floor(size * 0.45)),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextSize = math.floor(size * 0.42),
+			TextColor3 = Ui.Theme.gold,
+			TextStrokeTransparency = 0.4,
+			ZIndex = 3,
+		})
+	end
 	return holder
 end
 

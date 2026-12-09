@@ -175,18 +175,9 @@ local function monsterRow(def: any, order: number)
 		refresh()
 	end)
 	local stroke = Ui.stroke(b, Ui.Theme.stroke, 1)
-	local swatch = Ui.make("Frame", {
-		Position = UDim2.fromOffset(8, 10),
-		Size = UDim2.fromOffset(40, 40),
-		BackgroundColor3 = Ui.monsterColor(def),
-	}, b)
-	Ui.round(swatch)
-	Ui.stroke(swatch, Ui.elementColor(def.element):Lerp(Color3.new(0, 0, 0), 0.2), 2)
-	Ui.label(swatch, Ui.GLYPH[def.element] or Ui.GLYPH.Neutral, {
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 20,
-		TextXAlignment = Enum.TextXAlignment.Center,
-	})
+	-- Same silhouette / colour / symbol vocabulary as the 3D monster (Looks).
+	local swatch = Ui.monsterIcon(b, def, 44)
+	swatch.Position = UDim2.fromOffset(6, 10)
 	Ui.label(b, def.name, { Position = UDim2.fromOffset(56, 4), Size = UDim2.new(1, -130, 0, 22), Font = Ui.FONT_BOLD, TextSize = 16 })
 	Ui.label(b, Ui.t("TOWER_COST", { cost = def.cost }, "{cost} gold"), {
 		AnchorPoint = Vector2.new(1, 0),

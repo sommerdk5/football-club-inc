@@ -6,13 +6,9 @@
 --         "target" (id|"ALL"), "build" (element?), "selection" (sel?), "rowMode" (bool),
 --         "settings" (settings table, after the server's ProfileSettings)
 --
--- Settings (saved in the profile): State.settings mirrors { musicVolume, sfxVolume, musicMuted,
--- sfxMuted, tutorialSeen }. State.saveSettings(partial) updates and sends SaveSettings
--- (debounced). For controllers that still use LocalPlayer attributes (MusicVolume, SfxVolume,
--- MusicMuted, SfxMuted, TutorialSeen) the attributes are kept in sync both ways.
-local Players = game:GetService("Players")
+-- Settings: State.settings mirrors the profile's { musicVolume, sfxVolume, musicMuted, sfxMuted,
+-- tutorialSeen } (ProfileSettings). Audio owns saving; State.saveSettings routes to it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -408,115 +404,44 @@ function State.start(ctx)
 		State.fire("notify", n)
 	end)
 	Net.on(Net.Remotes.S2C_UNRELIABLE.MonsterSnapshot, State.onSnapshot)
-	Net.on(S2C.ProfileSettings, function(p)
-		State.onProfileSettings(p, ctx)
-	end)
-	State.startSettingsBridge(ctx)
+	settingsCtx = ctx
+	Net.on(S2C.ProfileSettings, State.onProfileSettings)
 end
 
 -- ===== Settings ===========================================================================
+-- Audio owns the settings (panel, SaveSettings, applying volumes). State only mirrors the
+-- server's ProfileSettings for other controllers (topic "settings") and routes saves to Audio.
 
-local SETTINGS_ATTR = {
-	musicVolume = "MusicVolume",
-	sfxVolume = "SfxVolume",
-	musicMuted = "MusicMuted",
-	sfxMuted = "SfxMuted",
-	tutorialSeen = "TutorialSeen",
-}
-local SAVE_DEBOUNCE = 1.5
-local applyingSettings = false
-local dirty: { [string]: any } = {}
-local saveQueued = false
-local settingsNet: any = nil
+local settingsCtx: any = nil
 
-local function validSetting(k: string, v: any): boolean
-	local cur = State.settings[k]
-	if cur == nil or type(v) ~= type(cur) then
-		return false
+function State.onProfileSettings(p: any)
+	if type(p) ~= "table" then
+		return
 	end
-	return type(v) ~= "number" or (v == v and v >= 0 and v <= 1)
+	for k, cur in State.settings do
+		local v = p[k]
+		if type(v) == type(cur) and (type(v) ~= "number" or (v == v and v >= 0 and v <= 1)) then
+			State.settings[k] = v
+		end
+	end
+	State.fire("settings", State.settings)
 end
 
--- Partial update: State.saveSettings({ musicVolume = 0.3 }). Sent to the server debounced.
+-- Partial update, e.g. State.saveSettings({ tutorialSeen = true }).
 function State.saveSettings(partial: { [string]: any })
 	if type(partial) ~= "table" then
 		return
 	end
-	local changed = false
 	for k, v in partial do
-		if validSetting(k, v) and State.settings[k] ~= v then
+		if State.settings[k] ~= nil and type(State.settings[k]) == type(v) then
 			State.settings[k] = v
-			dirty[k] = v
-			changed = true
 		end
 	end
-	if not changed or not settingsNet then
-		return
-	end
-	if not saveQueued then
-		saveQueued = true
-		task.delay(SAVE_DEBOUNCE, function()
-			saveQueued = false
-			local payload = dirty
-			dirty = {}
-			if next(payload) then
-				settingsNet.send(settingsNet.Remotes.C2S.SaveSettings, payload)
-			end
-		end)
-	end
-end
-
-local function pushToAudio(ctx: any)
-	local audio = ctx and ctx.Audio
-	if audio and type(audio.applySettings) == "function" then
-		pcall(audio.applySettings, State.settings)
-		return
-	end
-	-- Fallback while Audio has no applySettings: drive its SoundGroups directly.
-	local s = State.settings
-	local music = SoundService:FindFirstChild("ETD_Music")
-	if music and music:IsA("SoundGroup") then
-		music.Volume = if s.musicMuted then 0 else s.musicVolume
-	end
-	local sfx = SoundService:FindFirstChild("ETD_Sfx")
-	if sfx and sfx:IsA("SoundGroup") then
-		sfx.Volume = if s.sfxMuted then 0 else s.sfxVolume
-	end
-end
-
-function State.onProfileSettings(p: any, ctx: any)
-	if type(p) ~= "table" then
-		return
-	end
-	applyingSettings = true
-	local lp = Players.LocalPlayer
-	for k, attr in SETTINGS_ATTR do
-		local v = p[k]
-		if validSetting(k, v) then
-			State.settings[k] = v
-			lp:SetAttribute(attr, v)
-		end
-	end
-	applyingSettings = false
-	pushToAudio(ctx)
-	State.fire("settings", State.settings)
-end
-
--- Controllers that only write LocalPlayer attributes (Audio sliders, tutorial flag) are saved too.
-function State.startSettingsBridge(ctx: any)
-	settingsNet = ctx.Net
-	local lp = Players.LocalPlayer
-	for k, attr in SETTINGS_ATTR do
-		lp:GetAttributeChangedSignal(attr):Connect(function()
-			if applyingSettings then
-				return
-			end
-			local v = lp:GetAttribute(attr)
-			if type(v) == "number" then
-				v = math.clamp(v, 0, 1)
-			end
-			State.saveSettings({ [k] = v })
-		end)
+	local audio = settingsCtx and settingsCtx.Audio
+	if audio and type(audio.updateSettings) == "function" then
+		audio.updateSettings(partial) -- debounced SaveSettings with the full settings table
+	elseif settingsCtx then
+		settingsCtx.Net.send(settingsCtx.Net.Remotes.C2S.SaveSettings, partial)
 	end
 end
 

@@ -14,7 +14,7 @@ Remotes.C2S = table.freeze({
 	LobbyLeaveBox = "LobbyLeaveBox", -- ()
 	LobbyStart = "LobbyStart", -- () host only
 	LobbyStartSolo = "LobbyStartSolo", -- ({ ai: number (0..9), difficulty: string } | { ai: { string } } per-bot difficulties)
-	LobbyConfigureBox = "LobbyConfigureBox", -- host only: ({ ai: { difficulty: string } })  AI fillers for free seats
+	LobbyConfigureBox = "LobbyConfigureBox", -- host only: ({ ai: { string } }) list of difficulty names, one per AI filler seat
 	SaveSettings = "SaveSettings", -- ({ musicVolume: 0..1, sfxVolume: 0..1, musicMuted: bool, sfxMuted: bool, tutorialSeen: bool })
 	MatchCommand = "MatchCommand", -- ({ seq: number, type: string, ... })  see Match.command
 	MatchPostChoice = "MatchPostChoice", -- ("rematch" | "newMatch" | "lobby" | "spectate")
@@ -23,7 +23,7 @@ Remotes.C2S = table.freeze({
 
 -- RemoteEvents, server -> client (reliable)
 Remotes.S2C = table.freeze({
-	LobbyState = "LobbyState", -- ({ boxes: { BoxState } })
+	LobbyState = "LobbyState", -- ({ boxes: { { id, players, host, hostName, count, max, status, bots: { string }, humans, ranked } } })
 	MatchInit = "MatchInit", -- ({ matchId, you, slots: { [playerId]: slot }, players: PublicState[], firstWaveAt })
 	MatchEvents = "MatchEvents", -- ({ Event })  batched per server tick
 	MatchState = "MatchState", -- ({ time, wave, nextWaveIn, public: PublicState[], private: { gold, income, lives }, nextWave: WaveDescription[] })
