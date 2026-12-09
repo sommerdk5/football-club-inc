@@ -7,9 +7,13 @@
 --
 -- Layout: u8 boardCount, then per board: u8 slot, u16 frame, u8 chunk (1-based), u8 chunks,
 -- u16 count, then per monster:
---   u32 id | u8 typeIndex | u16 x*100 | u16 y*100 | u8 hp (0..255 of max) | u8 flags
+--   u32 id | u8 typeIndex | u16 x*100 | u16 y*100 | u8 hp (0..255 of max) | u8 flags | u8 hpCode
 -- flags: bit0 slowed, bit1 burning, bit2 shielded, bit3 juggled
+-- hpCode (9 Dec, playtest 1): the formerly reserved, always-zero last byte now says which
+-- difficulty curve scaled the monster so the client can show its exact max HP
+-- (MonsterStats.codeFor / MonsterStats.maxHp; 0 = unknown). Record size and layout are unchanged.
 local Config = require(script.Parent.Parent.Config)
+local MonsterStats = require(script.Parent.Parent.Logic.MonsterStats)
 
 local Snapshot = {}
 
@@ -61,14 +65,14 @@ function Snapshot.encode(boards: { { slot: number, monsters: { any }, frame: num
 			buffer.writeu16(buf, o + 7, math.clamp(math.floor(m.py * 100 + 0.5), 0, 65535))
 			buffer.writeu8(buf, o + 9, math.clamp(math.floor(m.hp / m.maxHp * 255 + 0.5), 0, 255))
 			buffer.writeu8(buf, o + 10, flags)
-			buffer.writeu8(buf, o + 11, 0)
+			buffer.writeu8(buf, o + 11, MonsterStats.codeFor(m))
 			o += PER
 		end
 	end
 	return buf
 end
 
--- Returns out, meta: out = { [slot] = { {id, typeId, x, y, hp (0..1), flags} } },
+-- Returns out, meta: out = { [slot] = { {id, typeId, x, y, hp (0..1), flags, hpCode} } },
 -- meta = { [slot] = { frame, chunk, chunks } }. Defensive against truncated input.
 function Snapshot.decode(buf: buffer): ({ [number]: { any } }, { [number]: any })
 	local out = {}
@@ -100,6 +104,7 @@ function Snapshot.decode(buf: buffer): ({ [number]: { any } }, { [number]: any }
 				y = buffer.readu16(buf, o + 7) / 100,
 				hp = buffer.readu8(buf, o + 9) / 255,
 				flags = buffer.readu8(buf, o + 10),
+				hpCode = buffer.readu8(buf, o + 11),
 			})
 			o += PER
 		end

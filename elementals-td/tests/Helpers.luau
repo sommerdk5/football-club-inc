@@ -15,6 +15,7 @@ H.TowerStats = require(Shared.Logic.TowerStats)
 H.Rating = require(Shared.Logic.Rating)
 H.Rng = require(Shared.Logic.Rng)
 H.Snapshot = require(Shared.Net.Snapshot)
+H.MonsterStats = require(Shared.Logic.MonsterStats)
 
 local DT = 1 / H.Config.Match.tickRate
 H.DT = DT

@@ -21,6 +21,25 @@ return function(T)
 			expect(list[2].flags).toBe(2 + 4 + 8)
 		end)
 
+		it("carries the max-HP code in the former spare byte without growing the record", function()
+			local hpMult = H.Waves.hpMult(10) * H.Config.Waves.bossHpScale
+			local titanMax = H.Config.monsterById.titan.hp * hpMult
+			local sentMult = H.Waves.sentHpMult(7)
+			local mons = {
+				{ id = 1, typeId = "titan", px = 1, py = 1, hp = titanMax / 2, maxHp = titanMax, hpMult = hpMult, wave = 10, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false },
+				{ id = 2, typeId = "tank", px = 2, py = 2, hp = 1, maxHp = 420 * sentMult, hpMult = sentMult, wave = nil, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false },
+				{ id = 3, typeId = "grunt", px = 3, py = 3, hp = 1, maxHp = 123, hpMult = 1, wave = 4, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false },
+			}
+			local buf = H.Snapshot.encode({ { slot = 1, monsters = mons } })
+			expect(buffer.len(buf)).toBe(1 + 7 + 3 * 12)
+			local list = H.Snapshot.decode(buf)[1]
+			expect(list[1].hpCode).toBe(10)
+			expect(H.MonsterStats.maxHp("titan", list[1].hpCode)).toBe(titanMax)
+			expect(list[2].hpCode).toBe(H.MonsterStats.SENT + 7)
+			expect(H.MonsterStats.maxHp("tank", list[2].hpCode)).toBe(420 * sentMult)
+			expect(list[3].hpCode).toBe(0) -- maxHp does not match its wave: unknown, never a wrong number
+		end)
+
 		it("ignores truncated buffers instead of erroring", function()
 			local buf = buffer.create(1 + 7 + 5)
 			buffer.writeu8(buf, 0, 1) -- one board
