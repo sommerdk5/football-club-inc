@@ -6,6 +6,9 @@
 --     All controls are >= Ui.TAP tall for phones.
 --   * After "New match" (State.wantNewMatch) the server auto-joins a waiting box; if it could not,
 --     the best free box is highlighted here.
+--   * Playtest 1: the title sits on a panel backdrop (readable over the 3D lobby signboards), and
+--     on wide screens the header starts right of the default chat window and the match list
+--     starts below it (Ui.layout.chatRight / chatBottom), so chat no longer covers the list.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -373,8 +376,10 @@ function LobbyUI.start(c)
 	gui.Enabled = false
 
 	local header = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 70) }, root)
-	Ui.label(header, Ui.t("GAME_TITLE"), { Size = UDim2.new(1, -200, 0, 40), Font = Ui.FONT_BOLD, TextSize = 36, TextColor3 = Ui.Theme.accent })
-	Ui.label(header, Ui.t("SLOGAN"), { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, -200, 0, 24), Font = Ui.FONT_BOLD, TextSize = 17, TextColor3 = Ui.Theme.textDim })
+	local titleBack = Ui.panel(header, { Size = UDim2.new(1, -200, 1, 0), BackgroundTransparency = 0.12 })
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingTop = UDim.new(0, 2) }, titleBack)
+	Ui.label(titleBack, Ui.t("GAME_TITLE"), { Size = UDim2.new(1, 0, 0, 40), Font = Ui.FONT_BOLD, TextSize = 34, TextColor3 = Ui.Theme.accent, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	Ui.label(titleBack, Ui.t("SLOGAN"), { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 24), Font = Ui.FONT_BOLD, TextSize = 17, TextColor3 = Ui.Theme.textDim, TextTruncate = Enum.TextTruncate.AtEnd })
 	local hb = Ui.make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(190, Ui.TAP) }, header)
 	Ui.list(hb, true, 6, Enum.HorizontalAlignment.Right)
 	Ui.button(hb, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 1 }, LobbyUI.openTutorial)
@@ -485,11 +490,17 @@ function LobbyUI.start(c)
 	end)
 
 	Ui.onLayout(function(L)
+		-- Wide screens: header right of the chat window, match list below it.
+		local hx = if L.chatRight > 0 then L.chatRight + 8 else 16
+		header.Position = UDim2.fromOffset(hx, 10)
+		header.Size = UDim2.new(1, -(hx + 16), 0, 70)
+		local boxTop = if L.chatRight > 0 then math.max(90, L.chatBottom + 8) else 90
+		boxesPanel.Position = UDim2.fromOffset(16, boxTop)
 		if L.compact then
-			boxesPanel.Size = UDim2.new(0.56, -24, 1, -106)
+			boxesPanel.Size = UDim2.new(0.56, -24, 1, -(boxTop + 16))
 			soloPanel.Size = UDim2.new(0.44, -8, 1, -106)
 		else
-			boxesPanel.Size = UDim2.new(0.6, -24, 1, -106)
+			boxesPanel.Size = UDim2.new(0.6, -24, 1, -(boxTop + 16))
 			soloPanel.Size = UDim2.new(0.4, -8, 1, -106)
 		end
 		tutorial.Size = UDim2.fromOffset(math.min(560, L.width - 24), math.min(260, L.height - 24))
