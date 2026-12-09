@@ -9,7 +9,7 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 | REVIEW M6 | Balance: sends rarely decide games; 2-player mono-element imbalance (Air 78 % vs Water 22 %); AI order not monotone in 10-player FFA; Beginner AI likely too strong for new players. Based on 4–6 seeds. | Owner questions Q-ELEMENT-2P, Q-SENT, Q-PILEON; real playtest data. |
 | — | Nothing has run in Studio; live teleport, MemoryStore, DataStore locking untested. | M1–M3 in PLAN.md. |
 | — | No audio files yet: 11 music + 85 SFX must be produced by a composer/sound designer under a written rights contract and uploaded by AS Studio (AUDIO_PLAN.md §9). The system runs silently until then. | Owner commissions audio (O-5). |
-| — | A reserved match server shuts down when its last human leaves: if every human disconnects (always the case in solo vs AI), the match is recorded as aborted and the 60 s reconnect cannot work. | Decide: accept for solo, or keep solo matches in the lobby server. |
+| — | A reserved match server shuts down when its last human leaves: if every human disconnects (always the case in solo vs AI), the match is recorded as aborted and the 60 s reconnect cannot work. | Accepted for the alpha (D-SOLO-RECONNECT); revisit after the alpha. |
 | — | If a match server crashes without a clean shutdown, results of players still in it are lost. | Periodic checkpoint to the inbox (post-alpha). |
 | — | Element symbols are emoji and render differently per platform; ~340 level badges late game may be heavy on phones. | Replace with uploaded icons (needs artist); measure. |
 | — | Balance retuning for O-1/O-2 in progress (baseline: Air 94 % vs Water 22 % in 2p; offensive play 0/66 FFA wins). | Track A. |

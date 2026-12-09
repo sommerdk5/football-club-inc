@@ -37,6 +37,7 @@ Two kinds of entries:
 | D-RNG | 08-12 | Park–Miller RNG for wave generation instead of `Random.new`. | Identical sequence in Python lets golden vectors cross-check Luau. | Rng.luau |
 | D-RATING | 08-12 | Rating = pairwise Elo across all placements, K/(n−1), provisional K for first 20 matches, repeat-opponent damping. | Dynamic, accounts for placement, opponent count and opponent rating (Decision 47). Post-alpha. | Rating.luau |
 | D-TESTS | 08-12 | Own 150-line test kit instead of TestEZ. | No external dependency; trivially replaceable. | tests/TestKit.luau |
+| D-SOLO-RECONNECT | 09-12 | Alpha: solo vs AI keeps running on its own reserved server. If the only human disconnects, the server closes and the match is recorded as aborted (no rating; solo is unranked anyway). Re-evaluate after the alpha (option: run solo matches on the lobby server). | Owner left the choice to the lead. Solo is unranked (O-4), so the loss is small, and keeping one match topology avoids new risk before 24 Dec. | MULTIPLAYER.md, KNOWN_ISSUES |
 
 ## Open questions for the project owner
 
