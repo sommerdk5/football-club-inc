@@ -9,8 +9,22 @@
 --   * Playtest 1: the title sits on a panel backdrop (readable over the 3D lobby signboards), and
 --     on wide screens the header starts right of the default chat window and the match list
 --     starts below it (Ui.layout.chatRight / chatBottom), so chat no longer covers the list.
+--   * Walkable lobby (playtest 1, "it felt like just clicking boxes"): three views, remembered for
+--     the session (module state; the ScreenGui never resets):
+--       compact (default) - slim side panel on the right with two accordion sections (Matches,
+--                           Solo); the centre of the screen (arena, pads, signs) stays visible;
+--       full              - the big two-panel menu (on demand, "⤢");
+--       hidden            - only the toolbar, a hint "Walk onto a coloured pad..." or, when in a
+--                           box, a small "You are in Box n" bar with Leave.
+--     Toolbar (top right, always visible): Menu/Hide (key M; Tab is the Roblox player list),
+--     ⤢/⤡, ?, ⚙ - every button >= Ui.TAP. Phones put the hint/status bar and toasts at the top
+--     (thumbstick and jump button live at the bottom); PC at the bottom centre.
+--   * Lobby toasts: server notices (BOX_JOINED/LEFT/SWITCHED, BOX_FULL, ...) are shown here; the
+--     HUD ScreenGui that used to show them is disabled in the lobby, so they were invisible.
+--   * The pad of your current box gets a local Highlight and a "YOUR BOX" billboard.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -22,11 +36,40 @@ local LobbyUI = {}
 local DIFFICULTIES = { "Beginner", "Easy", "Normal", "Hard", "Expert", "Legendary" }
 local TUTORIAL_PAGES = 4
 
+local MENU_KEY = Enum.KeyCode.M
+local SIDE_W = 360 -- compact side panel width (design px)
+local SOLO_H = 360 -- height the solo controls need; shorter areas scroll
+local MENU_W = 150 -- Menu/Hide button width
+
 local ctx: any
 local gui: ScreenGui
 local root: Frame
 local boxList: ScrollingFrame
 local soloPanel: Frame
+local boxesPanel: Frame
+local header: Frame
+local toolbar: Frame
+local menuBtn: TextButton
+local sizeBtn: TextButton
+local sidePanel: Frame
+local matchesHead: TextButton
+local soloHead: TextButton
+local soloBody: ScrollingFrame
+local soloContent: Frame
+local statusBar: Frame
+local statusLabel: TextLabel
+local statusLeave: TextButton
+local hintLabel: TextLabel
+local toastList: Frame
+local toastLayout: UIListLayout
+local padHighlight: Highlight? = nil
+local padTag: BillboardGui? = nil
+local currentMine: any = nil
+
+-- Session memory (module state survives match round trips; the ScreenGui has ResetOnSpawn off).
+local view = "compact" -- "hidden" | "compact" | "full"
+local lastOpenView = "compact"
+local section: string? = "matches" -- compact accordion: "matches" | "solo" | nil (both closed)
 local aiLabel: TextLabel
 local diffButtons: { [string]: TextButton } = {}
 local tutorial: Frame

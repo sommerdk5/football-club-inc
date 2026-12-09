@@ -183,4 +183,17 @@ return {
 	ATTACK_ARRIVES = "Sent {n} x {name} · arrives in {s}s",
 	WATCH = "Watch",
 	CLOSE = "Close",
+	-- Walkable lobby (menu toggle, compact side panel, pad feedback)
+	BOX_JOINED = "You joined Box {n}",
+	BOX_LEFT = "You left Box {n}",
+	BOX_SWITCHED = "You left Box {from} and joined Box {n}",
+	LOBBY_MENU = "Menu",
+	LOBBY_HIDE_MENU = "Hide",
+	LOBBY_KEY_HINT = "{label} ({key})",
+	LOBBY_EXPAND = "Show the big menu",
+	LOBBY_COMPACT = "Show the side menu",
+	LOBBY_WALK_HINT = "Walk onto a coloured pad to join a match",
+	LOBBY_IN_BOX = "You are in Box {n} · {seats}/{max}",
+	LOBBY_SECTION_BOX = "{title} · Box {n}",
+	YOUR_BOX = "YOUR BOX",
 }

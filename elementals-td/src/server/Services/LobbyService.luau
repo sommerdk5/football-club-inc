@@ -16,7 +16,15 @@
 --     SecurityService to { bots = { difficulty... } }; no bots = survival.
 --   * "New match" from the results screen arrives with autoJoin: the player is put into the
 --     best waiting box with a free human seat (see LobbyService.autoJoin).
---   * Join by touching a box pad or via the LobbyJoinBox remote.
+--   * Join by stepping on a box pad or via the LobbyJoinBox remote. Both run the same checks
+--     (tryJoin: busy player, box starting, box full, already in it, host hand-over) and share the
+--     LobbyJoinBox rate budget (SecurityService.consume). Pads add a per-player debounce, a longer
+--     pause after a refused pad join (no toast spam while walking on a full pad) and a pad block:
+--     after Leave / Join in the menu, the pad the player is standing on is ignored until they
+--     have walked off it (checked on TouchEnded by position, so no flicker).
+--   * Walking OFF a pad does NOT leave the box (playtest 1 decision): TouchEnded fires many times
+--     while an avatar moves, so auto-leave would flicker. Leave = the Leave button, or stepping on
+--     another pad (moves you to that box). Every join/leave/move gets a toast (BOX_JOINED, ...).
 --   * LobbyState is broadcast (coalesced per frame) on every change; pads mirror it.
 --   * Live servers reserve a match server and teleport; Studio runs the match in-process.
 local Players = game:GetService("Players")
@@ -37,8 +45,10 @@ local LobbyService = {}
 
 -- Optional per-box capacity overrides, e.g. { [9] = 4, [10] = 2 }. Clamped to 1..maxPlayers.
 local BOX_MAX: { [number]: number } = {}
-local PAD_COOLDOWN = 1 -- s between pad-touch joins per player
-local PAD_BLOCK_AFTER_LEAVE = 5 -- s a pad ignores a player who just left via the UI
+local PAD_COOLDOWN = 1 -- s between pad-touch join attempts per player (Touched debounce)
+local PAD_REFUSED_COOLDOWN = 3 -- s after a refused pad join (box full / starting): one toast, not one per step
+local PAD_MARGIN = 1 -- studs around a trigger that still count as "on the pad" for the walk-off check
+local PAD_WALKOFF_CHECK = 0.4 -- s after TouchEnded before the walk-off position check
 
 type Box = {
 	id: number,
@@ -53,6 +63,9 @@ local boxes: { Box } = {}
 local playerBox: { [Player]: number } = {}
 local launching: { [Player]: boolean } = {}
 local padCooldown: { [Player]: number } = {}
+local padBlock: { [Player]: number } = {} -- pad (box id) ignored until the player walks off it
+local padCheckPending: { [Player]: boolean } = {}
+local padTriggers: { [number]: BasePart } = {}
 local broadcastQueued = false
 
 -- ===== State broadcast =======================================================================
@@ -132,21 +145,25 @@ local function busy(player: Player): boolean
 	return MatchService.isInMatch(player) or launching[player] == true or ReconnectService.isTeleporting(player)
 end
 
-function LobbyService.join(player: Player, boxId: number)
+-- The one join path (menu, pad, "New match"). Returns ok, refusal key (nil = silent no-op:
+-- busy player, unknown box, already in it). Synchronous, so concurrent joins cannot overfill.
+local function tryJoin(player: Player, boxId: number): (boolean, string?)
 	if busy(player) then
-		return
+		return false, nil
 	end
 	local box = boxes[boxId]
 	if not box or playerBox[player] == boxId then
-		return
+		return false, nil
 	end
 	if box.status ~= "waiting" then
-		Net.notify(player, "BOX_BUSY")
-		return
+		return false, "BOX_BUSY"
 	end
 	if #box.players >= box.max then
-		Net.notify(player, "BOX_FULL")
-		return
+		return false, "BOX_FULL"
+	end
+	local from = playerBox[player]
+	if from and boxes[from].status ~= "waiting" then
+		return false, "BOX_STARTING" -- own box is launching (normally already caught by busy)
 	end
 	removeFromBox(player)
 	-- Seat rule: a human takes priority over an AI filler; drop the last bot to make room.
@@ -162,18 +179,76 @@ function LobbyService.join(player: Player, boxId: number)
 		box.host = player
 	end
 	scheduleBroadcast()
+	return true, nil
+end
+
+local function notifyJoined(player: Player, from: number?, boxId: number)
+	if from then
+		Net.notify(player, "BOX_SWITCHED", { from = from, n = boxId })
+	else
+		Net.notify(player, "BOX_JOINED", { n = boxId })
+	end
+end
+
+-- ===== Pad geometry (walk-off checks) ========================================================
+
+local function rootPart(player: Player): BasePart?
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	return if hrp and hrp:IsA("BasePart") then hrp else nil
+end
+
+-- Box id of the pad the player's avatar stands on (trigger volume + margin), or nil.
+local function padUnder(player: Player): number?
+	local hrp = rootPart(player)
+	if not hrp then
+		return nil
+	end
+	for boxId, trigger in padTriggers do
+		local rel = trigger.CFrame:PointToObjectSpace(hrp.Position)
+		local half = trigger.Size / 2
+		if math.abs(rel.X) <= half.X + PAD_MARGIN and math.abs(rel.Z) <= half.Z + PAD_MARGIN and math.abs(rel.Y) <= half.Y + 4 then
+			return boxId
+		end
+	end
+	return nil
+end
+
+-- After a menu Join/Leave: the pad under the player (if it is not their box now) is ignored
+-- until they walk off it, so standing still or shuffling on it does not undo the menu action.
+local function blockPadUnder(player: Player)
+	local under = padUnder(player)
+	if under and under ~= playerBox[player] then
+		padBlock[player] = under
+	else
+		padBlock[player] = nil
+	end
+end
+
+-- LobbyJoinBox remote (validated + rate-limited by SecurityService).
+function LobbyService.join(player: Player, boxId: number)
+	local from = playerBox[player]
+	local ok, why = tryJoin(player, boxId)
+	if ok then
+		notifyJoined(player, from, boxId)
+		blockPadUnder(player)
+	elseif why then
+		Net.notify(player, why)
+	end
 end
 
 function LobbyService.leave(player: Player)
 	local id = playerBox[player]
-	if id and boxes[id].status ~= "waiting" then
+	if not id then
+		return
+	end
+	if boxes[id].status ~= "waiting" then
 		Net.notify(player, "BOX_STARTING") -- the teleport is already under way
 		return
 	end
-	if id then
-		padCooldown[player] = os.clock() + PAD_BLOCK_AFTER_LEAVE
-	end
 	removeFromBox(player)
+	Net.notify(player, "BOX_LEFT", { n = id })
+	blockPadUnder(player)
 end
 
 -- ===== AI fillers (owner decision O-4) =======================================================
@@ -328,7 +403,7 @@ function LobbyService.autoJoin(player: Player): boolean
 	if not target then
 		return false
 	end
-	LobbyService.join(player, target.id)
+	tryJoin(player, target.id)
 	if playerBox[player] == target.id then
 		Net.notify(player, "AUTO_JOINED_BOX", { n = target.id })
 		return true
@@ -367,20 +442,68 @@ end
 
 -- ===== Pads ==================================================================================
 
+local function playerFromHit(hit: BasePart): Player?
+	local model = hit:FindFirstAncestorOfClass("Model")
+	return if model then Players:GetPlayerFromCharacter(model) else nil
+end
+
+local function padJoin(player: Player, boxId: number)
+	if playerBox[player] == boxId then
+		return -- already in this box (most Touched events end here)
+	end
+	local blocked = padBlock[player]
+	if blocked == boxId then
+		return -- menu Join/Leave while standing here; ignored until the player walks off
+	elseif blocked then
+		padBlock[player] = nil -- they are on another pad, so they left the blocked one
+	end
+	local now = os.clock()
+	if (padCooldown[player] or 0) > now then
+		return
+	end
+	padCooldown[player] = now + PAD_COOLDOWN
+	-- Same budget as the LobbyJoinBox remote; an empty bucket is ignored (no abuse score).
+	if not SecurityService.consume(player, "LobbyJoinBox") then
+		return
+	end
+	local from = playerBox[player]
+	local ok, why = tryJoin(player, boxId)
+	if ok then
+		notifyJoined(player, from, boxId)
+	elseif why then
+		padCooldown[player] = now + PAD_REFUSED_COOLDOWN
+		Net.notify(player, why)
+	end
+end
+
+-- TouchEnded fires for every limb while walking, so it only schedules one position check.
+local function padTouchEnded(player: Player, boxId: number)
+	if padBlock[player] ~= boxId or padCheckPending[player] then
+		return
+	end
+	padCheckPending[player] = true
+	task.delay(PAD_WALKOFF_CHECK, function()
+		padCheckPending[player] = nil
+		if padBlock[player] == boxId and padUnder(player) ~= boxId then
+			padBlock[player] = nil
+		end
+	end)
+end
+
 local function connectPads()
-	for boxId, trigger in WorldBuilder.padTriggers() do
+	padTriggers = WorldBuilder.padTriggers()
+	for boxId, trigger in padTriggers do
 		trigger.Touched:Connect(function(hit: BasePart)
-			local model = hit:FindFirstAncestorOfClass("Model")
-			local player = model and Players:GetPlayerFromCharacter(model)
-			if not player or playerBox[player] == boxId then
-				return
+			local player = playerFromHit(hit)
+			if player then
+				padJoin(player, boxId)
 			end
-			local now = os.clock()
-			if (padCooldown[player] or 0) > now then
-				return
+		end)
+		trigger.TouchEnded:Connect(function(hit: BasePart)
+			local player = playerFromHit(hit)
+			if player then
+				padTouchEnded(player, boxId)
 			end
-			padCooldown[player] = now + PAD_COOLDOWN
-			LobbyService.join(player, boxId)
 		end)
 	end
 end
@@ -406,6 +529,9 @@ function LobbyService.start()
 	connectPads()
 
 	Players.PlayerAdded:Connect(function(player)
+		player.CharacterAdded:Connect(function()
+			padBlock[player] = nil -- a fresh avatar spawns at the lobby spawn, off every pad
+		end)
 		-- Studio in-process: a player rejoining the same server goes straight back to their match.
 		if not MatchService.tryRejoin(player) then
 			LobbyService.sendState(player)
@@ -418,6 +544,8 @@ function LobbyService.start()
 		removeFromBox(player) -- transfers host if needed
 		launching[player] = nil
 		padCooldown[player] = nil
+		padBlock[player] = nil
+		padCheckPending[player] = nil
 	end)
 	broadcastNow()
 end

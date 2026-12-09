@@ -536,7 +536,9 @@ function Hud.start(c)
 	S.on("init", updateStats)
 	S.on("event", onEvent)
 	S.on("notify", function(n)
-		if type(n) == "table" and type(n.key) == "string" then
+		-- Lobby notices (box joined/full, ...) are shown by LobbyUI (this ScreenGui is disabled in the
+		-- lobby); before the first LobbyState / MatchInit they still queue here as before.
+		if (S.mode == "match" or S.lobby == nil) and type(n) == "table" and type(n.key) == "string" then
 			Hud.toast(Ui.t(n.key, n.params))
 		end
 	end)
