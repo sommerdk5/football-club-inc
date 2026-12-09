@@ -76,6 +76,8 @@ Teleports and reserved servers only work in a published game:
 4. Play with 2–10 real accounts. Check the items in §5 plus reconnect (leave and rejoin within 60 s → back in the match).
 
 ## 8. Release procedure (only with the owner's explicit approval)
+Owner (decision O-6): the experience is created under the Roblox group **AS Studio**, which the owner must create or already control (Creator Hub → Groups). Audio/visual assets are uploaded by the group, so rights stay with the group. Elementals TD keeps its own universe, DataStores and code base.
+
 1. All release gates in `RELEASE_CHECKLIST.md` green, Independent Review signed off.
 2. Tag the commit (`git tag alpha-0.1.0`).
 3. Production place: `DataEnv = "prod"`. Publish. Make public only after a final smoke test with 2+ accounts.

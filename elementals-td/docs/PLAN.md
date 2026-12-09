@@ -16,6 +16,15 @@
 | 5 Release candidate | 21–24 Dec | Not started | All gates in RELEASE_CHECKLIST.md |
 | 6–8 | after alpha | Rating maths only | — |
 
+## Phase after owner decisions (from 9 Dec)
+* **Stable test build:** commit `91defead8a5f3daec7de1fda2db8caa039d24ab7` is frozen for the first Studio test (`STUDIO_TEST_WINDOWS.md`). New work continues on the branch and never changes that commit.
+* **Track A – Balance & economy:** O-1 (element balance without making elements alike) and O-2 (sent HP follows wave curve). Measurement matrix first (`run_matrix.py`), then tuning.
+* **Track B – AI & multiplayer:** O-4 AI fillers with per-bot difficulty, ranked/unranked shown before start, host transfer, abuse review.
+* **Track C – Performance & network:** full detail only for own + inspected board, adaptive quality on mobile, lower snapshot traffic.
+* **Track D – Results integrity:** results inbox so every human's result is recorded exactly once in all six exit cases.
+* **Track E – Audio & visual identity:** O-5 sound plan, system, production briefs, asset register; element readability review.
+* **Track F – Independent QA:** a fresh reviewer after integration, checking against the 75 + 6 decisions.
+
 ## Next milestone (M1, target 11 Dec)
 1. Owner (or tester) runs the test place in Studio and sends the Output log.
 2. Fix every failing test and runtime error.
