@@ -72,11 +72,15 @@ function Match.addPlayer(self: any, id: string, spec: PlayerSpec)
 	table.insert(self.order, id)
 end
 
-function Match.start(self: any)
+-- opts.unranked forces an unranked match even when the lineup would qualify, e.g. when the lobby
+-- promised AI fillers that could not be created: the lineup players agreed to was unranked, so the
+-- match must not silently become ranked (QA F-m10).
+function Match.start(self: any, opts: { unranked: boolean? }?)
 	assert(self.phase == "lobby")
 	assert(#self.order >= 1, "no players")
 	self.phase = "running"
-	self.ranked = Match.isRankedLineup(self:humanCount(false), #self.order - self:humanCount(false))
+	local humans = self:humanCount(false)
+	self.ranked = Match.isRankedLineup(humans, #self.order - humans) and not (opts and opts.unranked == true)
 	self:emit("*", { t = "matchStarted", firstWaveAt = self.nextWaveAt, ranked = self.ranked })
 end
 

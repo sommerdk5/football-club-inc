@@ -3,7 +3,7 @@
 ## Layers
 | Layer | Tool | Where | Runs in this environment? |
 |---|---|---|---|
-| Unit + rule tests (76 cases, 10 spec files) | own TestKit, Luau | `tests/specs/*.spec.luau`, runner `testrunner/` | **No** – needs Studio (`docs/SETUP.md` §3). Status: *written, not executed*. |
+| Unit + rule tests (81 cases, 11 spec files; 76 of them passed in Studio on `91defea`, the 5 added for QA track F are not executed yet) | own TestKit, Luau | `tests/specs/*.spec.luau`, runner `testrunner/` | **No** – needs Studio (`docs/SETUP.md` §3). Status: *written, not executed*. |
 | Luau ↔ Python parity (golden vectors) | `Golden.spec.luau` + `tools/balance/gen_golden.py` | `tests/golden/*.json` | Python side **executed** and reproducible; Luau side needs Studio. |
 | Balance & AI simulations | Python port of the Logic layer | `tools/balance/` | **Executed** (see `balance/BALANCE_REPORT.md`, `balance/AI.md`). |
 | Structure lint | `tools/lint/luau_blocks.py` (heuristic) | all `.luau` | **Executed**: 0 problems in all files. Not a parser – it only proves block/bracket balance. |

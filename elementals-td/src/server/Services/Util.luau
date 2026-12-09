@@ -6,14 +6,39 @@ local Util = {}
 
 Util.isStudio = RunService:IsStudio()
 
--- Datastore / MemoryStore environment suffix ("dev", "test", "prod"), from a server attribute so
--- dev/test/prod data never mix (ARCHITECTURE §8). Anything odd falls back to "dev".
-function Util.dataEnv(): string
+local function configuredEnv(): string?
 	local env = workspace:GetAttribute("DataEnv")
 	if type(env) ~= "string" or #env < 1 or #env > 16 or not string.match(env, "^[%w_]+$") then
-		return "dev"
+		return nil
 	end
 	return env
+end
+
+-- True when the place sets a valid Workspace attribute DataEnv.
+function Util.dataEnvConfigured(): boolean
+	return configuredEnv() ~= nil
+end
+
+-- Datastore / MemoryStore environment suffix ("dev", "test", "prod"), from a server attribute so
+-- dev/test/prod data never mix (ARCHITECTURE §8). Missing or odd values:
+--   * Studio: "dev" (local testing).
+--   * Live servers: "unset", never "dev" (QA F-m19), with a loud warning. ProfileService also
+--     refuses to persist profiles in that case (Util.dataEnvConfigured), so a production place
+--     published without the attribute cannot write player data into the dev stores.
+local warnedEnv = false
+function Util.dataEnv(): string
+	local env = configuredEnv()
+	if env then
+		return env
+	end
+	if Util.isStudio then
+		return "dev"
+	end
+	if not warnedEnv then
+		warnedEnv = true
+		warn("[ETD] Workspace attribute DataEnv is missing or invalid on a live server: profiles are NOT saved this session (in-memory only); set DataEnv (\"test\" / \"prod\") in this place (docs/SETUP.md)")
+	end
+	return "unset"
 end
 
 function Util.deepCopy(value: any): any

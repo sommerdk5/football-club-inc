@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-dev – 9 Dec 2026 (QA track F fixes)
+* F-M1: teleport no-shows no longer produce a ranked loss/win; they are recorded `aborted` and ranked is recomputed from who actually arrived.
+* F-M2: per-tick spatial buckets for heal auras and Air chains, per-shot stamp for Fire splash (same results, less CPU).
+* F-M3: match results are always handed off, even after a tick error at match end (next tick, abort, shutdown).
+* F-m1 (spawn timer clamped at the alive cap, mirrored in the Python sim), F-m10 (bots failing to load make the match unranked + notice), F-m16/F-m17 (results re-queued on lock loss; loading profiles released at shutdown), F-m19 (live servers without `DataEnv` do not persist and warn).
+* 5 new Luau spec cases (81 total, not yet executed in Studio).
+
 ## 0.1.0-dev – 9 Dec 2026
 * Server services (lobby, match hosting, security, reconnect, profiles, world) and full client (camera, touch/mouse input, rendering, HUD, tower menu, monster shop, opponents, next wave, results, lobby UI, audio hooks).
 * Balance pass from the Python reference simulation; six AI difficulties with fixed templates.

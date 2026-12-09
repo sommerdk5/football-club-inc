@@ -14,7 +14,10 @@
 --     it is final: at their elimination (lives, forfeit "left", reconnect window expired) or at the
 --     match end for the players still standing. ProfileService writes it directly if this server
 --     holds the profile lock, else into the player's results inbox. A server shutting down with a
---     running match records the remaining humans as "aborted" (no placement).
+--     running match records the remaining humans as "aborted" (no placement). An ended match whose
+--     end-of-match hand-off failed is completed on the next tick, on abort, or at shutdown (QA F-M3).
+--   * No-shows (QA F-M1): rostered humans not on the server when the match is created are left out
+--     of it (ranked is decided from the humans actually present) and get an "aborted" result.
 --   * Bots (owner decision O-4): spec.bots = { difficulty... } -> AI.new(difficulty, seed + i).
 -- Runs either in a reserved match server (one match, roster from the lobby) or, in Studio,
 -- in-process inside the lobby server (TeleportService does not work in Studio).
@@ -314,8 +317,16 @@ local function kindFor(humans: number, bots: number): string
 	return "multi"
 end
 
+-- Forward declaration: defined with the result helpers below.
+local recordNoShow: (ctx: any, pid: string, mode: string) -> ()
+
 -- spec = { matchId?, roster = { { id, name, player? } }, bots = { difficulty... }, accessCode? }
-local function createMatch(spec: any): any
+-- Roster entries whose player is not on this server when the match is created are no-shows
+-- (teleport failed, client closed during the teleport): they are left out of the match, so the
+-- ranked flag reflects the humans actually present, and get an "aborted" result instead of a
+-- disconnect forfeit (QA F-M1). Returns nil, after recording the no-shows, when no rostered human
+-- is present at all.
+local function createMatch(spec: any): any?
 	local seed = rng:NextInteger(1, 2147483646)
 	local m = MatchLogic.new({ seed = seed })
 	local ctx = {
@@ -340,18 +351,36 @@ local function createMatch(spec: any): any
 		destroyed = false,
 	}
 	local slot = 0
+	local seen: { [string]: boolean } = {}
+	local noShows: { string } = {}
 	for _, r in spec.roster do
 		if slot >= Config.Match.maxPlayers then
 			break
 		end
-		if ctx.slots[r.id] then
+		if seen[r.id] then
 			continue -- duplicate roster entry
+		end
+		seen[r.id] = true
+		if not (r.player and r.player.Parent == Players) then
+			table.insert(noShows, r.id)
+			continue
 		end
 		slot += 1
 		m:addPlayer(r.id, { name = r.name, isBot = false })
 		ctx.slots[r.id] = slot
 		ctx.names[r.id] = r.name
 		table.insert(ctx.humanIds, r.id)
+	end
+	-- What the lobby showed before the start (O-4): used to tell players when the actual lineup
+	-- differs.
+	local promisedRanked = MatchLogic.isRankedLineup(#ctx.humanIds + #noShows, #ctx.bots)
+	if #ctx.humanIds == 0 then
+		local mode = kindFor(#noShows, #ctx.bots)
+		for _, pid in noShows do
+			recordNoShow(ctx, pid, mode)
+		end
+		warn(string.format("[MatchService] match %s not started: none of the %d rostered players arrived", ctx.id, #noShows))
+		return nil
 	end
 	local bots = 0
 	if #ctx.bots > 0 then
@@ -378,21 +407,38 @@ local function createMatch(spec: any): any
 		end
 	end
 	ctx.kind = kindFor(#ctx.humanIds, bots)
-	m:start()
+	-- A lineup that was shown with AI fillers never becomes ranked because the bots failed to load
+	-- (QA F-m10): the ranked flag must match what the lobby promised or be stricter.
+	local botsMissing = bots < #ctx.bots
+	m:start({ unranked = botsMissing })
 	for _, r in spec.roster do
-		if r.player and r.player.Parent == Players then
+		if r.player and ctx.slots[r.id] and ctx.humans[r.id] == nil and r.player.Parent == Players then
 			attach(ctx, r.player)
-		elseif ctx.slots[r.id] then
-			-- Roster player never arrived: counts as disconnected (forfeits after the grace period).
-			m:setConnected(r.id, false)
 		end
 	end
 	table.insert(contexts, ctx)
+	for _, pid in noShows do
+		recordNoShow(ctx, pid, ctx.kind)
+	end
 	for _, player in ctx.humans do
 		sendInit(ctx, player)
+		if botsMissing then
+			Net.notify(player, "BOTS_UNAVAILABLE")
+		elseif promisedRanked and not m.ranked then
+			Net.notify(player, "MATCH_UNRANKED_NO_SHOW")
+		end
 	end
 	sendState(ctx)
-	print(string.format("[MatchService] match %s started: %d humans, %d bots, %s, %s", ctx.id, #ctx.humanIds, bots, ctx.kind, if m.ranked then "ranked" else "unranked"))
+	print(string.format(
+		"[MatchService] match %s started: %d humans (%d no-shows), %d/%d bots, %s, %s",
+		ctx.id,
+		#ctx.humanIds,
+		#noShows,
+		bots,
+		#ctx.bots,
+		ctx.kind,
+		if m.ranked then "ranked" else "unranked"
+	))
 	return ctx
 end
 
@@ -406,8 +452,16 @@ local function destroyContext(ctx: any)
 	table.clear(ctx.humans)
 end
 
+local onMatchEnded: (ctx: any) -> () -- defined with the result helpers below
+
 local function maybeClose(ctx: any)
 	if ctx.destroyed or next(ctx.humans) ~= nil then
+		return
+	end
+	if ctx.match.phase == "ended" and not ctx.post then
+		-- Never drop an ended match before its hand-off (QA F-M3): onMatchEnded records the results
+		-- and calls maybeClose again once ctx.post is set.
+		onMatchEnded(ctx)
 		return
 	end
 	-- Nobody attached. A running match keeps going for the reconnect grace period (the Logic
@@ -469,6 +523,37 @@ local function recordFor(ctx: any, pid: string, aborted: boolean?)
 	end
 end
 
+-- A rostered human who never reached this server (QA F-M1): "aborted" result, never ranked, no
+-- placement, and no disconnect forfeit. Their reconnect entry is cleared so the lobby does not
+-- send them into a match they are not part of.
+recordNoShow = function(ctx: any, pid: string, mode: string)
+	if ctx.recorded[pid] then
+		return
+	end
+	local userId = tonumber(pid)
+	if not userId then
+		return
+	end
+	ctx.recorded[pid] = true
+	local ok, err = pcall(ProfileService.recordMatch, userId, ctx.id, {
+		placement = nil,
+		kills = 0,
+		monstersSent = 0,
+		wavesSurvived = 0,
+		mode = mode,
+		ranked = false,
+		aborted = true,
+		reason = "noShow",
+		elements = { Fire = 0, Water = 0, Earth = 0, Air = 0 },
+	})
+	if not ok then
+		warn("[MatchService] recordMatch (no-show) failed for", pid, err)
+	end
+	if serverMode == "match" then
+		ReconnectService.clearEntry(userId)
+	end
+end
+
 -- Running match torn down (tick errors, server shutdown): whoever has no result yet gets an
 -- "aborted" one, so matchesPlayed and the inbox stay consistent.
 local function recordAborted(ctx: any)
@@ -477,19 +562,50 @@ local function recordAborted(ctx: any)
 	end
 end
 
-local function onMatchEnded(ctx: any)
-	sendState(ctx)
-	local results = ctx.match:takeResultsOnce()
+-- Final results of an ended match for every human (exactly once each via ctx.recorded). Safe to
+-- call any number of times, also when the end-of-match hand-off never ran (QA F-M3).
+local function recordEndResults(ctx: any)
+	local results = ctx.match.results
+	if ctx.match.phase ~= "ended" or type(results) ~= "table" then
+		return
+	end
+	for _, entry in results.players do
+		if not entry.isBot then
+			recordFor(ctx, entry.id, false)
+		end
+	end
+end
+
+-- Whatever state the context is in, make sure every human has a result: final results for an
+-- ended match, "aborted" for anyone else (running match, or an ended one missing a result).
+local function recordOutstanding(ctx: any)
+	recordEndResults(ctx)
+	recordAborted(ctx)
+end
+
+-- End-of-match hand-off. Runs once (guarded by ctx.post). Results are recorded FIRST and every
+-- network step is isolated, so an error while messaging clients can never cost a result or leave
+-- the context without post-match state (QA F-M3). If anything here still throws, ctx.post is not
+-- set and the next tick runs it again; recording is idempotent.
+onMatchEnded = function(ctx: any)
+	if ctx.post then
+		return
+	end
+	recordEndResults(ctx)
+	local m = ctx.match
+	local okState, errState = pcall(sendState, ctx)
+	if not okState then
+		warn("[MatchService] final MatchState failed in", ctx.id, errState)
+	end
+	local results = m:takeResultsOnce()
 	if results then
 		results.matchId = ctx.id
 		results.mode = ctx.kind
-		results.ranked = ctx.match.ranked == true
+		results.ranked = m.ranked == true
 		for _, player in ctx.humans do
-			Net.send("MatchResults", player, results)
-		end
-		for _, entry in results.players do
-			if not entry.isBot then
-				recordFor(ctx, entry.id, false)
+			local ok, err = pcall(Net.send, "MatchResults", player, results)
+			if not ok then
+				warn("[MatchService] MatchResults failed for", player.UserId, err)
 			end
 		end
 	end
@@ -548,7 +664,10 @@ end
 local function tick(ctx: any, frameDt: number)
 	local m = ctx.match
 	if m.phase ~= "running" then
-		if ctx.post then
+		if m.phase == "ended" and not ctx.post then
+			-- The tick that ended the match failed before its hand-off (QA F-M3): do it now.
+			onMatchEnded(ctx)
+		elseif ctx.post then
 			checkPost(ctx)
 		end
 		return
@@ -628,8 +747,10 @@ local function onHeartbeat(frameDt: number)
 				warn(string.format("[MatchService] tick error in %s (%d): %s", ctx.id, ctx.errors, tostring(err)))
 				if ctx.errors >= MAX_TICK_ERRORS then
 					warn("[MatchService] aborting match", ctx.id)
-					if ctx.match.phase == "running" then
-						recordAborted(ctx)
+					-- Running: "aborted" for everyone without a result. Ended but never handed off:
+					-- the final results first (QA F-M3).
+					if ctx.match.phase == "running" or (ctx.match.phase == "ended" and not ctx.post) then
+						recordOutstanding(ctx)
 					end
 					for _, player in table.clone(ctx.humans) do
 						Net.notify(player, "MATCH_ABORTED")
@@ -818,8 +939,10 @@ local function commonStart(mode: string)
 	-- left during the reconnect window): record everyone who has no result yet.
 	ProfileService.addCloseHook(function()
 		for _, ctx in contexts do
-			if not ctx.destroyed and ctx.match.phase == "running" then
-				recordAborted(ctx)
+			-- Running matches, and ended matches whose end-of-match hand-off never ran (QA F-M3).
+			local phase = ctx.match.phase
+			if not ctx.destroyed and (phase == "running" or (phase == "ended" and not ctx.post)) then
+				recordOutstanding(ctx)
 				if serverMode == "match" then
 					for _, pid in ctx.humanIds do
 						local userId = tonumber(pid)
@@ -1014,7 +1137,7 @@ function MatchService.startMatchServer()
 			end
 		end
 		started = true
-		createMatch({
+		local ctx = createMatch({
 			matchId = if type(active.matchId) == "string" then active.matchId else nil,
 			roster = roster,
 			bots = active.bots,
@@ -1022,6 +1145,13 @@ function MatchService.startMatchServer()
 			difficulty = active.difficulty,
 			accessCode = if type(active.accessCode) == "string" then active.accessCode else nil,
 		})
+		if not ctx then
+			-- Nobody on the roster arrived (QA F-M1): every no-show got an "aborted" result. Close the
+			-- config so a restart of this reserved server never replays it; late arrivals and anyone
+			-- here who is not on the roster go back to a lobby.
+			closed = true
+			task.spawn(ReconnectService.markMatchClosed, game.PrivateServerId)
+		end
 		for _, r in active.roster do
 			if type(r) == "table" and arrived[r.userId] then
 				ReconnectService.clearEntry(r.userId)

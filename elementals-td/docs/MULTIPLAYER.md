@@ -19,7 +19,7 @@ Code: `src/server/Services/{LobbyService,MatchService,ProfileService,ReconnectSe
 ## 2. Teleport, roster and races
 
 * Lobby → match: `ReserveServer`, then the config `{ matchId, accessCode, roster, mode, bots }` goes to MemoryStore keyed by `PrivateServerId`; the roster is rebuilt **after** the `ReserveServer` yield from players still in the game. If that breaks the lineup (no human, or fewer than two participants for a box start) the launch aborts with `LINEUP_CHANGED` and the box returns to `waiting`.
-* While a box is `starting`: nobody can join it or leave it via the UI (`BOX_STARTING`), the host cannot change bots, and its members cannot start anything else. Leaving the game is still possible: the host role moves on, and the player is not put on the roster if they left before the roster was built (otherwise they become an absent player who forfeits after 60 s).
+* While a box is `starting`: nobody can join it or leave it via the UI (`BOX_STARTING`), the host cannot change bots, and its members cannot start anything else. Leaving the game is still possible: the host role moves on, and the player is not put on the roster if they left before the roster was built (otherwise they become a no-show: left out of the match and recorded `aborted`, see §3.4).
 * Host start is refused while any member is still in a match or in a teleport.
 * A teleport that never completes or fails no longer marks a lobby player as busy forever (45 s timeout).
 * **Teleport-data fallback (REVIEW m6):** the client-relayed teleport data is never used for roster membership. If the MemoryStore config cannot be read, the roster is the set of players actually on the reserved server (only a server-side `TeleportAsync` with the access code can put them there), `matchId = "ps-" .. PrivateServerId`, and bots are used only if **every** arrived player relayed the same list. The relayed roster size is only used to decide how long to wait (≤ 30 s).
@@ -58,6 +58,9 @@ Saves are serialised per profile and the releasing save is final, so a late auto
 | Reconnect window expiry | Eliminated `disconnected` → recorded → inbox. |
 | Already left the server (lock in another server) | Inbox; the lobby that owns the lock merges within 60 s (or on the next load). |
 | Server shutdown with a running match | Close hook records `aborted` for everyone not yet recorded (inbox), marks the config closed, clears reconnect entries. |
+| No-show (teleport failed, client closed during the teleport) | Not on the match server when the match is created (after the ≤ 30 s roster wait): left out of the match, recorded `aborted` (reason `noShow`, unranked, no placement), reconnect entry cleared. `ranked` is decided from the humans actually present; players are told if the lobby showed RANKED (QA F-M1). A late arrival is sent back to a lobby. |
+| Error in the tick that ended the match | The hand-off (`onMatchEnded`) runs on the next tick, before the context can be closed, on abort, or in the close hook (QA F-M3). |
+| Profile lock lost / final save failed | Results applied directly since the last good save are re-queued to the inbox (QA F-m16). |
 
 ### 3.5 Stats per mode
 * `stats.matchesPlayed`, `kills`, `monstersSent`, `favouriteElement`: every recorded match.

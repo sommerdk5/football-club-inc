@@ -54,6 +54,7 @@ export type Monster = {
 	hpMult: number,
 	alive: boolean,
 	specials: any,
+	splashMark: number, -- per-shot stamp used by Fire splash to skip its own candidates (QA F-M2)
 }
 
 export type SpawnEntry = {
@@ -353,6 +354,7 @@ local function spawn(self: any, entry: SpawnEntry): Monster
 		hpMult = entry.hpMult,
 		alive = true,
 		specials = def.specials,
+		splashMark = 0,
 	}
 	table.insert(self.monsters, m)
 	if entry.wave then
@@ -497,13 +499,17 @@ local function remainingDistance(self: any, m: Monster): number
 	return self.grid.dist[m.cell]
 end
 
+-- Cell a position is bucketed into: the nearest cell centre, clamped to the grid.
+local function bucketCoords(grid: any, px: number, py: number): (number, number)
+	return math.clamp(math.floor(px + 0.5), 1, grid.width), math.clamp(math.floor(py + 0.5), 1, grid.height)
+end
+
 local function bucketMonsters(self: any): { [number]: { Monster } }
 	local grid = self.grid
 	local buckets = {}
 	for _, m in self.monsters do
 		if m.alive then
-			local cx = math.clamp(math.floor(m.px + 0.5), 1, grid.width)
-			local cy = math.clamp(math.floor(m.py + 0.5), 1, grid.height)
+			local cx, cy = bucketCoords(grid, m.px, m.py)
 			local idx = (cy - 1) * grid.width + cx
 			local b = buckets[idx]
 			if not b then
@@ -521,6 +527,32 @@ local function dist2(ax: number, ay: number, bx: number, by: number): number
 	return dx * dx + dy * dy
 end
 
+-- Calls visit(m) for every bucketed monster whose bucket cell lies within k = floor(radius) + 1
+-- cells (per axis) of the cell of (px, py). Bucketing rounds to the nearest cell centre (and clamps,
+-- which never increases distances), so two positions less than or equal to r apart per axis land in
+-- cells n apart with n < r + 1, i.e. n <= floor(r) + 1; for a non-integer r that already leaves a
+-- margin for floating-point rounding (radius 1.5 -> 5x5 cells). Callers still apply their exact
+-- distance test, so the SET of matches is exactly that of a scan over every monster; only the
+-- visiting order differs, and every caller is order-independent (QA F-M2).
+local function forEachNear(grid: any, buckets: { [number]: { Monster } }, px: number, py: number, radius: number, visit: (Monster) -> ())
+	local cx, cy = bucketCoords(grid, px, py)
+	local k = math.floor(radius) + 1
+	local w = grid.width
+	for y = math.max(1, cy - k), math.min(grid.height, cy + k) do
+		local row = (y - 1) * w
+		for x = math.max(1, cx - k), math.min(w, cx + k) do
+			local b = buckets[row + x]
+			if b then
+				for _, m in b do
+					visit(m)
+				end
+			end
+		end
+	end
+end
+
+local shotStamp = 0 -- increases once per Fire shot; see Monster.splashMark
+
 local function hit(self: any, tower: Tower, m: Monster, damage: number, pierce: number?)
 	if not m.alive then
 		return
@@ -531,7 +563,9 @@ local function hit(self: any, tower: Tower, m: Monster, damage: number, pierce: 
 	end
 end
 
-local function fireTower(self: any, tower: Tower, buckets: { [number]: { Monster } })
+-- `bucketed` = #self.monsters when `buckets` was built. Monsters appended after that (split children
+-- spawned by earlier kills this tick) are not in the buckets; Air chains still consider them.
+local function fireTower(self: any, tower: Tower, buckets: { [number]: { Monster } }, bucketed: number)
 	local row = TowerStats.get(tower.element, tower.level)
 	local range2 = row.range * row.range
 	local best: Monster? = nil
@@ -568,7 +602,10 @@ local function fireTower(self: any, tower: Tower, buckets: { [number]: { Monster
 			end
 			target.burnLeft = math.max(target.burnLeft, sp.burnDuration)
 		end
+		shotStamp += 1
+		local stamp = shotStamp
 		for _, m in candidates do
+			m.splashMark = stamp -- O(1) "is a candidate" test below (was table.find, QA F-M2)
 			if m ~= target and m.alive and dist2(tx, ty, m.px, m.py) <= r2 then
 				hit(self, tower, m, row.damage * sp.splashPct, nil)
 			end
@@ -578,7 +615,7 @@ local function fireTower(self: any, tower: Tower, buckets: { [number]: { Monster
 			local b = buckets[cell]
 			if b then
 				for _, m in b do
-					if m ~= target and m.alive and not table.find(candidates, m) and dist2(tx, ty, m.px, m.py) <= r2 then
+					if m ~= target and m.alive and m.splashMark ~= stamp and dist2(tx, ty, m.px, m.py) <= r2 then
 						hit(self, tower, m, row.damage * sp.splashPct, nil)
 					end
 				end
@@ -602,16 +639,25 @@ local function fireTower(self: any, tower: Tower, buckets: { [number]: { Monster
 		hit(self, tower, target, row.damage, nil)
 		local dmg = row.damage
 		local cr2 = sp.chainRange * sp.chainRange
-		for _ = 1, sp.chainTargets do
-			local nextM: Monster? = nil
-			local nd = math.huge
-			for _, m in self.monsters do
-				if m.alive and not hitSet[m] then
-					local d = dist2(lx, ly, m.px, m.py)
-					if d <= cr2 and (d < nd or (d == nd and nextM and m.id < nextM.id)) then
-						nextM, nd = m, d
-					end
+		local nextM: Monster? = nil
+		local nd = math.huge
+		-- Nearest (then lowest id) unhit live monster within chainRange: an order-independent
+		-- argmin, so searching only nearby buckets (+ monsters spawned after bucketing) picks the
+		-- same monster as the old full scan (QA F-M2).
+		local function consider(m: Monster)
+			if m.alive and not hitSet[m] then
+				local d = dist2(lx, ly, m.px, m.py)
+				if d <= cr2 and (d < nd or (d == nd and nextM and m.id < (nextM :: Monster).id)) then
+					nextM, nd = m, d
 				end
+			end
+		end
+		local list = self.monsters
+		for _ = 1, sp.chainTargets do
+			nextM, nd = nil, math.huge
+			forEachNear(self.grid, buckets, lx, ly, sp.chainRange, consider)
+			for i = bucketed + 1, #list do
+				consider(list[i])
 			end
 			if not nextM then
 				break
@@ -632,15 +678,24 @@ end
 
 local function applyStatusEffects(self: any, dt: number)
 	-- Healers first (so a healer and its patient are evaluated against the same positions).
+	-- Patients are looked up in a spatial bucket grid built once (lazily) for this phase: nothing
+	-- moves, dies or spawns while auras apply. Each patient still receives its heals in healer
+	-- order, so results are bit-identical to the old all-pairs scan (QA F-M2).
+	local buckets: { [number]: { Monster } }? = nil
 	for _, h in self.monsters do
 		local aura = h.alive and h.specials.healAura
 		if aura then
-			local r2 = aura.radius * aura.radius
-			for _, m in self.monsters do
-				if m ~= h and m.alive and dist2(h.px, h.py, m.px, m.py) <= r2 then
-					m.hp = math.min(m.maxHp, m.hp + aura.perSec * h.hpMult * dt)
-				end
+			if not buckets then
+				buckets = bucketMonsters(self)
 			end
+			local r2 = aura.radius * aura.radius
+			local amount = aura.perSec * h.hpMult * dt
+			local hx, hy = h.px, h.py
+			forEachNear(self.grid, buckets :: any, hx, hy, aura.radius, function(m: Monster)
+				if m ~= h and m.alive and dist2(hx, hy, m.px, m.py) <= r2 then
+					m.hp = math.min(m.maxHp, m.hp + amount)
+				end
+			end)
 		end
 	end
 	for _, m in self.monsters do
@@ -699,7 +754,10 @@ function Board.step(self: any, dt: number, spawningDone: (number) -> boolean)
 		spawn(self, table.remove(self.waveQueue, 1) :: SpawnEntry)
 		self.waveSpawnTimer += W.spawnSpacing
 	end
-	if #self.waveQueue == 0 then
+	-- An empty queue, or a board held at the alive cap, must not bank spawn time: otherwise the
+	-- timer runs far below zero and the lane bursts dozens of monsters in one tick when space
+	-- frees up (QA F-m1).
+	if #self.waveQueue == 0 or #self.monsters >= E.maxAlivePerBoard then
 		self.waveSpawnTimer = math.max(self.waveSpawnTimer, 0)
 	end
 	self.sentSpawnTimer -= dt
@@ -707,7 +765,7 @@ function Board.step(self: any, dt: number, spawningDone: (number) -> boolean)
 		spawn(self, table.remove(self.sentQueue, 1) :: SpawnEntry)
 		self.sentSpawnTimer += W.spawnSpacing * 0.5
 	end
-	if #self.sentQueue == 0 then
+	if #self.sentQueue == 0 or #self.monsters >= E.maxAlivePerBoard then
 		self.sentSpawnTimer = math.max(self.sentSpawnTimer, 0)
 	end
 
@@ -723,13 +781,15 @@ function Board.step(self: any, dt: number, spawningDone: (number) -> boolean)
 
 	-- 4. Towers. Only towers whose cooldown has elapsed search for targets.
 	local buckets: { [number]: { Monster } }? = nil
+	local bucketed = 0
 	for _, tower in self.towers do
 		tower.cooldownLeft -= dt
 		if tower.cooldownLeft <= 0 then
 			if not buckets then
 				buckets = bucketMonsters(self)
+				bucketed = #self.monsters
 			end
-			if fireTower(self, tower, buckets :: any) then
+			if fireTower(self, tower, buckets :: any, bucketed) then
 				tower.cooldownLeft += TowerStats.get(tower.element, tower.level).cooldown
 			else
 				tower.cooldownLeft = 0 -- ready, waiting for a target

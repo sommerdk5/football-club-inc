@@ -137,6 +137,8 @@ return {
 	ERR_NO_FREE_SEATS = "Not enough free seats for that many AI players",
 	LINEUP_CHANGED = "A player left - the match was not started",
 	MATCH_ALREADY_OVER = "That match is already over",
+	BOTS_UNAVAILABLE = "AI opponents could not be loaded - this match is unranked",
+	MATCH_UNRANKED_NO_SHOW = "A player did not arrive - this match is unranked",
 	AUDIO_MUTED = "muted",
 	AUDIO_ON = "On",
 	AUDIO_OFF = "Off",

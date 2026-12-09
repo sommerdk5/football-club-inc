@@ -494,13 +494,13 @@ class Board:
         while self.waveQueue and self.waveSpawnTimer <= 0 and len(self.monsters) < maxAlive:
             self._spawn(self.waveQueue.pop(0))
             self.waveSpawnTimer += W["spawnSpacing"]
-        if not self.waveQueue:
+        if not self.waveQueue or len(self.monsters) >= maxAlive:  # QA F-m1: no banked burst at the cap
             self.waveSpawnTimer = max(self.waveSpawnTimer, 0)
         self.sentSpawnTimer -= dt
         while self.sentQueue and self.sentSpawnTimer <= 0 and len(self.monsters) < maxAlive:
             self._spawn(self.sentQueue.pop(0))
             self.sentSpawnTimer += W["spawnSpacing"] * 0.5
-        if not self.sentQueue:
+        if not self.sentQueue or len(self.monsters) >= maxAlive:
             self.sentSpawnTimer = max(self.sentSpawnTimer, 0)
 
         for m in self.monsters:

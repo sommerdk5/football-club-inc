@@ -51,6 +51,7 @@ type Profile = {
 	saving: boolean,
 	merging: boolean,
 	pending: { any }, -- results that arrived before the load finished
+	unsaved: { any }, -- { matchId, info } applied directly since the last successful save (QA F-m16)
 }
 local profiles: { [number]: Profile } = {}
 
@@ -58,6 +59,7 @@ local profiles: { [number]: Profile } = {}
 local inboxRetry: { { userId: number, matchId: string, info: any } } = {}
 local inboxOutstanding = 0
 local closeHooks: { () -> () } = {}
+local closing = false -- BindToClose started
 
 local function defaultSettings(): any
 	return { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMuted = false, tutorialSeen = false }
@@ -197,6 +199,8 @@ local function acquire(userId: number): (any?, any)
 	return nil, "locked"
 end
 
+local queueInbox: (userId: number, matchId: string, info: any) -> () -- defined with the inbox below
+
 -- Saves are serialised per profile, so a slow autosave can never land after the releasing save
 -- and re-lock the record (that would block the player's next server for 30 minutes).
 local function save(userId: number, release: boolean): boolean
@@ -215,9 +219,11 @@ local function save(userId: number, release: boolean): boolean
 		prof.released = true -- from here on no other save may run for this profile object
 	end
 	local snapshot = Util.deepCopy(prof.data)
+	local included = #prof.unsaved -- results contained in this snapshot
 	if memoryOnly then
 		snapshot.lock = nil
 		memoryStore[key(userId)] = snapshot
+		prof.unsaved = {}
 		prof.saving = false
 		return true
 	end
@@ -235,9 +241,23 @@ local function save(userId: number, release: boolean): boolean
 		end)
 	end)
 	prof.saving = false
-	if lost then
-		warn("[Profile] lost session lock for", userId, "- in-memory changes discarded")
-		prof.readOnly = true
+	if ok and not lost then
+		for _ = 1, included do
+			table.remove(prof.unsaved, 1)
+		end
+	elseif lost or release then
+		-- Lost lock, or the final (releasing) save failed: no later save of this profile object
+		-- will run. Results applied here since the last good save go to the inbox, where the
+		-- server holding the profile merges them (idempotent via lastMatchIds) (QA F-m16).
+		local list = prof.unsaved
+		prof.unsaved = {}
+		for _, r in list do
+			queueInbox(userId, r.matchId, r.info)
+		end
+		if lost then
+			warn("[Profile] lost session lock for", userId, "- other changes discarded,", #list, "result(s) re-queued to the inbox")
+			prof.readOnly = true
+		end
 	end
 	return ok and not lost
 end
@@ -334,7 +354,7 @@ local function inboxAppend(userId: number, matchId: string, info: any): boolean
 	return ok
 end
 
-local function queueInbox(userId: number, matchId: string, info: any)
+queueInbox = function(userId: number, matchId: string, info: any)
 	inboxOutstanding += 1
 	task.spawn(function()
 		waitReady()
@@ -442,6 +462,7 @@ function ProfileService.recordMatch(userId: number, matchId: string, info: any)
 	end
 	if ownsLock(prof) then
 		if applyResult(prof.data, matchId, info) then
+			table.insert(prof.unsaved, { matchId = matchId, info = info })
 			task.spawn(save, userId, false)
 		end
 		return
@@ -507,6 +528,7 @@ local function onPlayerAdded(player: Player)
 		saving = false,
 		merging = false,
 		pending = {},
+		unsaved = {},
 	}
 	profiles[userId] = prof
 	waitReady()
@@ -530,11 +552,14 @@ local function onPlayerAdded(player: Player)
 		end
 	else
 		for _, r in pending do
-			applyResult(prof.data, r.matchId, r.info)
+			if applyResult(prof.data, r.matchId, r.info) then
+				table.insert(prof.unsaved, r)
+			end
 		end
 	end
-	if prof.removed then
-		-- Player left while loading: flush and release immediately.
+	if prof.removed or closing then
+		-- Player left (or the server started shutting down) while loading: flush and release
+		-- immediately, so the next server does not wait for a stale lock (QA F-m17).
 		save(userId, true)
 		if profiles[userId] == prof then
 			profiles[userId] = nil
@@ -576,6 +601,13 @@ end
 function ProfileService.start()
 	task.spawn(function()
 		local env = Util.dataEnv()
+		if not Util.isStudio and not Util.dataEnvConfigured() then
+			-- QA F-m19: never write live player data into a guessed environment's stores.
+			memoryOnly = true
+			warn("[Profile] DataEnv not configured on a live server: profiles and inbox are in-memory only (nothing is saved)")
+			ready = true
+			return
+		end
 		local ok, err = pcall(function()
 			store = DataStoreService:GetDataStore("ETD_Profiles_" .. env)
 			inboxStore = DataStoreService:GetDataStore("ETD_Inbox_" .. env)
@@ -626,15 +658,28 @@ function ProfileService.start()
 	end)
 
 	game:BindToClose(function()
+		closing = true
 		for _, fn in closeHooks do
 			pcall(fn)
 		end
+		local deadline = os.clock() + 25
 		local outstanding = 0
 		for userId, prof in profiles do
 			if ownsLock(prof) then
 				outstanding += 1
 				task.spawn(function()
 					pcall(save, userId, true)
+					outstanding -= 1
+				end)
+			elseif prof.loading then
+				-- Still loading (QA F-m17): onPlayerAdded sees `closing` once acquire() returns and
+				-- releases the fresh lock (after applying any pending results). Wait for that too.
+				prof.removed = true
+				outstanding += 1
+				task.spawn(function()
+					while profiles[userId] == prof and os.clock() < deadline do
+						task.wait(0.1)
+					end
 					outstanding -= 1
 				end)
 			end
@@ -644,7 +689,6 @@ function ProfileService.start()
 		for _, r in retries do
 			queueInbox(r.userId, r.matchId, r.info)
 		end
-		local deadline = os.clock() + 25
 		while (outstanding > 0 or inboxOutstanding > 0) and os.clock() < deadline do
 			task.wait(0.1)
 		end
