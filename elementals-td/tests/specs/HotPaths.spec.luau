@@ -93,7 +93,7 @@ return function(T)
 			end
 			local list = spawnStill(b, types)
 			for i, m in list do
-				put(b, m, 9 + (i % 4), 8 + (i // 4) % 5, 10 + (i % 4), 8 + (i // 4) % 5, ((i * 29) % 100) / 100)
+				put(b, m, 10 + (i % 3), 9 + (i // 3) % 4, 11 + (i % 3), 9 + (i // 3) % 4, ((i * 29) % 100) / 100)
 			end
 			b.gold = 1000
 			expect(b:place(14, 10, "Fire")).toBe(true)

@@ -23,6 +23,9 @@
       "$properties": {
         "FilteringEnabled": true,
         "StreamingEnabled": false
+      },
+      "$attributes": {
+        "DataEnv": "test"
       }
     },
     "Lighting": {

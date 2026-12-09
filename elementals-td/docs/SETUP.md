@@ -72,13 +72,13 @@ Studio: Test → Device emulator (phone and tablet presets) for layout. **Real d
 Teleports and reserved servers only work in a published game:
 1. Create a private experience in Creator Hub; enable Studio API access (Game Settings → Security) for DataStores.
 2. Publish this place to it (File → Publish to Roblox) as a **private** place.
-3. Set a server attribute `DataEnv = "test"` on Workspace in the test place so test data never mixes with production.
+3. `default.project.json` sets the Workspace attribute `DataEnv = "test"` automatically (since 10 Dec), so test data never mixes with production. Check it in Studio: Workspace → Properties → Attributes.
 4. Play with 2–10 real accounts. Check the items in §5 plus reconnect (leave and rejoin within 60 s → back in the match).
 
 ## 8. Release procedure (only with the owner's explicit approval)
-Owner (decision O-6): the experience is created under the Roblox group **AS Studio**, which the owner must create or already control (Creator Hub → Groups). Audio/visual assets are uploaded by the group, so rights stay with the group. Elementals TD keeps its own universe, DataStores and code base.
+Owner (decision O-6, amended by D-OWNER-TEST): the private TEST experience is under the owner's account KASStudio; the owner of the final release (KASStudio or a group) is still open. Audio/visual assets are uploaded by the group, so rights stay with the group. Elementals TD keeps its own universe, DataStores and code base.
 
 1. All release gates in `RELEASE_CHECKLIST.md` green, Independent Review signed off.
 2. Tag the commit (`git tag alpha-0.1.0`).
-3. Production place: `DataEnv = "prod"`. Publish. Make public only after a final smoke test with 2+ accounts.
+3. Production place: change the `DataEnv` attribute in `default.project.json` (or a separate prod project file) to `"prod"`. Publish. Make public only after a final smoke test with 2+ accounts.
 4. **Rollback:** Creator Hub → place → Version History → revert to the previous version; DataStore schema changes are versioned and migrations are backwards tolerant (newer fields ignored by older code), so a rollback never needs a data wipe. Keep the previous tag buildable.
