@@ -154,6 +154,14 @@ Forventet output: `BEGIN`, en række `ALTER TABLE`, `CREATE INDEX`, `CREATE TABL
 
 ---
 
+**Resultat af D2 (ejeren, 9.12.2026):**
+- **D2.0:** `1bbaaff` på `release-2.0.0`.
+- **D2.1 og D2.2:** 0001 og 0002 endte begge med COMMIT. 0002 gav `UPDATE 0`, `UPDATE 0` og `INSERT 0 0`, fordi development ikke har events at udfylde.
+- **D2.3 og D2.4:** Development har fingeraftrykket Nyt (1bbaaff), både i Shell og i værktøjet.
+- **D2.5:** Production er uændret: `neondb`, `har_backup t`, `har_0002 t` og fingeraftrykket Nyt (1bbaaff). Enable Editing er slået fra.
+
+**D3 er godkendt af koordinatoren 9.12.2026.**
+
 ## D3 – Gentag C1.4 (kun efter mit OK)
 
 Tryk Publishing → **Republish**.
