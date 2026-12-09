@@ -79,7 +79,7 @@ class Match:
 
     # ---- commands ---------------------------------------------------------------------
     def _sent_hp_mult(self):
-        return 1 + CFG.Economy["sentHpScalePerWave"] * max(0, self.waveIndex - 1)
+        return Waves.sent_hp_mult(self.waveIndex)
 
     def send_monsters(self, attacker_id, type_id, quantity, target):
         E = CFG.Economy

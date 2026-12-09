@@ -13,6 +13,12 @@ def hp_mult(n):
     return m
 
 
+def sent_hp_mult(current_wave):
+    """Waves.sentHpMult (owner decision O-2): sent monsters follow the wave HP curve; wave 1 applies
+    before the first wave."""
+    return hp_mult(max(1, current_wave)) * CFG.Economy["sentHpWaveFactor"]
+
+
 def speed_mult(n):
     W = CFG.Waves
     return min(1 + W["speedGrowthPerWave"] * (n - 1), W["maxSpeedMult"])

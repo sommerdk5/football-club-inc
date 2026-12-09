@@ -12,10 +12,21 @@ Multi-run tools use `multiprocessing` (all cores).
 | `python3 tools/balance/run_strategies.py [--seeds N] [--only solo\|duel\|core\|ffa\|focus\|allvs] [--set JSON]` | Strategy simulations (defensive / balanced / offensive / mono-element; solo, 2p, 10p), writes `docs/balance/results/strategies.json` | ~15 min full |
 | `python3 tools/balance/monster_value.py [--seeds N] [--set JSON] [--json out]` | Lives taken / bounty refunded / income per 100 gold for each purchasable monster at minutes 5/10/20/30 | ~2 min |
 | `python3 tools/balance/report_tables.py strategies\|ai\|monsters` | Renders the markdown tables used in `docs/balance/*.md` from `docs/balance/results/*.json` | <1 s |
+| `python3 tools/balance/run_matrix.py --quick` | Element balance matrix (owner decision O-1): 2p element-vs-element 4×4 incl. mirrors, mixed builds (Water+Earth, Fire+Air, Water+Fire, all four), def/off element matrices, FFA with 2/4/6/8/10 players (seeded random strategy+element seats), each on two mazes (`tight_wallwise`, `loose_wallwise`); snapshots at minutes 10/20/30/45; Wilson 95 % CIs and flags. Writes `docs/balance/results/matrix.json` + `.md` | ~15 min (631 matches) |
+| `python3 tools/balance/run_matrix.py --full` | Same with 16 seeds, 240 FFA seats per player count and all cross-strategy 2p pairs | ~2 h (6418 matches) |
 | `python3 tools/balance/run_ai.py [--seeds N] [--only solo\|duel\|ffa\|human]` | AI difficulty validation (solo, 1v1 round robin, 10-AI FFA, 1 human + 9 AI), writes `docs/balance/results/ai.json` | ~10 min |
 
+`run_matrix.py` options: `--estimate` (print job count + expected time and exit), `--seeds N`,
+`--ffa-seats N` (games per player count = ceil(N / players)), `--cross` (cross-strategy pairs in quick
+mode), `--only builds,strategies,ffa`, `--mazes a,b` (any `AITemplates.json` template), `--players 2,4`,
+`--workers N`, `--out file.json` / `--md file.md`, `--render file.json file.md` (re-render markdown only),
+`--set JSON`. A 2p cell is flagged when it is outside 45–55 % **and** its Wilson interval excludes 50 %;
+an FFA row when its interval excludes the fair share 1/N. Mirror cells show seat-1's win rate (seat-bias
+check). Baseline before tuning: `docs/balance/MATRIX_BASELINE.md` (re-running with that `--md` path
+overwrites its hand-written interpretation section).
+
 `--set` applies in-memory JSON overrides on top of the config files (e.g.
-`--set '{"Economy":{"sentHpScalePerWave":0.8}}'`) so hypotheses can be tested without editing files.
+`--set '{"Economy":{"sentHpWaveFactor":1.0}}'`) so hypotheses can be tested without editing files.
 
 ## sim/ — Python port of `src/shared/Logic`
 
