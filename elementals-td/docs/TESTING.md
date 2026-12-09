@@ -55,4 +55,6 @@ Walkable lobby follow-up (owner asked: "can you walk into the boxes?" – yes: e
 |---|---|---|---|
 | 2026-12-09 | `91defea` (studio test 1) | `[tests] 10 spec files, 76 passed, 0 failed` in Roblox Studio (Run/F8, Windows) | Project owner |
 
+| 2026-12-09 | `91defea` published by the owner as a PRIVATE test experience "Elementals TD" under KASStudio (Team Create off). Owner confirmed status Private. | Publish | Project owner |
+
 First real execution of the Luau suite. Later commits (balance tuning `0f238bf`+) are not yet run in Studio.
