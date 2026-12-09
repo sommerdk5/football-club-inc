@@ -138,7 +138,7 @@ Results reach the profile exactly once through either a direct write (this serve
 
 ## 9. Performance approach
 
-* Monsters: tables on the server, 12-byte records in snapshots, only for viewed boards. Client renders with pooled simple parts per monster.
+* Monsters: tables on the server, 12-byte records in snapshots (last byte = hpCode for the client's exact max HP, `Logic/MonsterStats.luau`), only for viewed boards. Client renders with pooled simple parts per monster.
 * Towers: per-tower precomputed list of cells in range; only towers whose cooldown elapsed search; monsters bucketed by cell once per tick.
 * Hard caps: `maxAlivePerBoard` 300, `maxQueuedPerBoard` 600, `maxPerPurchase` 50.
 * Budgets are **not yet measured**. See `docs/PERFORMANCE.md`; numbers must come from real Studio/live measurements.

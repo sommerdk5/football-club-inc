@@ -5,7 +5,7 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 ## Open – must be solved before public release
 | ID | Issue | Plan |
 |---|---|---|
-| REVIEW M4 | Snapshot bandwidth: estimated worst case now ~39 KB/s per player (was ~78). Not measured. | Measure in Studio; proposed 7-byte monster record (-42 %) is ready to apply if needed. |
+| REVIEW M4 | Snapshot bandwidth: estimated worst case now ~39 KB/s per player (was ~78). Not measured. | Measure in Studio; proposed 7-byte monster record (-42 %) is ready to apply if needed – it must keep the hpCode byte (now 8 bytes) or the boss banner / info card fall back to percent. |
 | REVIEW M6 | Balance: sends rarely decide games; 2-player mono-element imbalance (Air 78 % vs Water 22 %); AI order not monotone in 10-player FFA; Beginner AI likely too strong for new players. Based on 4–6 seeds. | Owner questions Q-ELEMENT-2P, Q-SENT, Q-PILEON; real playtest data. |
 | — | Nothing has run in Studio; live teleport, MemoryStore, DataStore locking untested. | M1–M3 in PLAN.md. |
 | — | No audio files yet: 11 music + 85 SFX must be produced by a composer/sound designer under a written rights contract and uploaded by AS Studio (AUDIO_PLAN.md §9). The system runs silently until then. | Owner commissions audio (O-5). |
@@ -18,6 +18,17 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 | QA F-M2 | Heal aura / chain / splash now use spatial buckets, but the worst case (hundreds of monsters inside one 5×5 area) is still quadratic. Not profiled. | Studio stress test with the MicroProfiler. |
 | QA F-M1 | A rostered player who reaches the match server after the start (after the 30 s roster wait) is sent back to a lobby; they got an `aborted` result. | Accepted trade-off for a correct ranked flag. |
 | — | 12 minor review items (edge panning dead code, juggle limit vs. legitimate mid-wave rebuilding, farmable solo wins, client-relayed teleport fallback, …). | See REVIEW.md "Minor". |
+
+## Playtest 1 feedback (9 Dec, owner, Studio) – addressed in code, not yet re-tested
+| Item | Change | Still open / unverified |
+|---|---|---|
+| Boss HP hard to read | Boss HP banner, always-on boss bars, monster info card (tap/click) | Not seen in Studio. Current HP is quantised to 1/255 of max (~0.4 %), so the absolute number is approximate (max HP is exact). Monsters with hpCode 0 (wave > 127, or a server running older code) show percent only. |
+| Roblox chat overlaps HUD top bar and lobby match list | HUD bar/left dock and lobby header/list placed right of / below the chat window on wide screens | Chat window rect read via `ChatWindowConfiguration.AbsolutePosition/AbsoluteSize` (pcall, fallback 430×260 px) – property availability and inset semantics unverified. On compact/phone layouts nothing is reserved (chat is an on-demand overlay there). |
+| HUD numbers without labels | Icon + caption on every chip, also on compact screens | Emoji icons render per platform. |
+| Camera off-centre at match start | Board centred in the HUD-free area; edge-pan arming; Scriptable re-asserted | Root cause not confirmed; most likely edge panning from a cursor resting at the Studio window edge. |
+| Lobby panel over 3D signboards | Title now on a backdrop panel; panels were already opaque | The full-screen lobby UI still hides the signboards; a "hide menu" toggle may be wanted. |
+| Sender could not see where attacks go | "arrives in 5s" toast + Watch button | No marker on sent monsters in 3D (deferred: attacker id is not in the snapshot, and an extra part per sent monster costs too much); the info card says "Sent by an opponent". |
+| Effects (slow/burn/shield) not visible | Particles/bubble/tints from snapshot flags | Slow percentage is not in the snapshot (card shows "Slowed" only); particle textures are built-in `rbxasset://textures/particles/*` paths – check on devices. |
 
 ## Fixed on 9 Dec (QA track F, see QA_TRACK_F.md "Resolution")
 * **F-M1** – teleport no-shows are left out of the match and recorded `aborted` (unranked); ranked is decided from the humans actually present.

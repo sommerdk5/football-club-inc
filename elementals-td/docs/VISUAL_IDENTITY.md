@@ -43,7 +43,7 @@ One Part per monster (performance), so types differ by **shape + size + material
 | Berserker | Neutral | spike (corner wedge) | |
 | Crystal / Frost / Magma / Storm beast | own element | 1.25× – glass diamond / ice ball / basalt block / large disc | "beasts" are visibly bigger |
 
-Status tints (from the snapshot flags): slowed → lerp to icy blue, burning → lerp to orange, shielded → translucent (low quality: whitened instead).
+Status visuals (from the snapshot flags): slowed → lerp to icy blue + frost sparkles, burning → lerp to orange + small flame particles, shielded → translucent + ForceField bubble (low quality: whitened, no bubble), juggled → subtle violet tint. Particles and bubbles are pooled, high quality only, at most 40 at once. A picked monster (info card) gets a blue ground disc.
 
 **Bosses** (Guardian every 5th wave, Titan every 10th): 1.6× scale marble blocks (Titan taller), a **gold ring on the ground** under them (Neon in high quality), a bigger health bar that is shown at **any** zoom, a gold rim and ♛ crown on their UI icon, and the existing red "BOSS WAVE" banner/pill in the HUD.
 
@@ -57,7 +57,7 @@ Cosmetic only, client-side, approximate (front-most monster in range, timed from
 2. Nothing opaque above head height except tower tops; effects are thin, short-lived and never cover a cell for more than a moment; route line and range disc are flat on the board.
 3. No permanent glow on large surfaces; Neon only on small accents, boss rings and 0.12 s bolts.
 4. Level 1 is quiet (no badge); information density rises with investment.
-5. Health bars only when zoomed in (bosses excepted), and only on the board you look at.
+5. Health bars only when zoomed in (bosses and the picked monster excepted: always, also at full HP), and only on the board you look at. Boss HP is also in the top banner.
 6. Bright palette on green landscape; UI panels are white with dark text (Ui.Theme).
 7. Far boards are deliberately simple (one shape per tower): the overview shows maze layout and element mix, not details.
 

@@ -3,7 +3,7 @@
 ## Layers
 | Layer | Tool | Where | Runs in this environment? |
 |---|---|---|---|
-| Unit + rule tests (81 cases, 11 spec files; 76 of them passed in Studio on `91defea`, the 5 added for QA track F are not executed yet) | own TestKit, Luau | `tests/specs/*.spec.luau`, runner `testrunner/` | **No** – needs Studio (`docs/SETUP.md` §3). Status: *written, not executed*. |
+| Unit + rule tests (89 cases, 12 spec files; 76 of them passed in Studio on `91defea`; the 5 added for QA track F and the 8 for playtest 1 – `MonsterStats.spec`, Misc snapshot hpCode – are not executed yet) | own TestKit, Luau | `tests/specs/*.spec.luau`, runner `testrunner/` | **No** – needs Studio (`docs/SETUP.md` §3). Status: *written, not executed*. |
 | Luau ↔ Python parity (golden vectors) | `Golden.spec.luau` + `tools/balance/gen_golden.py` | `tests/golden/*.json` | Python side **executed** and reproducible; Luau side needs Studio. |
 | Balance & AI simulations | Python port of the Logic layer | `tools/balance/` | **Executed** (see `balance/BALANCE_REPORT.md`, `balance/AI.md`). |
 | Structure lint | `tools/lint/luau_blocks.py` (heuristic) | all `.luau` | **Executed**: 0 problems in all files. Not a parser – it only proves block/bracket balance. |
@@ -17,7 +17,8 @@
 * `Match` – 50 lives, prep and wave timing, bosses, harder after 30 min, identical waves, deterministic generation, lives never regained, last survivor, same-tick ties, solo survival, reconnect and forfeit, results once, gold hidden, outsiders rejected, wave-clear bonus once.
 * `Combat` – element cycle, no universally superior element, armour floor, shields, front-most targeting, 40 tower rows sane.
 * `Juggle` – no teleporting while the maze changes, juggled monsters pay no bounty.
-* `Misc` – snapshot codec, chunking and reassembly with a lost packet, rating, RNG reference values.
+* `Misc` – snapshot codec (incl. the hpCode byte), chunking and reassembly with a lost packet, rating, RNG reference values.
+* `MonsterStats` – exact max HP / speed of spawned wave monsters, bosses and sent monsters from the snapshot hpCode, "unknown" instead of a wrong number, element match-ups, special descriptions.
 * `Golden` – RNG, routes, placement verdicts, row cells, 80 generated waves vs the Python port.
 * `AI` – six difficulties exist, each builds legally without negative gold, a 10-bot match ends with placements.
 
@@ -28,6 +29,19 @@
 ## Mandatory tests from brief §21 not automatable here
 Multiplayer with 2–10 humans, host leaving, disconnect/reconnect, spectating, rematch; mobile and tablet; screen sizes; load and long-match performance; exploit attempts with a modified client. Procedures: `SETUP.md`.
 
+
+## Playtest 1 (9 Dec)
+Owner played a match in Roblox Studio. Observations:
+* Worked: lobby, starting a match, building, upgrading, selling, sending attacks.
+* Boss HP was hard to read ("should you be able to click the figures and see their remaining life?").
+* The Roblox chat window overlapped the HUD top bar and the lobby match list.
+* HUD top-bar numbers had no labels.
+* The camera was off-centre (not on the own board) at match start.
+* The lobby UI panel overlapped the 3D signboards in the lobby world.
+* After buying an attack the sender could not see where the monsters went.
+* Element effects (Water slow, Fire burn, shields) and health were not clearly visible.
+
+Follow-up (same day, client UX, unverified in Studio): boss HP banner, monster info card, always-on boss bars, status visuals, attack "Watch" toast, chat-aware layout, labelled HUD, camera framing – see `CHANGELOG.md` and `KNOWN_ISSUES.md` "Playtest 1 feedback". Re-test checklist: boss banner numbers vs next-wave preview HP; tap a monster on PC and phone (incl. while not in build mode, on an inspected board); card closes when the monster dies; chat open/closed on PC; camera at match start with the mouse resting on a window edge; particles on low/high quality.
 
 ## Studio run log
 

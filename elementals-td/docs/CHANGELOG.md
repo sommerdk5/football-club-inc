@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-dev – 9 Dec 2026 (playtest 1 client UX)
+* **Boss HP banner** (`BossBar`): top-centre banner while a Guardian/Titan is alive on the viewed board – icon, name, wave, large HP bar, exact `HP / max` + percent (percent only when the max is not derivable); tap opens the info card; "+N more" for several bosses.
+* **Monster info card** (`MonsterCard`): tap/click a monster (outside build mode; own tower cell wins; 32 px touch / 16 px mouse minimum hit radius, screen-space pick) – name, element, weak-to/resists with multipliers, live HP, speed, armour, status (slowed/burning/shielded/juggled), specials via Locale. Closes on ✕, Esc, tap elsewhere, build mode, tower selection, or when the monster dies/leaks. Picked monster gets a blue ground disc and an always-on bar.
+* **Snapshot hpCode**: the reserved, always-zero last byte of the 12-byte monster record now carries which difficulty curve scaled the monster (wave n / sent at wave n); `Logic/MonsterStats.luau` derives the exact max HP and the server only sends codes it has verified against the real `maxHp` (else 0 = unknown). Record size, chunking (64/chunk, 776 bytes) unchanged.
+* **Health bars**: bosses and the picked monster always get a bar (any zoom, also at full HP, pixel minimum size, always on top) and are served first from the pooled bar budget; normal monsters keep the zoom rule.
+* **Status visuals**: slowed (stronger icy tint + frost sparkles), burning (orange tint + flame particles), shielded (translucent + ForceField bubble), juggled (subtle violet tint). Pooled, capped at 40, high quality only; low quality keeps tints.
+* **Attack feedback**: "Sent N x Monster · arrives in 5s" toast with a **Watch** button that inspects the target board.
+* **Layout**: HUD top bar and left dock, lobby header and match list keep clear of the default chat window on wide screens (`Ui.layout.chatRight/chatBottom` from `TextChatService.ChatWindowConfiguration`, fallback 430×260 px); chat stays enabled. Top-bar numbers always have icon + caption (Gold, Income/wave, Lives, Wave, Next wave timer). Lobby title on a backdrop panel.
+* **Camera**: match start frames the own board in the middle of the HUD-free area (re-framed after the HUD layout), edge panning only after the mouse moved inside a focused window (a cursor resting on a window edge used to drag the camera away), Scriptable re-asserted on character respawn.
+* Fix: `State.saveSettings` never reached Audio/Net (the `settingsCtx` local was declared after `State.start`, so start assigned a global).
+* 8 new Luau spec cases (`MonsterStats.spec`, Misc snapshot hpCode) – not executed.
+
 ## 0.1.0-dev – 9 Dec 2026 (QA track F fixes)
 * F-M1: teleport no-shows no longer produce a ranked loss/win; they are recorded `aborted` and ranked is recomputed from who actually arrived.
 * F-M2: per-tick spatial buckets for heal auras and Air chains, per-shot stamp for Fire splash (same results, less CPU).
