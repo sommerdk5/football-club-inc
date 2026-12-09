@@ -496,3 +496,10 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - D3: Republish igen; Cancel og STOP ved enhver SQL.
 - **Testet lokalt:** gammelt og nyt fingeraftryk, migrationsfilerne og værnet.
 - **Ingen ændringer:** ingen push og ingen publicering, før ejeren har sendt D0/D1 og fået godkendelse.
+
+## 2026-12-09 – D0/D1 gennemført; årsag bekræftet; D2 godkendt
+- **D0, produktion intakt:** backup-skema og B2 findes, fingeraftrykket = 1bbaaff, 4.4 gav 7×0, aktivering og webhook_health er tomme, der er 7 wallets, og serveren giver stadig det gamle svar.
+- **D1, development:** `heliumdb`, bruger postgres, i både værktøj og Shell. har_backup f, har_0002 f; 7/45/17/14 = antallene i 72d8c66-skemaet. De tre md5-værdier blev ikke vist som tekst; skærmbilledet, som rapporten omtaler, var ikke vedhæftet.
+- **Årsag bekræftet:** Development mangler B2, og Replit ville derfor slette B2-objekterne i produktion.
+- **Beslutning:** D2 er godkendt. De originale 0001/0002-filer fra 1bbaaff køres med psql i Shell. Værnet er strammet: der køres kun, hvis current_database = heliumdb og backup-skemaet ikke findes. Værnet er testet lokalt mod heliumdb, neondb med backup, en anden database og manglende forbindelse.
+- **Næste STOP:** Ejeren sender D2.0–D2.5. D3 (Republish) først derefter.
