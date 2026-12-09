@@ -1,6 +1,7 @@
 -- Players panel: name, lives, income, bot / eliminated / disconnected state (never gold -
 -- Decision 39). Tapping an opponent inspects that board (camera + MatchCommand "view") and makes
--- it the attack target. "My maze" returns to the own board.
+-- it the attack target. "My maze" returns to the own board. The header says whether the match is
+-- ranked (owner decision O-4).
 local Ui = require(script.Parent.Ui)
 
 local OpponentPanel = {}
@@ -9,6 +10,7 @@ local ctx: any
 local panel: Frame
 local list: ScrollingFrame
 local rows: { [string]: any } = {}
+local title: TextLabel
 
 local function inspect(id: string)
 	local S = ctx.State
@@ -92,7 +94,12 @@ function OpponentPanel.start(c)
 	ctx = c
 	panel = Ui.panel(nil, { Name = "Players" })
 	Ui.padding(panel, 10)
-	Ui.label(panel, Ui.t("PLAYERS", nil, "Players"), { Size = UDim2.new(0.5, 0, 0, 26), Font = Ui.FONT_BOLD, TextSize = 20 })
+	title = Ui.label(panel, Ui.t("PLAYERS", nil, "Players"), {
+		Size = UDim2.new(1, -128, 0, 26),
+		Font = Ui.FONT_BOLD,
+		TextSize = 18,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
 	Ui.button(panel, Ui.t("MY_MAZE"), {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -119,6 +126,7 @@ function OpponentPanel.start(c)
 			r.button:Destroy()
 		end
 		rows = {}
+		title.Text = Ui.t("PLAYERS", nil, "Players") .. "  ·  " .. Ui.t(if S.ranked then "RANKED" else "UNRANKED")
 		refresh()
 	end)
 	S.on("state", refresh)

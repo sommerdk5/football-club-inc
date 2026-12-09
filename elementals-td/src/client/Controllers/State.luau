@@ -3,8 +3,16 @@
 --
 -- Topics: "mode" (lobby|match), "lobby", "init", "state", "event" (ev), "tower" (ownerId),
 --         "snapshot" (decoded, at), "results", "notify" (payload), "view" (playerId),
---         "target" (id|"ALL"), "build" (element?), "selection" (sel?), "rowMode" (bool)
+--         "target" (id|"ALL"), "build" (element?), "selection" (sel?), "rowMode" (bool),
+--         "settings" (settings table, after the server's ProfileSettings)
+--
+-- Settings (saved in the profile): State.settings mirrors { musicVolume, sfxVolume, musicMuted,
+-- sfxMuted, tutorialSeen }. State.saveSettings(partial) updates and sends SaveSettings
+-- (debounced). For controllers that still use LocalPlayer attributes (MusicVolume, SfxVolume,
+-- MusicMuted, SfxMuted, TutorialSeen) the attributes are kept in sync both ways.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -36,6 +44,9 @@ State.rowMode = false
 State.selection = nil :: any -- { x, y } of my selected tower
 State.eliminated = false
 State.results = nil :: any
+State.ranked = false -- O-4: this match counts for rank (all-human lineup)
+State.settings = { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMuted = false, tutorialSeen = false }
+State.wantNewMatch = false -- "New match" pressed: the lobby highlights / auto-joins a free box
 
 local nextWaveDeadline = 0
 local listeners: { [string]: { (...any) -> () } } = {}
@@ -225,6 +236,7 @@ local function resetMatch()
 	State.selection = nil
 	State.eliminated = false
 	State.results = nil
+	State.ranked = false
 	table.clear(routeCache)
 end
 
@@ -279,7 +291,11 @@ function State.onMatchInit(p: any)
 		State.slots[id] = slot
 		State.slotOwner[slot] = id
 	end
+	State.ranked = p.ranked == true
 	applyPublic(p.players)
+	-- A spectator who rejoins must not get the build UI back (REVIEW m4).
+	local me = p.you and State.players[p.you]
+	State.eliminated = type(me) == "table" and me.eliminated == true
 	for id in State.slots do
 		State.grid(id)
 	end
@@ -381,6 +397,9 @@ function State.start(ctx)
 	Net.on(S2C.MatchEvents, State.onEvents)
 	Net.on(S2C.MatchResults, function(r)
 		State.results = r
+		if type(r) == "table" and r.ranked ~= nil then
+			State.ranked = r.ranked == true
+		end
 		State.setBuild(nil)
 		State.setSelection(nil)
 		State.fire("results", r)
@@ -389,6 +408,116 @@ function State.start(ctx)
 		State.fire("notify", n)
 	end)
 	Net.on(Net.Remotes.S2C_UNRELIABLE.MonsterSnapshot, State.onSnapshot)
+	Net.on(S2C.ProfileSettings, function(p)
+		State.onProfileSettings(p, ctx)
+	end)
+	State.startSettingsBridge(ctx)
+end
+
+-- ===== Settings ===========================================================================
+
+local SETTINGS_ATTR = {
+	musicVolume = "MusicVolume",
+	sfxVolume = "SfxVolume",
+	musicMuted = "MusicMuted",
+	sfxMuted = "SfxMuted",
+	tutorialSeen = "TutorialSeen",
+}
+local SAVE_DEBOUNCE = 1.5
+local applyingSettings = false
+local dirty: { [string]: any } = {}
+local saveQueued = false
+local settingsNet: any = nil
+
+local function validSetting(k: string, v: any): boolean
+	local cur = State.settings[k]
+	if cur == nil or type(v) ~= type(cur) then
+		return false
+	end
+	return type(v) ~= "number" or (v == v and v >= 0 and v <= 1)
+end
+
+-- Partial update: State.saveSettings({ musicVolume = 0.3 }). Sent to the server debounced.
+function State.saveSettings(partial: { [string]: any })
+	if type(partial) ~= "table" then
+		return
+	end
+	local changed = false
+	for k, v in partial do
+		if validSetting(k, v) and State.settings[k] ~= v then
+			State.settings[k] = v
+			dirty[k] = v
+			changed = true
+		end
+	end
+	if not changed or not settingsNet then
+		return
+	end
+	if not saveQueued then
+		saveQueued = true
+		task.delay(SAVE_DEBOUNCE, function()
+			saveQueued = false
+			local payload = dirty
+			dirty = {}
+			if next(payload) then
+				settingsNet.send(settingsNet.Remotes.C2S.SaveSettings, payload)
+			end
+		end)
+	end
+end
+
+local function pushToAudio(ctx: any)
+	local audio = ctx and ctx.Audio
+	if audio and type(audio.applySettings) == "function" then
+		pcall(audio.applySettings, State.settings)
+		return
+	end
+	-- Fallback while Audio has no applySettings: drive its SoundGroups directly.
+	local s = State.settings
+	local music = SoundService:FindFirstChild("ETD_Music")
+	if music and music:IsA("SoundGroup") then
+		music.Volume = if s.musicMuted then 0 else s.musicVolume
+	end
+	local sfx = SoundService:FindFirstChild("ETD_Sfx")
+	if sfx and sfx:IsA("SoundGroup") then
+		sfx.Volume = if s.sfxMuted then 0 else s.sfxVolume
+	end
+end
+
+function State.onProfileSettings(p: any, ctx: any)
+	if type(p) ~= "table" then
+		return
+	end
+	applyingSettings = true
+	local lp = Players.LocalPlayer
+	for k, attr in SETTINGS_ATTR do
+		local v = p[k]
+		if validSetting(k, v) then
+			State.settings[k] = v
+			lp:SetAttribute(attr, v)
+		end
+	end
+	applyingSettings = false
+	pushToAudio(ctx)
+	State.fire("settings", State.settings)
+end
+
+-- Controllers that only write LocalPlayer attributes (Audio sliders, tutorial flag) are saved too.
+function State.startSettingsBridge(ctx: any)
+	settingsNet = ctx.Net
+	local lp = Players.LocalPlayer
+	for k, attr in SETTINGS_ATTR do
+		lp:GetAttributeChangedSignal(attr):Connect(function()
+			if applyingSettings then
+				return
+			end
+			local v = lp:GetAttribute(attr)
+			if type(v) == "number" then
+				v = math.clamp(v, 0, 1)
+			end
+			State.saveSettings({ [k] = v })
+		end)
+	end
 end
 
 -- Called when the player leaves the results screen for the lobby.

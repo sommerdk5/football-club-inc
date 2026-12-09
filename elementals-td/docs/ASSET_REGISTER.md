@@ -1,0 +1,189 @@
+# Elementals TD — Asset Register
+
+Every audio asset (and, from now on, every non-procedural visual asset: meshes, textures, decals,
+images, fonts, icons, logos) must have a row here **before** its Roblox asset id appears in code.
+Owner decision O-5: all rights cleared and documented before public release (RELEASE_CHECKLIST item 10).
+Owner decision O-6: the Roblox group **AS Studio** owns the experience and should own all uploads.
+
+Code rule: asset ids live only in `src/client/Controllers/SoundBank.luau` (audio) or a future
+equivalent registry for visuals, each with a `ref` that equals the ID column below.
+
+## 1. Columns
+
+| Column | Content |
+|---|---|
+| ID | Brief ID (`AUDIO_BRIEFS.md`) + `/vN` for variants; visuals: `VIS-<area>-<name>` |
+| File | Delivered upload file name (`ETD_<ID>_v<N>.ogg`) |
+| Author | Natural person(s) who created it (+ company if any) |
+| Licence / rights evidence | Type (work-for-hire, assignment, own work by team member under employment/assignment, Roblox-provided licence) **and** where the signed document / licence text / receipt is stored (path or archive ref, not the document itself) |
+| Third-party material | None / list of library sounds with licence references |
+| Roblox asset id | `rbxassetid://…` once moderated |
+| Uploaded by | Must be the **AS Studio group** as creator; note the member account that performed the upload |
+| Date | Delivery date / upload date |
+| Status | `Planned` → `Commissioned` → `Delivered` → `Rights cleared` → `Uploaded` → `In game` (or `Rejected` / `Removed`) |
+
+Status rules: an id may be pasted into SoundBank only at `Uploaded` or later; nothing may ship
+publicly below `In game` with all evidence columns filled. Owner signs off the register before release.
+
+## 2. Template row
+
+| ID | File | Author | Licence / rights evidence | Third-party material | Roblox asset id | Uploaded by | Date | Status |
+|---|---|---|---|---|---|---|---|---|
+| SFX-EXAMPLE/v1 | ETD_SFX-EXAMPLE_v1.ogg | Jane Doe (freelance) | Work-for-hire + assignment, signed 2027-01-10, stored: owner archive `contracts/audio/2027-01-doe.pdf` | None (self-recorded) | rbxassetid://000000 | AS Studio (uploaded by member account X) | 2027-01-12 | Uploaded |
+
+## 3. Roblox audio rules relevant to us (high level)
+
+These change over time — **verify every point with current Roblox documentation** (Creator Hub,
+audio asset / asset privacy pages, Terms of Use, Creator Store licence) at the time of upload.
+
+* Audio must be uploaded by an account or group that owns the rights, and the uploader accepts
+  Roblox's terms that they own or are licensed for the content. Uploading a file you do not own the
+  rights to violates Roblox's terms and copyright law and can lead to removal and account/group action.
+* Since Roblox's audio privacy changes, audio uploaded by a user or group is generally usable only in
+  experiences owned by that same user/group unless explicitly shared/permitted (verify current
+  sharing/permission rules). Therefore **upload as the AS Studio group**, which owns the experience;
+  audio uploaded from a personal account may not play in the group's experience.
+* Uploads go through moderation; rejected or later-moderated audio stops playing. Keep masters to re-upload.
+* Uploads are limited by file format (OGG/MP3 at the time of writing, possibly more — verify), file size,
+  duration and a monthly upload quota per account/group (higher for ID-verified accounts — verify).
+* Audio that is in Roblox's own library/Creator Store under a Roblox-provided licence (e.g. audio Roblox
+  states it has licensed for use in experiences) may be usable **only within Roblox and under those
+  terms** — verify the exact licence text, whether it covers commercial experiences and marketing
+  material (trailers, store videos) outside Roblox, and record it in the register.
+* Asset ids found in other games, toolbox models or online lists are **not** a licence. Never use them.
+
+## 4. Legitimate sourcing options
+
+| Option | Requirements | Notes |
+|---|---|---|
+| **Commissioned composer / sound designer** (preferred) | Written contract: work-for-hire and/or full assignment of copyright (and neighbouring rights for recordings) to the owner, worldwide, perpetual, all media incl. Roblox upload, trailers and modification; waiver of moral rights where legally possible; warranty of originality and that no third-party material is included except listed, properly licensed library material; delivery of masters + stems | Keep invoice + signed contract; register author per file |
+| **Self-made by team members** | Written assignment or employment terms covering the work; recordings of own instruments/foley; synthesised sounds | Still needs a register row and evidence |
+| **Royalty-free sound libraries** (as raw material inside original designs) | Licence must allow use in commercial games distributed on Roblox, including uploading the processed sound to Roblox; keep licence copy/receipt | List each library sound in "Third-party material" |
+| **Roblox's own licensed audio library** | Use only under its current terms (verify); typically restricted to use inside Roblox | Record the exact terms and the date checked |
+| **Public domain recordings/compositions** | Only with documented PD status of both composition and recording in all relevant countries | Avoid unless necessary; high verification effort |
+
+## 5. What NOT to do
+
+* Do not copy, sample, re-record, transcribe or "sound-alike" music or sounds from Warcraft III, its
+  custom maps, or any other game, film, show or record (O-5).
+* Do not use audio ripped from games, YouTube, streaming services or "free download" sites without a verifiable licence.
+* Do not use asset ids from the toolbox, other experiences or public id lists.
+* Do not upload from a personal account "for now" and plan to move it later.
+* Do not use "no copyright" / "copyright free" claims on videos as evidence; only a licence text from the rights holder counts.
+* Do not use AI audio generators without owner approval of the tool and its terms (verify Roblox rules and the tool's licence).
+* Do not ship any asset whose row is incomplete.
+
+## 6. Audio register
+
+Planned files (97; `MUS-INTENSE-A` optional). Columns as in §1.
+
+| ID | File | Author | Licence / rights evidence | Third-party material | Roblox asset id | Uploaded by | Date | Status |
+|---|---|---|---|---|---|---|---|---|
+| MUS-LOBBY-A | ETD_MUS-LOBBY-A_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-LOBBY-B | ETD_MUS-LOBBY-B_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-PREP-A | ETD_MUS-PREP-A_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-BATTLE-A | ETD_MUS-BATTLE-A_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-BATTLE-A-INT | ETD_MUS-BATTLE-A-INT_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-BATTLE-B | ETD_MUS-BATTLE-B_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-BATTLE-B-INT | ETD_MUS-BATTLE-B-INT_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-INTENSE-A | ETD_MUS-INTENSE-A_v1.ogg | — | — | — | — | — | — | Planned (optional) |
+| MUS-BOSS-A | ETD_MUS-BOSS-A_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-VICTORY | ETD_MUS-VICTORY_v1.ogg | — | — | — | — | — | — | Planned |
+| MUS-DEFEAT | ETD_MUS-DEFEAT_v1.ogg | — | — | — | — | — | — | Planned |
+| AMB-MEADOW | ETD_AMB-MEADOW_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-CLICK/v1 | ETD_SFX-UI-CLICK_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-CLICK/v2 | ETD_SFX-UI-CLICK_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-CLICK/v3 | ETD_SFX-UI-CLICK_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-SELECT/v1 | ETD_SFX-UI-SELECT_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-SELECT/v2 | ETD_SFX-UI-SELECT_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-TOGGLE/v1 | ETD_SFX-UI-TOGGLE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-TOGGLE/v2 | ETD_SFX-UI-TOGGLE_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-OPEN | ETD_SFX-UI-OPEN_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-CLOSE | ETD_SFX-UI-CLOSE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-ERROR/v1 | ETD_SFX-UI-ERROR_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UI-ERROR/v2 | ETD_SFX-UI-ERROR_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-FIRE/v1 | ETD_SFX-PLACE-FIRE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-FIRE/v2 | ETD_SFX-PLACE-FIRE_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-FIRE/v3 | ETD_SFX-PLACE-FIRE_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-WATER/v1 | ETD_SFX-PLACE-WATER_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-WATER/v2 | ETD_SFX-PLACE-WATER_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-WATER/v3 | ETD_SFX-PLACE-WATER_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-EARTH/v1 | ETD_SFX-PLACE-EARTH_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-EARTH/v2 | ETD_SFX-PLACE-EARTH_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-EARTH/v3 | ETD_SFX-PLACE-EARTH_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-AIR/v1 | ETD_SFX-PLACE-AIR_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-AIR/v2 | ETD_SFX-PLACE-AIR_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-PLACE-AIR/v3 | ETD_SFX-PLACE-AIR_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE/v1 | ETD_SFX-UPGRADE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE/v2 | ETD_SFX-UPGRADE_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-FIRE/v1 | ETD_SFX-UPGRADE-FIRE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-FIRE/v2 | ETD_SFX-UPGRADE-FIRE_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-WATER/v1 | ETD_SFX-UPGRADE-WATER_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-WATER/v2 | ETD_SFX-UPGRADE-WATER_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-EARTH/v1 | ETD_SFX-UPGRADE-EARTH_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-EARTH/v2 | ETD_SFX-UPGRADE-EARTH_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-AIR/v1 | ETD_SFX-UPGRADE-AIR_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-UPGRADE-AIR/v2 | ETD_SFX-UPGRADE-AIR_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-SELL/v1 | ETD_SFX-SELL_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-SELL/v2 | ETD_SFX-SELL_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-SEND/v1 | ETD_SFX-SEND_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-SEND/v2 | ETD_SFX-SEND_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-INCOME/v1 | ETD_SFX-INCOME_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-INCOME/v2 | ETD_SFX-INCOME_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-WAVE-CLEAR/v1 | ETD_SFX-WAVE-CLEAR_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-WAVE-CLEAR/v2 | ETD_SFX-WAVE-CLEAR_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-WAVE-START/v1 | ETD_SFX-WAVE-START_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-WAVE-START/v2 | ETD_SFX-WAVE-START_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-BOSS-WAVE | ETD_SFX-BOSS-WAVE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-COUNTDOWN/v1 | ETD_SFX-COUNTDOWN_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-COUNTDOWN/v2 | ETD_SFX-COUNTDOWN_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATTACK-INCOMING | ETD_SFX-ATTACK-INCOMING_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATTACK-ARRIVED/v1 | ETD_SFX-ATTACK-ARRIVED_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATTACK-ARRIVED/v2 | ETD_SFX-ATTACK-ARRIVED_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-LIFE-LOST/v1 | ETD_SFX-LIFE-LOST_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-LIFE-LOST/v2 | ETD_SFX-LIFE-LOST_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-LIFE-LOST/v3 | ETD_SFX-LIFE-LOST_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-LIVES-LOW | ETD_SFX-LIVES-LOW_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-OPP-ELIMINATED | ETD_SFX-OPP-ELIMINATED_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ELIMINATED | ETD_SFX-ELIMINATED_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-VICTORY-STING | ETD_SFX-VICTORY-STING_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-DEFEAT-STING | ETD_SFX-DEFEAT-STING_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-FIRE/v1 | ETD_SFX-ATK-FIRE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-FIRE/v2 | ETD_SFX-ATK-FIRE_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-FIRE/v3 | ETD_SFX-ATK-FIRE_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-FIRE/v4 | ETD_SFX-ATK-FIRE_v4.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-WATER/v1 | ETD_SFX-ATK-WATER_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-WATER/v2 | ETD_SFX-ATK-WATER_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-WATER/v3 | ETD_SFX-ATK-WATER_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-WATER/v4 | ETD_SFX-ATK-WATER_v4.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-EARTH/v1 | ETD_SFX-ATK-EARTH_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-EARTH/v2 | ETD_SFX-ATK-EARTH_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-EARTH/v3 | ETD_SFX-ATK-EARTH_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-EARTH/v4 | ETD_SFX-ATK-EARTH_v4.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-AIR/v1 | ETD_SFX-ATK-AIR_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-AIR/v2 | ETD_SFX-ATK-AIR_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-AIR/v3 | ETD_SFX-ATK-AIR_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-ATK-AIR/v4 | ETD_SFX-ATK-AIR_v4.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-FIRE/v1 | ETD_SFX-IMP-FIRE_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-FIRE/v2 | ETD_SFX-IMP-FIRE_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-FIRE/v3 | ETD_SFX-IMP-FIRE_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-WATER/v1 | ETD_SFX-IMP-WATER_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-WATER/v2 | ETD_SFX-IMP-WATER_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-WATER/v3 | ETD_SFX-IMP-WATER_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-EARTH/v1 | ETD_SFX-IMP-EARTH_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-EARTH/v2 | ETD_SFX-IMP-EARTH_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-EARTH/v3 | ETD_SFX-IMP-EARTH_v3.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-AIR/v1 | ETD_SFX-IMP-AIR_v1.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-AIR/v2 | ETD_SFX-IMP-AIR_v2.ogg | — | — | — | — | — | — | Planned |
+| SFX-IMP-AIR/v3 | ETD_SFX-IMP-AIR_v3.ogg | — | — | — | — | — | — | Planned |
+
+## 7. Visual asset register
+
+Current state: all visuals are procedural Roblox parts / built-in materials and fonts — no imported
+meshes, textures, decals or images. Element symbols use emoji glyphs rendered by the platform font
+(verify before release that platform emoji rendering needs no further clearance). Add a row here for
+every future imported visual asset, logo, icon set or font.
+
+| ID | File | Author | Licence / rights evidence | Third-party material | Roblox asset id | Uploaded by | Date | Status |
+|---|---|---|---|---|---|---|---|---|
+| VIS-LOGO-MAIN | — | — | — | — | — | — | — | Planned (Q-CURRENCY: final logo pending) |

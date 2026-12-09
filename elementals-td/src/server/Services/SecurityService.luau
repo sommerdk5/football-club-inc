@@ -141,6 +141,63 @@ local function validateCommand(cmd: any): (boolean, any, number?)
 	return false, "BAD_COMMAND", seq
 end
 
+-- A list of bot difficulties: { "Hard", "Easy", ... } (entries may also be { difficulty = "Hard" }).
+-- Strict array (keys 1..n, no holes, no extra keys), at most maxBots entries, every name valid.
+local function validateBotList(list: any, maxBots: number): { string }?
+	if type(list) ~= "table" then
+		return nil
+	end
+	local n = 0
+	for k in next, list do
+		n += 1
+		if n > maxBots or type(k) ~= "number" then
+			return nil
+		end
+	end
+	local out = {}
+	for i = 1, n do
+		local v = rawget(list, i)
+		if type(v) == "table" then
+			-- { difficulty = "Hard" } with nothing else
+			local d = rawget(v, "difficulty")
+			local keys = 0
+			for _ in next, v do
+				keys += 1
+			end
+			if keys ~= 1 then
+				return nil
+			end
+			v = d
+		end
+		if type(v) ~= "string" or #v > MAX_STRING or not SecurityService.DIFFICULTIES[v] then
+			return nil
+		end
+		out[i] = v
+	end
+	return out
+end
+
+-- The only keys a payload table may carry (rejects anything else).
+local function onlyKeys(t: any, allowed: { [string]: boolean }): boolean
+	if type(t) ~= "table" then
+		return false
+	end
+	local n = 0
+	for k in next, t do
+		n += 1
+		if n > MAX_KEYS or type(k) ~= "string" or not allowed[k] then
+			return false
+		end
+	end
+	return true
+end
+
+local SETTINGS_NUMBERS = { musicVolume = true, sfxVolume = true }
+local SETTINGS_BOOLS = { musicMuted = true, sfxMuted = true, tutorialSeen = true }
+local SETTINGS_KEYS = { musicVolume = true, sfxVolume = true, musicMuted = true, sfxMuted = true, tutorialSeen = true }
+local SOLO_KEYS = { ai = true, difficulty = true }
+local CONFIGURE_KEYS = { ai = true }
+
 local VALIDATORS: { [string]: (number, any) -> (boolean, any, number?) } = {
 	LobbyJoinBox = function(n, boxId)
 		if n == 1 and isInt(boxId, 1, Config.Match.lobbyBoxes) then
@@ -154,8 +211,25 @@ local VALIDATORS: { [string]: (number, any) -> (boolean, any, number?) } = {
 	LobbyStart = function(n)
 		return n == 0, nil
 	end,
+	-- Two accepted shapes, normalised to { bots = { difficulty, ... } } (empty = survival):
+	--   { ai = 0..9, difficulty = name? }   (original form: n bots of one difficulty)
+	--   { ai = { name, name, ... } }         (per-bot difficulties, at most 9)
 	LobbyStartSolo = function(n, opts)
-		if n ~= 1 or not isFlatTable(opts) or not isInt(opts.ai, 0, Config.Match.maxPlayers - 1) then
+		if n ~= 1 or not onlyKeys(opts, SOLO_KEYS) then
+			return false, "BAD_SOLO"
+		end
+		local maxBots = Config.Match.maxPlayers - 1
+		if type(opts.ai) == "table" then
+			if opts.difficulty ~= nil then
+				return false, "BAD_SOLO"
+			end
+			local bots = validateBotList(opts.ai, maxBots)
+			if not bots then
+				return false, "BAD_DIFFICULTY"
+			end
+			return true, { bots = bots }
+		end
+		if not isFlatTable(opts) or not isInt(opts.ai, 0, maxBots) then
 			return false, "BAD_SOLO"
 		end
 		local difficulty = opts.difficulty
@@ -165,7 +239,44 @@ local VALIDATORS: { [string]: (number, any) -> (boolean, any, number?) } = {
 		if type(difficulty) ~= "string" or not SecurityService.DIFFICULTIES[difficulty] then
 			return false, "BAD_DIFFICULTY"
 		end
-		return true, { ai = opts.ai, difficulty = difficulty }
+		local bots = {}
+		for i = 1, opts.ai do
+			bots[i] = difficulty
+		end
+		return true, { bots = bots }
+	end,
+	-- Host only (checked by LobbyService, which also checks the box's free seats):
+	-- ({ ai = { name, ... } }) replaces the box's AI filler list; {} removes every bot.
+	LobbyConfigureBox = function(n, opts)
+		if n ~= 1 or not onlyKeys(opts, CONFIGURE_KEYS) then
+			return false, "BAD_CONFIG"
+		end
+		local bots = validateBotList(opts.ai, Config.Match.maxPlayers - 1)
+		if not bots then
+			return false, "BAD_CONFIG"
+		end
+		return true, { bots = bots }
+	end,
+	-- Partial updates allowed: any subset of the five keys. Volumes are clamped to 0..1.
+	SaveSettings = function(n, opts)
+		if n ~= 1 or not isFlatTable(opts) or not onlyKeys(opts, SETTINGS_KEYS) then
+			return false, "BAD_SETTINGS"
+		end
+		local out = {}
+		for k, v in opts do
+			if SETTINGS_NUMBERS[k] then
+				if not isFinite(v) then
+					return false, "BAD_SETTINGS"
+				end
+				out[k] = math.clamp(v, 0, 1)
+			elseif SETTINGS_BOOLS[k] then
+				if type(v) ~= "boolean" then
+					return false, "BAD_SETTINGS"
+				end
+				out[k] = v
+			end
+		end
+		return true, out
 	end,
 	MatchCommand = function(n, cmd)
 		if n ~= 1 then

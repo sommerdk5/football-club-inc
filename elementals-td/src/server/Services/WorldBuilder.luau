@@ -301,7 +301,17 @@ function WorldBuilder.updatePad(state: any)
 	p.labels.count.Text = string.format("%d / %d", state.count, state.max)
 	p.labels.host.Text = if state.hostName then Locale.t("HOST") .. ": " .. state.hostName else ""
 	local statusKey = if state.status == "starting" then "IN_PROGRESS" else "WAITING"
-	p.labels.status.Text = Locale.t(statusKey)
+	local status = Locale.t(statusKey)
+	local bots = if type(state.bots) == "table" then #state.bots else 0
+	if bots > 0 then
+		status ..= " · " .. Locale.t("BOX_AI_COUNT", { n = bots })
+	end
+	if state.ranked then
+		status ..= " · " .. Locale.t("RANKED")
+	elseif bots > 0 then
+		status ..= " · " .. Locale.t("UNRANKED")
+	end
+	p.labels.status.Text = status
 end
 
 return WorldBuilder

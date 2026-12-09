@@ -433,7 +433,12 @@ function InputController.start(c)
 			refreshPreview()
 		end
 	end)
-	S.on("snapshot", refreshPreview)
+	-- Monsters moved: only re-check a visible preview (no route redraw at 10 Hz otherwise).
+	S.on("snapshot", function()
+		if current then
+			refreshPreview()
+		end
+	end)
 	S.on("state", function()
 		if current then
 			refreshPreview()

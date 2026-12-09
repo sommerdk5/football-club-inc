@@ -1,5 +1,11 @@
 -- Lobby screen: match boxes (from LobbyState), join/leave, host Start, Solo panel (survival or
 -- 1-9 AI with difficulty) and the short first-time tutorial (Decision 58, TUTORIAL_1..4).
+--   * Owner decision O-4: every box shows RANKED / UNRANKED before the start (server field
+--     `ranked`), and so does the host's Start button. The host gets a bot strip: "+ AI" adds a bot,
+--     tapping a bot cycles its difficulty, "✕" removes it (LobbyConfigureBox with the full list).
+--     All controls are >= Ui.TAP tall for phones.
+--   * After "New match" (State.wantNewMatch) the server auto-joins a waiting box; if it could not,
+--     the best free box is highlighted here.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +32,7 @@ local tutNext: TextButton
 local tutPage = 1
 local aiCount = 0
 local difficulty = "Normal"
+local nextBotDifficulty = "Normal" -- difficulty a new box bot gets (last one the host picked)
 local myId = tostring(Players.LocalPlayer.UserId)
 
 -- ===== boxes =============================================================================
@@ -71,6 +78,136 @@ local function stateText(state: any): string
 	return Ui.t("WAITING")
 end
 
+local function botsOf(box: any): { string }
+	local list = {}
+	if type(box.bots) == "table" then
+		for _, d in box.bots do
+			if type(d) == "string" then
+				table.insert(list, d)
+			end
+		end
+	end
+	return list
+end
+
+local function diffName(d: string): string
+	return Ui.t("DIFF_" .. string.upper(d), nil, d)
+end
+
+local function nextDifficulty(d: string): string
+	local i = table.find(DIFFICULTIES, d) or 0
+	return DIFFICULTIES[i % #DIFFICULTIES + 1]
+end
+
+local function sendBots(list: { string })
+	ctx.Net.send(ctx.Net.Remotes.C2S.LobbyConfigureBox, { ai = list })
+	ctx.Audio.play("ui_click")
+end
+
+-- Same rule as the server's autoJoin: the waiting box with the most humans and a free human
+-- seat, else the first empty waiting box.
+local function suggestedBox(boxes: { any }): any
+	local best, bestHumans, empty = nil, 0, nil
+	for _, box in boxes do
+		local humans = #(box.players or {})
+		if not isBusy(boxStatus(box)) and humans < (box.max or Config.Match.maxPlayers) then
+			if humans > bestHumans then
+				best, bestHumans = box, humans
+			elseif humans == 0 and not empty then
+				empty = box
+			end
+		end
+	end
+	return best or empty
+end
+
+-- Small coloured tag: RANKED (green) / UNRANKED (neutral) / "ranked with 2+ players" hint.
+local function rankedTag(parent: Instance, box: any, props: { [string]: any })
+	local humans = #(box.players or {})
+	local bots = #botsOf(box)
+	if humans == 0 and bots == 0 then
+		return
+	end
+	local text, color
+	if box.ranked == true then
+		text, color = Ui.t("RANKED"), Ui.Theme.good
+	elseif bots > 0 then
+		text, color = Ui.t("UNRANKED_AI"), Ui.Theme.neutral
+	else
+		text, color = Ui.t("RANKED_NEEDS_PLAYERS"), Ui.Theme.stroke
+	end
+	local tag = Ui.label(parent, text, props)
+	tag.BackgroundTransparency = 0
+	tag.BackgroundColor3 = color
+	tag.TextColor3 = if box.ranked == true then Color3.new(1, 1, 1) else Ui.Theme.text
+	tag.TextXAlignment = Enum.TextXAlignment.Center
+	tag.Font = Ui.FONT_BOLD
+	Ui.corner(tag, 6)
+end
+
+-- Host-only strip: "+ AI" and one chip per bot (tap = next difficulty, ✕ = remove).
+local function botStrip(row: Frame, box: any, y: number)
+	local bots = botsOf(box)
+	local seatsTaken = #(box.players or {}) + #bots
+	local max = box.max or Config.Match.maxPlayers
+	local strip = Ui.make("ScrollingFrame", {
+		Position = UDim2.fromOffset(8, y),
+		Size = UDim2.new(1, -16, 0, Ui.TAP + 10),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 4,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		CanvasSize = UDim2.new(),
+	}, row)
+	Ui.list(strip, true, 6)
+	local add = Ui.button(strip, "+ " .. Ui.t("ADD_AI"), {
+		Size = UDim2.fromOffset(120, Ui.TAP),
+		TextSize = 16,
+		LayoutOrder = 0,
+		BackgroundColor3 = Ui.Theme.accent,
+	}, function()
+		if seatsTaken >= max then
+			return
+		end
+		local list = table.clone(bots)
+		table.insert(list, nextBotDifficulty)
+		sendBots(list)
+	end)
+	Ui.setEnabled(add, seatsTaken < max)
+	for i, d in bots do
+		local chip = Ui.make("Frame", {
+			Size = UDim2.fromOffset(176, Ui.TAP),
+			BackgroundColor3 = Ui.Theme.panel,
+			LayoutOrder = i,
+		}, strip)
+		Ui.corner(chip, 10)
+		Ui.stroke(chip, Ui.Theme.stroke, 1)
+		Ui.button(chip, "🤖 " .. diffName(d), {
+			Size = UDim2.new(1, -54, 1, 0),
+			TextSize = 15,
+			BackgroundColor3 = Ui.Theme.panelAlt,
+			TextColor3 = Ui.Theme.text,
+		}, function()
+			local list = table.clone(bots)
+			list[i] = nextDifficulty(d)
+			nextBotDifficulty = list[i]
+			sendBots(list)
+		end)
+		Ui.button(chip, "✕", {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.fromOffset(50, Ui.TAP),
+			TextSize = 20,
+			BackgroundColor3 = Ui.Theme.bad,
+		}, function()
+			local list = table.clone(bots)
+			table.remove(list, i)
+			sendBots(list)
+		end)
+	end
+end
+
 local function refreshBoxes()
 	for _, ch in boxList:GetChildren() do
 		if ch:IsA("Frame") then
@@ -80,21 +217,39 @@ local function refreshBoxes()
 	local lobby = ctx.State.lobby
 	local boxes = if type(lobby) == "table" and type(lobby.boxes) == "table" then lobby.boxes else {}
 	local mine = myBox(boxes)
+	if mine then
+		ctx.State.wantNewMatch = false
+	end
+	local suggested = if ctx.State.wantNewMatch and not mine then suggestedBox(boxes) else nil
+	local suggestedRow: Frame? = nil
 	for i, box in boxes do
 		local players = box.players or {}
+		local bots = botsOf(box)
 		local max = box.max or Config.Match.maxPlayers
+		local seats = #players + #bots
 		local inProgress = isBusy(boxStatus(box))
+		local isHost = box == mine and box.host ~= nil and tostring(box.host) == myId
+		local showStrip = isHost and not inProgress
 		local row = Ui.make("Frame", {
-			Size = UDim2.new(1, -8, 0, 74),
+			Size = UDim2.new(1, -8, 0, if showStrip then 74 + Ui.TAP + 16 else 74),
 			BackgroundColor3 = if box == mine then Color3.fromRGB(226, 238, 255) else Ui.Theme.panelAlt,
 			LayoutOrder = i,
 		}, boxList)
 		Ui.corner(row, 10)
-		Ui.label(row, Ui.t("BOX", { n = box.id or i }, "Box {n}") .. "   " .. #players .. "/" .. max .. "   ·   " .. stateText(boxStatus(box)), {
+		if box == suggested then
+			Ui.stroke(row, Ui.Theme.accent, 3)
+			suggestedRow = row
+		end
+		Ui.label(row, Ui.t("BOX", { n = box.id or i }, "Box {n}") .. "   " .. seats .. "/" .. max .. "   ·   " .. stateText(boxStatus(box)), {
 			Position = UDim2.fromOffset(12, 6),
-			Size = UDim2.new(1, -170, 0, 24),
+			Size = UDim2.new(1, -250, 0, 24),
 			Font = Ui.FONT_BOLD,
 			TextSize = 17,
+		})
+		rankedTag(row, box, {
+			Position = UDim2.fromOffset(12, 36),
+			Size = UDim2.fromOffset(120, 26),
+			TextSize = 12,
 		})
 		local names = {}
 		for _, pl in players do
@@ -104,48 +259,77 @@ local function refreshBoxes()
 			end
 			table.insert(names, n)
 		end
+		if #bots > 0 and not showStrip then
+			local ds = {}
+			for _, d in bots do
+				table.insert(ds, diffName(d))
+			end
+			table.insert(names, Ui.t("BOX_AI_LIST", { list = table.concat(ds, ", ") }))
+		end
+		if box == suggested then
+			table.insert(names, 1, Ui.t("FREE_BOX_HINT"))
+		end
 		Ui.label(row, table.concat(names, ", "), {
-			Position = UDim2.fromOffset(12, 32),
-			Size = UDim2.new(1, -170, 0, 36),
+			Position = UDim2.fromOffset(140, 32),
+			Size = UDim2.new(1, -(140 + 240), 0, 36),
 			TextSize = 13,
 			TextColor3 = Ui.Theme.textDim,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
 		local btns = Ui.make("Frame", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -8, 0.5, 0),
-			Size = UDim2.fromOffset(150, Ui.TAP),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -8, 0, 9),
+			Size = UDim2.fromOffset(if isHost then 230 else 150, Ui.TAP),
 			BackgroundTransparency = 1,
 		}, row)
 		if box == mine then
-			local isHost = box.host ~= nil and tostring(box.host) == myId
 			if isHost then
-				local start = Ui.button(btns, Ui.t("START_MATCH"), {
-					Size = UDim2.new(0.6, -4, 1, 0),
+				local canStart = #players >= 1 and seats >= math.max(2, Config.Match.minPlayersMultiplayer)
+				local startText = Ui.t("START_MATCH") .. "\n" .. Ui.t(if box.ranked == true then "RANKED" else "UNRANKED")
+				local start = Ui.button(btns, startText, {
+					Size = UDim2.new(0.62, -4, 1, 0),
 					BackgroundColor3 = Ui.Theme.good,
-					TextSize = 15,
+					TextSize = 14,
 				}, function()
 					ctx.Net.send(ctx.Net.Remotes.C2S.LobbyStart)
 				end)
-				Ui.setEnabled(start, #players >= Config.Match.minPlayersMultiplayer)
+				Ui.setEnabled(start, canStart and not inProgress)
 			end
 			Ui.button(btns, Ui.t("LEAVE", nil, "Leave"), {
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.fromScale(1, 0),
-				Size = if isHost then UDim2.new(0.4, -4, 1, 0) else UDim2.fromScale(1, 1),
+				Size = if isHost then UDim2.new(0.38, -4, 1, 0) else UDim2.fromScale(1, 1),
 				BackgroundColor3 = Ui.Theme.panel,
 				TextColor3 = Ui.Theme.text,
 				TextSize = 15,
 			}, function()
 				ctx.Net.send(ctx.Net.Remotes.C2S.LobbyLeaveBox)
 			end)
+			if showStrip then
+				botStrip(row, box, 74)
+			end
 		elseif not mine then
-			local join = Ui.button(btns, Ui.t("JOIN", nil, "Join"), { Size = UDim2.fromScale(1, 1), TextSize = 16 }, function()
+			local join = Ui.button(btns, Ui.t("JOIN", nil, "Join"), {
+				Size = UDim2.fromScale(1, 1),
+				TextSize = 16,
+				BackgroundColor3 = if box == suggested then Ui.Theme.good else Ui.Theme.accent,
+			}, function()
 				ctx.Net.send(ctx.Net.Remotes.C2S.LobbyJoinBox, box.id or i)
 				ctx.Audio.play("ui_click")
 			end)
+			-- A box full only because of bots can still be joined: the last bot gives up its seat.
 			Ui.setEnabled(join, not inProgress and #players < max)
 		end
+	end
+	if suggestedRow then
+		-- Scroll the highlighted box into view once the list layout has run.
+		local target = suggestedRow
+		task.defer(function()
+			if target.Parent == boxList then
+				local y = target.AbsolutePosition.Y - boxList.AbsolutePosition.Y + boxList.CanvasPosition.Y
+				boxList.CanvasPosition = Vector2.new(0, math.max(0, y - 8))
+			end
+		end)
 	end
 end
 
@@ -254,6 +438,14 @@ function LobbyUI.start(c)
 			refreshSolo()
 		end)
 	end
+	Ui.label(soloPanel, Ui.t("SOLO_UNRANKED"), {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -(Ui.TAP + 14)),
+		Size = UDim2.new(1, 0, 0, 20),
+		TextSize = 13,
+		TextColor3 = Ui.Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
 	Ui.button(soloPanel, Ui.t("START_SOLO", nil, "Play solo"), {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
@@ -283,7 +475,8 @@ function LobbyUI.start(c)
 	}, function()
 		if tutPage >= TUTORIAL_PAGES then
 			tutorial.Visible = false
-			-- Client-side only; the server may persist this flag via ProfileService.
+			-- Saved in the profile (SaveSettings); the attribute keeps older readers working.
+			ctx.State.saveSettings({ tutorialSeen = true })
 			Players.LocalPlayer:SetAttribute("TutorialSeen", true)
 		else
 			tutPage += 1
@@ -312,6 +505,12 @@ function LobbyUI.start(c)
 		end
 	end)
 	S.on("mode", refreshVisible)
+	-- The profile may arrive after the first LobbyState: close the tutorial for returning players.
+	S.on("settings", function(settings)
+		if type(settings) == "table" and settings.tutorialSeen == true and tutorial.Visible and tutPage == 1 then
+			tutorial.Visible = false
+		end
+	end)
 end
 
 return LobbyUI

@@ -6,8 +6,16 @@
 --   * Events drained every tick, batched per recipient per frame (to="*" = everyone attached,
 --     including eliminated players who now spectate).
 --   * MatchState at 4 Hz (public to all, private to its owner, next wave description).
---   * MonsterSnapshot (unreliable) at snapshotRate for own board + inspected board.
---   * Disconnect / rejoin, forfeit, post-match choices, results -> ProfileService (once).
+--   * MonsterSnapshot (unreliable) for own board (10 Hz, 5 Hz above SNAPSHOT_BUSY monsters) and
+--     the inspected board (5 Hz); a board whose monsters did not change is not re-sent, except
+--     as a keep-alive every SNAPSHOT_KEEPALIVE s (the client drops boards after 0.6 s).
+--   * Disconnect / rejoin, forfeit, post-match choices.
+--   * Results (docs/MULTIPLAYER.md §3): every human's result is recorded exactly once, as soon as
+--     it is final: at their elimination (lives, forfeit "left", reconnect window expired) or at the
+--     match end for the players still standing. ProfileService writes it directly if this server
+--     holds the profile lock, else into the player's results inbox. A server shutting down with a
+--     running match records the remaining humans as "aborted" (no placement).
+--   * Bots (owner decision O-4): spec.bots = { difficulty... } -> AI.new(difficulty, seed + i).
 -- Runs either in a reserved match server (one match, roster from the lobby) or, in Studio,
 -- in-process inside the lobby server (TeleportService does not work in Studio).
 local Players = game:GetService("Players")
@@ -36,6 +44,8 @@ local STATE_INTERVAL = 0.25 -- 4 Hz
 local SNAPSHOT_INTERVAL = 1 / Config.Match.snapshotRate
 -- UnreliableRemoteEvent payloads are capped (~900 bytes): 1 + 3 + 64*12 = 772 bytes per packet.
 local POST_MATCH_SECONDS = 45
+local SNAPSHOT_BUSY = 150 -- own board above this many monsters: 5 Hz instead of 10 Hz
+local SNAPSHOT_KEEPALIVE = 0.4 -- resend an unchanged board after this long (client drops it after 0.6 s)
 local ROSTER_WAIT_SECONDS = 30
 local MAX_TICK_ERRORS = 20
 -- Avatars are parked anchored just below the middle of the board field: hidden under the
@@ -45,7 +55,7 @@ local PARK_CFRAME = CFrame.new((Layout.boardCenter(1) + Layout.boardCenter(Confi
 local serverMode = "lobby" -- "lobby" (Studio in-process matches) | "match" (reserved server)
 local contexts: { any } = {}
 local ctxByPlayer: { [Player]: any } = {}
-local returnToLobbyHandler: ((Player) -> ())? = nil
+local returnToLobbyHandler: ((Player, any?) -> ())? = nil
 local rng = Random.new()
 
 -- ===== AI (optional module, written in parallel) ============================================
@@ -69,6 +79,29 @@ local function loadAI(): any?
 		warn("[MatchService] Logic/AI failed to load:", mod)
 	end
 	return AIModule
+end
+
+-- Normalises a bot list: valid difficulty names only, at most maxPlayers - 1. Accepts the old
+-- { ai = n, difficulty = d } form too (configs written by an older lobby build).
+local function normalizeBots(bots: any, ai: any, difficulty: any): { string }
+	local out = {}
+	local maxBots = Config.Match.maxPlayers - 1
+	if type(bots) == "table" then
+		for i = 1, math.min(#bots, maxBots) do
+			local d = bots[i]
+			if type(d) == "string" and SecurityService.DIFFICULTIES[d] then
+				table.insert(out, d)
+			end
+		end
+	elseif type(ai) == "number" and ai == ai and ai % 1 == 0 then
+		local d = if type(difficulty) == "string" and SecurityService.DIFFICULTIES[difficulty]
+			then difficulty
+			else SecurityService.DEFAULT_DIFFICULTY
+		for _ = 1, math.clamp(ai, 0, maxBots) do
+			table.insert(out, d)
+		end
+	end
+	return out
 end
 
 -- A bot error must never stop the simulation: wrap the controller, disable it after 5 errors.
@@ -119,6 +152,7 @@ local function detach(ctx: any, player: Player)
 		ctx.humans[pid] = nil
 	end
 	ctx.views[player] = nil
+	ctx.sent[player] = nil
 	if ctxByPlayer[player] == ctx then
 		ctxByPlayer[player] = nil
 	end
@@ -145,6 +179,7 @@ local function initPayload(ctx: any, pid: string): any
 		slots = ctx.slots,
 		players = m:publicState(),
 		firstWaveAt = ctx.firstWaveAt,
+		ranked = m.ranked == true, -- O-4: shown in the HUD/results; decided at start
 		time = m.time,
 		wave = m.waveIndex,
 		nextWaveIn = m:timeToNextWave(),
@@ -184,12 +219,38 @@ local function sendState(ctx: any)
 	end
 end
 
+-- Cheap change detector for one board: count + quantised positions, hp and status flags.
+-- Two frames with the same signature look identical on the client (sums can collide, which only
+-- delays an update until the keep-alive).
+local function boardSignature(monsters: { any }): string
+	local sx, sy, sh, sf = 0, 0, 0, 0
+	for _, mo in monsters do
+		sx += math.floor(mo.px * 50 + 0.5) * (mo.id % 7 + 1)
+		sy += math.floor(mo.py * 50 + 0.5) * (mo.id % 5 + 1)
+		sh += math.floor(mo.hp / math.max(1, mo.maxHp) * 255 + 0.5)
+		sf += (if mo.slowLeft > 0 then 1 else 0) + (if mo.burnLeft > 0 then 2 else 0) + (if mo.shield > 0 then 4 else 0) + (if mo.juggled then 8 else 0)
+	end
+	return string.format("%d|%d|%d|%d|%d", #monsters, sx, sy, sh, sf)
+end
+
 local function sendSnapshots(ctx: any)
 	local m = ctx.match
 	ctx.snapshotFrame = ((ctx.snapshotFrame or 0) + 1) % 65536
-	local cache: { [string]: { buffer } } = {}
+	local frame = ctx.snapshotFrame
+	local now = os.clock()
+	local packetCache: { [string]: { buffer } } = {}
+	local sigCache: { [string]: string } = {}
+	local function signature(pid: string): string
+		local sig = sigCache[pid]
+		if not sig then
+			local p = m.players[pid]
+			sig = if p then boardSignature(p.board.monsters) else ""
+			sigCache[pid] = sig
+		end
+		return sig
+	end
 	local function packets(pid: string): { buffer }
-		local c = cache[pid]
+		local c = packetCache[pid]
 		if c then
 			return c
 		end
@@ -197,23 +258,42 @@ local function sendSnapshots(ctx: any)
 		local p = m.players[pid]
 		local slot = ctx.slots[pid]
 		if p and slot then
-			c = Snapshot.encodeBoard(slot, p.board.monsters, ctx.snapshotFrame)
+			c = Snapshot.encodeBoard(slot, p.board.monsters, frame)
 		end
-		cache[pid] = c
+		packetCache[pid] = c
 		return c
 	end
 	local remote = Net.remote("MonsterSnapshot")
+	-- Sends board `pid` to `player` unless the client already has an identical picture that is
+	-- still fresh.
+	local function sendBoard(player: Player, pid: string)
+		local sent = ctx.sent[player]
+		if not sent then
+			sent = {}
+			ctx.sent[player] = sent
+		end
+		local sig = signature(pid)
+		local last = sent[pid]
+		if last and last.sig == sig and now - last.at < SNAPSHOT_KEEPALIVE then
+			return
+		end
+		sent[pid] = { sig = sig, at = now }
+		for _, buf in packets(pid) do
+			remote:FireClient(player, buf)
+		end
+	end
 	for pid, player in ctx.humans do
 		if player.Parent == Players then
-			for _, buf in packets(pid) do
-				remote:FireClient(player, buf)
+			local own = m.players[pid]
+			-- Own board: 10 Hz, or 5 Hz (even frames) when it is very busy (REVIEW M4).
+			if own and (#own.board.monsters <= SNAPSHOT_BUSY or frame % 2 == 0) then
+				sendBoard(player, pid)
 			end
+			-- The inspected opponent board: 5 Hz on odd frames, so it never shares a frame with a
+			-- busy own board.
 			local view = ctx.views[player]
-			-- The inspected opponent board is sent at half rate to save bandwidth (REVIEW M4).
-			if view and view ~= pid and ctx.snapshotFrame % 2 == 0 then
-				for _, buf in packets(view) do
-					remote:FireClient(player, buf)
-				end
+			if view and view ~= pid and frame % 2 == 1 then
+				sendBoard(player, view)
 			end
 		end
 	end
@@ -234,16 +314,17 @@ local function kindFor(humans: number, bots: number): string
 	return "multi"
 end
 
--- spec = { matchId?, roster = { { id, name, player? } }, ai, difficulty, accessCode? }
+-- spec = { matchId?, roster = { { id, name, player? } }, bots = { difficulty... }, accessCode? }
 local function createMatch(spec: any): any
 	local seed = rng:NextInteger(1, 2147483646)
 	local m = MatchLogic.new({ seed = seed })
 	local ctx = {
 		id = spec.matchId or HttpService:GenerateGUID(false),
 		match = m,
-		ai = spec.ai or 0,
-		difficulty = spec.difficulty,
+		bots = normalizeBots(spec.bots, spec.ai, spec.difficulty),
 		accessCode = spec.accessCode,
+		recorded = {}, -- [pid] = true once that human's result went to ProfileService
+		sent = {}, -- [Player] = { [pid] = { sig, at } } last snapshot per board (bandwidth)
 		humans = {}, -- [pid] = Player (attached & connected)
 		humanIds = {}, -- roster order
 		names = {},
@@ -273,21 +354,21 @@ local function createMatch(spec: any): any
 		table.insert(ctx.humanIds, r.id)
 	end
 	local bots = 0
-	if ctx.ai > 0 then
+	if #ctx.bots > 0 then
 		local AI = loadAI()
-		for i = 1, ctx.ai do
+		for i, difficulty in ctx.bots do
 			if not AI or slot >= Config.Match.maxPlayers then
 				break
 			end
 			local botId = "bot" .. i
-			local ok, controller = pcall(AI.new, ctx.difficulty, seed + i)
+			local ok, controller = pcall(AI.new, difficulty, seed + i)
 			if ok and type(controller) == "table" and type(controller.update) == "function" then
 				slot += 1
 				bots += 1
 				m:addPlayer(botId, {
-					name = "Bot " .. i,
+					name = "Bot " .. i .. " · " .. difficulty,
 					isBot = true,
-					difficulty = ctx.difficulty,
+					difficulty = difficulty,
 					controller = safeController(controller, botId),
 				})
 				ctx.slots[botId] = slot
@@ -311,7 +392,7 @@ local function createMatch(spec: any): any
 		sendInit(ctx, player)
 	end
 	sendState(ctx)
-	print(string.format("[MatchService] match %s started: %d humans, %d bots, %s", ctx.id, #ctx.humanIds, bots, ctx.kind))
+	print(string.format("[MatchService] match %s started: %d humans, %d bots, %s, %s", ctx.id, #ctx.humanIds, bots, ctx.kind, if m.ranked then "ranked" else "unranked"))
 	return ctx
 end
 
@@ -337,43 +418,62 @@ local function maybeClose(ctx: any)
 end
 
 -- Sends a player back to the lobby (teleport in match servers, in-process in Studio).
-local function leaveToLobby(ctx: any, player: Player)
+-- autoJoin: "New match" - the lobby puts the player straight into a waiting box.
+local function leaveToLobby(ctx: any, player: Player, autoJoin: boolean?)
 	local pid = pidOf(player)
 	ctx.leftDeliberately[pid] = true
 	detach(ctx, player)
 	if serverMode == "match" then
 		ReconnectService.clearEntry(player.UserId)
-		ReconnectService.toLobby({ player })
+		ReconnectService.toLobby({ player }, if autoJoin then { autoJoin = true } else nil)
 	elseif returnToLobbyHandler then
-		returnToLobbyHandler(player)
+		returnToLobbyHandler(player, { autoJoin = autoJoin == true })
 	end
 	maybeClose(ctx)
 end
 
-local function recordResults(ctx: any, results: any)
-	for _, entry in results.players do
-		if not entry.isBot then
-			local p = ctx.match.players[entry.id]
-			local elements = { Fire = 0, Water = 0, Earth = 0, Air = 0 }
-			if p then
-				for _, t in p.board.towers do
-					if elements[t.element] then
-						elements[t.element] += 1
-					end
-				end
-			end
-			local userId = tonumber(entry.id)
-			if userId then
-				ProfileService.recordMatch(userId, ctx.id, {
-					placement = entry.placement,
-					kills = entry.stats and entry.stats.kills or 0,
-					monstersSent = entry.stats and entry.stats.monstersSent or 0,
-					wavesSurvived = entry.wavesSurvived,
-					mode = ctx.kind,
-					elements = elements,
-				})
-			end
+-- Records one human's final result, exactly once per match (ctx.recorded). Called at their
+-- elimination (placement is final from then on), at match end for the survivors, and with
+-- aborted = true for anyone left when a running match is torn down.
+local function recordFor(ctx: any, pid: string, aborted: boolean?)
+	if ctx.recorded[pid] then
+		return
+	end
+	local m = ctx.match
+	local p = m.players[pid]
+	local userId = tonumber(pid)
+	if not p or p.isBot or not userId then
+		return
+	end
+	ctx.recorded[pid] = true
+	local elements = { Fire = 0, Water = 0, Earth = 0, Air = 0 }
+	for _, t in p.board.towers do
+		if elements[t.element] then
+			elements[t.element] += 1
 		end
+	end
+	local stats = p.board.stats or {}
+	local ok, err = pcall(ProfileService.recordMatch, userId, ctx.id, {
+		placement = if aborted then nil else p.placement,
+		kills = stats.kills or 0,
+		monstersSent = stats.monstersSent or 0,
+		wavesSurvived = p.wavesSurvived or math.max(0, m.waveIndex - 1),
+		mode = ctx.kind,
+		ranked = m.ranked == true,
+		aborted = aborted == true,
+		reason = if aborted then "aborted" else p.eliminatedReason,
+		elements = elements,
+	})
+	if not ok then
+		warn("[MatchService] recordMatch failed for", pid, err)
+	end
+end
+
+-- Running match torn down (tick errors, server shutdown): whoever has no result yet gets an
+-- "aborted" one, so matchesPlayed and the inbox stay consistent.
+local function recordAborted(ctx: any)
+	for _, pid in ctx.humanIds do
+		recordFor(ctx, pid, true)
 	end
 end
 
@@ -383,10 +483,15 @@ local function onMatchEnded(ctx: any)
 	if results then
 		results.matchId = ctx.id
 		results.mode = ctx.kind
+		results.ranked = ctx.match.ranked == true
 		for _, player in ctx.humans do
 			Net.send("MatchResults", player, results)
 		end
-		recordResults(ctx, results)
+		for _, entry in results.players do
+			if not entry.isBot then
+				recordFor(ctx, entry.id, false)
+			end
+		end
 	end
 	if serverMode == "match" then
 		for _, pid in ctx.humanIds do
@@ -395,6 +500,7 @@ local function onMatchEnded(ctx: any)
 				ReconnectService.clearEntry(userId)
 			end
 		end
+		task.spawn(ReconnectService.markMatchClosed, game.PrivateServerId)
 	end
 	ctx.post = { deadline = os.clock() + POST_MATCH_SECONDS, choices = {} }
 	maybeClose(ctx)
@@ -417,7 +523,7 @@ local function resolvePost(ctx: any)
 	end
 	destroyContext(ctx)
 	if #rematch > 0 then
-		createMatch({ roster = rematch, ai = ctx.ai, difficulty = ctx.difficulty, accessCode = ctx.accessCode })
+		createMatch({ roster = rematch, bots = ctx.bots, accessCode = ctx.accessCode })
 	end
 end
 
@@ -472,10 +578,13 @@ local function tick(ctx: any, frameDt: number)
 				end
 				table.insert(b, item.ev)
 			end
-			-- An eliminated human no longer needs a reconnect slot.
-			if serverMode == "match" and item.ev.t == "playerEliminated" then
+			if item.ev.t == "playerEliminated" then
+				-- Placement is final now: record this human's result immediately (they may already
+				-- be gone: forfeit, reconnect window expired).
+				recordFor(ctx, item.ev.player, false)
+				-- An eliminated human no longer needs a reconnect slot.
 				local userId = tonumber(item.ev.player)
-				if userId then
+				if serverMode == "match" and userId then
 					ReconnectService.clearEntry(userId)
 				end
 			end
@@ -519,6 +628,9 @@ local function onHeartbeat(frameDt: number)
 				warn(string.format("[MatchService] tick error in %s (%d): %s", ctx.id, ctx.errors, tostring(err)))
 				if ctx.errors >= MAX_TICK_ERRORS then
 					warn("[MatchService] aborting match", ctx.id)
+					if ctx.match.phase == "running" then
+						recordAborted(ctx)
+					end
 					for _, player in table.clone(ctx.humans) do
 						Net.notify(player, "MATCH_ABORTED")
 						leaveToLobby(ctx, player)
@@ -572,11 +684,12 @@ local function onPostChoice(player: Player, choice: string)
 	local m = ctx.match
 	local pid = pidOf(player)
 	if choice == "lobby" or choice == "newMatch" then
-		-- Leaving while alive forfeits immediately (reason "left").
+		-- Leaving while alive forfeits immediately (reason "left"); the result is recorded on the
+		-- next tick, when the Logic resolves the forfeit.
 		if m.phase == "running" then
 			m:forfeit(pid)
 		end
-		leaveToLobby(ctx, player)
+		leaveToLobby(ctx, player, choice == "newMatch")
 	elseif choice == "rematch" then
 		if ctx.post then
 			ctx.post.choices[pid] = "rematch"
@@ -644,7 +757,7 @@ function MatchService.resendInit(player: Player): boolean
 	return true
 end
 
-function MatchService.setReturnToLobbyHandler(fn: (Player) -> ())
+function MatchService.setReturnToLobbyHandler(fn: (Player, any?) -> ())
 	returnToLobbyHandler = fn
 end
 
@@ -659,7 +772,7 @@ function MatchService.canStartInProcess(): (boolean, string?)
 	return true, nil
 end
 
--- opts = { ai, difficulty }
+-- opts = { bots = { difficulty... } } (or the old { ai, difficulty })
 function MatchService.startInProcess(players: { Player }, opts: any): (boolean, string?)
 	local ok, reason = MatchService.canStartInProcess()
 	if not ok then
@@ -674,7 +787,7 @@ function MatchService.startInProcess(players: { Player }, opts: any): (boolean, 
 	if #roster == 0 then
 		return false, "NO_PLAYERS"
 	end
-	createMatch({ roster = roster, ai = opts.ai, difficulty = opts.difficulty })
+	createMatch({ roster = roster, bots = opts.bots, ai = opts.ai, difficulty = opts.difficulty })
 	return true, nil
 end
 
@@ -701,6 +814,26 @@ local function commonStart(mode: string)
 		watchCharacters(p)
 	end
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	-- Server shutting down with matches still running (e.g. a reserved server whose last player
+	-- left during the reconnect window): record everyone who has no result yet.
+	ProfileService.addCloseHook(function()
+		for _, ctx in contexts do
+			if not ctx.destroyed and ctx.match.phase == "running" then
+				recordAborted(ctx)
+				if serverMode == "match" then
+					for _, pid in ctx.humanIds do
+						local userId = tonumber(pid)
+						if userId then
+							ReconnectService.clearEntry(userId)
+						end
+					end
+				end
+			end
+		end
+		if serverMode == "match" then
+			ReconnectService.markMatchClosed(game.PrivateServerId)
+		end
+	end)
 end
 
 -- Lobby server (Studio in-process matches; live lobbies only use isInMatch = false).
@@ -710,30 +843,66 @@ end
 
 -- ===== Match (reserved) server ===============================================================
 
--- Teleport data is relayed by the client, so it is only a fallback and is validated strictly.
-local function configFromJoinData(player: Player): any?
+-- Teleport data is relayed by the client, so it is never trusted for anything that matters
+-- (REVIEW m6). It only yields a hint: how many players to wait for, and a proposed bot list.
+-- Returns { rosterSize, bots } or nil.
+local function hintFromJoinData(player: Player): any?
 	local ok, joinData = pcall(function()
 		return player:GetJoinData()
 	end)
 	local data = ok and type(joinData) == "table" and joinData.TeleportData or nil
-	if type(data) ~= "table" or type(data.matchId) ~= "string" or #data.matchId > 64 then
+	if type(data) ~= "table" then
 		return nil
 	end
-	if type(data.roster) ~= "table" then
-		return nil
+	local size = if type(data.roster) == "table" then #data.roster else 0
+	return {
+		rosterSize = math.clamp(size, 0, Config.Match.maxPlayers),
+		bots = normalizeBots(data.bots, data.ai, data.difficulty),
+	}
+end
+
+local function sameBots(a: { string }, b: { string }): boolean
+	if #a ~= #b then
+		return false
 	end
-	local roster = {}
-	for i, uid in data.roster do
-		if type(i) ~= "number" or i > Config.Match.maxPlayers or type(uid) ~= "number" or uid % 1 ~= 0 then
-			return nil
+	for i, d in a do
+		if b[i] ~= d then
+			return false
 		end
-		table.insert(roster, { userId = uid, name = nil })
 	end
-	local ai = if type(data.ai) == "number" and data.ai % 1 == 0 then math.clamp(data.ai, 0, Config.Match.maxPlayers - 1) else 0
-	local difficulty = if type(data.difficulty) == "string" and SecurityService.DIFFICULTIES[data.difficulty]
-		then data.difficulty
-		else SecurityService.DEFAULT_DIFFICULTY
-	return { matchId = data.matchId, roster = roster, ai = ai, difficulty = difficulty, accessCode = nil }
+	return true
+end
+
+-- Fallback when the lobby's MemoryStore config cannot be read:
+--   * roster = the players actually on this server. A reserved server can only be entered through
+--     a server-side TeleportAsync with its access code, so presence is server-verified; the
+--     client-relayed roster is ignored.
+--   * matchId = derived from game.PrivateServerId (server-side, unique per reserved server).
+--   * bots = only if EVERY arrived player relayed the same list (a single exploiting client cannot
+--     add bots to other people's match; alone it only affects its own unranked game).
+local function fallbackConfig(arrived: { [number]: Player }, hints: { [number]: any }): any
+	local roster = {}
+	local bots: { string }? = nil
+	local agreed = true
+	for userId, player in arrived do
+		table.insert(roster, { userId = userId, name = player.DisplayName })
+		local h = hints[userId]
+		local hb = if h then h.bots else {}
+		if bots == nil then
+			bots = hb
+		elseif not sameBots(bots, hb) then
+			agreed = false
+		end
+	end
+	table.sort(roster, function(x, y)
+		return x.userId < y.userId
+	end)
+	return {
+		matchId = "ps-" .. (if game.PrivateServerId ~= "" then game.PrivateServerId else HttpService:GenerateGUID(false)),
+		roster = roster,
+		bots = if agreed and bots then bots else {},
+		accessCode = nil,
+	}
 end
 
 local function inRoster(cfg: any, userId: number): boolean
@@ -748,11 +917,17 @@ end
 function MatchService.startMatchServer()
 	commonStart("match")
 	local arrived: { [number]: Player } = {}
+	local hints: { [number]: any } = {}
 	local started = false
+	local closed = false
 	local cfg = nil
-	local fallbackCfg = nil
 
 	local function onAdded(player: Player)
+		if closed then
+			Net.notify(player, "MATCH_ALREADY_OVER")
+			ReconnectService.toLobby({ player })
+			return
+		end
 		if started then
 			if not MatchService.tryRejoin(player) then
 				-- Not part of this match (or left it on purpose): back to a lobby.
@@ -762,14 +937,13 @@ function MatchService.startMatchServer()
 			return
 		end
 		arrived[player.UserId] = player
-		if not fallbackCfg then
-			fallbackCfg = configFromJoinData(player)
-		end
+		hints[player.UserId] = hintFromJoinData(player)
 	end
 	Players.PlayerAdded:Connect(onAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		if not started then
 			arrived[player.UserId] = nil
+			hints[player.UserId] = nil
 		end
 	end)
 	for _, p in Players:GetPlayers() do
@@ -778,54 +952,78 @@ function MatchService.startMatchServer()
 
 	task.spawn(function()
 		cfg = ReconnectService.readMatchConfig(game.PrivateServerId)
+		if cfg and cfg.closed then
+			-- This reserved server already hosted its match (restarted with the same access code,
+			-- e.g. by a late reconnect). Never replay it under the same matchId.
+			closed = true
+			for _, player in arrived do
+				if player.Parent == Players then
+					Net.notify(player, "MATCH_ALREADY_OVER")
+					ReconnectService.toLobby({ player })
+				end
+			end
+			return
+		end
+		if cfg and type(cfg.roster) ~= "table" then
+			cfg = nil
+		end
 		local deadline = os.clock() + ROSTER_WAIT_SECONDS
 		while true do
-			local active = cfg or fallbackCfg
-			if active then
-				local all = true
-				for _, r in active.roster do
+			local everyone = false
+			if cfg then
+				everyone = true
+				for _, r in cfg.roster do
 					if not arrived[r.userId] then
-						all = false
+						everyone = false
 						break
 					end
 				end
-				if all then
-					break
+			else
+				-- No trusted roster: wait for as many players as the hints announce (never more
+				-- than maxPlayers), then start with whoever is here.
+				local expected, present = 0, 0
+				for userId in arrived do
+					present += 1
+					local h = hints[userId]
+					expected = math.max(expected, if h then h.rosterSize else 0)
 				end
+				everyone = present > 0 and present >= expected
+			end
+			if everyone then
+				break
 			end
 			if os.clock() >= deadline and next(arrived) ~= nil then
 				break
 			end
 			task.wait(0.5)
 		end
-		local active = cfg or fallbackCfg
+		local active = cfg
 		if not active then
-			-- No config at all: play with whoever is here.
-			warn("[MatchService] no match config found; using the players present")
-			active = { matchId = HttpService:GenerateGUID(false), roster = {}, ai = 0, difficulty = SecurityService.DEFAULT_DIFFICULTY }
-			for userId in arrived do
-				table.insert(active.roster, { userId = userId })
-			end
+			warn("[MatchService] no match config in MemoryStore; roster = players present on this server")
+			active = fallbackConfig(arrived, hints)
 		end
 		local roster = {}
 		for _, r in active.roster do
-			local player = arrived[r.userId]
-			table.insert(roster, {
-				id = tostring(r.userId),
-				name = if player then player.DisplayName elseif type(r.name) == "string" then r.name else tostring(r.userId),
-				player = player,
-			})
+			if type(r) == "table" and type(r.userId) == "number" then
+				local player = arrived[r.userId]
+				table.insert(roster, {
+					id = tostring(r.userId),
+					name = if player then player.DisplayName elseif type(r.name) == "string" then r.name else tostring(r.userId),
+					player = player,
+				})
+			end
 		end
 		started = true
 		createMatch({
-			matchId = active.matchId,
+			matchId = if type(active.matchId) == "string" then active.matchId else nil,
 			roster = roster,
-			ai = tonumber(active.ai) or 0,
+			bots = active.bots,
+			ai = active.ai, -- configs from an older lobby build
 			difficulty = active.difficulty,
 			accessCode = if type(active.accessCode) == "string" then active.accessCode else nil,
 		})
 		for _, r in active.roster do
-			if arrived[r.userId] then
+			if type(r) == "table" and arrived[r.userId] then
 				ReconnectService.clearEntry(r.userId)
 			end
 		end

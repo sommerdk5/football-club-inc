@@ -22,6 +22,9 @@ local ReconnectService = {}
 local ENTRY_TTL = Config.Match.reconnectSeconds + 30
 local CONFIG_TTL = 3600
 local MAX_TELEPORT_ATTEMPTS = 3
+-- A teleport that neither failed nor removed the player within this time is treated as over, so
+-- a silently stuck teleport can never mark a lobby player "busy" forever.
+local PENDING_TIMEOUT = 45
 local RETRYABLE = {
 	[Enum.TeleportResult.Failure] = true,
 	[Enum.TeleportResult.Flooded] = true,
@@ -98,6 +101,25 @@ function ReconnectService.storeMatchConfig(privateServerId: string, cfg: any): b
 	return ok
 end
 
+-- Marks a reserved server's config as finished. A reserved server can be restarted with the same
+-- access code (e.g. a reconnecting player after the old instance shut down); the fresh instance
+-- then sees `closed` and sends everyone to a lobby instead of replaying the match under the same
+-- matchId (which the profiles would ignore as already recorded).
+function ReconnectService.markMatchClosed(privateServerId: string)
+	if privateServerId == "" or not ensureMaps() then
+		return
+	end
+	Util.retry("Reconnect.closeCfg", 3, function()
+		configs:UpdateAsync(privateServerId, function(old)
+			if type(old) ~= "table" then
+				return { closed = true }
+			end
+			old.closed = true
+			return old
+		end, CONFIG_TTL)
+	end)
+end
+
 -- Called by the match server; retries a few times because the lobby writes it just before
 -- teleporting.
 function ReconnectService.readMatchConfig(privateServerId: string): any?
@@ -158,7 +180,13 @@ end
 -- moved after all retries (including asynchronous TeleportInitFailed failures).
 function ReconnectService.teleport(players: { Player }, placeId: number, options: TeleportOptions?, onFail: ((Player, string) -> ())?): boolean
 	for _, p in players do
-		pending[p] = { placeId = placeId, options = options, attempts = 1, onFail = onFail }
+		local rec = { placeId = placeId, options = options, attempts = 1, onFail = onFail }
+		pending[p] = rec
+		task.delay(PENDING_TIMEOUT, function()
+			if pending[p] == rec then
+				pending[p] = nil
+			end
+		end)
 	end
 	local ok, err = attempt(players, placeId, options)
 	if not ok then
@@ -194,8 +222,8 @@ local function onInitFailed(player: Player, result: Enum.TeleportResult, message
 	end
 end
 
--- Lobby -> fresh reserved match server. opts = { kind, ai, difficulty }. Yields.
--- Returns (ok, reason).
+-- Lobby -> fresh reserved match server. opts = { kind, bots = { difficulty... }, minParticipants }.
+-- Yields. Returns (ok, reason).
 function ReconnectService.launchMatch(players: { Player }, opts: any, onFail: ((Player, string) -> ())?): (boolean, string?)
 	local ok, accessCode, privateServerId = Util.retry("Reconnect.reserve", 3, function()
 		return TeleportService:ReserveServer(game.PlaceId)
@@ -203,9 +231,21 @@ function ReconnectService.launchMatch(players: { Player }, opts: any, onFail: ((
 	if not ok or type(accessCode) ~= "string" then
 		return false, "RESERVE_FAILED"
 	end
+	-- ReserveServer yielded: players who quit the game meanwhile are not put on the roster (they
+	-- would only become absent players who forfeit). If that breaks the lineup, abort.
+	local present = {}
+	for _, p in players do
+		if p.Parent == Players then
+			table.insert(present, p)
+		end
+	end
+	local bots = if type(opts.bots) == "table" then opts.bots else {}
+	if #present == 0 or #present + #bots < (opts.minParticipants or 1) then
+		return false, "LINEUP_CHANGED"
+	end
 	local matchId = HttpService:GenerateGUID(false)
 	local roster, ids = {}, {}
-	for _, p in players do
+	for _, p in present do
 		table.insert(roster, { userId = p.UserId, name = p.DisplayName })
 		table.insert(ids, p.UserId)
 	end
@@ -214,33 +254,44 @@ function ReconnectService.launchMatch(players: { Player }, opts: any, onFail: ((
 		accessCode = accessCode,
 		roster = roster,
 		mode = opts.kind,
-		ai = opts.ai,
-		difficulty = opts.difficulty,
+		bots = bots,
 	}
 	if type(privateServerId) == "string" and privateServerId ~= "" then
 		ReconnectService.storeMatchConfig(privateServerId, cfg)
 	end
-	for _, p in players do
+	for _, p in present do
 		-- Covers a client crash during the teleport; the match server clears it on arrival.
 		ReconnectService.setEntry(p.UserId, matchId, accessCode, Config.Match.reconnectSeconds)
 	end
 	local options = Instance.new("TeleportOptions")
 	options.ReservedServerAccessCode = accessCode
-	options:SetTeleportData({ matchId = matchId, roster = ids, mode = opts.kind, ai = opts.ai, difficulty = opts.difficulty })
+	-- Client-relayed copy: the match server uses it only as a hint when MemoryStore fails, and
+	-- never for roster membership (MatchService.fallbackConfig).
+	options:SetTeleportData({ matchId = matchId, roster = ids, mode = opts.kind, bots = bots })
 	local function failed(player: Player, reason: string)
 		ReconnectService.clearEntry(player.UserId)
 		if onFail then
 			onFail(player, reason)
 		end
 	end
-	local sent = ReconnectService.teleport(players, game.PlaceId, options, failed)
+	local sent = ReconnectService.teleport(present, game.PlaceId, options, failed)
 	return sent, if sent then nil else "TELEPORT_FAILED"
 end
 
 -- Match server -> a public lobby server of the same place. If that fails, the player is
 -- kicked with a friendly message: rejoining the experience lands them in a lobby anyway.
-function ReconnectService.toLobby(players: { Player })
-	task.spawn(ReconnectService.teleport, players, game.PlaceId, nil, function(player)
+-- teleportData (optional) is a UX hint for the lobby, e.g. { autoJoin = true } for "New match".
+function ReconnectService.toLobby(players: { Player }, teleportData: any?)
+	local options = nil
+	if teleportData ~= nil then
+		local ok, made = pcall(function()
+			local o = Instance.new("TeleportOptions")
+			o:SetTeleportData(teleportData)
+			return o
+		end)
+		options = if ok then made else nil
+	end
+	task.spawn(ReconnectService.teleport, players, game.PlaceId, options, function(player)
 		if player.Parent == Players then
 			player:Kick("Could not return to the lobby. Please rejoin Elementals TD.")
 		end

@@ -122,13 +122,27 @@ local function apply()
 	cam.CFrame = CFrame.lookAt(focus + offset, focus)
 end
 
+-- REVIEW m1: GetGuiObjectsAtPosition also returns the full-screen transparent "Root" frames of
+-- every Ui.screen(), so "any object" was always true and edge panning never fired. Only count
+-- objects a player can actually see or press: buttons/text boxes and non-transparent panels.
+local function blocksPointer(o: GuiObject): boolean
+	if o:IsA("GuiButton") or o:IsA("TextBox") then
+		return true
+	end
+	return o.BackgroundTransparency < 0.95
+end
+
 local function overGui(pos: Vector2): boolean
 	local pg = Players.LocalPlayer:FindFirstChild("PlayerGui") :: any
 	if not pg then
 		return false
 	end
-	local list = pg:GetGuiObjectsAtPosition(pos.X, pos.Y)
-	return #list > 0
+	for _, o in pg:GetGuiObjectsAtPosition(pos.X, pos.Y) do
+		if o.Visible and blocksPointer(o) then
+			return true
+		end
+	end
+	return false
 end
 
 local function step(dt: number)
