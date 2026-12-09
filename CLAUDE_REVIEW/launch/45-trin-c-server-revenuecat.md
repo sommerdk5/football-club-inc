@@ -272,9 +272,44 @@ Send mig **ikke** værdierne i Authorization-feltet.
 
 **STOP – send mig C2.1.** Jeg siger derefter præcis, hvad der skal ske. Ændringer i eksisterende RevenueCat-opsætning, fx URL, miljø eller events, sker kun efter dit udtrykkelige ja til netop den ændring. Mangler en webhook helt, giver jeg dig en vejledning til at oprette præcis den ene.
 
-### C2.2 Test af sandbox-webhooken (efter mit OK på C2.1)
+### Resultat af C1.9 og C2.1 (ejeren, 10.12.2026) og vurdering
 
-Tryk **Send test event** på sandbox-webhooken til `club-empire.replit.app`.
+**C1.9 er godkendt, og C1 er dermed gennemført.**
+- Deployment `bc27ecbc` startede kl. 23.03.15 og blev overvåget til kl. 00.03.20.
+- Der var ingen `429`, ingen `500` på `/api/shop` og ingen genstarter. Proces-ID'et forblev det samme.
+- De kortvarige `500` på `/` og `/api` kl. 23.03.16–18 er Replits sundhedstjek, mens serveren starter op. `/` er ikke en API-rute. Den gamle deployment `7b5bb14f` stoppede normalt med SIGTERM.
+- "Purged expired ad reward nonces, deleted: 2" er serverens normale oprydning af udløbne annonce-nonces.
+- PostgreSQL-advarslen om SSL-semantik er kun en meddelelse om fremtiden.
+
+**C2.1 – vurdering:**
+
+| Fund | Vurdering | Handling |
+|---|---|---|
+| Webhook 1 og 2 mangler eventen **Transfer** | **Skal rettes.** Transfer flytter Remove Ads-ejerskabet, når en spiller gendanner sit køb på en ny enhed eller efter geninstallation, og serveren kun registrerer det via TRANSFER (`handleRevenueCatTransfer`). Eventlisten i pakke 40 C2 (din beslutning 8) indeholder `transfer`. | C2.2 |
+| Punkt a (Sandbox Testing Access) og b (Restore behavior) blev ikke rapporteret | Mangler. Restore behavior skal være **Transfer to new App User ID**, ellers sendes Transfer aldrig | C2.2 (se kun) |
+| Webhook 1: to fejlede events 4.12., webhook 3: ét | Sandsynligvis fra før den nye server, eller test. Ingen handling | Notér evt. HTTP-koden |
+| Remove Ads og Empire Investment: **Missing Metadata** | **Skal rettes i App Store Connect før indsendelse** (fil 43 §9: hver IAP skal være "Ready to Submit" og have et review-screenshot). Det blokerer ikke C2 eller build 10 | Trin G |
+| Ingen Apple-servernotifikationer til RevenueCat | **Anbefalet før release.** Ifølge RevenueCat er App Store Server Notifications den hurtige vej for refusioner og køb. Det er ikke verificeret i denne session. Det er en ændring i App Store Connect, så den kræver din godkendelse | Trin G (egen STOP) |
+| Vendor number mangler; "Track new purchases from S2S" slået fra | Kun til rapporter, ikke nødvendigt. Lad være | – |
+| Webhook 3 (staging) | Uændret; bruges af TF-builds | – |
+| HMAC slået fra | Serveren bruger Authorization-headeren, ikke HMAC | – |
+
+### C2.2 RevenueCat: kontrol af a/b og tilføjelse af Transfer
+
+**Se kun:**
+- **a)** Project settings → Sandbox Testing Access. Forventet: **Anybody**.
+- **b)** Project settings → Restore behavior. Forventet: **Transfer to new App User ID**.
+
+**STOP**, hvis a eller b er anderledes. Ret det ikke; send mig skærmbilledet.
+
+**Ændring:** Ret kun eventlisterne. Den er dækket af din beslutning 8. Sig til, hvis du ikke vil have den.
+1. Webhook 1 (`…/api/shop/webhook/revenuecat`, Sandbox): sæt også flueben ved **Transfer**. Ret intet andet: URL, miljø, Authorization og HMAC forbliver uændrede. Gem.
+2. Webhook 2 (`…/api/shop/webhook/revenuecat/production`, Production): sæt også flueben ved **Transfer**. Ret intet andet. Gem.
+3. Kontrollér bagefter, at begge har præcis fem events: Initial purchase, Non renewing purchase, Cancellation, Refund reversed og Transfer.
+
+### C2.3 Test af sandbox-webhooken
+
+Tryk **Send test event** på webhook 1.
 
 Forventet svar i RevenueCat: HTTP 200 og `{"received":true,"test":true}`. Svaret **401** betyder forkert secret: STOP.
 
@@ -285,29 +320,27 @@ FROM club_empire_shop_webhook_health ORDER BY 1;
 ```
 Forventet: **kun** én række, `SANDBOX | t`.
 
-**STOP**, hvis der i stedet står `PRODUCTION`. Det betyder, at sandbox- og production-secret'en er **ens**. Serveren genkender så en sandbox-test som production. De to secrets skal være forskellige, og jeg giver dig så en vejledning til at skifte production-secret'en.
+**STOP**, hvis der i stedet står `PRODUCTION`. Det betyder, at sandbox- og production-secret'en er ens. Jeg giver dig så en vejledning til at skifte production-secret'en.
 
-### C2.3 Test af production-webhooken (efter C2.2)
+### C2.4 Test af production-webhooken
 
-Tryk **Send test event** på production-webhooken (`…/revenuecat/production`).
+Tryk **Send test event** på webhook 2.
 
 Forventet svar: HTTP 200 og `{"received":true,"test":true}`. Svaret **401** betyder, at Authorization-værdien i RevenueCat ikke stemmer med `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` i Replit. STOP, og ret intet selv.
 
-Kør samme SQL som i C2.2. Forventet: to rækker, `PRODUCTION | t` og `SANDBOX | t`.
+Kør samme SQL igen. Forventet: to rækker, `PRODUCTION | t` og `SANDBOX | t`.
 
-### C2.4 Slå live-flaget til (lås 1)
+### C2.5 Slå live-flaget til (lås 1)
 
 1. Gå til Production app secrets, og tilføj **kun** `ENABLE_APPLE_PRODUCTION_PURCHASES` = `true`. Rør ikke de eksisterende secrets.
-2. Tryk **Republish**. Samme regel gælder for dialogen: ingen SQL. Står der SQL: Cancel og STOP.
+2. Tryk **Republish**. Development er uændret siden D2, så dialogen må **ikke** vise "Development database changes" eller SQL. Står der SQL: Cancel og STOP.
 
-### C2.5 Kontrol
+### C2.6 Kontrol
 
 Åbn `https://club-empire.replit.app/api/shop/status`. Forventet:
 - `"appleProductionPurchasesEnabled":false`
 - `"productionPurchasesBlockedReason":"not_activated"`
 - `"ready":true`
-
-Det betyder, at lås 1, 2 og 4 er åbne, men at live-køb er **lukket**, fordi aktiveringen (C3) mangler. Det er meningen.
 
 | Svar i stedet | Betydning |
 |---|---|
@@ -319,28 +352,44 @@ SELECT count(*) AS aktivering FROM club_empire_shop_activation;
 ```
 Forventet: `0`.
 
-**Rollback for C2:** Fjern `ENABLE_APPLE_PRODUCTION_PURCHASES`, og tryk Republish. Så lukker lås 1. Webhooks og secrets bliver, som de er.
+Live-køb er stadig **lukket**, fordi aktiveringen (C3) først kommer efter Apples godkendelse.
 
-**STOP – send mig C2.2–C2.5.**
+**Rollback for C2:** Fjern `ENABLE_APPLE_PRODUCTION_PURCHASES`, og tryk Republish. Transfer-fluebenet kan blive stående, for det er ufarligt.
+
+**STOP – send mig C2.2–C2.6.**
 
 ---
 
-## D-gennemgang – AdMob (kun se; ændr intet). Godkendt 9.12.2026 sideløbende med C1.9 og C2.1
+## D – AdMob: kun det, der udestår (10.12.2026)
 
-Pakke 40, trin D, og runbookens §4 er grundlaget. Notér og tag skærmbilleder, men **tryk ikke Publish, Pause, Save eller noget, der ændrer noget**.
+**Vurdering af D-gennemgangen:** Der er **intet, der skal ændres i AdMob før build 10.**
+- GDPR-beskeden er publiceret med den rigtige privatlivs-URL. Det var det vigtigste punkt (PCC F-4).
+- SSV-callback-URL'en er korrekt.
+- Status "Kræver gennemgang" og manglende app-ads.txt-verificering er forventet, før appen er i App Store. AdMob kan først gennemgå appen og verificere app-ads.txt, når appen er koblet til sit App Store-opslag (D3).
 
-| # | Hvor | Forventet |
-|---|---|---|
-| D-a | AdMob → Apps | iOS-appen `ca-app-pub-9821583598062006~3746399116` findes og er aktiv |
-| D-b | Appen → Ad units | Interstitial `ca-app-pub-9821583598062006/6180990767` og rewarded `ca-app-pub-9821583598062006/1942362858`, begge aktive |
-| D-c | Rewarded-enheden → Server-side verification | Callback-URL = `https://club-empire.replit.app/api/shop/webhook/admob` |
-| D-d | Privacy & messaging → GDPR | Status for appens GDPR-besked: **publiceret** eller kladde/mangler. Notér også, hvilken privatlivs-URL beskeden bruger |
-| D-e | Browser: `https://as-studio.dk/app-ads.txt` | Indeholder linjen `google.com, pub-9821583598062006, DIRECT, f08c47fec0942fa0` |
-| D-f | AdMob → Apps → app-ads.txt-status | "Verified" (eller hvad der står) |
-| D-g | AdMob → Settings → Test devices | Er dine egne enheder registreret? (ja/nej; registrér ikke nu) |
-| D-h | AdMob → Payments | Er betalingsprofil og skat udfyldt? (ja/nej) |
+**D1 – annonce-id'erne (se kun).** Åbn hver enhed, og sammenlign id'et med koden (`components/adPolicy.ts`):
 
-**STOP – send mig D-a til D-h.** Derefter laver jeg en vejledning til netop de ændringer, der mangler, med en STOP-port for hver ("godkendt AdMob live").
+| Enhed | Forventet id |
+|---|---|
+| App | `ca-app-pub-9821583598062006~3746399116` |
+| FCI_iOS_Interstitial | `ca-app-pub-9821583598062006/6180990767` |
+| FCI_iOS_Rewarded | `ca-app-pub-9821583598062006/1942362858` |
+
+**STOP** ved afvigelse. Build 10 bruger id'erne fra koden.
+
+**D2 – app-ads.txt (se kun).** Åbn `https://as-studio.dk/app-ads.txt` i browseren. Forventet indhold, præcis denne linje:
+```
+google.com, pub-9821583598062006, DIRECT, f08c47fec0942fa0
+```
+Mangler filen, eller er indholdet anderledes: STOP. Så giver jeg dig en vejledning til upload. Developer website i App Store Connect skal være `https://as-studio.dk` (trin G).
+
+**Testenheder:** Kan ikke registreres meningsfuldt. Appen beder ikke om ATT, så der findes intet annonce-id at registrere. **Regel i stedet:** Klik aldrig på annoncer på dine egne enheder i App Store-versionen. TestFlight-builds viser kun testannoncer.
+
+**D3 – efter release (ikke nu):** Gå til AdMob → appen → kobl den til App Store-opslaget (link app store). Det sætter AdMobs egen gennemgang og app-ads.txt-verificeringen i gang. Indtil da kan annoncefyldningen være lav. Det påvirker indtægten, ikke appen.
+
+**Udbetaling (ikke nu):** Bankkonto og identitet i AdSense kræves kun for udbetaling. Kan ordnes efter lanceringen.
+
+**STOP – send mig D1 og D2.**
 
 ---
 
@@ -367,6 +416,10 @@ Jeg laver en rettet C3-vejledning, før den skal bruges, efter Apples godkendels
 | C1.6 `derivedIp: "public"` | | | ☐ |
 | C1.7 fingeraftryk uændret, aktivering 0 | | | ☐ |
 | C2.1 RevenueCat-gennemgang | | | ☐ |
-| C2.2 sandbox-test 200, kun SANDBOX | | | ☐ |
-| C2.3 production-test 200, PRODUCTION + SANDBOX | | | ☐ |
-| C2.4–C2.5 flag, `not_activated`, aktivering 0 | | | ☐ |
+| C1.9 overvågning OK (godkendt) | 00.03 | | ☑ |
+| C2.2 a/b + Transfer på webhook 1 og 2 | | | ☐ |
+| C2.3 sandbox-test 200, kun SANDBOX | | | ☐ |
+| C2.4 production-test 200, PRODUCTION + SANDBOX | | | ☐ |
+| C2.5–C2.6 flag, `not_activated`, aktivering 0 | | | ☐ |
+| D1 annonce-id'er = koden | | | ☐ |
+| D2 app-ads.txt tilgængelig | | | ☐ |
