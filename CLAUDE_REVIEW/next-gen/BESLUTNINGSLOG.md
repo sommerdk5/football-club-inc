@@ -503,3 +503,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - **Årsag bekræftet:** Development mangler B2, og Replit ville derfor slette B2-objekterne i produktion.
 - **Beslutning:** D2 er godkendt. De originale 0001/0002-filer fra 1bbaaff køres med psql i Shell. Værnet er strammet: der køres kun, hvis current_database = heliumdb og backup-skemaet ikke findes. Værnet er testet lokalt mod heliumdb, neondb med backup, en anden database og manglende forbindelse.
 - **Næste STOP:** Ejeren sender D2.0–D2.5. D3 (Republish) først derefter.
+
+## 2026-12-09 – D2 gennemført; D3 (Republish) godkendt
+- **D2 (ejeren):** 0001 og 0002 er kørt i development (`heliumdb`) med COMMIT. Development og production har nu begge fingeraftrykket 12|83|da9bb1e7…|28|6844c4f5…|21|1252affe…. Production er uændret, og Enable Editing er slået fra.
+- **Beslutning:** D3 er godkendt: Republish fra `release-2.0.0` = `1bbaaff`. Replit forventes ikke at vise nogen migrationer. Viser den SQL, er reglen Cancel og STOP.
+- **Derefter:** C1.5–C1.9 i fil 45 og STOP før C2.1.
