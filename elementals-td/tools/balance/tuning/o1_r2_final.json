@@ -1,0 +1,74 @@
+{
+ "TowerBase": {
+  "Fire": {
+   "damage": 11.8
+  },
+  "Water": {
+   "damage": 12.4,
+   "damageGrowth": 1.49,
+   "special": {
+    "slowPct": 0.27
+   }
+  },
+  "Air": {
+   "damageGrowth": 1.58
+  }
+ },
+ "MonsterPatch": {
+  "grunt": {
+   "income": 3
+  },
+  "runner": {
+   "income": 3
+  },
+  "tank": {
+   "income": 9
+  },
+  "swarm": {
+   "income": 5
+  },
+  "armored": {
+   "income": 7
+  },
+  "regenerator": {
+   "income": 9
+  },
+  "healer": {
+   "income": 10
+  },
+  "shield": {
+   "income": 9
+  },
+  "splitter": {
+   "income": 11
+  },
+  "fire_elemental": {
+   "income": 12
+  },
+  "water_elemental": {
+   "income": 12
+  },
+  "earth_elemental": {
+   "income": 12
+  },
+  "air_elemental": {
+   "income": 12
+  },
+  "berserker": {
+   "income": 15
+  },
+  "crystal_beast": {
+   "income": 31
+  },
+  "frost_beast": {
+   "income": 31
+  },
+  "magma_beast": {
+   "income": 31
+  },
+  "storm_beast": {
+   "income": 31
+  }
+ },
+ "_comment": "9 Dec tuning round 2: overrides relative to the round-1 Config (o1_o2_final.json applied). Already applied to Config (gen_towers.BASE + Monsters.json incomes = round(cost x 0.22))."
+}

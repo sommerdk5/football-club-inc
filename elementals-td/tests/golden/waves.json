@@ -1,6 +1,6 @@
 {
  "description": "Waves.generate(n, seed): groups in order. hpMult rounded to 6 decimals.",
- "configSha256_16": "4f76e036da34927e",
+ "configSha256_16": "90376eae0e2df59f",
  "cases": [
   {
    "seed": 1,

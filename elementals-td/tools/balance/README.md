@@ -27,7 +27,8 @@ rebuilt in memory), `--builds F,W,E,A` (subset of the 8 builds). Override files 
 `monster_value.py --set-file` and `identity_lab.py --set-file` accept the same format, and
 `monster_value.py --minutes 5,10,20,30,40` picks the sample minutes. The final 9 Dec candidate is kept in
 `tools/balance/tuning/o1_o2_final.json` (already applied to Config; kept to reproduce the lab runs against
-the pre-tuning Config). A 2p cell is flagged when it is outside 45–55 % **and** its Wilson interval excludes 50 %;
+the pre-tuning Config). The round-2 values are in `tools/balance/tuning/o1_r2_final.json` (overrides relative to the
+round-1 Config; also applied to Config). A 2p cell is flagged when it is outside 45–55 % **and** its Wilson interval excludes 50 %;
 an FFA row when its interval excludes the fair share 1/N. Mirror cells show seat-1's win rate (seat-bias
 check). Baseline before tuning: `docs/balance/MATRIX_BASELINE.md` (re-running with that `--md` path
 overwrites its hand-written interpretation section).

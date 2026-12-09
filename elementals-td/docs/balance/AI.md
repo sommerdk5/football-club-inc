@@ -108,6 +108,40 @@ _Re-run 9 Dec after the O-1/O-2 tuning (values in BALANCE_REPORT.md "9 Dec tunin
 Duel length: mean 22.4 min, max 39.2 min. 10-AI FFA lengths (min): [40.2, 41.2, 42.3, 38.4]. 1+9 lengths (min): [37.4, 31.2, 41.1, 25.2]; human stand-in mean place 3.75.
 
 
+### Re-run after the 9 Dec tuning round 2
+
+`python3 tools/balance/run_ai.py --seeds 4` with the round-2 values (BALANCE_REPORT.md "9 Dec tuning round 2")
+→ `docs/balance/results/ai_r2.json` (the table above and `ai.json` are the round-1 run, kept for comparison).
+
+| Difficulty | Solo waves (mean) | min..max | 1v1 win rate | 10-AI FFA mean place | 1+9 mean place |
+|---|---|---|---|---|---|
+| Beginner | 20.2 | 19..22 | 0.12 | 7.00 | 7.50 |
+| Easy | 21.8 | 17..25 | 0.15 | 8.50 | 8.00 |
+| Normal | 35.0 | 34..36 | 0.60 | 4.62 | 4.75 |
+| Hard | 39.8 | 37..42 | 0.53 | 7.50 | 4.00 |
+| Expert | 38.8 | 37..40 | 0.68 | 4.25 | 7.38 |
+| Legendary | 39.8 | 39..41 | 0.93 | 3.38 | 3.75 |
+
+1v1 head-to-head (row's win rate vs column):
+
+| | Beginner | Easy | Normal | Hard | Expert | Legendary |
+|---|---|---|---|---|---|---|
+| Beginner | - | 0.38 | 0.00 | 0.12 | 0.12 | 0.00 |
+| Easy | 0.62 | - | 0.00 | 0.12 | 0.00 | 0.00 |
+| Normal | 1.00 | 1.00 | - | 0.50 | 0.50 | 0.00 |
+| Hard | 0.88 | 0.88 | 0.50 | - | 0.38 | 0.00 |
+| Expert | 0.88 | 1.00 | 0.50 | 0.62 | - | 0.38 |
+| Legendary | 1.00 | 1.00 | 1.00 | 1.00 | 0.62 | - |
+
+Duel length: mean 21.9 min, max 38.1 min. 10-AI FFA lengths (min): [41.7, 39.7, 43.2, 39.7]. 1+9 lengths (min): [41.2, 38.7, 29.2, 35.2]; human stand-in mean place 3.
+
+1v1 check with 8 seeds (`run_ai.py --seeds 8 --only duel` → `results/ai_r2_duel8.json`, 16 games per pairing):
+aggregate 0.12 / 0.16 / 0.56 / 0.56 / 0.65 / 0.94 (Beginner → Legendary). Head-to-head every higher level
+beats every lower one (Easy–Beginner 0.62, Hard–Normal 0.62, Expert–Hard 0.56, Expert–Normal 0.56,
+Legendary–Expert 0.69). Normal and Hard tie on the *aggregate* 1v1 rate (as in round 1: 0.55 / 0.57) and
+separate in solo survival (35.0 vs 39.8 waves); the 4-seed aggregate (Normal 0.60 > Hard 0.53) is within noise.
+Ordering holds; the Normal/Hard gap remains small.
+
 ## Interpretation and open issues
 
 * **Ordering (after the 9 Dec tuning).** Aggregate 1v1 win rate is monotone Beginner → Legendary

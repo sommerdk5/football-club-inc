@@ -28,15 +28,21 @@ DAMAGE_GROWTH = 1.52  # per level; roughly tracks cost growth so gold-efficiency
 #  * Air   = fast + chain, long range when upgraded: cooldown 0.5 -> 0.7, damage 7 -> 8.15,
 #    chain 60 % -> 50 %, range 3.0 -> 2.65 but +0.18 per level (longest range from level 6),
 #    damage growth 1.57.
+# 9 Dec tuning round 2 (BALANCE_REPORT.md "9 Dec tuning round 2"):
+#  * Fire  damage 11.4 -> 11.8 (Fire was ~30 % vs all builds).
+#  * Water damage 12.1 -> 12.4, growth 1.50 -> 1.49, slow 30 % -> 27 % (more early power for
+#    offence mirrors, less late/support value; the slow was the core of the Water-pair and all-four
+#    mixes).
+#  * Air   damage growth 1.57 -> 1.58 (late game on long mazes).
 BASE = {
-    "Fire": dict(damage=11.4, cooldown=1.0, range=2.85,
+    "Fire": dict(damage=11.8, cooldown=1.0, range=2.85,
                  special=dict(kind="splash_burn", splashRadius=1.0, splashPct=0.27,
                               burnDps=0.25, burnDuration=3.0)),
-    "Water": dict(damage=12.1, cooldown=1.0, range=3.05, damageGrowth=1.5,
-                  special=dict(kind="slow", slowPct=0.3, slowDuration=3.0)),
+    "Water": dict(damage=12.4, cooldown=1.0, range=3.05, damageGrowth=1.49,
+                  special=dict(kind="slow", slowPct=0.27, slowDuration=3.0)),
     "Earth": dict(damage=18.85, cooldown=1.4, range=3.0,
                   special=dict(kind="pierce", armorPierce=0.8, pierceCap=0.98)),
-    "Air": dict(damage=8.15, cooldown=0.7, range=2.65, rangePerLevel=0.18, damageGrowth=1.57,
+    "Air": dict(damage=8.15, cooldown=0.7, range=2.65, rangePerLevel=0.18, damageGrowth=1.58,
                 special=dict(kind="chain", chainTargets=1, chainPct=0.5, chainRange=1.5)),
 }
 
