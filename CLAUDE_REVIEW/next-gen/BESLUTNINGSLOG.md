@@ -457,3 +457,17 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Forventet i produktion: K1 går fra 1|0|0|0 til 3|4|4|1. K2 er 7|1|0|0 efter 3m–3o, ud fra 0.4/0.5. Derefter køres 4.1–4.4 og 4.5.
 - Testet lokalt i produktionsform og med rigere data, inkl. 4.4 og gentagen kørsel.
 - STOP-port: Ejeren sender 4.1–4.4, før trin C.
+
+## 2026-12-09 – B2 godkendt; trin C-vejledning fremlagt
+- **Ejerens rapport:**
+  - backup af 7 tabeller med 30 rækker;
+  - 0001 kørt i 2a–2d;
+  - 0002 kørt i 3a–3o med alle K1/K2 som forventet;
+  - 4.1 gav 5×t og 3; 4.2 gav 0|0|0; 4.3 var som forventet; 4.4 gav 0 på alle 7.
+- **Godkendelse:** Lederen godkender B2 på grundlag af disse tal. Skærmbillederne, som rapporten omtaler, var ikke vedhæftet. De nøjagtige 4.3-tal er bedt om til loggen; det blokerer ikke.
+- **Fund:** Replits publicering sammenligner development- og production-skemaet og kan foreslå SQL, inkl. DROP uden advarsel på tomme tabeller (Replit-dokumentation, "Publish database changes").
+  - **Afbødning:** C0.2/C0.3 tager et skema-fingeraftryk, og dev skal være lig prod. C1.4 kræver, at ingen SQL godkendes.
+  - **Test:** Lokalt er skemaet efter B2 identisk med drizzle-skemaet fra 1bbaaff.
+- **Fund:** Shell i workspacet bruger development-databasen. C3-kommandoen i pakke 40 skal rettes før brug (åbent punkt).
+- **Vejledning:** 45-trin-c-server-revenuecat.md på claude/launch-prep.
+- **STOP-porte:** C0 → (OK) → C1 → (OK) → C2.1 → (OK pr. ændring) → C2.2–C2.5. Ingen produktionsændring er foretaget af agenter.
