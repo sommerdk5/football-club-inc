@@ -59,7 +59,7 @@ def ai():
 
 def monsters():
     d = json.loads((RES / "monster_value.json").read_text())
-    mins = ["5", "10", "20", "30"]
+    mins = [str(m) for m in d["budget"]]
     out = ["Budget per test (gold): %s\n" % d["budget"],
            "| Monster | " + " | ".join("m%s lives/100g | m%s bounty %%" % (m, m) for m in mins) + " |",
            "|---" * (1 + 2 * len(mins)) + "|"]

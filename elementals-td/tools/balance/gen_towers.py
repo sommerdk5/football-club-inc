@@ -19,16 +19,25 @@ OUT = ROOT / "src" / "shared" / "Config" / "Towers.json"
 LEVEL_COSTS = [10, 15, 25, 40, 60, 90, 135, 200, 300, 450]
 DAMAGE_GROWTH = 1.52  # per level; roughly tracks cost growth so gold-efficiency stays flat-ish
 
+# 9 Dec tuning (owner decisions O-1/O-2), see docs/balance/BALANCE_REPORT.md "9 Dec tuning":
+#  * Fire  = area + burn: splash 35 % -> 27 %, damage 10.5 -> 11.4, range 2.75 -> 2.85.
+#  * Water = control: slow 25 % for 2 s -> 30 % for 3 s, range 2.75 -> 3.05, damage 13 -> 12.1,
+#    lower damage growth (1.50) so Water is not the late-game default.
+#  * Earth = heavy single target + armour pierce: cooldown 1.8 -> 1.4, damage 21 -> 18.85,
+#    pierce 50 % -> 80 % (+4 %/level, cap 98 %).
+#  * Air   = fast + chain, long range when upgraded: cooldown 0.5 -> 0.7, damage 7 -> 8.15,
+#    chain 60 % -> 50 %, range 3.0 -> 2.65 but +0.18 per level (longest range from level 6),
+#    damage growth 1.57.
 BASE = {
-    "Fire": dict(damage=10.5, cooldown=1.0, range=2.75,
-                 special=dict(kind="splash_burn", splashRadius=1.0, splashPct=0.35,
+    "Fire": dict(damage=11.4, cooldown=1.0, range=2.85,
+                 special=dict(kind="splash_burn", splashRadius=1.0, splashPct=0.27,
                               burnDps=0.25, burnDuration=3.0)),
-    "Water": dict(damage=13.0, cooldown=1.0, range=2.75,
-                  special=dict(kind="slow", slowPct=0.25, slowDuration=2.0)),
-    "Earth": dict(damage=21.0, cooldown=1.8, range=3.0,
-                  special=dict(kind="pierce", armorPierce=0.5)),
-    "Air": dict(damage=7.0, cooldown=0.5, range=3.0,
-                special=dict(kind="chain", chainTargets=1, chainPct=0.6, chainRange=1.5)),
+    "Water": dict(damage=12.1, cooldown=1.0, range=3.05, damageGrowth=1.5,
+                  special=dict(kind="slow", slowPct=0.3, slowDuration=3.0)),
+    "Earth": dict(damage=18.85, cooldown=1.4, range=3.0,
+                  special=dict(kind="pierce", armorPierce=0.8, pierceCap=0.98)),
+    "Air": dict(damage=8.15, cooldown=0.7, range=2.65, rangePerLevel=0.18, damageGrowth=1.57,
+                special=dict(kind="chain", chainTargets=1, chainPct=0.5, chainRange=1.5)),
 }
 
 VISUAL = {

@@ -6,7 +6,7 @@ Usage:
   python3 tools/balance/run_strategies.py                 # full run -> docs/balance/results/strategies.json
   python3 tools/balance/run_strategies.py --quick         # fewer seeds
   python3 tools/balance/run_strategies.py --only duel     # one experiment (solo|duel|ffa|focus|allvs)
-  python3 tools/balance/run_strategies.py --set '{"Economy":{"sentHpScalePerWave":0.3}}'
+  python3 tools/balance/run_strategies.py --set '{"Economy":{"sentHpWaveFactor":1.0}}'
 Timestep: --dt (default 0.1 s = the game tick). See README for the dt check.
 """
 import argparse

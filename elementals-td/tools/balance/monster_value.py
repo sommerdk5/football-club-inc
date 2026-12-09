@@ -30,7 +30,7 @@ from sim.config import CFG  # noqa: E402
 from sim.match import Match  # noqa: E402
 
 MINUTES = (5, 10, 20, 30)
-BUDGET = {5: 150, 10: 400, 20: 1200, 30: 2500}
+BUDGET = {5: 150, 10: 400, 20: 1200, 30: 2500, 40: 5000, 45: 7000}
 DT = 0.1
 
 
@@ -84,15 +84,17 @@ def measure(args):
                 bounty=out["attack"][1], income=att_spent // d["cost"] * d["income"])
 
 
-def run(seeds=3, overrides=None, monsters=None):
+def run(seeds=3, overrides=None, monsters=None, minutes=MINUTES):
+    if overrides:
+        config.load(overrides)
     mons = monsters or [m["id"] for m in config.purchasable_monsters()]
-    jobs = [(s, t, mid, overrides) for s in range(1, seeds + 1) for t in MINUTES for mid in mons]
+    jobs = [(s, t, mid, overrides) for s in range(1, seeds + 1) for t in minutes for mid in mons]
     with Pool() as p:
         rows = p.map(measure, jobs)
     table = {}
     for mid in mons:
         table[mid] = {}
-        for t in MINUTES:
+        for t in minutes:
             rs = [r for r in rows if r["id"] == mid and r["minute"] == t]
             sp = statistics.mean(r["spent"] for r in rs) or 1
             table[mid][t] = dict(
@@ -106,15 +108,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--json")
-    ap.add_argument("--set", help="JSON config overrides (in memory), e.g. '{\"Economy\":{\"sentHpScalePerWave\":0.3}}'")
+    ap.add_argument("--set", help="JSON config overrides (in memory), e.g. '{\"Economy\":{\"sentHpWaveFactor\":1.0}}'")
     ap.add_argument("--monsters", help="comma-separated subset")
+    ap.add_argument("--minutes", default=",".join(map(str, MINUTES)),
+                    help="comma list from %s" % ",".join(map(str, BUDGET)))
+    ap.add_argument("--set-file", help="JSON overrides file (run_matrix.py format, incl. TowerBase/MonsterPatch)")
     a = ap.parse_args()
-    table = run(a.seeds, json.loads(a.set) if a.set else None, a.monsters.split(",") if a.monsters else None)
-    print("%-16s " % "monster" + " ".join("  m%-2d lives/100g bounty%%" % t for t in MINUTES))
+    minutes = tuple(int(x) for x in a.minutes.split(","))
+    ov = None
+    if a.set or a.set_file:
+        import run_matrix
+        ov = run_matrix.make_overrides(a.set, a.set_file)
+    table = run(a.seeds, ov, a.monsters.split(",") if a.monsters else None, minutes)
+    print("%-16s " % "monster" + " ".join("  m%-2d lives/100g bounty%%" % t for t in minutes))
     for mid, row in table.items():
-        print("%-16s " % mid + " ".join("  %14.2f %6.1f" % (row[t]["livesPer100"], row[t]["bountyPct"]) for t in MINUTES))
+        print("%-16s " % mid + " ".join("  %14.2f %6.1f" % (row[t]["livesPer100"], row[t]["bountyPct"]) for t in minutes))
     if a.json:
-        pathlib.Path(a.json).write_text(json.dumps(dict(budget=BUDGET, table=table), indent=1))
+        pathlib.Path(a.json).write_text(json.dumps(dict(budget={t: BUDGET[t] for t in minutes}, seeds=a.seeds,
+                                                        overrides=ov, table=table), indent=1))
 
 
 if __name__ == "__main__":

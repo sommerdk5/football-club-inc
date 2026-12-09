@@ -1,6 +1,6 @@
 {
  "description": "Waves.generate(n, seed): groups in order. hpMult rounded to 6 decimals.",
- "configSha256_16": "04d8fd46084ab913",
+ "configSha256_16": "4f76e036da34927e",
  "cases": [
   {
    "seed": 1,
@@ -54,11 +54,11 @@
    "seed": 1,
    "n": 4,
    "isBoss": false,
-   "total": 13,
+   "total": 12,
    "groups": [
     {
      "id": "runner",
-     "count": 9,
+     "count": 8,
      "hpMult": 2.008,
      "isBoss": false
     },
@@ -74,11 +74,11 @@
    "seed": 1,
    "n": 5,
    "isBoss": true,
-   "total": 8,
+   "total": 7,
    "groups": [
     {
      "id": "runner",
-     "count": 7,
+     "count": 6,
      "hpMult": 2.392,
      "isBoss": false
     },
@@ -128,7 +128,7 @@
    "seed": 1,
    "n": 8,
    "isBoss": false,
-   "total": 10,
+   "total": 9,
    "groups": [
     {
      "id": "armored",
@@ -138,7 +138,7 @@
     },
     {
      "id": "runner",
-     "count": 6,
+     "count": 5,
      "hpMult": 3.688,
      "isBoss": false
     }
@@ -148,7 +148,7 @@
    "seed": 1,
    "n": 9,
    "isBoss": false,
-   "total": 10,
+   "total": 9,
    "groups": [
     {
      "id": "healer",
@@ -158,7 +158,7 @@
     },
     {
      "id": "runner",
-     "count": 6,
+     "count": 5,
      "hpMult": 4.168,
      "isBoss": false
     }
@@ -168,11 +168,11 @@
    "seed": 1,
    "n": 10,
    "isBoss": true,
-   "total": 10,
+   "total": 8,
    "groups": [
     {
      "id": "runner",
-     "count": 9,
+     "count": 7,
      "hpMult": 4.672,
      "isBoss": false
     },
@@ -276,11 +276,11 @@
    "seed": 1,
    "n": 16,
    "isBoss": false,
-   "total": 6,
+   "total": 5,
    "groups": [
     {
      "id": "water_elemental",
-     "count": 3,
+     "count": 2,
      "hpMult": 8.2,
      "isBoss": false
     },
@@ -536,7 +536,7 @@
    "seed": 1,
    "n": 29,
    "isBoss": false,
-   "total": 11,
+   "total": 10,
    "groups": [
     {
      "id": "magma_beast",
@@ -546,7 +546,7 @@
     },
     {
      "id": "runner",
-     "count": 10,
+     "count": 9,
      "hpMult": 18.808,
      "isBoss": false
     }
@@ -656,11 +656,11 @@
    "seed": 1,
    "n": 35,
    "isBoss": true,
-   "total": 15,
+   "total": 13,
    "groups": [
     {
      "id": "runner",
-     "count": 14,
+     "count": 12,
      "hpMult": 76.513672,
      "isBoss": false
     },
@@ -676,7 +676,7 @@
    "seed": 1,
    "n": 36,
    "isBoss": false,
-   "total": 4,
+   "total": 5,
    "groups": [
     {
      "id": "storm_beast",
@@ -686,7 +686,7 @@
     },
     {
      "id": "air_elemental",
-     "count": 2,
+     "count": 3,
      "hpMult": 99.945068,
      "isBoss": false
     }
@@ -696,7 +696,7 @@
    "seed": 1,
    "n": 37,
    "isBoss": false,
-   "total": 6,
+   "total": 5,
    "groups": [
     {
      "id": "berserker",
@@ -706,7 +706,7 @@
     },
     {
      "id": "water_elemental",
-     "count": 3,
+     "count": 2,
      "hpMult": 130.4245,
      "isBoss": false
     }
@@ -756,11 +756,11 @@
    "seed": 1,
    "n": 40,
    "isBoss": true,
-   "total": 5,
+   "total": 4,
    "groups": [
     {
      "id": "water_elemental",
-     "count": 4,
+     "count": 3,
      "hpMult": 288.262963,
      "isBoss": false
     },
@@ -818,11 +818,11 @@
    "seed": 12345,
    "n": 4,
    "isBoss": false,
-   "total": 7,
+   "total": 6,
    "groups": [
     {
      "id": "regenerator",
-     "count": 3,
+     "count": 2,
      "hpMult": 2.008,
      "isBoss": false
     },
@@ -838,11 +838,11 @@
    "seed": 12345,
    "n": 5,
    "isBoss": true,
-   "total": 8,
+   "total": 7,
    "groups": [
     {
      "id": "runner",
-     "count": 7,
+     "count": 6,
      "hpMult": 2.392,
      "isBoss": false
     },
@@ -1232,11 +1232,11 @@
    "seed": 12345,
    "n": 25,
    "isBoss": true,
-   "total": 13,
+   "total": 11,
    "groups": [
     {
      "id": "runner",
-     "count": 12,
+     "count": 10,
      "hpMult": 15.112,
      "isBoss": false
     },
@@ -1252,7 +1252,7 @@
    "seed": 12345,
    "n": 26,
    "isBoss": false,
-   "total": 12,
+   "total": 10,
    "groups": [
     {
      "id": "storm_beast",
@@ -1262,7 +1262,7 @@
     },
     {
      "id": "runner",
-     "count": 10,
+     "count": 8,
      "hpMult": 16.0,
      "isBoss": false
     }
@@ -1412,7 +1412,7 @@
    "seed": 12345,
    "n": 34,
    "isBoss": false,
-   "total": 4,
+   "total": 3,
    "groups": [
     {
      "id": "crystal_beast",
@@ -1422,7 +1422,7 @@
     },
     {
      "id": "water_elemental",
-     "count": 3,
+     "count": 2,
      "hpMult": 58.515625,
      "isBoss": false
     }
@@ -1512,7 +1512,7 @@
    "seed": 12345,
    "n": 39,
    "isBoss": false,
-   "total": 14,
+   "total": 12,
    "groups": [
     {
      "id": "frost_beast",
@@ -1522,7 +1522,7 @@
     },
     {
      "id": "runner",
-     "count": 12,
+     "count": 10,
      "hpMult": 221.49086,
      "isBoss": false
     }

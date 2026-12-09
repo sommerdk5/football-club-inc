@@ -147,6 +147,14 @@ def make_overrides(set_json=None, set_file=None, tower_base=None):
         config._deep_update(ov, json.loads(set_json))
     if set_file:
         config._deep_update(ov, json.loads(pathlib.Path(set_file).read_text()))
+    mp = ov.pop("MonsterPatch", None)
+    if mp:  # {"titan": {"armor": 6}} patches entries of the Monsters list by id
+        mons = copy.deepcopy(config.raw()["Monsters"]["monsters"])
+        for mon in mons:
+            if mon["id"] in mp:
+                config._deep_update(mon, mp[mon["id"]])
+        ov.setdefault("Monsters", {})["monsters"] = mons
+        ov["_monsterPatch"] = mp
     tb = ov.pop("TowerBase", None)
     if tower_base:
         tb = tb or {}
@@ -670,11 +678,20 @@ def print_headline(rep):
         for k, c in rep["builds"]["elementTotals"].items():
             print("  %-6s %s" % (label(k), fmt(c)))
         print("  seat-1 win rate:", fmt(rep["builds"]["seatBias"]))
+    if "strategies" in rep:
+        print("== element totals by strategy (same-strategy 2p)")
+        for st, t in rep["strategies"]["elementTotalsByStrategy"].items():
+            print("  %-4s " % st + "  ".join("%s %s" % (k.split(":")[1], fmt(c)) for k, c in t.items()))
+        if "strategyTotalsCross" in rep["strategies"]:
+            for x, row in rep["strategies"]["strategyTotalsCross"].items():
+                print("  cross %-4s " % x + "  ".join("vs %s %s" % (y, fmt(c)) for y, c in row.items()))
     if "ffa" in rep:
         for n, f in sorted(rep["ffa"].items(), key=lambda kv: int(kv[0])):
             print("== FFA %s players (%d games)" % (n, f["games"]))
             for el, r in f["byElement"].items():
                 print("  %-6s win %s  place %.2f  score %.2f" % (el, fmt(r), r["meanPlace"], r["placeScore"]))
+            for st, r in f["byStrategy"].items():
+                print("  %-9s win %s  place %.2f  score %.2f" % (st, fmt(r), r["meanPlace"], r["placeScore"]))
 
 
 if __name__ == "__main__":

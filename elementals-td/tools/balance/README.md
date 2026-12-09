@@ -14,13 +14,20 @@ Multi-run tools use `multiprocessing` (all cores).
 | `python3 tools/balance/report_tables.py strategies\|ai\|monsters` | Renders the markdown tables used in `docs/balance/*.md` from `docs/balance/results/*.json` | <1 s |
 | `python3 tools/balance/run_matrix.py --quick` | Element balance matrix (owner decision O-1): 2p element-vs-element 4×4 incl. mirrors, mixed builds (Water+Earth, Fire+Air, Water+Fire, all four), def/off element matrices, FFA with 2/4/6/8/10 players (seeded random strategy+element seats), each on two mazes (`tight_wallwise`, `loose_wallwise`); snapshots at minutes 10/20/30/45; Wilson 95 % CIs and flags. Writes `docs/balance/results/matrix.json` + `.md` | ~15 min (631 matches) |
 | `python3 tools/balance/run_matrix.py --full` | Same with 16 seeds, 240 FFA seats per player count and all cross-strategy 2p pairs | ~2 h (6418 matches) |
+| `python3 tools/balance/identity_lab.py [--towers 60] [--level 3] [--json out]` | Element identity check: HP removed from a calibrated pack of every monster type by each mono board, all-four board and Water pairs (Water support = pair minus mean of its parts). Writes nothing unless `--json` | ~15 s |
 | `python3 tools/balance/run_ai.py [--seeds N] [--only solo\|duel\|ffa\|human]` | AI difficulty validation (solo, 1v1 round robin, 10-AI FFA, 1 human + 9 AI), writes `docs/balance/results/ai.json` | ~10 min |
 
 `run_matrix.py` options: `--estimate` (print job count + expected time and exit), `--seeds N`,
 `--ffa-seats N` (games per player count = ceil(N / players)), `--cross` (cross-strategy pairs in quick
 mode), `--only builds,strategies,ffa`, `--mazes a,b` (any `AITemplates.json` template), `--players 2,4`,
 `--workers N`, `--out file.json` / `--md file.md`, `--render file.json file.md` (re-render markdown only),
-`--set JSON`. A 2p cell is flagged when it is outside 45–55 % **and** its Wilson interval excludes 50 %;
+`--set JSON`, `--set-file file.json`, `--tower-base JSON` (merged into `gen_towers.BASE`, Towers table
+rebuilt in memory), `--builds F,W,E,A` (subset of the 8 builds). Override files may also contain
+`"TowerBase": {...}` and `"MonsterPatch": {"titan": {"armor": 6}}` (patches Monsters entries by id);
+`monster_value.py --set-file` and `identity_lab.py --set-file` accept the same format, and
+`monster_value.py --minutes 5,10,20,30,40` picks the sample minutes. The final 9 Dec candidate is kept in
+`tools/balance/tuning/o1_o2_final.json` (already applied to Config; kept to reproduce the lab runs against
+the pre-tuning Config). A 2p cell is flagged when it is outside 45–55 % **and** its Wilson interval excludes 50 %;
 an FFA row when its interval excludes the fair share 1/N. Mirror cells show seat-1's win rate (seat-bias
 check). Baseline before tuning: `docs/balance/MATRIX_BASELINE.md` (re-running with that `--md` path
 overwrites its hand-written interpretation section).

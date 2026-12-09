@@ -14,5 +14,5 @@
  },
  "strongMult": 1.5,
  "weakMult": 0.75,
- "minDamageFraction": 0.2
+ "minDamageFraction": 0.4
 }

@@ -5,7 +5,7 @@
  "maxGold": 10000000,
  "waveClearBonusBase": 5,
  "waveClearBonusPerWave": 2,
- "sentBountyFraction": 0.5,
+ "sentBountyFraction": 0.3,
  "transportSeconds": 5,
  "maxPerPurchase": 50,
  "maxQueuedPerBoard": 600,
@@ -13,5 +13,5 @@
  "juggleWalkFactor": 2.5,
  "juggleWalkBonusCells": 30,
  "juggleSpeedMult": 1.5,
- "sentHpWaveFactor": 1.2
+ "sentHpWaveFactor": 1.5
 }
