@@ -168,11 +168,11 @@ local function suggestedBox(boxes: { any }): any
 end
 
 -- Small coloured tag: RANKED (green) / UNRANKED (neutral) / "ranked with 2+ players" hint.
-local function rankedTag(parent: Instance, box: any, props: { [string]: any })
+local function rankedTag(parent: Instance, box: any, props: { [string]: any }): TextLabel?
 	local humans = #(box.players or {})
 	local bots = #botsOf(box)
 	if humans == 0 and bots == 0 then
-		return
+		return nil
 	end
 	local text, color
 	if box.ranked == true then
@@ -189,6 +189,7 @@ local function rankedTag(parent: Instance, box: any, props: { [string]: any })
 	tag.TextXAlignment = Enum.TextXAlignment.Center
 	tag.Font = Ui.FONT_BOLD
 	Ui.corner(tag, 6)
+	return tag
 end
 
 -- Host-only strip: "+ AI" and one chip per bot (tap = next difficulty, ✕ = remove).
@@ -254,6 +255,43 @@ local function botStrip(row: Frame, box: any, y: number)
 	end
 end
 
+-- Start (host) + Leave buttons of the own box, laid out in `btns` (scale-based widths).
+local function ownButtons(btns: Frame, box: any, isHost: boolean, canStart: boolean, inProgress: boolean)
+	if isHost then
+		local startText = Ui.t("START_MATCH") .. "\n" .. Ui.t(if box.ranked == true then "RANKED" else "UNRANKED")
+		local start = Ui.button(btns, startText, {
+			Size = UDim2.new(0.62, -4, 1, 0),
+			BackgroundColor3 = Ui.Theme.good,
+			TextSize = 14,
+		}, function()
+			ctx.Net.send(ctx.Net.Remotes.C2S.LobbyStart)
+		end)
+		Ui.setEnabled(start, canStart and not inProgress)
+	end
+	Ui.button(btns, Ui.t("LEAVE", nil, "Leave"), {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = if isHost then UDim2.new(0.38, -4, 1, 0) else UDim2.fromScale(1, 1),
+		BackgroundColor3 = Ui.Theme.panel,
+		TextColor3 = Ui.Theme.text,
+		TextSize = 15,
+	}, function()
+		ctx.Net.send(ctx.Net.Remotes.C2S.LobbyLeaveBox)
+	end)
+end
+
+local function joinButton(parent: Instance, box: any, i: number, suggested: boolean, enabled: boolean, props: { [string]: any })
+	props.Text = Ui.t("JOIN", nil, "Join")
+	props.BackgroundColor3 = if suggested then Ui.Theme.good else Ui.Theme.accent
+	local join = Ui.button(parent, props.Text, props, function()
+		ctx.Net.send(ctx.Net.Remotes.C2S.LobbyJoinBox, box.id or i)
+		ctx.Audio.play("ui_click")
+	end)
+	Ui.setEnabled(join, enabled)
+end
+
+local refreshChrome: (() -> ())? = nil -- set in start: status bar, hint, headers, pad marker
+
 local function refreshBoxes()
 	for _, ch in boxList:GetChildren() do
 		if ch:IsA("Frame") then
@@ -263,9 +301,11 @@ local function refreshBoxes()
 	local lobby = ctx.State.lobby
 	local boxes = if type(lobby) == "table" and type(lobby.boxes) == "table" then lobby.boxes else {}
 	local mine = myBox(boxes)
+	currentMine = mine
 	if mine then
 		ctx.State.wantNewMatch = false
 	end
+	local narrow = view == "compact"
 	local suggested = if ctx.State.wantNewMatch and not mine then suggestedBox(boxes) else nil
 	local suggestedRow: Frame? = nil
 	for i, box in boxes do
@@ -274,29 +314,12 @@ local function refreshBoxes()
 		local max = box.max or Config.Match.maxPlayers
 		local seats = #players + #bots
 		local inProgress = isBusy(boxStatus(box))
-		local isHost = box == mine and box.host ~= nil and tostring(box.host) == myId
+		local isMine = box == mine
+		local isHost = isMine and box.host ~= nil and tostring(box.host) == myId
 		local showStrip = isHost and not inProgress
-		local row = Ui.make("Frame", {
-			Size = UDim2.new(1, -8, 0, if showStrip then 74 + Ui.TAP + 16 else 74),
-			BackgroundColor3 = if box == mine then Color3.fromRGB(226, 238, 255) else Ui.Theme.panelAlt,
-			LayoutOrder = i,
-		}, boxList)
-		Ui.corner(row, 10)
-		if box == suggested then
-			Ui.stroke(row, Ui.Theme.accent, 3)
-			suggestedRow = row
-		end
-		Ui.label(row, Ui.t("BOX", { n = box.id or i }, "Box {n}") .. "   " .. seats .. "/" .. max .. "   ·   " .. stateText(boxStatus(box)), {
-			Position = UDim2.fromOffset(12, 6),
-			Size = UDim2.new(1, -250, 0, 24),
-			Font = Ui.FONT_BOLD,
-			TextSize = 17,
-		})
-		rankedTag(row, box, {
-			Position = UDim2.fromOffset(12, 36),
-			Size = UDim2.fromOffset(120, 26),
-			TextSize = 12,
-		})
+		local canStart = #players >= 1 and seats >= math.max(2, Config.Match.minPlayersMultiplayer)
+		-- A box full only because of bots can still be joined: the last bot gives up its seat.
+		local canJoin = not inProgress and #players < max
 		local names = {}
 		for _, pl in players do
 			local n = nameOf(pl)
@@ -315,56 +338,115 @@ local function refreshBoxes()
 		if box == suggested then
 			table.insert(names, 1, Ui.t("FREE_BOX_HINT"))
 		end
-		Ui.label(row, table.concat(names, ", "), {
-			Position = UDim2.fromOffset(140, 32),
-			Size = UDim2.new(1, -(140 + 240), 0, 36),
-			TextSize = 13,
-			TextColor3 = Ui.Theme.textDim,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		local btns = Ui.make("Frame", {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -8, 0, 9),
-			Size = UDim2.fromOffset(if isHost then 230 else 150, Ui.TAP),
-			BackgroundTransparency = 1,
-		}, row)
-		if box == mine then
-			if isHost then
-				local canStart = #players >= 1 and seats >= math.max(2, Config.Match.minPlayersMultiplayer)
-				local startText = Ui.t("START_MATCH") .. "\n" .. Ui.t(if box.ranked == true then "RANKED" else "UNRANKED")
-				local start = Ui.button(btns, startText, {
-					Size = UDim2.new(0.62, -4, 1, 0),
-					BackgroundColor3 = Ui.Theme.good,
-					TextSize = 14,
-				}, function()
-					ctx.Net.send(ctx.Net.Remotes.C2S.LobbyStart)
-				end)
-				Ui.setEnabled(start, canStart and not inProgress)
+		local title = Ui.t("BOX", { n = box.id or i }, "Box {n}")
+		local row: Frame
+		if narrow then
+			-- Compact side panel: two text lines + Join on the right; own box gets a button row
+			-- (and the host's bot strip) below and is listed first.
+			local h = 64
+			if isMine then
+				h += Ui.TAP + 6
 			end
-			Ui.button(btns, Ui.t("LEAVE", nil, "Leave"), {
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.fromScale(1, 0),
-				Size = if isHost then UDim2.new(0.38, -4, 1, 0) else UDim2.fromScale(1, 1),
-				BackgroundColor3 = Ui.Theme.panel,
-				TextColor3 = Ui.Theme.text,
-				TextSize = 15,
-			}, function()
-				ctx.Net.send(ctx.Net.Remotes.C2S.LobbyLeaveBox)
-			end)
 			if showStrip then
-				botStrip(row, box, 74)
+				h += Ui.TAP + 12
 			end
-		elseif not mine then
-			local join = Ui.button(btns, Ui.t("JOIN", nil, "Join"), {
-				Size = UDim2.fromScale(1, 1),
+			row = Ui.make("Frame", {
+				Size = UDim2.new(1, -8, 0, h),
+				BackgroundColor3 = if isMine then Color3.fromRGB(226, 238, 255) else Ui.Theme.panelAlt,
+				LayoutOrder = if isMine then 0 else i,
+			}, boxList)
+			Ui.corner(row, 10)
+			local rightW = if isMine then 0 else 96
+			Ui.label(row, title .. "   " .. seats .. "/" .. max, {
+				Position = UDim2.fromOffset(10, 6),
+				Size = UDim2.new(1, -(20 + rightW), 0, 22),
+				Font = Ui.FONT_BOLD,
 				TextSize = 16,
-				BackgroundColor3 = if box == suggested then Ui.Theme.good else Ui.Theme.accent,
-			}, function()
-				ctx.Net.send(ctx.Net.Remotes.C2S.LobbyJoinBox, box.id or i)
-				ctx.Audio.play("ui_click")
-			end)
-			-- A box full only because of bots can still be joined: the last bot gives up its seat.
-			Ui.setEnabled(join, not inProgress and #players < max)
+				TextWrapped = false,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+			local tag = rankedTag(row, box, {
+				Position = UDim2.fromOffset(10, 34),
+				Size = UDim2.fromOffset(104, 22),
+				TextSize = 11,
+			})
+			local lineX = if tag then 120 else 10
+			local info = { stateText(boxStatus(box)) }
+			for _, n in names do
+				table.insert(info, n)
+			end
+			Ui.label(row, table.concat(info, " · "), {
+				Position = UDim2.fromOffset(lineX, 34),
+				Size = UDim2.new(1, -(lineX + 10 + rightW), 0, 22),
+				TextSize = 12,
+				TextColor3 = Ui.Theme.textDim,
+				TextWrapped = false,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+			if isMine then
+				local btns = Ui.make("Frame", {
+					Position = UDim2.fromOffset(8, 62),
+					Size = UDim2.new(1, -16, 0, Ui.TAP),
+					BackgroundTransparency = 1,
+				}, row)
+				ownButtons(btns, box, isHost, canStart, inProgress)
+				if showStrip then
+					botStrip(row, box, 62 + Ui.TAP + 6)
+				end
+			elseif not mine then
+				joinButton(row, box, i, box == suggested, canJoin, {
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -8, 0, 4),
+					Size = UDim2.fromOffset(88, Ui.TAP),
+					TextSize = 15,
+				})
+			end
+		else
+			row = Ui.make("Frame", {
+				Size = UDim2.new(1, -8, 0, if showStrip then 74 + Ui.TAP + 16 else 74),
+				BackgroundColor3 = if isMine then Color3.fromRGB(226, 238, 255) else Ui.Theme.panelAlt,
+				LayoutOrder = i,
+			}, boxList)
+			Ui.corner(row, 10)
+			Ui.label(row, title .. "   " .. seats .. "/" .. max .. "   ·   " .. stateText(boxStatus(box)), {
+				Position = UDim2.fromOffset(12, 6),
+				Size = UDim2.new(1, -250, 0, 24),
+				Font = Ui.FONT_BOLD,
+				TextSize = 17,
+			})
+			rankedTag(row, box, {
+				Position = UDim2.fromOffset(12, 36),
+				Size = UDim2.fromOffset(120, 26),
+				TextSize = 12,
+			})
+			Ui.label(row, table.concat(names, ", "), {
+				Position = UDim2.fromOffset(140, 32),
+				Size = UDim2.new(1, -(140 + 240), 0, 36),
+				TextSize = 13,
+				TextColor3 = Ui.Theme.textDim,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+			local btns = Ui.make("Frame", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -8, 0, 9),
+				Size = UDim2.fromOffset(if isHost then 230 else 150, Ui.TAP),
+				BackgroundTransparency = 1,
+			}, row)
+			if isMine then
+				ownButtons(btns, box, isHost, canStart, inProgress)
+				if showStrip then
+					botStrip(row, box, 74)
+				end
+			elseif not mine then
+				joinButton(btns, box, i, box == suggested, canJoin, {
+					Size = UDim2.fromScale(1, 1),
+					TextSize = 16,
+				})
+			end
+		end
+		if box == suggested then
+			Ui.stroke(row, Ui.Theme.accent, 3)
+			suggestedRow = row
 		end
 	end
 	if suggestedRow then
@@ -376,6 +458,9 @@ local function refreshBoxes()
 				boxList.CanvasPosition = Vector2.new(0, math.max(0, y - 8))
 			end
 		end)
+	end
+	if refreshChrome then
+		refreshChrome()
 	end
 end
 
