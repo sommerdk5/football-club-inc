@@ -2,6 +2,11 @@
 -- Entrance is at the top of the screen, monsters walk towards the viewer.
 --   PC: WASD/arrows, screen-edge, right-drag pan; wheel zoom; Space/Home = focus my maze.
 --   Touch: gestures are classified in InputController, which calls panScreen()/zoomBy().
+--
+-- Playtest 1 (camera off-centre at match start): focusing a board now puts its centre in the
+-- middle of the screen area the HUD leaves free (Hud.freeRect), and edge panning only starts
+-- after the mouse has really moved inside a focused window since the match started (a cursor
+-- resting at a window edge - e.g. on Studio's toolbar - used to drag the camera away at once).
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
@@ -27,6 +32,8 @@ local dist = DEFAULT_DIST
 local goalFocus = Vector3.zero
 local goalDist = DEFAULT_DIST
 local rightDragLast: Vector2? = nil
+local edgeArmed = false -- edge panning allowed (mouse moved inside the focused window)
+local windowFocused = true
 local keys: { [Enum.KeyCode]: boolean } = {}
 
 local PAN_KEYS = {
@@ -96,12 +103,66 @@ function CameraController.distance(): number
 	return dist
 end
 
+-- Ground point (y = BOARD_Y) seen through viewport pixel `px` by a camera looking at `at` from
+-- distance `d` (same pose as apply()), without moving the real camera.
+local function groundThrough(px: Vector2, at: Vector3, d: number): Vector3?
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return nil
+	end
+	local vp = cam.ViewportSize
+	if vp.Y <= 0 then
+		return nil
+	end
+	local offset = Vector3.new(0, math.sin(PITCH), math.cos(PITCH)) * d
+	local cf = CFrame.lookAt(at + offset, at)
+	local t = math.tan(math.rad(cam.FieldOfView) / 2)
+	local half = vp.Y / 2
+	local dir = cf:VectorToWorldSpace(Vector3.new((px.X - vp.X / 2) / half * t, -(px.Y - half) / half * t, -1))
+	if math.abs(dir.Y) < 1e-4 then
+		return nil
+	end
+	local origin = cf.Position
+	local k = (Layout.BOARD_Y - origin.Y) / dir.Y
+	if k < 0 then
+		return nil
+	end
+	return origin + dir * k
+end
+
+-- Focus point that shows `center` in the middle of the HUD-free screen area.
+local function framedFocus(center: Vector3, d: number): Vector3
+	local hud = ctx and ctx.Hud
+	local cam = workspace.CurrentCamera
+	if not hud or type(hud.freeRect) ~= "function" or not cam then
+		return center
+	end
+	local ok, l, t, r, b = pcall(hud.freeRect)
+	if not ok or not l then
+		return center
+	end
+	local Ui = ctx.Ui
+	local s = if Ui and Ui.layout then Ui.layout.scale else 1
+	local inset = GuiService:GetGuiInset()
+	local want = Vector2.new((l + r) / 2 * s + inset.X, (t + b) / 2 * s + inset.Y)
+	local vp = cam.ViewportSize
+	local mid = Vector2.new(vp.X / 2, vp.Y / 2)
+	local a = groundThrough(mid, center, d)
+	local g = groundThrough(want, center, d)
+	if not a or not g then
+		return center
+	end
+	-- Moving the camera along the ground plane moves every ground point by the same vector.
+	local delta = g - a
+	return center - Vector3.new(delta.X, 0, delta.Z)
+end
+
 function CameraController.focusSlot(slot: number?, instant: boolean?)
 	if not slot then
 		return
 	end
-	goalFocus = clampFocus(Layout.boardCenter(slot))
 	goalDist = DEFAULT_DIST
+	goalFocus = clampFocus(framedFocus(Layout.boardCenter(slot), goalDist))
 	if instant then
 		focus = goalFocus
 		dist = goalDist
@@ -159,7 +220,7 @@ local function step(dt: number)
 		end
 	end
 	-- Edge pan (PC with a mouse only, never while hovering UI).
-	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled and not rightDragLast then
+	if edgeArmed and windowFocused and UserInputService.MouseEnabled and not UserInputService.TouchEnabled and not rightDragLast then
 		local cam = workspace.CurrentCamera
 		local m = UserInputService:GetMouseLocation()
 		local vp = cam.ViewportSize
@@ -198,6 +259,7 @@ local function setActive(on: boolean)
 	local cam = workspace.CurrentCamera
 	if on then
 		cam.CameraType = Enum.CameraType.Scriptable
+		edgeArmed = false
 		CameraController.focusMine(true)
 		RunService:BindToRenderStep("ETD_Camera", Enum.RenderPriority.Camera.Value + 1, step)
 	else
@@ -232,8 +294,31 @@ function CameraController.start(c)
 	end)
 	ctx.State.on("init", function()
 		if active then
+			edgeArmed = false
 			CameraController.focusMine(true)
+			-- Re-frame once the HUD has laid out its panels for the match (Hud.freeRect).
+			task.delay(0.3, function()
+				if active and ctx.State.viewing == nil then
+					CameraController.focusMine(true)
+				end
+			end)
 		end
+	end)
+	-- The default camera scripts may reset the camera when the (parked) character respawns.
+	Players.LocalPlayer.CharacterAdded:Connect(function()
+		task.defer(function()
+			local cam = workspace.CurrentCamera
+			if active and cam and cam.CameraType ~= Enum.CameraType.Scriptable then
+				cam.CameraType = Enum.CameraType.Scriptable
+			end
+		end)
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		windowFocused = false
+		edgeArmed = false
+	end)
+	UserInputService.WindowFocused:Connect(function()
+		windowFocused = true
 	end)
 	ctx.State.on("view", function(id)
 		if id then
@@ -270,10 +355,20 @@ function CameraController.start(c)
 		end
 		if input.UserInputType == Enum.UserInputType.MouseWheel and not processed then
 			CameraController.zoomBy(if input.Position.Z > 0 then 0.85 else 1 / 0.85)
-		elseif input.UserInputType == Enum.UserInputType.MouseMovement and rightDragLast then
-			local now = UserInputService:GetMouseLocation()
-			CameraController.panScreen(rightDragLast, now, true)
-			rightDragLast = now
+		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
+			if not edgeArmed and windowFocused then
+				-- Arm edge panning only after a real move away from the window edges.
+				local m = UserInputService:GetMouseLocation()
+				local vp = workspace.CurrentCamera.ViewportSize
+				if m.X > EDGE * 3 and m.Y > EDGE * 3 and m.X < vp.X - EDGE * 3 and m.Y < vp.Y - EDGE * 3 then
+					edgeArmed = true
+				end
+			end
+			if rightDragLast then
+				local now = UserInputService:GetMouseLocation()
+				CameraController.panScreen(rightDragLast, now, true)
+				rightDragLast = now
+			end
 		end
 	end)
 end

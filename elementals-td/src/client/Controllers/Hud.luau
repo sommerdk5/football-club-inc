@@ -1,6 +1,11 @@
 -- Match HUD: top bar (gold, income, lives, wave, timer), boss banner, discreet incoming-attack
 -- indicator, reconnect notices, toasts, and the dock that lays out the side panels without
 -- overlaps (PC: players + next wave pinned left, shop right; phone: one right drawer at a time).
+--
+-- Playtest 1 (9 Dec): every top-bar number has an icon + caption (also on compact screens), the
+-- wave timer is its own chip, and on wide screens the bar and the left dock start right of /
+-- below the default chat window (Ui.layout.chatRight / chatBottom) instead of under it. The boss
+-- HP banner (BossBar) sits below the bar; Hud.setTopStackOffset pushes the pills below it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,7 +24,12 @@ local gui: ScreenGui
 local root: Frame
 local chips: { [string]: TextLabel } = {}
 local captions: { TextLabel } = {}
-local timerLabel: TextLabel
+local captionKeys: { [TextLabel]: string } = {}
+local timerCaption: TextLabel
+local topBar: Frame
+local barLeft: Frame
+local barRight: Frame
+local topStackOffset = 0 -- height of the boss banner below the bar (0 = hidden)
 local bossPill: TextLabel
 local banner: TextLabel
 local attackPill: TextLabel
@@ -35,6 +45,15 @@ local visible: { [string]: boolean } = { players = true, wave = true, shop = fal
 local dockButtons: { [string]: TextButton } = {}
 local barLabels: { { button: TextButton, full: string, short: string } } = {}
 
+-- First free y on the left side (below the chat window on wide screens).
+local function leftTop(): number
+	local L = Ui.layout
+	if L.chatRight > 0 and L.chatBottom > Hud.TOP then
+		return L.chatBottom + 8
+	end
+	return Hud.TOP
+end
+
 local function layoutDock()
 	local L = Ui.layout
 	local top = Hud.TOP
@@ -47,15 +66,17 @@ local function layoutDock()
 		end
 	else
 		local w = 290
-		local playersH = math.floor(avail * 0.42)
+		local lt = leftTop()
+		local leftAvail = math.max(160, L.height - lt - Hud.BOTTOM)
+		local playersH = math.floor(leftAvail * 0.45)
 		if docked.players then
-			docked.players.Position = UDim2.fromOffset(8, top)
-			docked.players.Size = UDim2.fromOffset(w, if visible.wave then playersH else avail)
+			docked.players.Position = UDim2.fromOffset(8, lt)
+			docked.players.Size = UDim2.fromOffset(w, if visible.wave then playersH else leftAvail)
 		end
 		if docked.wave then
-			local y = if visible.players then top + playersH + 8 else top
+			local y = if visible.players then lt + playersH + 8 else lt
 			docked.wave.Position = UDim2.fromOffset(8, y)
-			docked.wave.Size = UDim2.fromOffset(w, if visible.players then avail - playersH - 8 else avail)
+			docked.wave.Size = UDim2.fromOffset(w, if visible.players then leftAvail - playersH - 8 else leftAvail)
 		end
 		if docked.shop then
 			local sw = 340
@@ -96,6 +117,39 @@ function Hud.isPanelVisible(name: string): boolean
 	return visible[name] == true and docked[name] ~= nil and docked[name].Visible
 end
 
+-- Screen area (design px) not covered by the HUD: the camera centres the own board in it.
+function Hud.freeRect(): (number, number, number, number)
+	local L = Ui.layout
+	local left, right = 0, L.width
+	if not L.compact then
+		if Hud.isPanelVisible("players") or Hud.isPanelVisible("wave") then
+			left = 8 + 290
+		end
+		if Hud.isPanelVisible("shop") then
+			right = L.width - 8 - 340
+		end
+	end
+	return left, Hud.TOP + topStackOffset, right, L.height - Hud.BOTTOM
+end
+
+local bossPillRef: TextLabel? = nil
+local attackPillRef: TextLabel? = nil
+local noticeRef: Frame? = nil
+
+-- The boss HP banner reports its height; the boss/attack pills and notices move below it.
+function Hud.setTopStackOffset(h: number)
+	topStackOffset = h
+	if bossPillRef then
+		bossPillRef.Position = UDim2.new(0.5, 0, 0, Hud.TOP + h)
+	end
+	if attackPillRef then
+		attackPillRef.Position = UDim2.new(0.5, 0, 0, Hud.TOP + h + 36)
+	end
+	if noticeRef then
+		noticeRef.Position = UDim2.new(0.5, 0, 0, Hud.TOP + h + 72)
+	end
+end
+
 -- ===== toasts / banners ==================================================================
 
 function Hud.toast(text: string, kind: string?)
@@ -116,7 +170,7 @@ function Hud.toast(text: string, kind: string?)
 	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, t)
 	local labels = {}
 	for _, ch in toastList:GetChildren() do
-		if ch:IsA("TextLabel") then
+		if ch:IsA("GuiObject") then
 			table.insert(labels, ch)
 		end
 	end
@@ -129,6 +183,45 @@ function Hud.toast(text: string, kind: string?)
 	task.delay(3, function()
 		if t.Parent then
 			t:Destroy()
+		end
+	end)
+end
+
+-- Toast with one action button (e.g. "Watch" after sending an attack). Stays `seconds` (6).
+function Hud.actionToast(text: string, buttonText: string, onClick: () -> (), seconds: number?)
+	local row = Ui.make("Frame", {
+		Size = UDim2.fromOffset(0, Ui.TAP),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 0.04,
+		BackgroundColor3 = Ui.Theme.panel,
+		LayoutOrder = os.clock() * 1000 // 1,
+		Active = true,
+	}, toastList)
+	Ui.corner(row, 10)
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 6) }, row)
+	Ui.list(row, true, 10)
+	Ui.label(row, text, {
+		Size = UDim2.fromOffset(0, Ui.TAP),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Font = Ui.FONT_BOLD,
+		TextSize = 17,
+		TextColor3 = Ui.Theme.good,
+		TextWrapped = false,
+		LayoutOrder = 1,
+	})
+	Ui.button(row, buttonText, {
+		Size = UDim2.fromOffset(110, Ui.TAP - 8),
+		TextSize = 16,
+		LayoutOrder = 2,
+	}, function()
+		onClick()
+		if row.Parent then
+			row:Destroy()
+		end
+	end)
+	task.delay(seconds or 6, function()
+		if row.Parent then
+			row:Destroy()
 		end
 	end)
 end
@@ -148,15 +241,23 @@ end
 
 -- ===== top bar ===========================================================================
 
-local function chip(parent: Instance, key: string, captionKey: string, color: Color3, order: number)
-	local f = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(92, Hud.TOP_H - 8), LayoutOrder = order }, parent)
-	local cap = Ui.label(f, Ui.t(captionKey), {
+local CHIP_ICON = { gold = "💰", income = "📈", lives = "❤", wave = "🌊", timer = "⏱" }
+-- Short captions for compact screens (existing one-word keys).
+local CHIP_SHORT = { gold = "GOLD", income = "INCOME", lives = "LIVES", wave = "WAVE" }
+
+local function chip(parent: Instance, key: string, captionKey: string, color: Color3, order: number, width: number?)
+	local f = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(width or 92, Hud.TOP_H - 8), LayoutOrder = order }, parent)
+	local cap = Ui.label(f, CHIP_ICON[key] .. " " .. Ui.t(captionKey), {
 		Size = UDim2.new(1, 0, 0, 16),
 		TextSize = 13,
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
+		TextScaled = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
 	table.insert(captions, cap)
+	captionKeys[cap] = key
 	chips[key] = Ui.label(f, "0", {
 		Size = UDim2.new(1, 0, 1, -16),
 		Position = UDim2.fromOffset(0, 16),
@@ -171,12 +272,10 @@ end
 local function updateTimer()
 	local S = ctx.State
 	local s = math.ceil(S.timeToNextWave())
-	if S.wave == 0 then
-		timerLabel.Text = Ui.t("PREP", { s = s })
-	else
-		timerLabel.Text = Ui.t("NEXT_WAVE_IN", { s = s })
-	end
-	timerLabel.TextColor3 = if s <= 5 then Ui.Theme.bad else Ui.Theme.text
+	local timerText = Ui.t(if S.wave == 0 then "HUD_FIRST_WAVE" else "HUD_NEXT_WAVE")
+	timerCaption.Text = if Ui.layout.compact then timerText else CHIP_ICON.timer .. " " .. timerText
+	chips.timer.Text = Ui.formatTime(s)
+	chips.timer.TextColor3 = if s <= 5 then Ui.Theme.bad else Ui.Theme.text
 	attackPill.Visible = os.clock() < attackUntil
 	for id, d in disconnected do
 		local left = math.max(0, math.ceil(d.deadline - os.clock()))
@@ -226,8 +325,29 @@ local function onEvent(ev: any)
 		attackPill.Visible = true
 		ctx.Audio.play("attack_incoming")
 	elseif ev.t == "attackSent" then
+		-- Playtest 1: tell the sender when and where the monsters arrive, with a "Watch" button
+		-- that inspects the target board (same path as tapping the opponent in the players panel).
 		local def = Config.monsterById[ev.typeId]
-		Hud.toast(Ui.t("ATTACK_SENT", { n = ev.quantity, name = def and def.name or ev.typeId }, "Sent {n} x {name}"), "good")
+		local name = def and def.name or tostring(ev.typeId)
+		local watchId: string? = nil
+		if type(ev.targets) == "table" then
+			for _, id in ev.targets do
+				local p = S.players[id]
+				if id ~= S.you and not (p and p.eliminated) then
+					watchId = id
+					break
+				end
+			end
+		end
+		local text = Ui.t("ATTACK_ARRIVES", { n = ev.quantity, name = name, s = Config.Economy.transportSeconds })
+		if watchId and ctx.OpponentPanel and ctx.OpponentPanel.inspect then
+			local target = watchId
+			Hud.actionToast(text, Ui.t("WATCH"), function()
+				ctx.OpponentPanel.inspect(target)
+			end, Config.Economy.transportSeconds + 3)
+		else
+			Hud.toast(text, "good")
+		end
 		ctx.Audio.play("attack_sent")
 	elseif ev.t == "waveCleared" and (ev.bonus or 0) > 0 then
 		Hud.toast(Ui.t("WAVE_CLEAR_BONUS", { bonus = ev.bonus }, "Wave cleared: +{bonus} gold"), "good")
@@ -264,21 +384,26 @@ function Hud.start(c)
 		Position = UDim2.fromOffset(8, 6),
 		Size = UDim2.new(1, -16, 0, Hud.TOP_H),
 	})
+	topBar = bar
 	Ui.padding(bar, 4)
-	local left = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0.6, 0, 1, 0) }, bar)
+	local left = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, bar)
+	barLeft = left
 	Ui.list(left, true, 4)
-	chip(left, "gold", "GOLD", Ui.Theme.gold, 1)
-	chip(left, "income", "INCOME", Ui.Theme.good, 2)
-	chip(left, "lives", "LIVES", Ui.Theme.text, 3)
-	chip(left, "wave", "WAVE", Ui.Theme.text, 4)
-	timerLabel = Ui.label(left, "", { Size = UDim2.fromOffset(190, Hud.TOP_H - 8), Font = Ui.FONT_BOLD, TextSize = 16, LayoutOrder = 5 })
+	chip(left, "gold", "HUD_GOLD", Ui.Theme.gold, 1, 88)
+	chip(left, "income", "HUD_INCOME", Ui.Theme.good, 2, 100)
+	chip(left, "lives", "HUD_LIVES", Ui.Theme.text, 3, 80)
+	chip(left, "wave", "HUD_WAVE", Ui.Theme.text, 4, 72)
+	chip(left, "timer", "HUD_NEXT_WAVE", Ui.Theme.text, 5, 104)
+	timerCaption = captions[#captions]
 
 	local right = Ui.make("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0.4, 0, 1, 0),
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
 	}, bar)
+	barRight = right
 	Ui.list(right, true, 6, Enum.HorizontalAlignment.Right)
 	local function barButton(text: string, order: number, onClick: () -> ()): TextButton
 		return Ui.button(right, text, {
@@ -327,6 +452,7 @@ function Hud.start(c)
 		Visible = false,
 	})
 	Ui.round(bossPill)
+	bossPillRef = bossPill
 	attackPill = Ui.label(root, "⚠ " .. Ui.t("INCOMING_ATTACK"), {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Hud.TOP + 36),
@@ -340,6 +466,7 @@ function Hud.start(c)
 		Visible = false,
 	})
 	Ui.round(attackPill)
+	attackPillRef = attackPill
 	banner = Ui.label(root, "", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.3),
@@ -358,6 +485,7 @@ function Hud.start(c)
 		Size = UDim2.fromOffset(360, 120),
 	}, root)
 	Ui.list(noticeList, false, 2, Enum.HorizontalAlignment.Center)
+	noticeRef = noticeList
 	toastList = Ui.make("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -368,17 +496,30 @@ function Hud.start(c)
 	tl.VerticalAlignment = Enum.VerticalAlignment.Bottom
 
 	Ui.onLayout(function(L)
+		-- Wide screens: the bar starts right of the chat window. Captions stay visible everywhere
+		-- (compact: one-word caption without icon + smaller numbers) so no number is unlabeled.
+		local x = if L.chatRight > 0 then L.chatRight + 8 else 8
+		topBar.Position = UDim2.fromOffset(x, 6)
+		topBar.Size = UDim2.new(1, -(x + 8), 0, Hud.TOP_H)
+		local barW = L.width - x - 8
+		local useShort = L.compact or barW < 1000
 		for _, cap in captions do
-			cap.Visible = not L.compact
+			cap.TextSize = if L.compact then 12 else 13
+			local key = captionKeys[cap]
+			if L.compact and key ~= "timer" then
+				cap.Text = Ui.t(CHIP_SHORT[key])
+			elseif key ~= "timer" then
+				cap.Text = CHIP_ICON[key] .. " " .. Ui.t("HUD_" .. string.upper(key))
+			end
 		end
-		for _, ch in chips do
-			ch.Size = if L.compact then UDim2.fromScale(1, 1) else UDim2.new(1, 0, 1, -16)
-			ch.Position = if L.compact then UDim2.new() else UDim2.fromOffset(0, 16)
+		for key, ch in chips do
+			ch.TextSize = if L.compact then 18 else 22
+			ch.Parent.Size = UDim2.fromOffset(if L.compact then (if key == "timer" then 76 else 66) else (if key == "income" then 100 elseif key == "timer" then 104 else 84), Hud.TOP_H - 8)
 		end
-		timerLabel.TextSize = if L.compact then 13 else 16
 		for _, bl in barLabels do
-			bl.button.Text = if L.compact then bl.short else bl.full
+			bl.button.Text = if useShort then bl.short else bl.full
 		end
+		barLeft.Size = UDim2.new(1, 0, 1, 0)
 		layoutDock()
 	end)
 
