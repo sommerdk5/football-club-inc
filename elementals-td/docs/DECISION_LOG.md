@@ -39,6 +39,7 @@ Two kinds of entries:
 | D-TESTS | 08-12 | Own 150-line test kit instead of TestEZ. | No external dependency; trivially replaceable. | tests/TestKit.luau |
 | D-SOLO-RECONNECT | 09-12 | Alpha: solo vs AI keeps running on its own reserved server. If the only human disconnects, the server closes and the match is recorded as aborted (no rating; solo is unranked anyway). Re-evaluate after the alpha (option: run solo matches on the lobby server). | Owner left the choice to the lead. Solo is unranked (O-4), so the loss is small, and keeping one match topology avoids new risk before 24 Dec. | MULTIPLAYER.md, KNOWN_ISSUES |
 | D-MODELS | 09-12 | Owner: tower and monster models are built in code from Roblox parts (original, stylised, mobile-light) for the alpha. No Toolbox/third-party models. Sculpted 3D models by an artist are optional post-alpha. | Owner choice 9 Dec ("bygget i kode er fin nok"). Keeps all assets original and rights-clean (brief: no copied assets). | TowerModels.luau, Looks.luau, VISUAL_IDENTITY.md |
+| D-OWNER (amends O-6) | 09-12 | Owner: Elementals TD is published under the owner's personal Roblox account (KASStudio), not a group. First publish is PRIVATE, done by the owner in Studio. Still nothing public without explicit owner approval. | Owner choice 9 Dec ("det er fint med kasstudio") after being told an experience normally cannot be moved from a user to a group later. Elementals TD keeps its own identity, data and code base. | SETUP.md release section |
 
 ## Open questions for the project owner
 
