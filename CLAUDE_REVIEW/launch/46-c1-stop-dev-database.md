@@ -106,13 +106,19 @@ Forventet, hvis årsagen er den sandsynlige: rækken **Gammelt (72d8c66)**. Et a
 
 ---
 
+**Resultat af D0/D1 (ejeren, 9.12.2026):**
+- **Produktion er intakt:** `har_backup` og `har_0002` er sande, fingeraftrykket er Nyt (1bbaaff), 4.4 gav 7 × 0, aktivering og webhook_health er tomme, der er 7 wallets, og serveren svarer stadig med det gamle status-svar.
+- **Development** er `heliumdb` med brugeren `postgres`. Både i værktøjet og i Shell er `har_backup = f` og `har_0002 = f`. Fingeraftrykket har 7 tabeller, 45 kolonner, 17 indekser og 14 constraints, svarende til antallene i Gammelt (72d8c66).
+- **Årsagen er bekræftet:** Development mangler B2, så Replit vil slette B2-objekterne i produktion. C0.3 blev altså ikke kørt mod development.
+- **Godkendelse:** D2 er godkendt af koordinatoren 9.12.2026, med værnet strammet til `heliumdb`.
+
 ## D2 – Bring development op på `1bbaaff` (kun efter mit OK)
 
 Development-databasen får **de samme to migrationer**, som produktionen fik i B2. Det sker med de originale filer fra `1bbaaff`, som allerede ligger i din checkout. Filerne køres med `psql` i Shell. `psql` kan i modsætning til Replits SQL-konsol køre `BEGIN … COMMIT` og `DO $$`, så hver fil kører som én samlet transaktion.
 
 Vi bruger **ikke** `pnpm --filter db push`. Begge veje giver lokalt det samme skema, men filerne er de præcis samme SQL, som du allerede har verificeret i produktion.
 
-**Indbygget værn:** Hver kommando tjekker først, at databasen **ikke** har backup-skemaet. Kun produktion har det. Peger Shell mod produktion, eller er der ingen forbindelse, afviser kommandoen at køre og skriver `AFVIST`.
+**Indbygget værn** (strammet 9.12.2026 efter D1): Hver kommando kører kun, hvis databasen hedder **`heliumdb`** (development, verificeret i D1) **og** ikke har backup-skemaet. Produktion hedder `neondb` og har backup-skemaet. I alle andre tilfælde, også uden forbindelse, afviser kommandoen og skriver `AFVIST`.
 
 Development-databasen indeholder kun testdata. Migrationerne tilføjer og udfylder kun tomme felter.
 
@@ -126,14 +132,14 @@ Forventet:
 
 **D2.1 Migration 0001 i development:**
 ```bash
-if [ "$(psql "$DATABASE_URL" -Atc "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'fci_backup_20261208')" 2>/dev/null)" = "f" ]; then psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/0001_shop_refund_adjustments.up.sql; else echo "AFVIST: produktionsdatabase eller ingen forbindelse"; fi
+if [ "$(psql "$DATABASE_URL" -Atc "SELECT current_database() || ':' || EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'fci_backup_20261208')" 2>/dev/null)" = "heliumdb:false" ]; then psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/0001_shop_refund_adjustments.up.sql; else echo "AFVIST: ikke heliumdb uden backup-skema (produktion eller ingen forbindelse)"; fi
 ```
 Forventet output: `BEGIN`, `CREATE TABLE`, `DO`, `CREATE INDEX`, `CREATE INDEX`, `COMMIT`.
 **STOP** ved `AFVIST` eller `ERROR`. Ved en fejl er hele filen rullet tilbage.
 
 **D2.2 Migration 0002 i development:**
 ```bash
-if [ "$(psql "$DATABASE_URL" -Atc "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'fci_backup_20261208')" 2>/dev/null)" = "f" ]; then psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/0002_wallet_environment_ownership_activation.up.sql; else echo "AFVIST: produktionsdatabase eller ingen forbindelse"; fi
+if [ "$(psql "$DATABASE_URL" -Atc "SELECT current_database() || ':' || EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'fci_backup_20261208')" 2>/dev/null)" = "heliumdb:false" ]; then psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/0002_wallet_environment_ownership_activation.up.sql; else echo "AFVIST: ikke heliumdb uden backup-skema (produktion eller ingen forbindelse)"; fi
 ```
 Forventet output: `BEGIN`, en række `ALTER TABLE`, `CREATE INDEX`, `CREATE TABLE` og `DO`, derefter `UPDATE <tal>`, `UPDATE <tal>`, `INSERT 0 <tal>` og til sidst `COMMIT`. Tallene afhænger af testdataene.
 **STOP** ved `AFVIST` eller `ERROR`.
