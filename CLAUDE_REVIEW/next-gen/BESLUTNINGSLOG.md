@@ -519,3 +519,15 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   Status kl. 23.09. Overvågningen (C1.9) pågår.
 - **Beslutning:** C2.1 (RevenueCat) og D-gennemgangen (AdMob D-a til D-h) er godkendt sideløbende med C1.9. Begge er kun at se, uden ændringer. Ved et problem i overvågningen stopper alt, og rollback går forud.
 - **Næste STOP:** Ejeren sender C1.9-resultatet, C2.1 og D-a til D-h.
+
+## 2026-12-10 – C1 gennemført; C2.1/D vurderet; C2.2–C2.6 og AdMob D1–D2 godkendt
+- **C1.9 godkendt.** Deployment bc27ecbc er overvåget kl. 23.03–00.03: ingen 429, ingen 500 på /api/shop og ingen genstarter. De kortvarige 500 ved opstart er sundhedstjek. **C1 er gennemført.**
+- **C2.1-fund:**
+  - Webhook 1 og 2 mangler Transfer. Det rettes i C2.2, dækket af beslutning 8: Transfer flytter Remove Ads-ejerskab ved gendannelse.
+  - Punkt a og b er ikke rapporteret og kontrolleres i C2.2.
+  - Remove Ads og Empire Investment står som Missing Metadata. Det rettes i trin G før indsendelse.
+  - Ingen Apple S2S-notifikationer: anbefales i G med egen godkendelse.
+  - Vendor number og "track S2S purchases" er ikke nødvendige.
+- **D-vurdering:** Intet skal ændres i AdMob før build 10; GDPR-beskeden er publiceret, og SSV er korrekt. D1 sammenligner annonce-id'erne med koden, D2 tjekker app-ads.txt i browseren. D3 (kobling til App Store-opslaget) sker efter release. Testenheder er ikke mulige uden ATT; reglen er i stedet: ingen klik på egne annoncer.
+- **Godkendt:** C2.2–C2.6 og D1–D2 (fil 45).
+- **Næste STOP:** Ejeren sender C2.2–C2.6 og D1–D2. Build 10 (E) kræver ejerens egen godkendelse ("godkendt produktion build 10"); den afhænger ikke af C2.
