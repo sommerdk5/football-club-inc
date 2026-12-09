@@ -23,27 +23,31 @@
    "fromWave": 1
   },
   {
-   "id": "runner",
+   "id": "swarm",
    "fromWave": 2
   },
   {
-   "id": "swarm",
-   "fromWave": 3
-  },
-  {
-   "id": "armored",
+   "id": "runner",
    "fromWave": 4
   },
   {
-   "id": "tank",
+   "id": "regenerator",
+   "fromWave": 4
+  },
+  {
+   "id": "armored",
+   "fromWave": 5
+  },
+  {
+   "id": "fire_elemental",
    "fromWave": 6
   },
   {
-   "id": "regenerator",
+   "id": "shield",
    "fromWave": 7
   },
   {
-   "id": "shield",
+   "id": "tank",
    "fromWave": 8
   },
   {
@@ -51,19 +55,15 @@
    "fromWave": 9
   },
   {
-   "id": "fire_elemental",
-   "fromWave": 11
-  },
-  {
    "id": "water_elemental",
    "fromWave": 11
   },
   {
-   "id": "earth_elemental",
-   "fromWave": 12
+   "id": "air_elemental",
+   "fromWave": 11
   },
   {
-   "id": "air_elemental",
+   "id": "earth_elemental",
    "fromWave": 12
   },
   {

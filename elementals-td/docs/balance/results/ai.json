@@ -1,0 +1,185 @@
+{
+ "seeds": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "dt": 0.1,
+ "report": {
+  "solo": {
+   "Beginner": {
+    "mean": 19.5,
+    "min": 19,
+    "max": 21,
+    "all": [
+     21,
+     19,
+     19,
+     19
+    ]
+   },
+   "Easy": {
+    "mean": 19.8,
+    "min": 17,
+    "max": 22,
+    "all": [
+     22,
+     20,
+     20,
+     17
+    ]
+   },
+   "Normal": {
+    "mean": 34.2,
+    "min": 33,
+    "max": 36,
+    "all": [
+     34,
+     36,
+     33,
+     34
+    ]
+   },
+   "Hard": {
+    "mean": 39.5,
+    "min": 36,
+    "max": 43,
+    "all": [
+     40,
+     36,
+     43,
+     39
+    ]
+   },
+   "Expert": {
+    "mean": 39.5,
+    "min": 39,
+    "max": 41,
+    "all": [
+     39,
+     39,
+     41,
+     39
+    ]
+   },
+   "Legendary": {
+    "mean": 39.5,
+    "min": 39,
+    "max": 40,
+    "all": [
+     40,
+     39,
+     40,
+     39
+    ]
+   }
+  },
+  "duel": {
+   "Beginner": {
+    "Easy": 0.5,
+    "Normal": 0.0,
+    "Hard": 0.12,
+    "Expert": 0.12,
+    "Legendary": 0.0
+   },
+   "Easy": {
+    "Beginner": 0.5,
+    "Normal": 0.0,
+    "Hard": 0.12,
+    "Expert": 0.12,
+    "Legendary": 0.0
+   },
+   "Normal": {
+    "Beginner": 1.0,
+    "Easy": 1.0,
+    "Hard": 0.25,
+    "Expert": 0.12,
+    "Legendary": 0.0
+   },
+   "Hard": {
+    "Beginner": 0.88,
+    "Easy": 0.88,
+    "Normal": 0.75,
+    "Expert": 0.38,
+    "Legendary": 0.0
+   },
+   "Expert": {
+    "Beginner": 0.88,
+    "Easy": 0.88,
+    "Normal": 0.88,
+    "Hard": 0.62,
+    "Legendary": 0.5
+   },
+   "Legendary": {
+    "Beginner": 1.0,
+    "Easy": 1.0,
+    "Normal": 1.0,
+    "Hard": 1.0,
+    "Expert": 0.5
+   }
+  },
+  "duelWinRate": {
+   "Beginner": 0.15,
+   "Easy": 0.15,
+   "Normal": 0.47,
+   "Hard": 0.57,
+   "Expert": 0.75,
+   "Legendary": 0.9
+  },
+  "duelMinutes": {
+   "mean": 23.4,
+   "max": 43.4
+  },
+  "ffa": {
+   "meanPlacement": {
+    "Easy": 8.75,
+    "Normal": 5.25,
+    "Hard": 7.25,
+    "Expert": 3.75,
+    "Legendary": 3,
+    "Beginner": 7.75
+   },
+   "meanWaves": {
+    "Easy": 14.2,
+    "Normal": 31.5,
+    "Hard": 20.4,
+    "Expert": 34.2,
+    "Legendary": 36.9,
+    "Beginner": 18
+   },
+   "minutes": [
+    43.2,
+    39.2,
+    44.1,
+    40.2
+   ]
+  },
+  "human": {
+   "meanPlacement": {
+    "HUMAN": 1,
+    "Easy": 8,
+    "Normal": 5.25,
+    "Hard": 4.25,
+    "Expert": 7.75,
+    "Legendary": 3.5,
+    "Beginner": 8
+   },
+   "meanWaves": {
+    "HUMAN": 39.5,
+    "Easy": 16.2,
+    "Normal": 30.1,
+    "Hard": 32.8,
+    "Expert": 17.9,
+    "Legendary": 36.8,
+    "Beginner": 17.5
+   },
+   "minutes": [
+    41.3,
+    37.3,
+    44.1,
+    41.0
+   ]
+  }
+ }
+}

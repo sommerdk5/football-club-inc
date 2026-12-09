@@ -9,6 +9,7 @@ local Elements = require(script.Elements) :: any
 local Economy = require(script.Economy) :: any
 local Waves = require(script.Waves) :: any
 local Match = require(script.Match) :: any
+local AITemplates = require(script.AITemplates) :: any
 
 Config.Towers = Towers
 Config.Monsters = Monsters
@@ -16,6 +17,7 @@ Config.Elements = Elements
 Config.Economy = Economy
 Config.Waves = Waves
 Config.Match = Match
+Config.AITemplates = AITemplates
 
 -- Lookup tables built once.
 local monsterById: { [string]: any } = {}

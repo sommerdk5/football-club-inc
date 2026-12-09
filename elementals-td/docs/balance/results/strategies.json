@@ -1,0 +1,4976 @@
+{
+ "dt": 0.1,
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "overrides": null,
+ "experiments": {
+  "solo": {
+   "summary": {
+    "defensive": {
+     "games": 6,
+     "winRate": 1.0,
+     "meanPlacement": 1,
+     "meanWaves": 40.2,
+     "minWaves": 39,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 12.2,
+       "income": 10,
+       "lives": 50,
+       "towers": 27.7,
+       "levels": 29.5,
+       "dps": 350.4,
+       "wavesCleared": 4,
+       "leaks": 0,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 14.2,
+       "income": 10,
+       "lives": 45,
+       "towers": 68.3,
+       "levels": 72.2,
+       "dps": 873.5,
+       "wavesCleared": 9,
+       "leaks": 1,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 200.7,
+       "income": 10,
+       "lives": 35,
+       "towers": 171,
+       "levels": 179.5,
+       "dps": 2388.1,
+       "wavesCleared": 18.2,
+       "leaks": 2,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 172.8,
+       "income": 10,
+       "lives": 24.3,
+       "towers": 171,
+       "levels": 206.5,
+       "dps": 4014.4,
+       "wavesCleared": 29,
+       "leaks": 3.3,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "balanced": {
+     "games": 6,
+     "winRate": 1.0,
+     "meanPlacement": 1,
+     "meanWaves": 40.2,
+     "minWaves": 39,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 12.2,
+       "income": 10,
+       "lives": 50,
+       "towers": 27.7,
+       "levels": 29.5,
+       "dps": 350.4,
+       "wavesCleared": 4,
+       "leaks": 0,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 14.2,
+       "income": 10,
+       "lives": 45,
+       "towers": 68.3,
+       "levels": 72.2,
+       "dps": 873.5,
+       "wavesCleared": 9,
+       "leaks": 1,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 200.7,
+       "income": 10,
+       "lives": 35,
+       "towers": 171,
+       "levels": 179.5,
+       "dps": 2388.1,
+       "wavesCleared": 18.2,
+       "leaks": 2,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 172.8,
+       "income": 10,
+       "lives": 24.3,
+       "towers": 171,
+       "levels": 206.5,
+       "dps": 4014.4,
+       "wavesCleared": 29,
+       "leaks": 3.3,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "offensive": {
+     "games": 6,
+     "winRate": 1.0,
+     "meanPlacement": 1,
+     "meanWaves": 40.2,
+     "minWaves": 39,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 12.2,
+       "income": 10,
+       "lives": 50,
+       "towers": 27.7,
+       "levels": 29.5,
+       "dps": 350.4,
+       "wavesCleared": 4,
+       "leaks": 0,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 14.2,
+       "income": 10,
+       "lives": 45,
+       "towers": 68.3,
+       "levels": 72.2,
+       "dps": 873.5,
+       "wavesCleared": 9,
+       "leaks": 1,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 200.7,
+       "income": 10,
+       "lives": 35,
+       "towers": 171,
+       "levels": 179.5,
+       "dps": 2388.1,
+       "wavesCleared": 18.2,
+       "leaks": 2,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 172.8,
+       "income": 10,
+       "lives": 24.3,
+       "towers": 171,
+       "levels": 206.5,
+       "dps": 4014.4,
+       "wavesCleared": 29,
+       "leaks": 3.3,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "mono_Fire": {
+     "games": 6,
+     "winRate": 1.0,
+     "meanPlacement": 1,
+     "meanWaves": 38.2,
+     "minWaves": 36,
+     "maxWaves": 41,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 12.5,
+       "income": 10,
+       "lives": 49.8,
+       "towers": 28,
+       "levels": 29.3,
+       "dps": 302.3,
+       "wavesCleared": 4,
+       "leaks": 0.2,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 13.2,
+       "income": 10,
+       "lives": 44.7,
+       "towers": 63.8,
+       "levels": 69.5,
+       "dps": 715.1,
+       "wavesCleared": 9,
+       "leaks": 1.3,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 159.8,
+       "income": 10,
+       "lives": 34.3,
+       "towers": 171,
+       "levels": 181.2,
+       "dps": 2051.4,
+       "wavesCleared": 18,
+       "leaks": 2.5,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 144.5,
+       "income": 10,
+       "lives": 22,
+       "towers": 171,
+       "levels": 211.2,
+       "dps": 3273.2,
+       "wavesCleared": 29,
+       "leaks": 4.7,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "mono_Water": {
+     "games": 6,
+     "winRate": 1.0,
+     "meanPlacement": 1,
+     "meanWaves": 38.7,
+     "minWaves": 35,
+     "maxWaves": 41,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 11.5,
+       "income": 10,
+       "lives": 49.7,
+       "towers": 28,
+       "levels": 29.3,
+       "dps": 374.2,
+       "wavesCleared": 4,
+       "leaks": 0.3,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 13.5,
+       "income": 10,
+       "lives": 43.2,
+       "towers": 62.2,
+       "levels": 67.7,
+       "dps": 860.9,
+       "wavesCleared": 9,
+       "leaks": 2.8,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 150.3,
+       "income": 10,
+       "lives": 33.2,
+       "towers": 171,
+       "levels": 181.3,
+       "dps": 2525.2,
+       "wavesCleared": 17.7,
+       "leaks": 3.8,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 79.5,
+       "income": 10,
+       "lives": 20.5,
+       "towers": 171,
+       "levels": 211,
+       "dps": 4030.1,
+       "wavesCleared": 28.7,
+       "leaks": 6.2,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "mono_Earth": {
+     "games": 6,
+     "winRate": 1.0,
+     "meanPlacement": 1,
+     "meanWaves": 38.3,
+     "minWaves": 36,
+     "maxWaves": 40,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 10.3,
+       "income": 10,
+       "lives": 48.5,
+       "towers": 25.7,
+       "levels": 28.5,
+       "dps": 316.6,
+       "wavesCleared": 4,
+       "leaks": 1.5,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 13.8,
+       "income": 10,
+       "lives": 43.2,
+       "towers": 64.3,
+       "levels": 70,
+       "dps": 796.0,
+       "wavesCleared": 9,
+       "leaks": 2.8,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 152.8,
+       "income": 10,
+       "lives": 33.2,
+       "towers": 171,
+       "levels": 181.5,
+       "dps": 2312.9,
+       "wavesCleared": 18.2,
+       "leaks": 3.8,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 157.7,
+       "income": 10,
+       "lives": 22.8,
+       "towers": 171,
+       "levels": 210,
+       "dps": 3671.6,
+       "wavesCleared": 28.8,
+       "leaks": 5,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "mono_Air": {
+     "games": 6,
+     "winRate": 1.0,
+     "meanPlacement": 1,
+     "meanWaves": 36.2,
+     "minWaves": 32,
+     "maxWaves": 41,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 11.3,
+       "income": 10,
+       "lives": 50,
+       "towers": 27.2,
+       "levels": 29.5,
+       "dps": 397.1,
+       "wavesCleared": 4,
+       "leaks": 0,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 13.3,
+       "income": 10,
+       "lives": 45,
+       "towers": 65.7,
+       "levels": 71.3,
+       "dps": 973.7,
+       "wavesCleared": 9,
+       "leaks": 1,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 117.3,
+       "income": 10,
+       "lives": 30,
+       "towers": 171,
+       "levels": 180.5,
+       "dps": 2654.4,
+       "wavesCleared": 17.7,
+       "leaks": 3,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 93.8,
+       "income": 10,
+       "lives": 15.2,
+       "towers": 171,
+       "levels": 206.7,
+       "dps": 4223.1,
+       "wavesCleared": 28.8,
+       "leaks": 6.2,
+       "sentSpent": 0,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    }
+   },
+   "matches": [
+    {
+     "seed": 1,
+     "roster": [
+      "defensive"
+     ],
+     "duration": 2524,
+     "waves": 42,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "defensive"
+     ],
+     "duration": 2444,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "defensive"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "defensive"
+     ],
+     "duration": 2418,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "defensive"
+     ],
+     "duration": 2495,
+     "waves": 41,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "defensive"
+     ],
+     "duration": 2425,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "balanced"
+     ],
+     "duration": 2524,
+     "waves": 42,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "balanced"
+     ],
+     "duration": 2444,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "balanced"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "balanced"
+     ],
+     "duration": 2418,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "balanced"
+     ],
+     "duration": 2495,
+     "waves": 41,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "balanced"
+     ],
+     "duration": 2425,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "offensive"
+     ],
+     "duration": 2524,
+     "waves": 42,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "offensive"
+     ],
+     "duration": 2444,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "offensive"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "offensive"
+     ],
+     "duration": 2418,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "offensive"
+     ],
+     "duration": 2495,
+     "waves": 41,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "offensive"
+     ],
+     "duration": 2425,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Fire"
+     ],
+     "duration": 2462,
+     "waves": 41,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Fire"
+     ],
+     "duration": 2399,
+     "waves": 39,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Fire"
+     ],
+     "duration": 2577,
+     "waves": 42,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Fire"
+     ],
+     "duration": 2285,
+     "waves": 38,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Fire"
+     ],
+     "duration": 2274,
+     "waves": 37,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Fire"
+     ],
+     "duration": 2289,
+     "waves": 38,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Water"
+     ],
+     "duration": 2534,
+     "waves": 42,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Water"
+     ],
+     "duration": 2385,
+     "waves": 39,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Water"
+     ],
+     "duration": 2518,
+     "waves": 41,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Water"
+     ],
+     "duration": 2436,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Water"
+     ],
+     "duration": 2197,
+     "waves": 36,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Water"
+     ],
+     "duration": 2445,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Earth"
+     ],
+     "duration": 2460,
+     "waves": 41,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Earth"
+     ],
+     "duration": 2399,
+     "waves": 39,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Earth"
+     ],
+     "duration": 2458,
+     "waves": 40,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Earth"
+     ],
+     "duration": 2286,
+     "waves": 38,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Earth"
+     ],
+     "duration": 2266,
+     "waves": 37,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Earth"
+     ],
+     "duration": 2467,
+     "waves": 41,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Air"
+     ],
+     "duration": 2124,
+     "waves": 35,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Air"
+     ],
+     "duration": 2396,
+     "waves": 39,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Air"
+     ],
+     "duration": 2577,
+     "waves": 42,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Air"
+     ],
+     "duration": 2229,
+     "waves": 37,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Air"
+     ],
+     "duration": 2271,
+     "waves": 37,
+     "placements": {
+      "p1": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Air"
+     ],
+     "duration": 2028,
+     "waves": 33,
+     "placements": {
+      "p1": 1
+     }
+    }
+   ]
+  },
+  "duel": {
+   "summary": {
+    "defensive": {
+     "games": 24,
+     "winRate": 0.417,
+     "meanPlacement": 1.58,
+     "meanWaves": 35.0,
+     "minWaves": 9,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 10.8,
+       "income": 10,
+       "lives": 50,
+       "towers": 27.6,
+       "levels": 29.6,
+       "dps": 350.9,
+       "wavesCleared": 4,
+       "leaks": 0,
+       "sentSpent": 0,
+       "sentBounty": 2,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 11.5,
+       "income": 10,
+       "lives": 45,
+       "towers": 68.5,
+       "levels": 73.1,
+       "dps": 881.2,
+       "wavesCleared": 9,
+       "leaks": 1,
+       "sentSpent": 0,
+       "sentBounty": 13.2,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 195,
+       "income": 10,
+       "lives": 35,
+       "towers": 171,
+       "levels": 180.5,
+       "dps": 2423.8,
+       "wavesCleared": 18.1,
+       "leaks": 2,
+       "sentSpent": 0,
+       "sentBounty": 103.6,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 187.3,
+       "income": 10,
+       "lives": 24.2,
+       "towers": 171,
+       "levels": 208.7,
+       "dps": 4174.9,
+       "wavesCleared": 28.9,
+       "leaks": 3.4,
+       "sentSpent": 0,
+       "sentBounty": 364.3,
+       "livesLostToSent": 0.2
+      }
+     }
+    },
+    "balanced": {
+     "games": 24,
+     "winRate": 0.708,
+     "meanPlacement": 1.29,
+     "meanWaves": 32.3,
+     "minWaves": 9,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 33.2,
+       "income": 12.5,
+       "lives": 48.7,
+       "towers": 21.5,
+       "levels": 24.2,
+       "dps": 281.6,
+       "wavesCleared": 4,
+       "leaks": 1.3,
+       "sentSpent": 17.5,
+       "sentBounty": 2,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 73,
+       "income": 29.4,
+       "lives": 40.0,
+       "towers": 42.8,
+       "levels": 47.9,
+       "dps": 573.5,
+       "wavesCleared": 9,
+       "leaks": 6.0,
+       "sentSpent": 135.6,
+       "sentBounty": 9.3,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 308.1,
+       "income": 125.2,
+       "lives": 30.3,
+       "towers": 170.9,
+       "levels": 179.2,
+       "dps": 2272.6,
+       "wavesCleared": 17.9,
+       "leaks": 6.7,
+       "sentSpent": 797.8,
+       "sentBounty": 49.2,
+       "livesLostToSent": 0.6
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 697.2,
+       "income": 354,
+       "lives": 19,
+       "towers": 171,
+       "levels": 207.6,
+       "dps": 4041.6,
+       "wavesCleared": 28.9,
+       "leaks": 8.5,
+       "sentSpent": 2396.5,
+       "sentBounty": 171.4,
+       "livesLostToSent": 1.2
+      }
+     }
+    },
+    "offensive": {
+     "games": 24,
+     "winRate": 0.375,
+     "meanPlacement": 1.62,
+     "meanWaves": 27.4,
+     "minWaves": 9,
+     "maxWaves": 41,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 49.3,
+       "income": 20,
+       "lives": 47.9,
+       "towers": 18.2,
+       "levels": 19.3,
+       "dps": 228.5,
+       "wavesCleared": 4,
+       "leaks": 2.1,
+       "sentSpent": 70,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 117.9,
+       "income": 38.8,
+       "lives": 30.2,
+       "towers": 32.8,
+       "levels": 36.2,
+       "dps": 424.0,
+       "wavesCleared": 9,
+       "leaks": 15.8,
+       "sentSpent": 201.2,
+       "sentBounty": 2.2,
+       "livesLostToSent": 0.4
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 334.2,
+       "income": 243.4,
+       "lives": 22.3,
+       "towers": 153,
+       "levels": 161.4,
+       "dps": 1989.7,
+       "wavesCleared": 17.9,
+       "leaks": 13.2,
+       "sentSpent": 1618.1,
+       "sentBounty": 23.8,
+       "livesLostToSent": 0.8
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 1003,
+       "income": 872.4,
+       "lives": 16.2,
+       "towers": 171,
+       "levels": 208.7,
+       "dps": 4021.8,
+       "wavesCleared": 29,
+       "leaks": 11.3,
+       "sentSpent": 6010,
+       "sentBounty": 110.1,
+       "livesLostToSent": 0.7
+      }
+     }
+    },
+    "mono_Fire": {
+     "games": 36,
+     "winRate": 0.583,
+     "meanPlacement": 1.42,
+     "meanWaves": 20.2,
+     "minWaves": 9,
+     "maxWaves": 37,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 28.7,
+       "income": 14,
+       "lives": 47.6,
+       "towers": 20.3,
+       "levels": 22.8,
+       "dps": 228.2,
+       "wavesCleared": 4,
+       "leaks": 2.4,
+       "sentSpent": 28.5,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 44.9,
+       "income": 20.2,
+       "lives": 35.1,
+       "towers": 38.9,
+       "levels": 45.4,
+       "dps": 464.0,
+       "wavesCleared": 9,
+       "leaks": 10.9,
+       "sentSpent": 71.3,
+       "sentBounty": 4.6,
+       "livesLostToSent": 0.5
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 134.9,
+       "income": 86.6,
+       "lives": 20.9,
+       "towers": 146.6,
+       "levels": 158.1,
+       "dps": 1739.5,
+       "wavesCleared": 17.9,
+       "leaks": 11.4,
+       "sentSpent": 526.1,
+       "sentBounty": 58.4,
+       "livesLostToSent": 2.1
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 578.4,
+       "income": 327.6,
+       "lives": 7.2,
+       "towers": 171,
+       "levels": 210.4,
+       "dps": 3233.3,
+       "wavesCleared": 28.8,
+       "leaks": 13.6,
+       "sentSpent": 2205.4,
+       "sentBounty": 193.8,
+       "livesLostToSent": 3
+      }
+     }
+    },
+    "mono_Water": {
+     "games": 36,
+     "winRate": 0.222,
+     "meanPlacement": 1.78,
+     "meanWaves": 17.0,
+     "minWaves": 9,
+     "maxWaves": 29,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 18.6,
+       "income": 11.2,
+       "lives": 43.6,
+       "towers": 19.7,
+       "levels": 22.8,
+       "dps": 279.5,
+       "wavesCleared": 4,
+       "leaks": 6.4,
+       "sentSpent": 8.1,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 43.6,
+       "income": 16.2,
+       "lives": 24.8,
+       "towers": 35.3,
+       "levels": 40.8,
+       "dps": 514.7,
+       "wavesCleared": 9,
+       "leaks": 21.2,
+       "sentSpent": 42.8,
+       "sentBounty": 0,
+       "livesLostToSent": 1.6
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 275.2,
+       "income": 95.7,
+       "lives": 17.7,
+       "towers": 152.2,
+       "levels": 163.8,
+       "dps": 2176.4,
+       "wavesCleared": 17.7,
+       "leaks": 18.3,
+       "sentSpent": 591,
+       "sentBounty": 18.2,
+       "livesLostToSent": 8.1
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 358,
+       "income": 314,
+       "lives": 4,
+       "towers": 171,
+       "levels": 208,
+       "dps": 3652.3,
+       "wavesCleared": 27,
+       "leaks": 21,
+       "sentSpent": 2115,
+       "sentBounty": 61,
+       "livesLostToSent": 9
+      }
+     }
+    },
+    "mono_Earth": {
+     "games": 36,
+     "winRate": 0.417,
+     "meanPlacement": 1.58,
+     "meanWaves": 18.7,
+     "minWaves": 9,
+     "maxWaves": 36,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 17.1,
+       "income": 11.2,
+       "lives": 42.8,
+       "towers": 19.8,
+       "levels": 23.2,
+       "dps": 253.7,
+       "wavesCleared": 4,
+       "leaks": 7.2,
+       "sentSpent": 8.3,
+       "sentBounty": 0.4,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 40.7,
+       "income": 17.9,
+       "lives": 24.0,
+       "towers": 37.2,
+       "levels": 43.9,
+       "dps": 490.7,
+       "wavesCleared": 9,
+       "leaks": 22.0,
+       "sentSpent": 55.1,
+       "sentBounty": 1.6,
+       "livesLostToSent": 1.2
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 332.9,
+       "income": 108.6,
+       "lives": 18.3,
+       "towers": 167.2,
+       "levels": 177.6,
+       "dps": 2127.0,
+       "wavesCleared": 18.1,
+       "leaks": 18.7,
+       "sentSpent": 679.4,
+       "sentBounty": 29.4,
+       "livesLostToSent": 4.2
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 553.8,
+       "income": 359,
+       "lives": 6.5,
+       "towers": 171,
+       "levels": 213.2,
+       "dps": 3759.8,
+       "wavesCleared": 29,
+       "leaks": 19.5,
+       "sentSpent": 2427.5,
+       "sentBounty": 151.8,
+       "livesLostToSent": 11
+      }
+     }
+    },
+    "mono_Air": {
+     "games": 36,
+     "winRate": 0.778,
+     "meanPlacement": 1.22,
+     "meanWaves": 20,
+     "minWaves": 9,
+     "maxWaves": 37,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 32.6,
+       "income": 13.5,
+       "lives": 48.8,
+       "towers": 20.8,
+       "levels": 23.8,
+       "dps": 314.0,
+       "wavesCleared": 4,
+       "leaks": 1.2,
+       "sentSpent": 25.2,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 103.1,
+       "income": 26.6,
+       "lives": 41.9,
+       "towers": 43.6,
+       "levels": 50.3,
+       "dps": 675.1,
+       "wavesCleared": 9,
+       "leaks": 4.1,
+       "sentSpent": 115.4,
+       "sentBounty": 1.3,
+       "livesLostToSent": 0.3
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 231.9,
+       "income": 106,
+       "lives": 26.9,
+       "towers": 164.8,
+       "levels": 174.4,
+       "dps": 2500.5,
+       "wavesCleared": 17.7,
+       "leaks": 5.9,
+       "sentSpent": 662.1,
+       "sentBounty": 46.3,
+       "livesLostToSent": 1.3
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 503.3,
+       "income": 334.5,
+       "lives": 7.3,
+       "towers": 171,
+       "levels": 209.7,
+       "dps": 4374.8,
+       "wavesCleared": 29,
+       "leaks": 11.3,
+       "sentSpent": 2257.8,
+       "sentBounty": 136,
+       "livesLostToSent": 8.5
+      }
+     }
+    }
+   },
+   "pairwise": {
+    "defensive": {
+     "balanced": 0.33,
+     "offensive": 0.5
+    },
+    "balanced": {
+     "defensive": 0.67,
+     "offensive": 0.75
+    },
+    "offensive": {
+     "defensive": 0.5,
+     "balanced": 0.25
+    },
+    "mono_Fire": {
+     "mono_Water": 0.75,
+     "mono_Earth": 0.58,
+     "mono_Air": 0.42
+    },
+    "mono_Water": {
+     "mono_Fire": 0.25,
+     "mono_Earth": 0.33,
+     "mono_Air": 0.08
+    },
+    "mono_Earth": {
+     "mono_Fire": 0.42,
+     "mono_Water": 0.67,
+     "mono_Air": 0.17
+    },
+    "mono_Air": {
+     "mono_Fire": 0.58,
+     "mono_Water": 0.92,
+     "mono_Earth": 0.83
+    }
+   },
+   "matches": [
+    {
+     "seed": 1,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2595,
+     "waves": 43,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2398,
+     "waves": 39,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2419,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2493,
+     "waves": 41,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2419,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 2425,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 2577,
+     "waves": 42,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 2415,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 1488,
+     "waves": 24,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 1492,
+     "waves": 24,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2493,
+     "waves": 41,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2346,
+     "waves": 39,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2417,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2493,
+     "waves": 41,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2420,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 2519,
+     "waves": 41,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 2389,
+     "waves": 39,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 1666,
+     "waves": 27,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 893,
+     "waves": 14,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 1000,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2446,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2535,
+     "waves": 42,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2414,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 1488,
+     "waves": 24,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2265,
+     "waves": 37,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 2480,
+     "waves": 41,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 2458,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 2415,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 890,
+     "waves": 14,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 1000,
+     "waves": 16,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 1799,
+     "waves": 29,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 654,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 993,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 908,
+     "waves": 15,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 987,
+     "waves": 16,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 1540,
+     "waves": 25,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Fire",
+      "mono_Earth"
+     ],
+     "duration": 1405,
+     "waves": 23,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Fire",
+      "mono_Earth"
+     ],
+     "duration": 656,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Fire",
+      "mono_Earth"
+     ],
+     "duration": 2253,
+     "waves": 37,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Fire",
+      "mono_Earth"
+     ],
+     "duration": 988,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Fire",
+      "mono_Earth"
+     ],
+     "duration": 817,
+     "waves": 13,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Fire",
+      "mono_Earth"
+     ],
+     "duration": 1358,
+     "waves": 22,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Fire",
+      "mono_Air"
+     ],
+     "duration": 1824,
+     "waves": 30,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Fire",
+      "mono_Air"
+     ],
+     "duration": 1008,
+     "waves": 16,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Fire",
+      "mono_Air"
+     ],
+     "duration": 2289,
+     "waves": 38,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Fire",
+      "mono_Air"
+     ],
+     "duration": 1422,
+     "waves": 23,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Fire",
+      "mono_Air"
+     ],
+     "duration": 761,
+     "waves": 12,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Fire",
+      "mono_Air"
+     ],
+     "duration": 1763,
+     "waves": 29,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Water",
+      "mono_Fire"
+     ],
+     "duration": 1554,
+     "waves": 25,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Water",
+      "mono_Fire"
+     ],
+     "duration": 663,
+     "waves": 11,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Water",
+      "mono_Fire"
+     ],
+     "duration": 1003,
+     "waves": 16,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Water",
+      "mono_Fire"
+     ],
+     "duration": 905,
+     "waves": 15,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Water",
+      "mono_Fire"
+     ],
+     "duration": 1003,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Water",
+      "mono_Fire"
+     ],
+     "duration": 1633,
+     "waves": 27,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Water",
+      "mono_Earth"
+     ],
+     "duration": 1421,
+     "waves": 23,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Water",
+      "mono_Earth"
+     ],
+     "duration": 646,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Water",
+      "mono_Earth"
+     ],
+     "duration": 903,
+     "waves": 15,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Water",
+      "mono_Earth"
+     ],
+     "duration": 918,
+     "waves": 15,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Water",
+      "mono_Earth"
+     ],
+     "duration": 1023,
+     "waves": 17,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Water",
+      "mono_Earth"
+     ],
+     "duration": 1790,
+     "waves": 29,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Water",
+      "mono_Air"
+     ],
+     "duration": 1761,
+     "waves": 29,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Water",
+      "mono_Air"
+     ],
+     "duration": 654,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Water",
+      "mono_Air"
+     ],
+     "duration": 934,
+     "waves": 15,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Water",
+      "mono_Air"
+     ],
+     "duration": 903,
+     "waves": 15,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Water",
+      "mono_Air"
+     ],
+     "duration": 878,
+     "waves": 14,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Water",
+      "mono_Air"
+     ],
+     "duration": 1824,
+     "waves": 30,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Earth",
+      "mono_Fire"
+     ],
+     "duration": 1421,
+     "waves": 23,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Earth",
+      "mono_Fire"
+     ],
+     "duration": 656,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Earth",
+      "mono_Fire"
+     ],
+     "duration": 2050,
+     "waves": 34,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Earth",
+      "mono_Fire"
+     ],
+     "duration": 988,
+     "waves": 16,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Earth",
+      "mono_Fire"
+     ],
+     "duration": 1127,
+     "waves": 18,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Earth",
+      "mono_Fire"
+     ],
+     "duration": 1693,
+     "waves": 28,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Earth",
+      "mono_Water"
+     ],
+     "duration": 1421,
+     "waves": 23,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Earth",
+      "mono_Water"
+     ],
+     "duration": 646,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Earth",
+      "mono_Water"
+     ],
+     "duration": 1010,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Earth",
+      "mono_Water"
+     ],
+     "duration": 915,
+     "waves": 15,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Earth",
+      "mono_Water"
+     ],
+     "duration": 872,
+     "waves": 14,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Earth",
+      "mono_Water"
+     ],
+     "duration": 1535,
+     "waves": 25,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Earth",
+      "mono_Air"
+     ],
+     "duration": 941,
+     "waves": 15,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Earth",
+      "mono_Air"
+     ],
+     "duration": 651,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Earth",
+      "mono_Air"
+     ],
+     "duration": 1833,
+     "waves": 30,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Earth",
+      "mono_Air"
+     ],
+     "duration": 982,
+     "waves": 16,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Earth",
+      "mono_Air"
+     ],
+     "duration": 1425,
+     "waves": 23,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Earth",
+      "mono_Air"
+     ],
+     "duration": 1703,
+     "waves": 28,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Air",
+      "mono_Fire"
+     ],
+     "duration": 1703,
+     "waves": 28,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Air",
+      "mono_Fire"
+     ],
+     "duration": 1008,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Air",
+      "mono_Fire"
+     ],
+     "duration": 2016,
+     "waves": 33,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Air",
+      "mono_Fire"
+     ],
+     "duration": 1422,
+     "waves": 23,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Air",
+      "mono_Fire"
+     ],
+     "duration": 982,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Air",
+      "mono_Fire"
+     ],
+     "duration": 1763,
+     "waves": 29,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Air",
+      "mono_Water"
+     ],
+     "duration": 1534,
+     "waves": 25,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Air",
+      "mono_Water"
+     ],
+     "duration": 644,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Air",
+      "mono_Water"
+     ],
+     "duration": 939,
+     "waves": 15,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Air",
+      "mono_Water"
+     ],
+     "duration": 903,
+     "waves": 15,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Air",
+      "mono_Water"
+     ],
+     "duration": 828,
+     "waves": 13,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Air",
+      "mono_Water"
+     ],
+     "duration": 1533,
+     "waves": 25,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Air",
+      "mono_Earth"
+     ],
+     "duration": 942,
+     "waves": 15,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Air",
+      "mono_Earth"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Air",
+      "mono_Earth"
+     ],
+     "duration": 2013,
+     "waves": 33,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Air",
+      "mono_Earth"
+     ],
+     "duration": 988,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Air",
+      "mono_Earth"
+     ],
+     "duration": 1425,
+     "waves": 23,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Air",
+      "mono_Earth"
+     ],
+     "duration": 1695,
+     "waves": 28,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    }
+   ]
+  },
+  "core": {
+   "summary": {
+    "defensive": {
+     "games": 24,
+     "winRate": 0.417,
+     "meanPlacement": 1.58,
+     "meanWaves": 35.0,
+     "minWaves": 9,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 10.8,
+       "income": 10,
+       "lives": 50,
+       "towers": 27.6,
+       "levels": 29.6,
+       "dps": 350.9,
+       "wavesCleared": 4,
+       "leaks": 0,
+       "sentSpent": 0,
+       "sentBounty": 2,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 11.5,
+       "income": 10,
+       "lives": 45,
+       "towers": 68.5,
+       "levels": 73.1,
+       "dps": 881.2,
+       "wavesCleared": 9,
+       "leaks": 1,
+       "sentSpent": 0,
+       "sentBounty": 13.2,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 195,
+       "income": 10,
+       "lives": 35,
+       "towers": 171,
+       "levels": 180.5,
+       "dps": 2423.8,
+       "wavesCleared": 18.1,
+       "leaks": 2,
+       "sentSpent": 0,
+       "sentBounty": 103.6,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 187.3,
+       "income": 10,
+       "lives": 24.2,
+       "towers": 171,
+       "levels": 208.7,
+       "dps": 4174.9,
+       "wavesCleared": 28.9,
+       "leaks": 3.4,
+       "sentSpent": 0,
+       "sentBounty": 364.3,
+       "livesLostToSent": 0.2
+      }
+     }
+    },
+    "balanced": {
+     "games": 24,
+     "winRate": 0.708,
+     "meanPlacement": 1.29,
+     "meanWaves": 32.3,
+     "minWaves": 9,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 33.2,
+       "income": 12.5,
+       "lives": 48.7,
+       "towers": 21.5,
+       "levels": 24.2,
+       "dps": 281.6,
+       "wavesCleared": 4,
+       "leaks": 1.3,
+       "sentSpent": 17.5,
+       "sentBounty": 2,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 73,
+       "income": 29.4,
+       "lives": 40.0,
+       "towers": 42.8,
+       "levels": 47.9,
+       "dps": 573.5,
+       "wavesCleared": 9,
+       "leaks": 6.0,
+       "sentSpent": 135.6,
+       "sentBounty": 9.3,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 308.1,
+       "income": 125.2,
+       "lives": 30.3,
+       "towers": 170.9,
+       "levels": 179.2,
+       "dps": 2272.6,
+       "wavesCleared": 17.9,
+       "leaks": 6.7,
+       "sentSpent": 797.8,
+       "sentBounty": 49.2,
+       "livesLostToSent": 0.6
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 697.2,
+       "income": 354,
+       "lives": 19,
+       "towers": 171,
+       "levels": 207.6,
+       "dps": 4041.6,
+       "wavesCleared": 28.9,
+       "leaks": 8.5,
+       "sentSpent": 2396.5,
+       "sentBounty": 171.4,
+       "livesLostToSent": 1.2
+      }
+     }
+    },
+    "offensive": {
+     "games": 24,
+     "winRate": 0.375,
+     "meanPlacement": 1.62,
+     "meanWaves": 27.4,
+     "minWaves": 9,
+     "maxWaves": 41,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 49.3,
+       "income": 20,
+       "lives": 47.9,
+       "towers": 18.2,
+       "levels": 19.3,
+       "dps": 228.5,
+       "wavesCleared": 4,
+       "leaks": 2.1,
+       "sentSpent": 70,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 117.9,
+       "income": 38.8,
+       "lives": 30.2,
+       "towers": 32.8,
+       "levels": 36.2,
+       "dps": 424.0,
+       "wavesCleared": 9,
+       "leaks": 15.8,
+       "sentSpent": 201.2,
+       "sentBounty": 2.2,
+       "livesLostToSent": 0.4
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 334.2,
+       "income": 243.4,
+       "lives": 22.3,
+       "towers": 153,
+       "levels": 161.4,
+       "dps": 1989.7,
+       "wavesCleared": 17.9,
+       "leaks": 13.2,
+       "sentSpent": 1618.1,
+       "sentBounty": 23.8,
+       "livesLostToSent": 0.8
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 1003,
+       "income": 872.4,
+       "lives": 16.2,
+       "towers": 171,
+       "levels": 208.7,
+       "dps": 4021.8,
+       "wavesCleared": 29,
+       "leaks": 11.3,
+       "sentSpent": 6010,
+       "sentBounty": 110.1,
+       "livesLostToSent": 0.7
+      }
+     }
+    }
+   },
+   "pairwise": {
+    "defensive": {
+     "balanced": 0.33,
+     "offensive": 0.5
+    },
+    "balanced": {
+     "defensive": 0.67,
+     "offensive": 0.75
+    },
+    "offensive": {
+     "defensive": 0.5,
+     "balanced": 0.25
+    }
+   },
+   "matches": [
+    {
+     "seed": 1,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2595,
+     "waves": 43,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2398,
+     "waves": 39,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2419,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2493,
+     "waves": 41,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2419,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 2425,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 2577,
+     "waves": 42,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 2415,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 1488,
+     "waves": 24,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "defensive",
+      "offensive"
+     ],
+     "duration": 1492,
+     "waves": 24,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2493,
+     "waves": 41,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2346,
+     "waves": 39,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2417,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2493,
+     "waves": 41,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2420,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 2519,
+     "waves": 41,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 2389,
+     "waves": 39,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 1666,
+     "waves": 27,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 893,
+     "waves": 14,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "balanced",
+      "offensive"
+     ],
+     "duration": 1000,
+     "waves": 16,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2446,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2535,
+     "waves": 42,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2414,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 1488,
+     "waves": 24,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "offensive",
+      "defensive"
+     ],
+     "duration": 2265,
+     "waves": 37,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 2480,
+     "waves": 41,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 2458,
+     "waves": 40,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 2415,
+     "waves": 40,
+     "placements": {
+      "p1": 1,
+      "p2": 2
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 890,
+     "waves": 14,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "offensive",
+      "balanced"
+     ],
+     "duration": 1000,
+     "waves": 16,
+     "placements": {
+      "p1": 2,
+      "p2": 1
+     }
+    }
+   ]
+  },
+  "ffa": {
+   "summary": {
+    "defensive": {
+     "games": 20,
+     "winRate": 0.55,
+     "meanPlacement": 2.65,
+     "meanWaves": 38,
+     "minWaves": 15,
+     "maxWaves": 43,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 11.2,
+       "income": 10,
+       "lives": 49.9,
+       "towers": 27.5,
+       "levels": 29.4,
+       "dps": 349.7,
+       "wavesCleared": 4,
+       "leaks": 0.1,
+       "sentSpent": 0,
+       "sentBounty": 1,
+       "livesLostToSent": 0.1
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 13.7,
+       "income": 10,
+       "lives": 44.5,
+       "towers": 68.5,
+       "levels": 72.5,
+       "dps": 876.4,
+       "wavesCleared": 9,
+       "leaks": 1.4,
+       "sentSpent": 0,
+       "sentBounty": 3.6,
+       "livesLostToSent": 0.5
+      },
+      "20": {
+       "aliveFrac": 0.95,
+       "gold": 209.8,
+       "income": 10,
+       "lives": 34.9,
+       "towers": 171,
+       "levels": 179.4,
+       "dps": 2383.5,
+       "wavesCleared": 18.1,
+       "leaks": 2.1,
+       "sentSpent": 0,
+       "sentBounty": 4.7,
+       "livesLostToSent": 0.1
+      },
+      "30": {
+       "aliveFrac": 0.95,
+       "gold": 151.9,
+       "income": 10,
+       "lives": 23.3,
+       "towers": 171,
+       "levels": 206.5,
+       "dps": 4022.3,
+       "wavesCleared": 29,
+       "leaks": 3.9,
+       "sentSpent": 0,
+       "sentBounty": 17.8,
+       "livesLostToSent": 0.8
+      }
+     }
+    },
+    "balanced": {
+     "games": 20,
+     "winRate": 0.05,
+     "meanPlacement": 5.95,
+     "meanWaves": 30.1,
+     "minWaves": 10,
+     "maxWaves": 42,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 37.5,
+       "income": 12.2,
+       "lives": 48.1,
+       "towers": 20.6,
+       "levels": 23.6,
+       "dps": 273.0,
+       "wavesCleared": 4,
+       "leaks": 1.9,
+       "sentSpent": 15.8,
+       "sentBounty": 0.2,
+       "livesLostToSent": 0.5
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 68.8,
+       "income": 28,
+       "lives": 36.2,
+       "towers": 40.1,
+       "levels": 45.9,
+       "dps": 546.1,
+       "wavesCleared": 9,
+       "leaks": 9.8,
+       "sentSpent": 126,
+       "sentBounty": 1.8,
+       "livesLostToSent": 2.6
+      },
+      "20": {
+       "aliveFrac": 0.85,
+       "gold": 335.4,
+       "income": 114.8,
+       "lives": 28.7,
+       "towers": 169.4,
+       "levels": 178,
+       "dps": 2245.8,
+       "wavesCleared": 18,
+       "leaks": 8.2,
+       "sentSpent": 726.2,
+       "sentBounty": 18.6,
+       "livesLostToSent": 1.6
+      },
+      "30": {
+       "aliveFrac": 0.55,
+       "gold": 607.9,
+       "income": 348.7,
+       "lives": 17.3,
+       "towers": 171,
+       "levels": 206.9,
+       "dps": 3921.0,
+       "wavesCleared": 28.9,
+       "leaks": 9.1,
+       "sentSpent": 2358.6,
+       "sentBounty": 99.2,
+       "livesLostToSent": 2.2
+      }
+     }
+    },
+    "offensive": {
+     "games": 20,
+     "winRate": 0.05,
+     "meanPlacement": 7.2,
+     "meanWaves": 20.9,
+     "minWaves": 9,
+     "maxWaves": 42,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 51.3,
+       "income": 19.5,
+       "lives": 47.4,
+       "towers": 18.2,
+       "levels": 19.1,
+       "dps": 227.8,
+       "wavesCleared": 4,
+       "leaks": 2.6,
+       "sentSpent": 66.5,
+       "sentBounty": 0.4,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 129.4,
+       "income": 37.2,
+       "lives": 29.4,
+       "towers": 33.2,
+       "levels": 36.5,
+       "dps": 428.1,
+       "wavesCleared": 9,
+       "leaks": 16.6,
+       "sentSpent": 190.8,
+       "sentBounty": 1.6,
+       "livesLostToSent": 0.9
+      },
+      "20": {
+       "aliveFrac": 0.4,
+       "gold": 297.6,
+       "income": 269,
+       "lives": 24.5,
+       "towers": 161.9,
+       "levels": 170,
+       "dps": 2112.0,
+       "wavesCleared": 17.9,
+       "leaks": 12.4,
+       "sentSpent": 1794.4,
+       "sentBounty": 18.5,
+       "livesLostToSent": 4.9
+      },
+      "30": {
+       "aliveFrac": 0.25,
+       "gold": 1054.4,
+       "income": 904.2,
+       "lives": 21.6,
+       "towers": 171,
+       "levels": 209.8,
+       "dps": 4123.6,
+       "wavesCleared": 29,
+       "leaks": 6.4,
+       "sentSpent": 6230,
+       "sentBounty": 27,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "mono_Water": {
+     "games": 18,
+     "winRate": 0.111,
+     "meanPlacement": 6.22,
+     "meanWaves": 19.8,
+     "minWaves": 9,
+     "maxWaves": 40,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 16.7,
+       "income": 11.3,
+       "lives": 43.6,
+       "towers": 19.9,
+       "levels": 22.9,
+       "dps": 281.8,
+       "wavesCleared": 4,
+       "leaks": 6.4,
+       "sentSpent": 9.3,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 52.9,
+       "income": 15.3,
+       "lives": 26.7,
+       "towers": 34.4,
+       "levels": 40.2,
+       "dps": 511.9,
+       "wavesCleared": 9,
+       "leaks": 19.3,
+       "sentSpent": 36.6,
+       "sentBounty": 0,
+       "livesLostToSent": 1
+      },
+      "20": {
+       "aliveFrac": 0.33,
+       "gold": 297.5,
+       "income": 98.2,
+       "lives": 22,
+       "towers": 152.8,
+       "levels": 163,
+       "dps": 2178.7,
+       "wavesCleared": 17.7,
+       "leaks": 15,
+       "sentSpent": 605.3,
+       "sentBounty": 6.5,
+       "livesLostToSent": 2.7
+      },
+      "30": {
+       "aliveFrac": 0.27,
+       "gold": 603.5,
+       "income": 349,
+       "lives": 16,
+       "towers": 171,
+       "levels": 210.2,
+       "dps": 3859.7,
+       "wavesCleared": 28.8,
+       "leaks": 11,
+       "sentSpent": 2355.2,
+       "sentBounty": 3.8,
+       "livesLostToSent": 1
+      }
+     }
+    },
+    "mono_Earth": {
+     "games": 12,
+     "winRate": 0.0,
+     "meanPlacement": 7.67,
+     "meanWaves": 15.7,
+     "minWaves": 7,
+     "maxWaves": 36,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 14.8,
+       "income": 11.3,
+       "lives": 42.7,
+       "towers": 19.8,
+       "levels": 23.2,
+       "dps": 253.7,
+       "wavesCleared": 4,
+       "leaks": 7.3,
+       "sentSpent": 10,
+       "sentBounty": 0.2,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 0.75,
+       "gold": 40.9,
+       "income": 17.4,
+       "lives": 26,
+       "towers": 40.4,
+       "levels": 46.7,
+       "dps": 529.2,
+       "wavesCleared": 9,
+       "leaks": 20,
+       "sentSpent": 52.6,
+       "sentBounty": 1.8,
+       "livesLostToSent": 2.4
+      },
+      "20": {
+       "aliveFrac": 0.33,
+       "gold": 367,
+       "income": 112.5,
+       "lives": 20.8,
+       "towers": 169.2,
+       "levels": 178.2,
+       "dps": 2139.4,
+       "wavesCleared": 18.5,
+       "leaks": 16.2,
+       "sentSpent": 701.2,
+       "sentBounty": 7.5,
+       "livesLostToSent": 1
+      },
+      "30": {
+       "aliveFrac": 0.1,
+       "gold": 688,
+       "income": 360,
+       "lives": 18,
+       "towers": 171,
+       "levels": 210,
+       "dps": 3713.2,
+       "wavesCleared": 29,
+       "leaks": 10,
+       "sentSpent": 2425,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "mono_Air": {
+     "games": 12,
+     "winRate": 0.333,
+     "meanPlacement": 2.08,
+     "meanWaves": 31.8,
+     "minWaves": 26,
+     "maxWaves": 40,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 28.2,
+       "income": 14,
+       "lives": 48.8,
+       "towers": 20.8,
+       "levels": 23.8,
+       "dps": 314.6,
+       "wavesCleared": 4,
+       "leaks": 1.2,
+       "sentSpent": 28.7,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 88.3,
+       "income": 27.2,
+       "lives": 41.9,
+       "towers": 43.8,
+       "levels": 50.4,
+       "dps": 678.1,
+       "wavesCleared": 9,
+       "leaks": 4.1,
+       "sentSpent": 119.3,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 1.0,
+       "gold": 174.5,
+       "income": 113.2,
+       "lives": 26.2,
+       "towers": 164.2,
+       "levels": 173.7,
+       "dps": 2480.0,
+       "wavesCleared": 18,
+       "leaks": 6.4,
+       "sentSpent": 709.3,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "30": {
+       "aliveFrac": 1.0,
+       "gold": 508.5,
+       "income": 324.8,
+       "lives": 11.4,
+       "towers": 171,
+       "levels": 205.5,
+       "dps": 4044.6,
+       "wavesCleared": 28.4,
+       "leaks": 9.2,
+       "sentSpent": 2187.4,
+       "sentBounty": 6,
+       "livesLostToSent": 0
+      }
+     }
+    },
+    "mono_Fire": {
+     "games": 18,
+     "winRate": 0.0,
+     "meanPlacement": 5.5,
+     "meanWaves": 22.9,
+     "minWaves": 9,
+     "maxWaves": 32,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 23.6,
+       "income": 14,
+       "lives": 47.5,
+       "towers": 20.6,
+       "levels": 23.2,
+       "dps": 231.3,
+       "wavesCleared": 4,
+       "leaks": 2.5,
+       "sentSpent": 28.7,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 48.6,
+       "income": 20.3,
+       "lives": 35.4,
+       "towers": 38.8,
+       "levels": 45.4,
+       "dps": 463.5,
+       "wavesCleared": 9,
+       "leaks": 10.6,
+       "sentSpent": 72,
+       "sentBounty": 0,
+       "livesLostToSent": 0.3
+      },
+      "20": {
+       "aliveFrac": 0.78,
+       "gold": 116.6,
+       "income": 77.8,
+       "lives": 20.4,
+       "towers": 141.5,
+       "levels": 153.6,
+       "dps": 1691.9,
+       "wavesCleared": 18,
+       "leaks": 11.6,
+       "sentSpent": 464,
+       "sentBounty": 7.7,
+       "livesLostToSent": 0.5
+      },
+      "30": {
+       "aliveFrac": 0.2,
+       "gold": 461.7,
+       "income": 298,
+       "lives": 6.7,
+       "towers": 171,
+       "levels": 208,
+       "dps": 3030.5,
+       "wavesCleared": 28,
+       "leaks": 12.7,
+       "sentSpent": 1998.7,
+       "sentBounty": 45,
+       "livesLostToSent": 2.7
+      }
+     }
+    }
+   },
+   "matches": [
+    {
+     "seed": 1,
+     "roster": [
+      "defensive",
+      "defensive",
+      "balanced",
+      "balanced",
+      "balanced",
+      "offensive",
+      "offensive",
+      "offensive",
+      "balanced",
+      "defensive"
+     ],
+     "duration": 2524,
+     "waves": 42,
+     "placements": {
+      "p1": 10,
+      "p2": 3,
+      "p3": 9,
+      "p4": 6,
+      "p5": 8,
+      "p6": 1,
+      "p7": 4,
+      "p8": 5,
+      "p9": 7,
+      "p10": 2
+     }
+    },
+    {
+     "seed": 1,
+     "roster": [
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Fire"
+     ],
+     "duration": 2124,
+     "waves": 35,
+     "placements": {
+      "p1": 8,
+      "p2": 10,
+      "p3": 3,
+      "p4": 5,
+      "p5": 1,
+      "p6": 9,
+      "p7": 2,
+      "p8": 6,
+      "p9": 7,
+      "p10": 4
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "defensive",
+      "balanced",
+      "balanced",
+      "balanced",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "defensive",
+      "defensive"
+     ],
+     "duration": 2414,
+     "waves": 40,
+     "placements": {
+      "p1": 3,
+      "p2": 4,
+      "p3": 5,
+      "p4": 6,
+      "p5": 9,
+      "p6": 8,
+      "p7": 7,
+      "p8": 9,
+      "p9": 2,
+      "p10": 1
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 1643,
+     "waves": 27,
+     "placements": {
+      "p1": 10,
+      "p2": 1,
+      "p3": 5,
+      "p4": 6,
+      "p5": 8,
+      "p6": 2,
+      "p7": 4,
+      "p8": 9,
+      "p9": 3,
+      "p10": 7
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "balanced",
+      "balanced",
+      "balanced",
+      "offensive",
+      "offensive",
+      "offensive",
+      "defensive",
+      "defensive",
+      "defensive",
+      "defensive"
+     ],
+     "duration": 2657,
+     "waves": 44,
+     "placements": {
+      "p1": 10,
+      "p2": 8,
+      "p3": 7,
+      "p4": 9,
+      "p5": 5,
+      "p6": 6,
+      "p7": 1,
+      "p8": 1,
+      "p9": 1,
+      "p10": 1
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth"
+     ],
+     "duration": 2467,
+     "waves": 41,
+     "placements": {
+      "p1": 2,
+      "p2": 6,
+      "p3": 8,
+      "p4": 7,
+      "p5": 1,
+      "p6": 5,
+      "p7": 9,
+      "p8": 4,
+      "p9": 10,
+      "p10": 3
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "balanced",
+      "balanced",
+      "offensive",
+      "offensive",
+      "offensive",
+      "balanced",
+      "defensive",
+      "defensive",
+      "defensive",
+      "balanced"
+     ],
+     "duration": 2418,
+     "waves": 40,
+     "placements": {
+      "p1": 10,
+      "p2": 6,
+      "p3": 9,
+      "p4": 7,
+      "p5": 8,
+      "p6": 4,
+      "p7": 1,
+      "p8": 1,
+      "p9": 1,
+      "p10": 5
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air"
+     ],
+     "duration": 1824,
+     "waves": 30,
+     "placements": {
+      "p1": 5,
+      "p2": 8,
+      "p3": 10,
+      "p4": 2,
+      "p5": 3,
+      "p6": 6,
+      "p7": 4,
+      "p8": 6,
+      "p9": 9,
+      "p10": 1
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "balanced",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "defensive",
+      "defensive",
+      "defensive",
+      "balanced",
+      "balanced"
+     ],
+     "duration": 2495,
+     "waves": 41,
+     "placements": {
+      "p1": 10,
+      "p2": 8,
+      "p3": 9,
+      "p4": 6,
+      "p5": 7,
+      "p6": 1,
+      "p7": 1,
+      "p8": 1,
+      "p9": 5,
+      "p10": 4
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire"
+     ],
+     "duration": 1944,
+     "waves": 32,
+     "placements": {
+      "p1": 8,
+      "p2": 3,
+      "p3": 2,
+      "p4": 10,
+      "p5": 6,
+      "p6": 9,
+      "p7": 7,
+      "p8": 4,
+      "p9": 1,
+      "p10": 5
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "offensive",
+      "offensive",
+      "offensive",
+      "defensive",
+      "defensive",
+      "defensive",
+      "defensive",
+      "balanced",
+      "balanced",
+      "balanced"
+     ],
+     "duration": 2595,
+     "waves": 43,
+     "placements": {
+      "p1": 10,
+      "p2": 8,
+      "p3": 9,
+      "p4": 7,
+      "p5": 6,
+      "p6": 5,
+      "p7": 4,
+      "p8": 2,
+      "p9": 1,
+      "p10": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Fire",
+      "mono_Water",
+      "mono_Earth",
+      "mono_Air",
+      "mono_Fire",
+      "mono_Water"
+     ],
+     "duration": 2514,
+     "waves": 41,
+     "placements": {
+      "p1": 10,
+      "p2": 4,
+      "p3": 7,
+      "p4": 3,
+      "p5": 8,
+      "p6": 2,
+      "p7": 9,
+      "p8": 4,
+      "p9": 6,
+      "p10": 1
+     }
+    }
+   ]
+  },
+  "focus": {
+   "summary": {
+    "defensive": {
+     "games": 6,
+     "winRate": 0.333,
+     "meanPlacement": 7,
+     "meanWaves": 10.3,
+     "minWaves": 7,
+     "maxWaves": 23,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 11.3,
+       "income": 10,
+       "lives": 41.2,
+       "towers": 27.7,
+       "levels": 29.7,
+       "dps": 351.6,
+       "wavesCleared": 4,
+       "leaks": 8.8,
+       "sentSpent": 0,
+       "sentBounty": 6.7,
+       "livesLostToSent": 7.3
+      },
+      "10": {
+       "aliveFrac": 0.33,
+       "gold": 16,
+       "income": 10,
+       "lives": 35,
+       "towers": 68,
+       "levels": 72.5,
+       "dps": 873.2,
+       "wavesCleared": 9,
+       "leaks": 11,
+       "sentSpent": 0,
+       "sentBounty": 6,
+       "livesLostToSent": 7.5
+      },
+      "20": {
+       "aliveFrac": 0.2,
+       "gold": 73,
+       "income": 10,
+       "lives": 27,
+       "towers": 171,
+       "levels": 180,
+       "dps": 2427.0,
+       "wavesCleared": 18,
+       "leaks": 10,
+       "sentSpent": 0,
+       "sentBounty": 8,
+       "livesLostToSent": 7
+      },
+      "30": {
+       "aliveFrac": 0.0,
+       "gold": null,
+       "income": null,
+       "lives": null,
+       "towers": null,
+       "levels": null,
+       "dps": null,
+       "wavesCleared": null,
+       "leaks": null,
+       "sentSpent": null,
+       "sentBounty": null,
+       "livesLostToSent": null
+      }
+     }
+    },
+    "offensive": {
+     "games": 54,
+     "winRate": 0.074,
+     "meanPlacement": 5.24,
+     "meanWaves": 20.5,
+     "minWaves": 7,
+     "maxWaves": 42,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 50.3,
+       "income": 20,
+       "lives": 47.9,
+       "towers": 18.2,
+       "levels": 19.2,
+       "dps": 228.1,
+       "wavesCleared": 4,
+       "leaks": 2.1,
+       "sentSpent": 70,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 0.98,
+       "gold": 129.6,
+       "income": 38.5,
+       "lives": 31.6,
+       "towers": 33.8,
+       "levels": 37.0,
+       "dps": 435.2,
+       "wavesCleared": 9,
+       "leaks": 14.4,
+       "sentSpent": 199.4,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 0.64,
+       "gold": 341.6,
+       "income": 242.9,
+       "lives": 21.0,
+       "towers": 151.1,
+       "levels": 159.0,
+       "dps": 1969.4,
+       "wavesCleared": 17.9,
+       "leaks": 14.4,
+       "sentSpent": 1614.5,
+       "sentBounty": 25.7,
+       "livesLostToSent": 2.7
+      },
+      "30": {
+       "aliveFrac": 0.37,
+       "gold": 996.7,
+       "income": 894.9,
+       "lives": 19.9,
+       "towers": 171,
+       "levels": 208.8,
+       "dps": 4085.4,
+       "wavesCleared": 28.8,
+       "leaks": 8,
+       "sentSpent": 6166.5,
+       "sentBounty": 151.8,
+       "livesLostToSent": 0.4
+      }
+     }
+    }
+   },
+   "matches": [
+    {
+     "seed": 1,
+     "roster": [
+      "defensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 2593,
+     "waves": 43,
+     "placements": {
+      "p1": 10,
+      "p2": 6,
+      "p3": 9,
+      "p4": 1,
+      "p5": 8,
+      "p6": 3,
+      "p7": 2,
+      "p8": 7,
+      "p9": 4,
+      "p10": 5
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "defensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 1,
+      "p2": 5,
+      "p3": 4,
+      "p4": 2,
+      "p5": 10,
+      "p6": 7,
+      "p7": 2,
+      "p8": 7,
+      "p9": 7,
+      "p10": 5
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "defensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 2595,
+     "waves": 43,
+     "placements": {
+      "p1": 10,
+      "p2": 5,
+      "p3": 7,
+      "p4": 9,
+      "p5": 1,
+      "p6": 6,
+      "p7": 8,
+      "p8": 4,
+      "p9": 3,
+      "p10": 2
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "defensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 2412,
+     "waves": 40,
+     "placements": {
+      "p1": 10,
+      "p2": 9,
+      "p3": 7,
+      "p4": 4,
+      "p5": 6,
+      "p6": 5,
+      "p7": 1,
+      "p8": 3,
+      "p9": 2,
+      "p10": 8
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "defensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 1492,
+     "waves": 24,
+     "placements": {
+      "p1": 1,
+      "p2": 10,
+      "p3": 9,
+      "p4": 8,
+      "p5": 2,
+      "p6": 7,
+      "p7": 4,
+      "p8": 5,
+      "p9": 6,
+      "p10": 3
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "defensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 1573,
+     "waves": 26,
+     "placements": {
+      "p1": 10,
+      "p2": 9,
+      "p3": 8,
+      "p4": 6,
+      "p5": 5,
+      "p6": 4,
+      "p7": 1,
+      "p8": 3,
+      "p9": 2,
+      "p10": 7
+     }
+    }
+   ]
+  },
+  "allvs": {
+   "summary": {
+    "offensive_all": {
+     "games": 30,
+     "winRate": 0.033,
+     "meanPlacement": 7.1,
+     "meanWaves": 13.7,
+     "minWaves": 7,
+     "maxWaves": 26,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 106.2,
+       "income": 10,
+       "lives": 46.2,
+       "towers": 18.6,
+       "levels": 18.8,
+       "dps": 228.8,
+       "wavesCleared": 4,
+       "leaks": 3.8,
+       "sentSpent": 0,
+       "sentBounty": 0.8,
+       "livesLostToSent": 0.8
+      },
+      "10": {
+       "aliveFrac": 0.83,
+       "gold": 162.8,
+       "income": 25.1,
+       "lives": 27.4,
+       "towers": 30.5,
+       "levels": 32.8,
+       "dps": 388.5,
+       "wavesCleared": 9,
+       "leaks": 18.6,
+       "sentSpent": 105.8,
+       "sentBounty": 3.6,
+       "livesLostToSent": 1.0
+      },
+      "20": {
+       "aliveFrac": 0.28,
+       "gold": 336.7,
+       "income": 181.4,
+       "lives": 11.9,
+       "towers": 124.7,
+       "levels": 131,
+       "dps": 1604.3,
+       "wavesCleared": 17.4,
+       "leaks": 21,
+       "sentSpent": 1169.6,
+       "sentBounty": 28,
+       "livesLostToSent": 3.7
+      },
+      "30": {
+       "aliveFrac": 0.0,
+       "gold": null,
+       "income": null,
+       "lives": null,
+       "towers": null,
+       "levels": null,
+       "dps": null,
+       "wavesCleared": null,
+       "leaks": null,
+       "sentSpent": null,
+       "sentBounty": null,
+       "livesLostToSent": null
+      }
+     }
+    },
+    "offensive": {
+     "games": 30,
+     "winRate": 0.167,
+     "meanPlacement": 3.6,
+     "meanWaves": 23.4,
+     "minWaves": 9,
+     "maxWaves": 41,
+     "byMinute": {
+      "5": {
+       "aliveFrac": 1.0,
+       "gold": 50.8,
+       "income": 20,
+       "lives": 47.9,
+       "towers": 18.2,
+       "levels": 19.2,
+       "dps": 228.0,
+       "wavesCleared": 4,
+       "leaks": 2.1,
+       "sentSpent": 70,
+       "sentBounty": 0,
+       "livesLostToSent": 0
+      },
+      "10": {
+       "aliveFrac": 1.0,
+       "gold": 125.5,
+       "income": 37.8,
+       "lives": 30.4,
+       "towers": 32.8,
+       "levels": 36.1,
+       "dps": 424.0,
+       "wavesCleared": 9,
+       "leaks": 15.6,
+       "sentSpent": 194.8,
+       "sentBounty": 4,
+       "livesLostToSent": 0
+      },
+      "20": {
+       "aliveFrac": 0.76,
+       "gold": 355.6,
+       "income": 236,
+       "lives": 21.1,
+       "towers": 153.7,
+       "levels": 161.1,
+       "dps": 1985.7,
+       "wavesCleared": 17.8,
+       "leaks": 13.9,
+       "sentSpent": 1565.8,
+       "sentBounty": 38.8,
+       "livesLostToSent": 0.7
+      },
+      "30": {
+       "aliveFrac": 0.47,
+       "gold": 983.4,
+       "income": 860.3,
+       "lives": 12.4,
+       "towers": 171,
+       "levels": 207,
+       "dps": 3981.2,
+       "wavesCleared": 28.7,
+       "leaks": 13.1,
+       "sentSpent": 5922.9,
+       "sentBounty": 175.3,
+       "livesLostToSent": 3.1
+      }
+     }
+    }
+   },
+   "matches": [
+    {
+     "seed": 1,
+     "roster": [
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 2483,
+     "waves": 41,
+     "placements": {
+      "p1": 10,
+      "p2": 7,
+      "p3": 9,
+      "p4": 6,
+      "p5": 8,
+      "p6": 5,
+      "p7": 2,
+      "p8": 4,
+      "p9": 1,
+      "p10": 3
+     }
+    },
+    {
+     "seed": 2,
+     "roster": [
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 649,
+     "waves": 10,
+     "placements": {
+      "p1": 10,
+      "p2": 5,
+      "p3": 5,
+      "p4": 5,
+      "p5": 5,
+      "p6": 9,
+      "p7": 1,
+      "p8": 3,
+      "p9": 3,
+      "p10": 2
+     }
+    },
+    {
+     "seed": 3,
+     "roster": [
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 2578,
+     "waves": 42,
+     "placements": {
+      "p1": 10,
+      "p2": 7,
+      "p3": 8,
+      "p4": 6,
+      "p5": 9,
+      "p6": 2,
+      "p7": 5,
+      "p8": 3,
+      "p9": 1,
+      "p10": 4
+     }
+    },
+    {
+     "seed": 4,
+     "roster": [
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 2087,
+     "waves": 34,
+     "placements": {
+      "p1": 10,
+      "p2": 9,
+      "p3": 3,
+      "p4": 6,
+      "p5": 4,
+      "p6": 7,
+      "p7": 2,
+      "p8": 8,
+      "p9": 1,
+      "p10": 5
+     }
+    },
+    {
+     "seed": 5,
+     "roster": [
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 1452,
+     "waves": 24,
+     "placements": {
+      "p1": 9,
+      "p2": 8,
+      "p3": 10,
+      "p4": 7,
+      "p5": 1,
+      "p6": 6,
+      "p7": 4,
+      "p8": 2,
+      "p9": 5,
+      "p10": 2
+     }
+    },
+    {
+     "seed": 6,
+     "roster": [
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive_all",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive",
+      "offensive"
+     ],
+     "duration": 1630,
+     "waves": 27,
+     "placements": {
+      "p1": 10,
+      "p2": 8,
+      "p3": 6,
+      "p4": 7,
+      "p5": 5,
+      "p6": 3,
+      "p7": 1,
+      "p8": 2,
+      "p9": 3,
+      "p10": 9
+     }
+    }
+   ]
+  }
+ }
+}

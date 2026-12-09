@@ -1,0 +1,406 @@
+{
+ "budget": {
+  "5": 150,
+  "10": 400,
+  "20": 1200,
+  "30": 2500
+ },
+ "table": {
+  "grunt": {
+   "5": {
+    "livesPer100": 3.57,
+    "bountyPct": 4.0,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 1.19,
+    "bountyPct": 5.9,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 0.06,
+    "bountyPct": 7.1,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.0,
+    "bountyPct": 7.1,
+    "incomePct": 14.3
+   }
+  },
+  "runner": {
+   "5": {
+    "livesPer100": 3.33,
+    "bountyPct": 4.3,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 1.11,
+    "bountyPct": 5.9,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 0.06,
+    "bountyPct": 7.1,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.0,
+    "bountyPct": 7.1,
+    "incomePct": 14.3
+   }
+  },
+  "tank": {
+   "5": {
+    "livesPer100": 2.5,
+    "bountyPct": 0.0,
+    "incomePct": 15.0
+   },
+   "10": {
+    "livesPer100": 2.25,
+    "bountyPct": 0.8,
+    "incomePct": 15.0
+   },
+   "20": {
+    "livesPer100": 2.0,
+    "bountyPct": 1.9,
+    "incomePct": 15.0
+   },
+   "30": {
+    "livesPer100": 0.3,
+    "bountyPct": 11.5,
+    "incomePct": 15.0
+   }
+  },
+  "swarm": {
+   "5": {
+    "livesPer100": 3.94,
+    "bountyPct": 0.0,
+    "incomePct": 12.5
+   },
+   "10": {
+    "livesPer100": -0.08,
+    "bountyPct": 0.0,
+    "incomePct": 12.5
+   },
+   "20": {
+    "livesPer100": 0.0,
+    "bountyPct": 0.0,
+    "incomePct": 12.5
+   },
+   "30": {
+    "livesPer100": 0.03,
+    "bountyPct": 0.0,
+    "incomePct": 12.5
+   }
+  },
+  "armored": {
+   "5": {
+    "livesPer100": 3.11,
+    "bountyPct": 0.9,
+    "incomePct": 13.3
+   },
+   "10": {
+    "livesPer100": 2.99,
+    "bountyPct": 1.0,
+    "incomePct": 13.3
+   },
+   "20": {
+    "livesPer100": 2.33,
+    "bountyPct": 3.1,
+    "incomePct": 13.3
+   },
+   "30": {
+    "livesPer100": 0.0,
+    "bountyPct": 13.3,
+    "incomePct": 13.3
+   }
+  },
+  "regenerator": {
+   "5": {
+    "livesPer100": 2.62,
+    "bountyPct": 2.9,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 1.82,
+    "bountyPct": 3.5,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 2.27,
+    "bountyPct": 2.1,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.7,
+    "bountyPct": 7.4,
+    "incomePct": 14.3
+   }
+  },
+  "healer": {
+   "5": {
+    "livesPer100": 1.48,
+    "bountyPct": 6.2,
+    "incomePct": 13.3
+   },
+   "10": {
+    "livesPer100": 0.37,
+    "bountyPct": 8.3,
+    "incomePct": 13.3
+   },
+   "20": {
+    "livesPer100": 1.94,
+    "bountyPct": 1.9,
+    "incomePct": 13.3
+   },
+   "30": {
+    "livesPer100": 0.24,
+    "bountyPct": 9.3,
+    "incomePct": 13.3
+   }
+  },
+  "shield": {
+   "5": {
+    "livesPer100": 3.61,
+    "bountyPct": 0.0,
+    "incomePct": 15.0
+   },
+   "10": {
+    "livesPer100": 2.08,
+    "bountyPct": 1.0,
+    "incomePct": 15.0
+   },
+   "20": {
+    "livesPer100": 1.47,
+    "bountyPct": 4.3,
+    "incomePct": 15.0
+   },
+   "30": {
+    "livesPer100": 0.2,
+    "bountyPct": 8.9,
+    "incomePct": 15.0
+   }
+  },
+  "splitter": {
+   "5": {
+    "livesPer100": 2.67,
+    "bountyPct": 2.7,
+    "incomePct": 14.0
+   },
+   "10": {
+    "livesPer100": 1.92,
+    "bountyPct": 5.7,
+    "incomePct": 14.0
+   },
+   "20": {
+    "livesPer100": 1.5,
+    "bountyPct": 6.2,
+    "incomePct": 14.0
+   },
+   "30": {
+    "livesPer100": 0.16,
+    "bountyPct": 8.0,
+    "incomePct": 14.0
+   }
+  },
+  "fire_elemental": {
+   "5": {
+    "livesPer100": 2.12,
+    "bountyPct": 1.8,
+    "incomePct": 14.5
+   },
+   "10": {
+    "livesPer100": 1.65,
+    "bountyPct": 0.0,
+    "incomePct": 14.5
+   },
+   "20": {
+    "livesPer100": 1.56,
+    "bountyPct": 2.3,
+    "incomePct": 14.5
+   },
+   "30": {
+    "livesPer100": 0.53,
+    "bountyPct": 6.8,
+    "incomePct": 14.5
+   }
+  },
+  "water_elemental": {
+   "5": {
+    "livesPer100": 2.12,
+    "bountyPct": 1.8,
+    "incomePct": 14.5
+   },
+   "10": {
+    "livesPer100": 1.65,
+    "bountyPct": 1.0,
+    "incomePct": 14.5
+   },
+   "20": {
+    "livesPer100": 1.62,
+    "bountyPct": 2.3,
+    "incomePct": 14.5
+   },
+   "30": {
+    "livesPer100": 0.12,
+    "bountyPct": 10.2,
+    "incomePct": 14.5
+   }
+  },
+  "earth_elemental": {
+   "5": {
+    "livesPer100": 1.82,
+    "bountyPct": 0.0,
+    "incomePct": 14.5
+   },
+   "10": {
+    "livesPer100": 1.56,
+    "bountyPct": 1.0,
+    "incomePct": 14.5
+   },
+   "20": {
+    "livesPer100": 1.44,
+    "bountyPct": 2.6,
+    "incomePct": 14.5
+   },
+   "30": {
+    "livesPer100": 0.0,
+    "bountyPct": 10.9,
+    "incomePct": 14.5
+   }
+  },
+  "air_elemental": {
+   "5": {
+    "livesPer100": 1.82,
+    "bountyPct": 0.0,
+    "incomePct": 14.5
+   },
+   "10": {
+    "livesPer100": 1.56,
+    "bountyPct": 0.5,
+    "incomePct": 14.5
+   },
+   "20": {
+    "livesPer100": 1.24,
+    "bountyPct": 3.5,
+    "incomePct": 14.5
+   },
+   "30": {
+    "livesPer100": 0.51,
+    "bountyPct": 7.0,
+    "incomePct": 14.5
+   }
+  },
+  "berserker": {
+   "5": {
+    "livesPer100": 1.43,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 0.95,
+    "bountyPct": 2.0,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 1.01,
+    "bountyPct": 3.3,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.19,
+    "bountyPct": 8.7,
+    "incomePct": 14.3
+   }
+  },
+  "crystal_beast": {
+   "5": {
+    "livesPer100": 1.43,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 1.31,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 1.31,
+    "bountyPct": 0.9,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.25,
+    "bountyPct": 8.6,
+    "incomePct": 14.3
+   }
+  },
+  "frost_beast": {
+   "5": {
+    "livesPer100": 2.14,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 1.19,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 1.37,
+    "bountyPct": 1.8,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.67,
+    "bountyPct": 4.6,
+    "incomePct": 14.3
+   }
+  },
+  "magma_beast": {
+   "5": {
+    "livesPer100": 1.43,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 1.19,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 1.49,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.84,
+    "bountyPct": 0.6,
+    "incomePct": 14.3
+   }
+  },
+  "storm_beast": {
+   "5": {
+    "livesPer100": 2.86,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "10": {
+    "livesPer100": 1.19,
+    "bountyPct": 0.0,
+    "incomePct": 14.3
+   },
+   "20": {
+    "livesPer100": 1.25,
+    "bountyPct": 1.3,
+    "incomePct": 14.3
+   },
+   "30": {
+    "livesPer100": 0.81,
+    "bountyPct": 3.6,
+    "incomePct": 14.3
+   }
+  }
+ }
+}

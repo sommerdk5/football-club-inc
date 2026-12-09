@@ -16,10 +16,10 @@ ALL_SENDABLE = ["grunt", "runner", "swarm", "armored", "tank", "regenerator", "h
 
 
 SMART_PLAN = [
-    dict(fromWave=1, pool=["grunt", "armored", "runner"]),
-    dict(fromWave=8, pool=["tank", "earth_elemental", "regenerator", "armored", "fire_elemental", "air_elemental"]),
-    dict(fromWave=15, pool=["tank", "earth_elemental", "healer", "water_elemental", "crystal_beast", "storm_beast"]),
-    dict(fromWave=22, pool=["crystal_beast", "frost_beast", "magma_beast", "storm_beast"]),
+    dict(fromWave=1, pool=["grunt", "runner", "armored", "regenerator", "fire_elemental"]),
+    dict(fromWave=8, pool=["tank", "air_elemental", "regenerator", "fire_elemental", "shield"]),
+    dict(fromWave=15, pool=["earth_elemental", "air_elemental", "water_elemental", "fire_elemental", "berserker"]),
+    dict(fromWave=22, pool=["crystal_beast", "storm_beast", "frost_beast", "magma_beast"]),
 ]
 
 

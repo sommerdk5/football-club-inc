@@ -43,10 +43,14 @@ Open `Tests.rbxl` in Studio and press **Run** (F8). The Output window prints `[t
 Balance simulations and golden vectors (Python 3, no packages):
 
 ```bash
-python3 tools/balance/run_all.py
+python3 tools/balance/gen_golden.py
 ```
 
-(see `tools/balance/README.md` for individual scripts).
+```bash
+python3 tools/balance/run_strategies.py --only solo --seeds 3
+```
+
+Note: simulation scripts overwrite `docs/balance/results/*.json`; restore with `git checkout docs/balance/results` if you only wanted a quick check. See `tools/balance/README.md` for every script and its run time.
 
 Optional static checks:
 

@@ -1,0 +1,42 @@
+# tools/balance
+
+Python 3 standard library only (no pip). Run everything from the `elementals-td/` folder.
+Multi-run tools use `multiprocessing` (all cores).
+
+| Command | What it does | Time (4 cores) |
+|---|---|---|
+| `python3 tools/balance/gen_towers.py` | Regenerates `Config/Towers.json` (source of truth for tower values) | <1 s |
+| `python3 tools/balance/templates.py [--write]` | Builds + validates AI maze templates (every prefix legal, no sealed pockets), prints path lengths; `--write` rewrites `Config/AITemplates.json` (templates + difficulty profiles) | ~5 s |
+| `python3 tools/balance/gen_golden.py` | Writes `tests/golden/*.json` (see `tests/golden/README.md`). **Re-run after any Waves/Monsters change.** | ~2 s |
+| `python3 tools/balance/gen_docs.py` | Writes `docs/balance/TOWERS.md` and `MONSTERS.md` from the JSON | <1 s |
+| `python3 tools/balance/run_strategies.py [--seeds N] [--only solo\|duel\|core\|ffa\|focus\|allvs] [--set JSON]` | Strategy simulations (defensive / balanced / offensive / mono-element; solo, 2p, 10p), writes `docs/balance/results/strategies.json` | ~15 min full |
+| `python3 tools/balance/monster_value.py [--seeds N] [--set JSON] [--json out]` | Lives taken / bounty refunded / income per 100 gold for each purchasable monster at minutes 5/10/20/30 | ~2 min |
+| `python3 tools/balance/report_tables.py strategies\|ai\|monsters` | Renders the markdown tables used in `docs/balance/*.md` from `docs/balance/results/*.json` | <1 s |
+| `python3 tools/balance/run_ai.py [--seeds N] [--only solo\|duel\|ffa\|human]` | AI difficulty validation (solo, 1v1 round robin, 10-AI FFA, 1 human + 9 AI), writes `docs/balance/results/ai.json` | ~10 min |
+
+`--set` applies in-memory JSON overrides on top of the config files (e.g.
+`--set '{"Economy":{"sentHpScalePerWave":0.8}}'`) so hypotheses can be tested without editing files.
+
+## sim/ — Python port of `src/shared/Logic`
+
+`rng, grid, placement, combat, towerstats, waves, board, match` mirror the Luau modules function by
+function (same step order: spawn lanes → move → status effects → towers → compact → wave-clear check;
+same tie-breaks; same Park–Miller seed formula `seed*7919 + n*104729`; same income settlement key
+`income:<n-1>`, transit, capacity and elimination ranking). `ai.py` mirrors `Logic/AI/init.luau`
+(same decisions and RNG call order). `profiles.py` holds the strategy profiles (same schema as the AI
+difficulty profiles). `runner.py` runs matches and samples state.
+
+Intentional differences (none change outcomes):
+* Monster ids come from one global counter that is reset per simulated match (Luau: per server); only
+  relative order matters (targeting tie-breaks).
+* Events are not emitted (only leak records when `board.record_events` is set); stats gain two sim-only
+  counters (`goldFromSentKills`, `sentLeaks`).
+* `Match.public_state`, results building, disconnect/forfeit are ported minimally (bots never disconnect).
+* Iteration over `waveTracking` uses insertion order (Luau: hash order) — payouts are order independent.
+
+Timestep: all tools default to `dt = 0.1 s` (the game's 10 Hz). `dt = 0.2` was tried for speed but
+biases results through threshold effects (mono-Earth solo survival 32.4 vs 38.4 waves over 8 seeds),
+so it is not used for reported numbers.
+
+Workflow after a balance change: edit `gen_towers.py` / JSON → `gen_towers.py` → `gen_golden.py` →
+`gen_docs.py` → `run_strategies.py`, `monster_value.py`, `run_ai.py` → update `docs/balance/*.md`.

@@ -15,6 +15,7 @@ Usage:  python3 tools/balance/templates.py            # validate + print table
 """
 import json
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -69,8 +70,9 @@ def layout_walls(rows, gap_width, first_gap="E"):
 
 # ---------------------------------------------------------------- build orders
 def order_rowmajor(cells):
-    """Naive order: wall by wall from the top, each wall left to right."""
-    return sorted(cells, key=lambda c: (c[1], c[0]))
+    """Naive order: wall by wall from the top, each wall from the centre column outwards
+    (no look at the actual route, so detours appear late)."""
+    return sorted(cells, key=lambda c: (c[1], abs(c[0] - 10.5), c[0]))
 
 
 def order_near_entrance(cells):
@@ -144,6 +146,8 @@ def definitions():
                       cells=order_near_entrance(layout_lines())),
         "loose_rows": dict(description="Four walls (every 4th row), 3-wide gaps, built row by row.",
                            cells=order_rowmajor(loose)),
+        "loose_wallwise": dict(description="Four walls (every 4th row), 3-wide gaps; each wall grown from the route outwards.",
+                               cells=order_wallwise_greedy(loose)),
         "medium_rows": dict(description="Six walls (every 3rd row), 2-wide corridors, row by row.",
                             cells=order_rowmajor(medium)),
         "medium_wallwise": dict(description="Six walls (every 3rd row); each wall grown from the route outwards.",
@@ -160,10 +164,10 @@ def definitions():
 # policy, what/when/whom they send, reaction speed. Same economy and rules as humans.
 CHEAP = ["grunt", "runner", "swarm"]
 SMART_PLAN = [
-    dict(fromWave=1, pool=["grunt", "armored", "runner"]),
-    dict(fromWave=8, pool=["tank", "earth_elemental", "regenerator", "armored", "fire_elemental", "air_elemental"]),
-    dict(fromWave=15, pool=["tank", "earth_elemental", "healer", "water_elemental", "crystal_beast", "storm_beast"]),
-    dict(fromWave=22, pool=["crystal_beast", "frost_beast", "magma_beast", "storm_beast"]),
+    dict(fromWave=1, pool=["grunt", "runner", "armored", "regenerator", "fire_elemental"]),
+    dict(fromWave=8, pool=["tank", "air_elemental", "regenerator", "fire_elemental", "shield"]),
+    dict(fromWave=15, pool=["earth_elemental", "air_elemental", "water_elemental", "fire_elemental", "berserker"]),
+    dict(fromWave=22, pool=["crystal_beast", "storm_beast", "frost_beast", "magma_beast"]),
 ]
 ALL_EL = ["Fire", "Water", "Earth", "Air"]
 
@@ -177,13 +181,13 @@ def difficulties():
                          upgradeMode="random", maxUpgradeLevel=3, upgradeShare=0.1, upgradeStartWave=8,
                          sendShare=0.05, sendStartWave=10, sendChunk=1, sendTiming="stream",
                          sendPlan=[dict(fromWave=1, pool=CHEAP)], monsterPolicy="random", targetPolicy="random"),
-        "Easy": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=4, templates=["loose_rows"],
+        "Easy": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=4, templates=["loose_wallwise"],
                      elementMode="single", elements=ALL_EL,
                      upgradeMode="random", maxUpgradeLevel=5, upgradeShare=0.15, upgradeStartWave=6,
                      sendShare=0.1, sendStartWave=6, sendChunk=5, sendTiming="stream",
                      sendPlan=[dict(fromWave=1, pool=CHEAP + ["armored", "tank"])], monsterPolicy="random",
                      targetPolicy="random"),
-        "Normal": dict(thinkInterval=0.8, actionsPerThink=2, lookahead=6, templates=["medium_rows"],
+        "Normal": dict(thinkInterval=0.8, actionsPerThink=2, lookahead=6, templates=["medium_wallwise"],
                        elementMode="cycle", elements=["Fire", "Earth"],
                        upgradeMode="spread", maxUpgradeLevel=7, upgradeShare=0.25, upgradeStartWave=4,
                        sendShare=0.15, sendStartWave=4, sendChunk=5,
@@ -266,7 +270,9 @@ def main():
         data["templates"] = out
         data["order"] = ORDER
         data["difficulties"] = difficulties()
-        p.write_text(json.dumps(data, indent=1) + "\n")
+        text = json.dumps(data, indent=1)
+        text = re.sub(r"\[\s+(-?\d+),\s+(-?\d+)\s+\]", r"[\1, \2]", text)  # one [x, y] per line
+        p.write_text(text + "\n")
         print("wrote", p)
     return rows
 

@@ -35,7 +35,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.0,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.0
      },
@@ -52,7 +52,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.05,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.1
      },
@@ -69,7 +69,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.1,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.2
      },
@@ -86,7 +86,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.15,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.3
      },
@@ -103,7 +103,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.2,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.4
      },
@@ -120,7 +120,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.25,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.5
      },
@@ -137,7 +137,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.3,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.6
      },
@@ -154,7 +154,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.35,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.7
      },
@@ -171,7 +171,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.4,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.8
      },
@@ -188,7 +188,7 @@
      "special": {
       "kind": "splash_burn",
       "splashRadius": 1.45,
-      "splashPct": 0.5,
+      "splashPct": 0.35,
       "burnDps": 0.25,
       "burnDuration": 3.9
      },
@@ -212,7 +212,7 @@
      "level": 1,
      "cost": 10,
      "totalInvestment": 10,
-     "damage": 12.2,
+     "damage": 13.0,
      "cooldown": 1.0,
      "range": 2.75,
      "special": {
@@ -227,7 +227,7 @@
      "level": 2,
      "cost": 15,
      "totalInvestment": 25,
-     "damage": 18.5,
+     "damage": 19.8,
      "cooldown": 1.0,
      "range": 2.85,
      "special": {
@@ -242,7 +242,7 @@
      "level": 3,
      "cost": 25,
      "totalInvestment": 50,
-     "damage": 28.2,
+     "damage": 30.0,
      "cooldown": 1.0,
      "range": 2.95,
      "special": {
@@ -257,7 +257,7 @@
      "level": 4,
      "cost": 40,
      "totalInvestment": 90,
-     "damage": 42.8,
+     "damage": 45.7,
      "cooldown": 1.0,
      "range": 3.05,
      "special": {
@@ -272,7 +272,7 @@
      "level": 5,
      "cost": 60,
      "totalInvestment": 150,
-     "damage": 65.1,
+     "damage": 69.4,
      "cooldown": 1.0,
      "range": 3.15,
      "special": {
@@ -287,7 +287,7 @@
      "level": 6,
      "cost": 90,
      "totalInvestment": 240,
-     "damage": 99.0,
+     "damage": 105.5,
      "cooldown": 1.0,
      "range": 3.25,
      "special": {
@@ -302,7 +302,7 @@
      "level": 7,
      "cost": 135,
      "totalInvestment": 375,
-     "damage": 150.5,
+     "damage": 160.3,
      "cooldown": 1.0,
      "range": 3.35,
      "special": {
@@ -317,7 +317,7 @@
      "level": 8,
      "cost": 200,
      "totalInvestment": 575,
-     "damage": 228.7,
+     "damage": 243.7,
      "cooldown": 1.0,
      "range": 3.45,
      "special": {
@@ -332,7 +332,7 @@
      "level": 9,
      "cost": 300,
      "totalInvestment": 875,
-     "damage": 347.6,
+     "damage": 370.4,
      "cooldown": 1.0,
      "range": 3.55,
      "special": {
@@ -347,7 +347,7 @@
      "level": 10,
      "cost": 450,
      "totalInvestment": 1325,
-     "damage": 528.4,
+     "damage": 563.0,
      "cooldown": 1.0,
      "range": 3.65,
      "special": {
