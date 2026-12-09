@@ -471,3 +471,17 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - **Fund:** Shell i workspacet bruger development-databasen. C3-kommandoen i pakke 40 skal rettes før brug (åbent punkt).
 - **Vejledning:** 45-trin-c-server-revenuecat.md på claude/launch-prep.
 - **STOP-porte:** C0 → (OK) → C1 → (OK) → C2.1 → (OK pr. ændring) → C2.2–C2.5. Ingen produktionsændring er foretaget af agenter.
+
+## 2026-12-09 – C0 gennemført; C1 godkendt; C2 tilpasset
+- **C0 (ejeren):**
+  - Den gamle server: schemaReady/webhookConfigured/ready = true.
+  - Prod-fingeraftryk = reference (12/83/28/21 + 3 md5). Dev er identisk med prod.
+  - main på 72d8c66, git status tom. Rollback-SHA er 72d8c66.
+- **Afvigelse:** `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` findes allerede i Production app secrets (tidligere arbejde).
+  - Vurdering: ufarligt for C1, fordi lås 1 (flag) og lås 3 (aktivering) mangler. Status forbliver flag_off, og der findes ingen App Store-udgave med live-køb.
+- **Beslutning – C1 godkendt:** deploy 1bbaaff efter fil 45.
+- **Beslutning – C2 tilpasset:** ingen ny secret og ingen dublet-webhook. Rækkefølgen er:
+  1. C2.1 gennemgang (STOP);
+  2. sandbox-test, hvor webhook_health kun må vise SANDBOX (viser den PRODUCTION, er de to secrets ens → STOP);
+  3. production-test;
+  4. først derefter ENABLE_APPLE_PRODUCTION_PURCHASES=true. Forventet status: not_activated.
