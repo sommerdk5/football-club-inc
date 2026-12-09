@@ -14,7 +14,7 @@
 - **STOP:** Send mig C1-resultaterne.
 - **C2.1:** gennemgang af RevenueCat. Den ser kun, uden at ændre noget.
 - **STOP**
-- **C2.2–C2.5:** webhooks og secrets.
+- **C2.2–C2.5:** test af de eksisterende webhooks og live-flaget (lås 1).
 - **STOP**
 
 C3 (aktivering af live-køb) og C4 (Test Store-nøglen) er **ikke** en del af denne vejledning.
@@ -115,12 +115,30 @@ Forventet:
 | `DATABASE_URL` (eller Replits egen produktionsforbindelse) | sættes af Replit |
 | `REVENUECAT_WEBHOOK_SECRET` | **findes** |
 | `ENABLE_APPLE_PRODUCTION_PURCHASES` | findes **ikke** |
-| `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` | findes **ikke** |
+| `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` | findes **ikke** (C0 viste, at den findes; se vurderingen nedenfor) |
 | `SANDBOX_TEST_ECONOMY` | findes ikke (eller er ikke `off`) |
 | `TRUST_PROXY_HOPS`, `TRUST_PROXY_CIDRS`, `CORS_ALLOWED_ORIGINS` | findes ikke |
 | `SHOP_RATE_LIMIT_SESSION_MAX`, `SHOP_RATE_LIMIT_QUOTE_MAX` | findes ikke |
 
 **STOP – send mig C0.1–C0.5** (skærmbilleder; secrets kun som navne). Først derefter kan jeg godkende C1 ("godkendt server-deploy").
+
+**Resultat af C0 (ejeren, 9.12.2026) og vurdering:**
+- **C0.1:** Den gamle server svarer `schemaReady:true`, `webhookConfigured:true` og `ready:true`.
+- **C0.2:** De 7 værdier for production er lig referencen. Produktionsskemaet er altså præcis `1bbaaff`-skemaet.
+- **C0.3:** Development er identisk med production. Replit skal derfor ikke foreslå nogen SQL.
+- **C0.4:** `main` på `72d8c66` ("Published your App"), git status tom. Rollback-SHA er `72d8c66`.
+- **C0.5 – afvigelse:** `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` findes allerede, fra tidligere arbejde med production-webhooken.
+
+  Vurderingen er, at det er ufarligt for C1:
+  - Lås 1 (`ENABLE_APPLE_PRODUCTION_PURCHASES`) mangler, så status forbliver `flag_off`.
+  - Lås 3 (aktivering) mangler også.
+  - Der findes ingen App Store-udgave, der kan foretage live-køb.
+
+  C2 er tilpasset: ingen ny secret og ingen dublet-webhook. Den eksisterende opsætning bekræftes i stedet med test-events.
+
+  Øvrige secrets (`SESSION_SECRET`, Replits egne `PG*`/`DATABASE_URL`/connector-variabler) er forventelige.
+
+**C1 er godkendt af koordinatoren 9.12.2026** på dette grundlag.
 
 ---
 
@@ -216,7 +234,13 @@ Enkelte `429` er normalt.
 
 ---
 
-## C2 – RevenueCat før indsendelsen
+## C2 – RevenueCat før indsendelsen (tilpasset 9.12.2026 til den eksisterende opsætning)
+
+C0.5 viste, at `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` **allerede findes** i Production app secrets. Vi opretter derfor **ingen ny secret og ingen dublet-webhook**. I stedet bekræfter vi, at den eksisterende opsætning virker, og at sandbox- og production-secret'en er forskellige. Først derefter slås live-flaget til (lås 1).
+
+**Rækkefølgen er valgt, så live-køb er lukket hele vejen:**
+1. Test-events sendes, mens `ENABLE_APPLE_PRODUCTION_PURCHASES` stadig mangler (`flag_off`).
+2. Til sidst tilføjes flaget, men aktiveringen (C3) mangler stadig, så status bliver `not_activated`.
 
 ### C2.1 Gennemgang (kun se; ændr intet)
 
@@ -228,72 +252,65 @@ Gå til RevenueCat → projektet for Football Club Inc. Notér følgende, og tag
 | b | Project settings → Restore behavior | **Transfer to new App User ID** |
 | c | Product catalog → Offerings → `club_empire_cash` | 6 pakker |
 | d | Entitlements → `ad_free` | knyttet til `dk.asstudio.footballclubinc.remove_ads` |
-| e | Integrations → Webhooks: alle webhooks | For hver: URL, miljø (Sandbox/Production/begge) og events |
+| e | Integrations → Webhooks: **alle** webhooks | For hver: navn, URL, miljø (Sandbox/Production/begge), events, slået til/fra |
 
-**Forventet på punkt e:** En webhook til `https://club-empire.replit.app/api/shop/webhook/revenuecat` for **Sandbox**. Den skal bruges af App Reviews køb. Peger den kun på `fci-staging`, mangler produktionsvejen.
+**Forventet på punkt e:**
+- **Sandbox-webhook:** URL præcis `https://club-empire.replit.app/api/shop/webhook/revenuecat`, miljø Sandbox. Peger den kun på `fci-staging`, mangler produktionsvejen.
+- **Production-webhook:** URL præcis `https://club-empire.replit.app/api/shop/webhook/revenuecat/production`, miljø **Production** og slået til. Bemærk `/production` til sidst.
+- **Events** på begge: mindst `initial_purchase`, `non_renewing_purchase`, `cancellation`, `refund_reversed` og `transfer`, eller "alle".
 
-**STOP – send mig C2.1.** Jeg siger derefter præcis, hvilke af C2.2–C2.5 der skal udføres. Ændringer af eksisterende RevenueCat-opsætning sker kun efter dit udtrykkelige ja til netop den ændring.
+Send mig **ikke** værdierne i Authorization-feltet.
 
-### C2.2 Sandbox-webhook til produktion (kun hvis den mangler i C2.1)
+**STOP – send mig C2.1.** Jeg siger derefter præcis, hvad der skal ske. Ændringer i eksisterende RevenueCat-opsætning, fx URL, miljø eller events, sker kun efter dit udtrykkelige ja til netop den ændring. Mangler en webhook helt, giver jeg dig en vejledning til at oprette præcis den ene.
 
-Tilføj en **ny** webhook. Ret ikke i den eksisterende staging-webhook.
-- **URL:** `https://club-empire.replit.app/api/shop/webhook/revenuecat`
-- **Authorization header:** `Bearer ` efterfulgt af **samme værdi** som production app secret `REVENUECAT_WEBHOOK_SECRET`.
-- **Miljø:** Sandbox.
-- **Events:** `initial_purchase`, `non_renewing_purchase`, `cancellation`, `refund_reversed` og `transfer`. Kan du kun vælge "alle", er det også i orden. Andre events kvitterer serveren for og ignorerer.
+### C2.2 Test af sandbox-webhooken (efter mit OK på C2.1)
 
-Tryk derefter **Send test event**. Forventet svar: `{"received":true,"test":true}`. Svaret **401** betyder forkert secret: STOP.
+Tryk **Send test event** på sandbox-webhooken til `club-empire.replit.app`.
 
-### C2.3 Production-secrets i Replit
-
-1. Lav en ny, tilfældig secret i Shell:
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-   ```
-   Kopiér værdien, og vis den ikke til nogen.
-2. Gå til Production app secrets, og tilføj:
-   - `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` = den nye værdi. Den skal være **forskellig** fra sandbox-secret'en.
-   - `ENABLE_APPLE_PRODUCTION_PURCHASES` = `true`
-3. Tryk **Republish**, så den publicerede app får de nye værdier. Samme regel gælder for dialogen: ingen SQL. Står der SQL: Cancel og STOP.
-
-### C2.4 Production-webhook i RevenueCat
-
-Tilføj en **ny** webhook:
-- **URL:** `https://club-empire.replit.app/api/shop/webhook/revenuecat/production`
-- **Authorization header:** `Bearer ` efterfulgt af den nye værdi fra C2.3.
-- **Miljø:** **Production** (kun Production). Serveren afviser sandbox-events på denne adresse.
-- **Events:** de samme som i C2.2.
-
-Tryk **Send test event**. Forventet svar: `{"received":true,"test":true}`. Svaret **401** betyder, at værdien ikke stemmer med Replit: STOP.
-
-### C2.5 Kontrol
-
-Åbn `https://club-empire.replit.app/api/shop/status`. Forventet:
-- `"appleProductionPurchasesEnabled":false`
-- `"productionPurchasesBlockedReason":"not_activated"`
-
-Det betyder, at lås 1 og 2 er åbne, men at live-køb er **lukket**, fordi aktiveringen (C3) mangler. Det er meningen.
-
-| Svar i stedet | Betydning |
-|---|---|
-| `flag_off` | `ENABLE_APPLE_PRODUCTION_PURCHASES` er ikke nået frem. STOP |
-| `webhook_secret_missing` | Production-secret'en er ikke nået frem. STOP |
+Forventet svar i RevenueCat: HTTP 200 og `{"received":true,"test":true}`. Svaret **401** betyder forkert secret: STOP.
 
 Kør derefter i Production Database med read-only slået til:
 ```sql
 SELECT environment, last_test_at IS NOT NULL AS testet
 FROM club_empire_shop_webhook_health ORDER BY 1;
 ```
-Forventet: `PRODUCTION | t`. Har du også testet sandbox-webhooken mod produktion, er der desuden en række `SANDBOX | t`.
+Forventet: **kun** én række, `SANDBOX | t`.
+
+**STOP**, hvis der i stedet står `PRODUCTION`. Det betyder, at sandbox- og production-secret'en er **ens**. Serveren genkender så en sandbox-test som production. De to secrets skal være forskellige, og jeg giver dig så en vejledning til at skifte production-secret'en.
+
+### C2.3 Test af production-webhooken (efter C2.2)
+
+Tryk **Send test event** på production-webhooken (`…/revenuecat/production`).
+
+Forventet svar: HTTP 200 og `{"received":true,"test":true}`. Svaret **401** betyder, at Authorization-værdien i RevenueCat ikke stemmer med `REVENUECAT_PRODUCTION_WEBHOOK_SECRET` i Replit. STOP, og ret intet selv.
+
+Kør samme SQL som i C2.2. Forventet: to rækker, `PRODUCTION | t` og `SANDBOX | t`.
+
+### C2.4 Slå live-flaget til (lås 1)
+
+1. Gå til Production app secrets, og tilføj **kun** `ENABLE_APPLE_PRODUCTION_PURCHASES` = `true`. Rør ikke de eksisterende secrets.
+2. Tryk **Republish**. Samme regel gælder for dialogen: ingen SQL. Står der SQL: Cancel og STOP.
+
+### C2.5 Kontrol
+
+Åbn `https://club-empire.replit.app/api/shop/status`. Forventet:
+- `"appleProductionPurchasesEnabled":false`
+- `"productionPurchasesBlockedReason":"not_activated"`
+- `"ready":true`
+
+Det betyder, at lås 1, 2 og 4 er åbne, men at live-køb er **lukket**, fordi aktiveringen (C3) mangler. Det er meningen.
+
+| Svar i stedet | Betydning |
+|---|---|
+| `flag_off` | Flaget er ikke nået frem. STOP |
+| `webhook_secret_missing` | Production-secret'en er ikke nået frem. STOP |
 
 ```sql
 SELECT count(*) AS aktivering FROM club_empire_shop_activation;
 ```
 Forventet: `0`.
 
-**Rollback for C2:**
-- Fjern `ENABLE_APPLE_PRODUCTION_PURCHASES`, og tryk Republish. Så lukker lås 1.
-- Slå de nye webhooks fra i RevenueCat. Det er ufarligt, så længe intet er aktiveret, og ingen kunde kan købe live før C3.
+**Rollback for C2:** Fjern `ENABLE_APPLE_PRODUCTION_PURCHASES`, og tryk Republish. Så lukker lås 1. Webhooks og secrets bliver, som de er.
 
 **STOP – send mig C2.2–C2.5.**
 
@@ -322,5 +339,6 @@ Jeg laver en rettet C3-vejledning, før den skal bruges, efter Apples godkendels
 | C1.6 `derivedIp: "public"` | | | ☐ |
 | C1.7 fingeraftryk uændret, aktivering 0 | | | ☐ |
 | C2.1 RevenueCat-gennemgang | | | ☐ |
-| C2.2–C2.4 webhooks, test-event 200 | | | ☐ |
-| C2.5 `not_activated`, webhook_health PRODUCTION t | | | ☐ |
+| C2.2 sandbox-test 200, kun SANDBOX | | | ☐ |
+| C2.3 production-test 200, PRODUCTION + SANDBOX | | | ☐ |
+| C2.4–C2.5 flag, `not_activated`, aktivering 0 | | | ☐ |
