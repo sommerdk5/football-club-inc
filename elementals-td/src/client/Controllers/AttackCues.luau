@@ -6,7 +6,13 @@
 --
 -- Cost bounds: only the board the camera is focused on (inspected or own); a scan at most every
 -- SCAN_INTERVAL; at most MAX_CUES_PER_SCAN cues per scan; a fixed pool of MAX_PARTS parts that
--- is created once; no Instance creation or table allocation per frame. Disabled in low quality.
+-- is created once; no Instance creation or table allocation per frame.
+--
+-- Towers aim (high quality): each cue turns the firing tower's head piece towards its target
+-- (TowerModels.aim, one CFrame write per cue, only on the focused board, which always has full
+-- models) and the bolt starts at the head's nozzle tip.
+-- Low quality: no bolts and no aiming - only a tiny muzzle flash at the tower's emitter, scanned
+-- half as often with half the cues per scan.
 --
 -- Per element (docs/VISUAL_IDENTITY.md):
 --   Fire  - thick orange bolt + small orange burst at the target (area damage)
@@ -31,6 +37,9 @@ local MISS_BACKOFF = 0.3 -- s a tower without a target waits before it is scanne
 local PARK = CFrame.new(0, -520, 0)
 local INF = math.huge
 local HIT_LIFT = Vector3.new(0, 1, 0)
+local FLASH_SIZE = 0.7 -- low-quality muzzle flash
+local LOW_SCAN_INTERVAL = 0.2
+local LOW_MAX_CUES_PER_SCAN = 5
 
 local STYLE = {
 	Fire = { thick = 0.35, color = Color3.fromRGB(255, 140, 50), impact = 1.3, impactColor = Color3.fromRGB(255, 190, 80), impactShape = Enum.PartType.Ball },
@@ -42,6 +51,7 @@ local STYLE = {
 local ctx: any
 local folder: Instance? = nil
 local enabled = true
+local low = false
 local free: { Part } = {}
 local liveParts: { Part } = {}
 local liveUntil: { number } = {}
@@ -117,8 +127,14 @@ local function spawnCue(slot: number, t: any, m: any, chainTo: any?)
 	if not st then
 		return
 	end
-	local from = Layout.cellToWorld(slot, t.x, t.y) + Vector3.new(0, TowerModels.muzzle(t.element, t.level), 0)
+	local base = Layout.cellToWorld(slot, t.x, t.y)
+	if low then
+		impact(base + Vector3.new(0, TowerModels.muzzle(t.element, t.level), 0), FLASH_SIZE, st.color, Enum.PartType.Ball)
+		return
+	end
 	local hitAt = Layout.cellToWorld(slot, m.x, m.y) + HIT_LIFT
+	local from = TowerModels.aim(TowerModels.cellKey(slot, t.x, t.y), hitAt)
+		or base + Vector3.new(0, TowerModels.muzzle(t.element, t.level), 0)
 	bolt(from, hitAt, st.thick, st.color)
 	if st.impact > 0 then
 		impact(hitAt, st.impact, st.impactColor, st.impactShape)
@@ -214,7 +230,7 @@ local function scan(now: number)
 					readyAt[t] = now + row.cooldown
 					spawnCue(slot, t, list[best], if second > 0 then list[second] else nil)
 					spawned += 1
-					if spawned >= MAX_CUES_PER_SCAN or #free < 3 then
+					if spawned >= (if low then LOW_MAX_CUES_PER_SCAN else MAX_CUES_PER_SCAN) or #free < 3 then
 						break
 					end
 				else
@@ -243,7 +259,7 @@ function AttackCues.step(now: number)
 			end
 		end
 	end
-	if enabled and ctx.State.inMatch() and now - lastScan >= SCAN_INTERVAL then
+	if enabled and ctx.State.inMatch() and now - lastScan >= (if low then LOW_SCAN_INTERVAL else SCAN_INTERVAL) then
 		lastScan = now
 		scan(now)
 	end
@@ -253,6 +269,14 @@ end
 function AttackCues.setEnabled(on: boolean)
 	enabled = on
 	if not on then
+		AttackCues.clear()
+	end
+end
+
+-- Low quality: muzzle flashes only (see header).
+function AttackCues.setLow(on: boolean)
+	if low ~= on then
+		low = on
 		AttackCues.clear()
 	end
 end

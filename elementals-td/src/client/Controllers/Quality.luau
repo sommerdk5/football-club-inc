@@ -7,7 +7,8 @@
 --   * the measured frame time stays above SLOW_FRAME (20 ms, i.e. < 50 FPS) on average for
 --     SUSTAIN seconds during a match (after a warm-up). This is one-way per session so the
 --     quality never flaps back and forth.
--- Low quality: no attack cues, plain materials, opaque route line, fewer health bars, tower
+-- Low quality: attack cues as tiny muzzle flashes only, reduced tower and monster models (see
+-- TowerModels / MonsterModels), plain materials, opaque route line, fewer health bars, tower
 -- level badges only on the own board, smaller per-frame rebuild budget, tighter GUI distances.
 --
 -- Diagnostics: the folder workspace.ETD_Client carries attributes (FrameMs, Quality, Reason,

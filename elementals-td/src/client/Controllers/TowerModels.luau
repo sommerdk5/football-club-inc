@@ -22,10 +22,15 @@
 -- Growth over the 10 levels (every element follows the same schedule so levels compare across
 -- elements): height grows ~5% per level, width ~2%, colours lerp towards white with Towers.json
 -- `tint`, small accents switch to Neon from tint >= 0.5 (level 6), and pieces are added:
---   L1 4 parts (plinth + 3) | L2 5 | L3 7 | L4 8 | L5 10 | L6 10 (energised) | L7 12 | L8 14 |
---   L9 15 | L10 16 (Air: 8 9 11 12 14 14 16 16 16 16 - its ring is 6 parts from level 1).
--- Low quality: a reduced variant of at most 6 parts (core silhouette only, no transparency, plain
--- materials except the Neon accent).
+--   L1 5 parts (plinth + 3 + head) | L2 6 | L3 8 | L4 9 | L5 11 | L6 11 (energised) | L7 13 |
+--   L8 15 | L9 15 (bigger head, brighter) | L10 16
+--   (Air: 9 10 12 13 14 14 16 16 16 16 - its ring is 6 parts from level 1).
+-- Head: one small pointer piece per model (Fire nozzle, Water ice lip, Earth crystal shard, Air
+-- spark antenna) that pivots around the muzzle (the emitter on the tower axis). AttackCues turns
+-- it towards the current target with TowerModels.aim (one CFrame write per cue) and starts its
+-- bolt at the returned nozzle tip.
+-- Low quality: a reduced variant of at most 6 parts (core silhouette only, no head, no
+-- transparency, plain materials except the Neon accent).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -65,6 +70,8 @@ local fullPool: { [string]: { any } } = { Fire = {}, Water = {}, Earth = {}, Air
 local proxyPool: { Part } = {}
 local handles: { [any]: boolean } = {} -- every live full-model handle (pooled or in use)
 local lowQuality = false
+local active: { [number]: any } = {} -- cellKey -> full-model handle in use (for aim)
+local AIM_DEFAULT = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, 1)) -- heads face the camera side
 
 local function part(parent: Instance?, shape: Enum.PartType, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -110,11 +117,15 @@ local function outward(angle: number, r: number, y: number, tilt: number): CFram
 	return CFrame.Angles(0, angle, 0) * CFrame.new(r, y, 0) * CFrame.Angles(0, 0, -tilt)
 end
 
--- Returns the piece list for one element and level (plinth excluded; positions relative to the
--- cell centre on the board surface) and the height of the top of the model. Pure function of
--- (element, level, low); called only when a model's level or the quality changes.
--- Piece = { shape, size, cf, color, material, alpha }.
-local function geometry(element: string, level: number, low: boolean): ({ any }, number)
+-- Returns, for one element and level:
+--   * the piece list (plinth and head excluded; positions relative to the cell centre on the
+--     board surface), Piece = { shape, size, cf, color, material, alpha },
+--   * the height of the top of the model (badge),
+--   * the muzzle height: the emitter the head turns around and attacks come from,
+--   * the head piece or nil (low quality): a small pointer whose cf is relative to the muzzle
+--     pivot with "forward" = -Z, turned towards the current target by TowerModels.aim.
+-- Pure function of (element, level, low); called only when a model's level or the quality changes.
+local function geometry(element: string, level: number, low: boolean): ({ any }, number, number, any?)
 	local row = Config.towerLevel(element, level)
 	local t = row and row.tint or (level - 1) / 9
 	local g = 1 + (level - 1) * 0.05 -- height growth
@@ -140,6 +151,14 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 	end
 	local y = PLINTH_H
 	local top = y
+	local muzzle = y
+	local head: any = nil
+	local hs = 1 + (level - 1) * 0.04 -- head growth
+	local function setHead(shape: Enum.PartType, size: Vector3, cf: CFrame, col: Color3, mat: Enum.Material)
+		if not low then
+			head = { shape = shape, size = size * hs, cf = cf, color = col, material = mat, tip = -cf.Position.Z + size.Z * hs / 2 }
+		end
+	end
 
 	if element == "Fire" then
 		-- Brazier, stepped spire, glowing core (Neon at every level: the fire core is the motif).
@@ -156,6 +175,9 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		local coreY = y + d / 2 + 0.05
 		add(true, PT.Ball, V(d, d, d), CFrame.new(0, coreY, 0), accent(C.fireCore), MAT.Neon)
 		top = coreY + d / 2
+		muzzle = coreY
+		-- Head: a tapering nozzle (wedge, low edge forward) sticking out of the core.
+		setHead(PT.Wedge, V(0.45, 0.4, 0.8), CFrame.new(0, -d * 0.2, -(d / 2 + 0.3)), accent(C.ember), glow)
 		-- Embers standing on the brazier corners (L3: left/right, L5: front/back).
 		local eh = 0.65 + 0.03 * level
 		if level >= 3 then
@@ -183,9 +205,6 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 				add(false, PT.Block, V(0.32, 1.1 * g, 0.32), outward(a, 0.75 * w, tongueY, 0.35), accent(C.ember:Lerp(C.flameRed, 0.3)), glow)
 			end
 		end
-		if level >= 9 then -- ring of heat around the core (thin, translucent, not Neon)
-			add(false, PT.Cylinder, V(0.12, 1.9, 1.9), CFrame.new(0, coreY, 0) * UPRIGHT, accent(C.ember), MAT.SmoothPlastic, 0.35)
-		end
 		if level >= 10 then -- flame tip above the core
 			add(false, PT.Block, V(0.35, 0.9, 0.35), CFrame.new(0, top + 0.5, 0) * DIAG, accent(C.fireCore), MAT.Neon)
 			top += 0.95
@@ -204,6 +223,8 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		local dropY = y + d / 2 + 0.05
 		add(true, PT.Ball, V(d, d, d), CFrame.new(0, dropY, 0), accent(C.drop), glow)
 		top = dropY + d / 2
+		muzzle = dropY
+		setHead(PT.Wedge, V(0.35, 0.3, 0.7), CFrame.new(0, 0, -(d / 2 + 0.25)), body(C.ice), MAT.Ice)
 		-- Ice shards on the basin rim (L3, L5), on the diagonals.
 		local sh = 1.0 + 0.04 * level
 		if level >= 3 then
@@ -231,10 +252,6 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 				add(false, PT.Block, V(0.45, sp, 0.45), outward(a, 1.4 * w, PLINTH_H + 0.45 + sp / 2, 0.12), body(C.ice), MAT.Ice)
 			end
 		end
-		if level >= 9 then -- second, tilted ring floating above the dome
-			add(false, PT.Cylinder, V(0.12, 2.4, 2.4), CFrame.new(0, domeY + dd / 2 + 0.2, 0) * CFrame.Angles(0.25, 0, 0) * UPRIGHT,
-				accent(C.drop), MAT.SmoothPlastic, 0.4)
-		end
 		if level >= 10 then -- small glowing halo around the drop
 			add(false, PT.Cylinder, V(0.1, d + 0.7, d + 0.7), CFrame.new(0, dropY, 0) * UPRIGHT, accent(C.drop), MAT.Neon, 0.2)
 		end
@@ -248,6 +265,9 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		local crystalY = bodyTop + ch / 2 - 0.2
 		add(true, PT.Block, V(0.95 * w, ch, 0.95 * w), CFrame.new(0, crystalY, 0) * DIAG, accent(color), glow)
 		top = crystalY + ch / 2
+		muzzle = crystalY + ch * 0.25
+		-- Head: a crystal shard (diamond cross-section) pointing out of the upper main crystal.
+		setHead(PT.Block, V(0.3, 0.3, 0.9), CFrame.new(0, 0, -(0.67 * w + 0.4)) * CFrame.Angles(0, 0, math.pi / 4), accent(C.gem), glow)
 		if level >= 2 then -- leaning side crystal
 			add(true, PT.Block, V(0.55, 1.1 * g, 0.55), CFrame.new(0.75, bodyTop + 0.4, 0.3) * DIAG * CFrame.Angles(0, 0, math.rad(-20)),
 				body(color:Lerp(WHITE, 0.2)))
@@ -278,10 +298,6 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 				add(false, PT.Block, V(0.5, oh, 0.5), outward(a, 1.05 * w, bodyTop + oh / 2 - 0.1, 0.35), body(color:Lerp(WHITE, 0.1)))
 			end
 		end
-		if level >= 9 then -- tall rear crystal
-			add(false, PT.Block, V(0.6, 1.8 * g, 0.6), CFrame.new(-0.55, bodyTop + 0.9 * g - 0.2, -0.5) * DIAG * CFrame.Angles(0, 0, math.rad(12)),
-				body(color))
-		end
 		if level >= 10 then -- floating gem above the main crystal
 			add(false, PT.Block, V(0.55, 0.75, 0.55), CFrame.new(0, top + 0.6, 0) * DIAG, accent(C.gem), MAT.Neon)
 			top += 0.95
@@ -306,11 +322,14 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		local d = 0.75 + 0.03 * level
 		add(true, PT.Ball, V(d, d, d), centre, accent(C.airCore), glow)
 		top = centreY + r + 0.25
+		muzzle = centreY
+		-- Head: a short spark antenna out of the core (stays inside the ring when it turns).
+		setHead(PT.Block, V(0.14, 0.14, 0.6), CFrame.new(0, 0, -(d / 2 + 0.3)), accent(C.spark), glow)
 		if level >= 2 then -- light pylon holding the ring
 			local len = centreY - r - 0.15 - y
 			add(true, PT.Cylinder, V(len, 0.35, 0.35), CFrame.new(0, y + len / 2, 0) * UPRIGHT, body(C.steel))
 		end
-		-- Electric sparks on the ring (L3: left/right, L5: upper diagonals).
+		-- Electric sparks on the ring (L3: left/right, L5: top).
 		if level >= 3 then
 			for _, a in { 0, math.pi } do
 				add(false, PT.Ball, V(0.4, 0.4, 0.4), centre * CFrame.new(math.cos(a) * (r + 0.15), math.sin(a) * (r + 0.15), 0), accent(C.spark), glow)
@@ -320,9 +339,7 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 			add(true, PT.Cylinder, V(0.1, 2.3 * w, 2.3 * w), centre * UPRIGHT, accent(C.airCore), MAT.SmoothPlastic, 0.45)
 		end
 		if level >= 5 then
-			for _, a in { math.pi / 3, math.pi * 2 / 3 } do
-				add(false, PT.Ball, V(0.4, 0.4, 0.4), centre * CFrame.new(math.cos(a) * (r + 0.15), math.sin(a) * (r + 0.15), 0), accent(C.spark), glow)
-			end
+			add(false, PT.Ball, V(0.45, 0.45, 0.45), centre * CFrame.new(0, r + 0.15, 0), accent(C.spark), glow)
 		end
 		if level >= 7 then -- two light pylons on the rear plinth corners (Neon tips from L8)
 			local ph = 2.0 * g
@@ -332,26 +349,33 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 			end
 		end
 	end
-	return out, top
+	return out, top, muzzle, head
 end
 
--- Top-of-model height per element and level (high quality), for attack cues and the badge.
-local TOP: { [string]: { number } } = {}
+-- Muzzle height per element and level (same in both quality variants).
+local MUZZLE_Y: { [string]: { number } } = {}
 for _, element in { "Fire", "Water", "Earth", "Air" } do
-	TOP[element] = {}
+	MUZZLE_Y[element] = {}
 	for level = 1, 10 do
-		local _, top = geometry(element, level, false)
-		TOP[element][level] = top
+		local _, _, muzzle = geometry(element, level, false)
+		MUZZLE_Y[element][level] = muzzle
 	end
 end
 
--- Height (above the board surface) of the point attacks come from.
+-- Height (above the board surface, on the tower's vertical axis) of the emitter attacks come
+-- from: Fire core, Water drop, upper Earth crystal, Air ring core. TowerModels.aim gives the
+-- exact nozzle tip of a full model.
 function TowerModels.muzzle(element: string, level: number?): number
-	local list = TOP[element]
+	local list = MUZZLE_Y[element]
 	if not list then
 		return 3
 	end
-	return (list[math.clamp(level or 1, 1, 10)] or 3) - 0.3
+	return list[math.clamp(level or 1, 1, 10)] or 3
+end
+
+-- Key of a tower cell for aim(); slot, x, y are small positive integers.
+function TowerModels.cellKey(slot: number, x: number, y: number): number
+	return slot * 1000000 + y * 1000 + x
 end
 
 -- Level-1 values (kept for callers that do not know the level).
@@ -371,7 +395,8 @@ local function build(element: string): any
 	local model = Instance.new("Model")
 	model.Name = element
 	local color = Ui.elementColor(element)
-	local h = { model = model, element = element, parts = {}, level = nil, low = nil, cf = PARK, badgeOn = false }
+	local h = { model = model, element = element, parts = {}, level = nil, low = nil, cf = PARK, badgeOn = false, key = nil,
+		head = nil, headOffset = CFrame.identity, headTip = 0, muzzleY = 0, aimRot = AIM_DEFAULT }
 
 	local plinth = part(model, PT.Block, V(PLINTH_W, PLINTH_H, PLINTH_W), PARK * PIVOT, color:Lerp(WHITE, 0.7))
 	model.PrimaryPart = plinth
@@ -444,6 +469,9 @@ local function destroyHandle(h: any)
 	for _, p in h.parts do
 		p:Destroy() -- includes unparented spare pieces
 	end
+	if h.head then
+		h.head:Destroy()
+	end
 	h.model:Destroy()
 end
 
@@ -479,8 +507,9 @@ local function applyPieces(h: any, list: { any })
 end
 
 -- Returns a full model handle placed on `cf` (cell centre at board-surface height).
--- The caller must call applyLevel afterwards (pieces are positioned there).
-function TowerModels.acquireFull(element: string, cf: CFrame, parent: Instance): any
+-- `key` (TowerModels.cellKey) registers the model for aim(). The caller must call applyLevel
+-- afterwards (pieces are positioned there).
+function TowerModels.acquireFull(element: string, cf: CFrame, parent: Instance, key: number?): any
 	local pool = fullPool[element] or fullPool.Earth
 	local h = table.remove(pool)
 	if not h then
@@ -488,13 +517,22 @@ function TowerModels.acquireFull(element: string, cf: CFrame, parent: Instance):
 	end
 	h.cf = cf
 	h.level = nil -- forces applyLevel to place the pieces
+	h.aimRot = AIM_DEFAULT
 	h.plinth.CFrame = cf * PIVOT
 	h.model.Parent = parent
+	h.key = key
+	if key then
+		active[key] = h
+	end
 	return h
 end
 
 function TowerModels.releaseFull(h: any)
 	local pool = fullPool[h.element]
+	if h.key and active[h.key] == h then
+		active[h.key] = nil
+	end
+	h.key = nil
 	h.model.Parent = nil
 	h.level = nil
 	if pool and #pool < FULL_POOL_MAX then
@@ -511,8 +549,29 @@ function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 	if h.level ~= level or h.low ~= lowQuality then
 		local row = Config.towerLevel(h.element, level)
 		local pips = math.clamp(row and row.pips or level, 0, 10)
-		local list, top = geometry(h.element, level, lowQuality)
+		local list, top, muzzle, head = geometry(h.element, level, lowQuality)
 		applyPieces(h, list)
+		h.muzzleY = muzzle
+		if head then
+			local hp = h.head
+			if not hp then
+				hp = part(nil, head.shape, head.size, PARK, head.color, head.material)
+				h.head = hp
+			elseif hp.Shape ~= head.shape then
+				hp.Shape = head.shape
+			end
+			hp.Size = head.size
+			hp.Color = head.color
+			hp.Material = head.material
+			h.headOffset = head.cf
+			h.headTip = head.tip
+			hp.CFrame = h.cf * CFrame.new(0, muzzle, 0) * h.aimRot * head.cf
+			if hp.Parent ~= h.model then
+				hp.Parent = h.model
+			end
+		elseif h.head and h.head.Parent then
+			h.head.Parent = nil -- low quality: no head
+		end
 		local text = tostring(level)
 		h.levelLabel.Text = text
 		h.badgeLabel.Text = text
@@ -526,6 +585,29 @@ function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 		h.badgeOn = on
 		h.badge.Enabled = on
 	end
+end
+
+-- Turns the head of the full model on this cell towards `target` (world position) and returns
+-- the world position of the nozzle tip (bolt origin), or nil if the cell has no full model with
+-- a head (proxy board, low quality). One CFrame write; called per cue, not per frame.
+function TowerModels.aim(key: number, target: Vector3): Vector3?
+	local h = active[key]
+	local hp = h and h.head
+	if not hp or hp.Parent == nil or h.level == nil then
+		return nil
+	end
+	local o = h.cf.Position
+	local dx, dz = target.X - o.X, target.Z - o.Z
+	local len = math.sqrt(dx * dx + dz * dz)
+	local pivot = o + Vector3.new(0, h.muzzleY, 0)
+	if len < 0.05 then
+		return pivot
+	end
+	local dir = Vector3.new(dx / len, 0, dz / len)
+	local rot = CFrame.lookAt(Vector3.zero, dir)
+	h.aimRot = rot
+	hp.CFrame = CFrame.new(pivot) * rot * h.headOffset
+	return pivot + dir * h.headTip + Vector3.new(0, h.headOffset.Position.Y, 0)
 end
 
 -- ===== proxies ===========================================================================

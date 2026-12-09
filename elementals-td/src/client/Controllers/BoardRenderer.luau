@@ -4,10 +4,12 @@
 --     everywhere else. Tower data of all boards stays in State, so switching is instant; the
 --     visual upgrade/downgrade is queued and spread over frames (time + count budget per frame),
 --     and models/proxies are pooled (TowerModels), so steady state creates no Instances.
---   * monsters of boards with live snapshots: pooled Parts (shared free list, trimmed after a
---     grace period), interpolated, ALL moved with ONE BulkMoveTo per frame; parts that reached
---     their target are skipped until the next snapshot. Bosses get a gold ground ring; the monster
---     whose info card is open (State.pickedMonster) gets a blue ground disc.
+--   * monsters of boards with live snapshots: code-built multi-part rigs (MonsterModels, pooled
+--     per type, trimmed after a grace period), interpolated, ALL moved with ONE BulkMoveTo per
+--     frame with ONE entry per monster (the rig's root; the other pieces are welded to it); rigs
+--     that reached their target are skipped until the next snapshot (floating types bob in high
+--     quality and stay in the list). Bosses get a gold ground ring; the monster whose info card is
+--     open (State.pickedMonster) gets a blue ground disc.
 --   * status visuals from the snapshot flags (playtest 1): slowed = icy tint + frost sparkles,
 --     burning = orange tint + flame particles, shielded = translucent + ForceField bubble,
 --     juggled = subtle violet tint. Particles/bubbles are pooled, high quality only and capped
@@ -26,16 +28,18 @@ local Grid = require(Shared.Logic.Grid)
 
 local TowerModels = require(script.Parent.TowerModels)
 local Looks = require(script.Parent.Looks)
+local MonsterModels = require(script.Parent.MonsterModels)
 local Quality = require(script.Parent.Quality)
 local AttackCues = require(script.Parent.AttackCues)
 
 local BoardRenderer = {}
 
 local MONSTER_CAP = 300 -- per board (= Economy.maxAlivePerBoard)
-local NEW_PARTS_PER_SNAPSHOT = 48 -- new monster Parts created per snapshot (pool reuse is unlimited)
-local FREE_KEEP = { high = 160, low = 100 } -- free monster parts kept after the grace period
-local POOL_GRACE = 10 -- s a surplus of free monster parts is kept (switching back is instant)
-local TRIM_PER_FRAME = 8
+local NEW_RIGS_PER_SNAPSHOT = 32 -- new monster rigs (2-8 Parts) built per snapshot (pool reuse is unlimited)
+local FREE_KEEP = { high = 120, low = 80 } -- free monster rigs kept after the grace period
+local POOL_GRACE = 10 -- s a surplus of free monster rigs is kept (switching back is instant)
+local BOB_SPEED = 2.6 -- rad/s of the idle bob of floating monsters (high quality)
+local TRIM_PER_FRAME = 3 -- rigs destroyed per frame while trimming
 local BAR_POOL = 60
 local BAR_LIMIT = { high = 60, low = 24 }
 local BAR_ZOOM = 60 -- health bars only when the camera is closer than this (keeps noise down)
@@ -134,7 +138,8 @@ local function realize(rec: TRec)
 	if isFullSlot(rec.slot) then
 		local showBadge = rec.slot == ctx.State.mySlot() or not Quality.low
 		if not rec.full then
-			rec.full = TowerModels.acquireFull(rec.element, cellCF(rec.slot, rec.x, rec.y), towerFolder)
+			rec.full = TowerModels.acquireFull(rec.element, cellCF(rec.slot, rec.x, rec.y), towerFolder,
+				TowerModels.cellKey(rec.slot, rec.x, rec.y))
 			fullCount += 1
 		end
 		TowerModels.applyLevel(rec.full, rec.level, showBadge)
@@ -332,7 +337,9 @@ end
 -- ===== monsters ==========================================================================
 
 type MRec = {
-	part: Part,
+	part: Part, -- the rig's root (bar Adornee, particles, pick)
+	model: any, -- MonsterModels handle
+	phase: number, -- idle bob phase
 	aura: Part?,
 	look: any,
 	from: Vector3,
@@ -352,12 +359,8 @@ type MRec = {
 type Board = { slot: number, active: { [number]: MRec }, count: number, lastAt: number, stamp: number }
 
 local boards: { [number]: Board } = {}
-local freeParts: { Part } = {}
 local freeAuras: { Part } = {}
 local recPool: { MRec } = {}
-local partLook: { [Part]: any } = {} -- look currently applied to a (pooled) part
-local lookVersion = 0 -- bumps on quality change so pooled parts re-apply their material
-local partLookVersion: { [Part]: number } = {}
 local createdThisSnapshot = 0
 local surplusSince = 0
 local activeMonsters = 0
@@ -365,10 +368,6 @@ local pickedRec: MRec? = nil -- monster with the open info card (gets a disc + a
 local pickDisc: Part
 local PICK_COLOR = Color3.fromRGB(52, 132, 255)
 
-local SLOW_COLOR = Color3.fromRGB(150, 210, 255)
-local BURN_COLOR = Color3.fromRGB(255, 140, 60)
-local SHIELD_COLOR = Color3.fromRGB(235, 245, 255)
-local JUGGLE_COLOR = Color3.fromRGB(170, 140, 220)
 local BUBBLE_COLOR = Color3.fromRGB(150, 220, 255)
 
 -- ===== status effects (pooled) ===========================================================
@@ -486,38 +485,12 @@ local function boardData(slot: number): Board
 	return b
 end
 
--- Low quality drops only Glass (transparency/refraction cost); other materials keep their
--- texture so e.g. the plated Armored still reads differently from the Tank.
-local function materialFor(look: any): Enum.Material
-	if Quality.low and look.material == Enum.Material.Glass then
-		return Enum.Material.SmoothPlastic
+local function acquireRig(look: any): any?
+	local h, created = MonsterModels.acquire(look, createdThisSnapshot < NEW_RIGS_PER_SNAPSHOT)
+	if created then
+		createdThisSnapshot += 1 -- spread building a big wave over several snapshots
 	end
-	return look.material
-end
-
-local function applyLook(part: Part, look: any)
-	if partLook[part] == look and partLookVersion[part] == lookVersion then
-		return
-	end
-	partLook[part] = look
-	partLookVersion[part] = lookVersion
-	if part.Shape ~= look.type then
-		part.Shape = look.type
-	end
-	part.Size = look.size
-	part.Material = materialFor(look)
-end
-
-local function acquirePart(): Part?
-	local p = table.remove(freeParts)
-	if p then
-		return p
-	end
-	if createdThisSnapshot >= NEW_PARTS_PER_SNAPSHOT then
-		return nil -- spread creation of a big wave over several snapshots
-	end
-	createdThisSnapshot += 1
-	return newPart(monsterFolder, nil, nil, 1)
+	return h
 end
 
 local function acquireAura(size: number): Part
@@ -536,9 +509,9 @@ local function release(b: Board, id: number)
 	if not rec then
 		return
 	end
-	rec.part.CFrame = PARK
-	rec.part.Transparency = 1
-	table.insert(freeParts, rec.part)
+	setStatusFx(rec, false, false, false) -- emitters leave the root before it is pooled
+	MonsterModels.release(rec.model)
+	rec.model = nil
 	local aura = rec.aura
 	if aura then
 		aura.CFrame = PARK
@@ -551,7 +524,6 @@ local function release(b: Board, id: number)
 		pickDisc.CFrame = PARK
 		pickDisc.Transparency = 1
 	end
-	setStatusFx(rec, false, false, false)
 	b.active[id] = nil
 	b.count -= 1
 	activeMonsters -= 1
@@ -563,26 +535,10 @@ local function styleMonster(rec: MRec, flags: number)
 		return
 	end
 	rec.flags = flags
-	local look = rec.look
-	local color = look.color
-	if bit32.band(flags, 1) ~= 0 then
-		color = color:Lerp(SLOW_COLOR, 0.5)
-	end
-	local slowed = bit32.band(flags, 1) ~= 0
-	local burning = bit32.band(flags, 2) ~= 0
-	if burning then
-		color = color:Lerp(BURN_COLOR, 0.45)
-	end
-	if bit32.band(flags, 8) ~= 0 then
-		color = color:Lerp(JUGGLE_COLOR, 0.25) -- juggled: subtle
-	end
-	local shielded = bit32.band(flags, 4) ~= 0
-	if shielded and Quality.low then
-		color = color:Lerp(SHIELD_COLOR, 0.45) -- opaque in low quality (no alpha sorting)
-	end
-	rec.part.Color = color
-	rec.part.Transparency = if shielded and not Quality.low then 0.3 else 0
-	setStatusFx(rec, slowed, burning, shielded)
+	-- Tints every body piece (slowed / burning / juggled / low-quality shield) and makes the rig
+	-- translucent while shielded (high quality).
+	MonsterModels.paint(rec.model, flags)
+	setStatusFx(rec, bit32.band(flags, 1) ~= 0, bit32.band(flags, 2) ~= 0, bit32.band(flags, 4) ~= 0)
 end
 
 local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [number]: { any } }?)
@@ -618,11 +574,12 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 						rec.rot = CFrame.lookAt(Vector3.zero, Vector3.new(dx, 0, dz)) * look.rotOffset
 					end
 				elseif b.count < MONSTER_CAP then
-					local part = acquirePart()
-					if part then
-						applyLook(part, look)
+					local h = acquireRig(look)
+					if h then
 						local nr = table.remove(recPool) or ({} :: any)
-						nr.part = part
+						nr.part = h.root
+						nr.model = h
+						nr.phase = (id % 13) * 0.48
 						nr.look = look
 						nr.from = target
 						nr.to = target
@@ -665,19 +622,36 @@ local function renderMonsters(now: number)
 		return
 	end
 	local n = 0
+	local bobOn = not Quality.low
 	for _, b in boards do
 		if b.count > 0 then
 			for _, rec in b.active do
 				if not rec.settled then
+					local look = rec.look
 					local a = (now - rec.t0) / rec.dur
 					if a >= 1 then
 						a = 1
-						rec.settled = true -- reached the target: skip until the next snapshot
+						-- Reached the target: skip until the next snapshot (bobbing rigs keep moving).
+						rec.settled = not (bobOn and look.bob > 0)
 					end
 					local pos = rec.from:Lerp(rec.to, a)
+					local body = pos
+					if bobOn and look.bob > 0 then
+						body = pos + Vector3.new(0, math.sin(now * BOB_SPEED + rec.phase) * look.bob, 0)
+					end
+					local cf = rec.rot + body
 					n += 1
 					moveParts[n] = rec.part
-					moveCFrames[n] = rec.rot + pos
+					moveCFrames[n] = cf
+					local extra = rec.model.extra -- only when MonsterModels.WELDED is off
+					if extra then
+						local offsets = rec.model.offsets
+						for i, p in extra do
+							n += 1
+							moveParts[n] = p
+							moveCFrames[n] = cf * offsets[i]
+						end
+					end
 					local aura = rec.aura
 					if aura then
 						n += 1
@@ -688,7 +662,7 @@ local function renderMonsters(now: number)
 					if bubble then
 						n += 1
 						moveParts[n] = bubble
-						moveCFrames[n] = CFrame.new(pos)
+						moveCFrames[n] = CFrame.new(body + look.centre)
 					end
 					if rec == pickedRec then
 						n += 1
@@ -709,11 +683,11 @@ local function renderMonsters(now: number)
 	end
 end
 
--- Free monster parts beyond FREE_KEEP are destroyed a few per frame once the surplus has lasted
+-- Free monster rigs beyond FREE_KEEP are destroyed a few per frame once the surplus has lasted
 -- POOL_GRACE seconds (e.g. after leaving a crowded inspected board).
 local function trimPools(now: number)
 	local keep = FREE_KEEP[q()]
-	if #freeParts <= keep then
+	if MonsterModels.freeCount() <= keep then
 		surplusSince = 0
 		return
 	end
@@ -724,24 +698,11 @@ local function trimPools(now: number)
 	if now - surplusSince < POOL_GRACE then
 		return
 	end
-	for _ = 1, TRIM_PER_FRAME do
-		if #freeParts <= keep then
-			break
-		end
-		local p = table.remove(freeParts) :: Part
-		partLook[p] = nil
-		partLookVersion[p] = nil
-		p:Destroy()
-	end
+	MonsterModels.trim(keep, TRIM_PER_FRAME)
 end
 
 local function destroyFreeMonsterParts()
-	for _, p in freeParts do
-		partLook[p] = nil
-		partLookVersion[p] = nil
-		p:Destroy()
-	end
-	table.clear(freeParts)
+	MonsterModels.clearFree()
 	for _, p in freeAuras do
 		p:Destroy()
 	end
@@ -1116,18 +1077,19 @@ local function step()
 	c.Monsters = activeMonsters
 	c.Cues = cues
 	c.TowerQueue = #queue - queueHead + 1
-	c.FreeMonsterParts = #freeParts
+	c.FreeMonsterParts = MonsterModels.freeCount() -- pooled rigs (name kept for the diagnostics)
 	c.StatusFx = statusFx
 end
 
 local function onQuality(low: boolean)
 	TowerModels.setQuality(low)
-	AttackCues.setEnabled(not low and ctx.State.inMatch())
-	lookVersion += 1
-	-- Re-apply materials / shield style to monsters on screen (one-off, not per frame).
+	MonsterModels.setQuality(low)
+	AttackCues.setLow(low)
+	-- Re-apply materials / shield style to monsters on screen (one-off, not per frame). Their
+	-- piece set stays as built; the other variant is used from their next spawn.
 	for _, b in boards do
 		for _, rec in b.active do
-			applyLook(rec.part, rec.look)
+			MonsterModels.applyQuality(rec.model)
 			if rec.aura then
 				rec.aura.Material = if low then Enum.Material.SmoothPlastic else Enum.Material.Neon
 			end
@@ -1136,7 +1098,9 @@ local function onQuality(low: boolean)
 			styleMonster(rec, f)
 		end
 	end
-	-- Badge visibility on the inspected board depends on quality.
+	-- Full models switch to the other quality variant (and badge visibility on the inspected
+	-- board depends on quality).
+	enqueueSlot(ctx.State.mySlot())
 	enqueueSlot(viewSlot)
 	for slot in graceUntil do
 		enqueueSlot(slot)
@@ -1164,7 +1128,10 @@ function BoardRenderer.start(c)
 
 	Quality.start(root)
 	AttackCues.start(ctx, fxFolder)
+	MonsterModels.start(monsterFolder)
 	TowerModels.setQuality(Quality.low)
+	MonsterModels.setQuality(Quality.low)
+	AttackCues.setLow(Quality.low)
 	AttackCues.setEnabled(false)
 	Quality.onChanged(onQuality)
 
@@ -1187,7 +1154,7 @@ function BoardRenderer.start(c)
 	State.on("mode", function(mode)
 		local inMatch = mode == "match"
 		Quality.setMeasuring(inMatch)
-		AttackCues.setEnabled(inMatch and not Quality.low)
+		AttackCues.setEnabled(inMatch) -- low quality: muzzle flashes only (AttackCues.setLow)
 		if not inMatch then
 			clearTowers()
 			clearMonsters()
