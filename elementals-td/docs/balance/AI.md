@@ -83,36 +83,39 @@ The Legendary profile is essentially the best "balanced" strategy found in the s
 
 `python3 tools/balance/run_ai.py --seeds 4` → `docs/balance/results/ai.json`.
 
+_Re-run 9 Dec after the O-1/O-2 tuning (values in BALANCE_REPORT.md "9 Dec tuning")._
+
 | Difficulty | Solo waves (mean) | min..max | 1v1 win rate | 10-AI FFA mean place | 1+9 mean place |
 |---|---|---|---|---|---|
-| Beginner | 19.5 | 19..21 | 0.15 | 7.75 | 8.00 |
-| Easy | 19.8 | 17..22 | 0.15 | 8.75 | 8.00 |
-| Normal | 34.2 | 33..36 | 0.47 | 5.25 | 5.25 |
-| Hard | 39.5 | 36..43 | 0.57 | 7.25 | 4.25 |
-| Expert | 39.5 | 39..41 | 0.75 | 3.75 | 7.75 |
-| Legendary | 39.5 | 39..40 | 0.90 | 3.00 | 3.50 |
+| Beginner | 20.2 | 19..22 | 0.12 | 7.25 | 7.50 |
+| Easy | 21.8 | 17..25 | 0.17 | 8.50 | 8.00 |
+| Normal | 35.0 | 34..36 | 0.55 | 5.00 | 4.62 |
+| Hard | 40.0 | 38..42 | 0.57 | 7.12 | 3.50 |
+| Expert | 40.2 | 37..42 | 0.62 | 4.00 | 7.38 |
+| Legendary | 39.8 | 39..41 | 0.95 | 3.50 | 4.00 |
 
 1v1 head-to-head (row's win rate vs column):
 
 | | Beginner | Easy | Normal | Hard | Expert | Legendary |
 |---|---|---|---|---|---|---|
-| Beginner | - | 0.50 | 0.00 | 0.12 | 0.12 | 0.00 |
-| Easy | 0.50 | - | 0.00 | 0.12 | 0.12 | 0.00 |
-| Normal | 1.00 | 1.00 | - | 0.25 | 0.12 | 0.00 |
+| Beginner | - | 0.38 | 0.00 | 0.12 | 0.12 | 0.00 |
+| Easy | 0.62 | - | 0.00 | 0.12 | 0.12 | 0.00 |
+| Normal | 1.00 | 1.00 | - | 0.25 | 0.50 | 0.00 |
 | Hard | 0.88 | 0.88 | 0.75 | - | 0.38 | 0.00 |
-| Expert | 0.88 | 0.88 | 0.88 | 0.62 | - | 0.50 |
-| Legendary | 1.00 | 1.00 | 1.00 | 1.00 | 0.50 | - |
+| Expert | 0.88 | 0.88 | 0.50 | 0.62 | - | 0.25 |
+| Legendary | 1.00 | 1.00 | 1.00 | 1.00 | 0.75 | - |
 
-Duel length: mean 23.4 min, max 43.4 min. 10-AI FFA lengths (min): [43.2, 39.2, 44.1, 40.2]. 1+9 lengths (min): [41.3, 37.3, 44.1, 41.0]; human stand-in mean place 1.
+Duel length: mean 22.4 min, max 39.2 min. 10-AI FFA lengths (min): [40.2, 41.2, 42.3, 38.4]. 1+9 lengths (min): [37.4, 31.2, 41.1, 25.2]; human stand-in mean place 3.75.
 
 
 ## Interpretation and open issues
 
-* **Ordering.** Solo survival (19.5 / 19.8 / 34.2 / 39.5 / 39.5 / 39.5) and aggregate 1v1 win rate
-  (0.15 / 0.15 / 0.47 / 0.57 / 0.75 / 0.90) are monotone Beginner → Legendary. Every higher level beats
-  every lower one head-to-head except two coin-flips: Beginner = Easy (0.50) and Expert = Legendary
-  (0.50). Solo, Hard/Expert/Legendary all hit the same post-30 wave wall (~39.5); they separate in PvP.
-  Seeds: 4 per pairing and seat — confirm with more seeds and real playtests.
+* **Ordering (after the 9 Dec tuning).** Aggregate 1v1 win rate is monotone Beginner → Legendary
+  (0.12 / 0.17 / 0.55 / 0.57 / 0.62 / 0.95). Solo survival 20.2 / 21.8 / 35.0 / 40.0 / 40.2 / 39.8:
+  Hard, Expert and Legendary all hit the post-30 wall (~40 waves) and differ by less than the seed
+  spread, so they separate in PvP, not solo. Head-to-head every higher level beats every lower one
+  except Normal = Expert (0.50, 8 games). 10-AI FFA mean places (4 games) are not monotone (Hard 7.1);
+  too few games to read. Seeds: 4 per pairing and seat — confirm with more seeds and real playtests.
 * **Beginner vs Easy** are nearly equal solo (~20 waves): both die to the first bosses after their simple
   mazes saturate. If playtests show Easy too close to Beginner, give Beginner `maxUpgradeLevel` 2 or a
   slower `thinkInterval` (1.5 s would exceed the 0.5–1 s guideline, so prefer fewer actions/upgrades).

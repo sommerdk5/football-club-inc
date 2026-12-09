@@ -9,82 +9,82 @@
  "report": {
   "solo": {
    "Beginner": {
-    "mean": 19.5,
+    "mean": 20.2,
     "min": 19,
-    "max": 21,
-    "all": [
-     21,
-     19,
-     19,
-     19
-    ]
-   },
-   "Easy": {
-    "mean": 19.8,
-    "min": 17,
     "max": 22,
     "all": [
      22,
      20,
      20,
+     19
+    ]
+   },
+   "Easy": {
+    "mean": 21.8,
+    "min": 17,
+    "max": 25,
+    "all": [
+     25,
+     22,
+     23,
      17
     ]
    },
    "Normal": {
-    "mean": 34.2,
-    "min": 33,
+    "mean": 35,
+    "min": 34,
     "max": 36,
     "all": [
-     34,
+     35,
      36,
-     33,
-     34
+     34,
+     35
     ]
    },
    "Hard": {
-    "mean": 39.5,
-    "min": 36,
-    "max": 43,
+    "mean": 40,
+    "min": 38,
+    "max": 42,
     "all": [
-     40,
-     36,
-     43,
-     39
-    ]
-   },
-   "Expert": {
-    "mean": 39.5,
-    "min": 39,
-    "max": 41,
-    "all": [
-     39,
-     39,
+     42,
+     38,
      41,
      39
     ]
    },
+   "Expert": {
+    "mean": 40.2,
+    "min": 37,
+    "max": 42,
+    "all": [
+     41,
+     42,
+     41,
+     37
+    ]
+   },
    "Legendary": {
-    "mean": 39.5,
+    "mean": 39.8,
     "min": 39,
-    "max": 40,
+    "max": 41,
     "all": [
      40,
      39,
-     40,
+     41,
      39
     ]
    }
   },
   "duel": {
    "Beginner": {
-    "Easy": 0.5,
+    "Easy": 0.38,
     "Normal": 0.0,
     "Hard": 0.12,
     "Expert": 0.12,
     "Legendary": 0.0
    },
    "Easy": {
-    "Beginner": 0.5,
+    "Beginner": 0.62,
     "Normal": 0.0,
     "Hard": 0.12,
     "Expert": 0.12,
@@ -94,7 +94,7 @@
     "Beginner": 1.0,
     "Easy": 1.0,
     "Hard": 0.25,
-    "Expert": 0.12,
+    "Expert": 0.5,
     "Legendary": 0.0
    },
    "Hard": {
@@ -107,78 +107,78 @@
    "Expert": {
     "Beginner": 0.88,
     "Easy": 0.88,
-    "Normal": 0.88,
+    "Normal": 0.5,
     "Hard": 0.62,
-    "Legendary": 0.5
+    "Legendary": 0.25
    },
    "Legendary": {
     "Beginner": 1.0,
     "Easy": 1.0,
     "Normal": 1.0,
     "Hard": 1.0,
-    "Expert": 0.5
+    "Expert": 0.75
    }
   },
   "duelWinRate": {
-   "Beginner": 0.15,
-   "Easy": 0.15,
-   "Normal": 0.47,
+   "Beginner": 0.12,
+   "Easy": 0.17,
+   "Normal": 0.55,
    "Hard": 0.57,
-   "Expert": 0.75,
-   "Legendary": 0.9
+   "Expert": 0.62,
+   "Legendary": 0.95
   },
   "duelMinutes": {
-   "mean": 23.4,
-   "max": 43.4
+   "mean": 22.4,
+   "max": 39.2
   },
   "ffa": {
    "meanPlacement": {
-    "Easy": 8.75,
-    "Normal": 5.25,
-    "Hard": 7.25,
-    "Expert": 3.75,
-    "Legendary": 3,
-    "Beginner": 7.75
+    "Easy": 8.5,
+    "Normal": 5,
+    "Hard": 7.12,
+    "Expert": 4,
+    "Legendary": 3.5,
+    "Beginner": 7.25
    },
    "meanWaves": {
-    "Easy": 14.2,
-    "Normal": 31.5,
-    "Hard": 20.4,
-    "Expert": 34.2,
-    "Legendary": 36.9,
-    "Beginner": 18
+    "Easy": 13.2,
+    "Normal": 28.1,
+    "Hard": 18.4,
+    "Expert": 31,
+    "Legendary": 33.9,
+    "Beginner": 16.2
    },
    "minutes": [
-    43.2,
-    39.2,
-    44.1,
-    40.2
+    40.2,
+    41.2,
+    42.3,
+    38.4
    ]
   },
   "human": {
    "meanPlacement": {
-    "HUMAN": 1,
+    "HUMAN": 3.75,
     "Easy": 8,
-    "Normal": 5.25,
-    "Hard": 4.25,
-    "Expert": 7.75,
-    "Legendary": 3.5,
-    "Beginner": 8
+    "Normal": 4.62,
+    "Hard": 3.5,
+    "Expert": 7.38,
+    "Legendary": 4,
+    "Beginner": 7.5
    },
    "meanWaves": {
-    "HUMAN": 39.5,
-    "Easy": 16.2,
-    "Normal": 30.1,
-    "Hard": 32.8,
-    "Expert": 17.9,
-    "Legendary": 36.8,
-    "Beginner": 17.5
+    "HUMAN": 32.5,
+    "Easy": 15.8,
+    "Normal": 26.1,
+    "Hard": 28.4,
+    "Expert": 13.5,
+    "Legendary": 32,
+    "Beginner": 16.5
    },
    "minutes": [
-    41.3,
-    37.3,
-    44.1,
-    41.0
+    37.4,
+    31.2,
+    41.1,
+    25.2
    ]
   }
  }

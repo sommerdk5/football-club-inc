@@ -27,3 +27,12 @@
 
 ## Mandatory tests from brief §21 not automatable here
 Multiplayer with 2–10 humans, host leaving, disconnect/reconnect, spectating, rematch; mobile and tablet; screen sizes; load and long-match performance; exploit attempts with a modified client. Procedures: `SETUP.md`.
+
+
+## Studio run log
+
+| Date | Version | Result | By |
+|---|---|---|---|
+| 2026-12-09 | `91defea` (studio test 1) | `[tests] 10 spec files, 76 passed, 0 failed` in Roblox Studio (Run/F8, Windows) | Project owner |
+
+First real execution of the Luau suite. Later commits (balance tuning `0f238bf`+) are not yet run in Studio.

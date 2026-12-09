@@ -418,3 +418,204 @@ samples are empty because every match had ended by ~44 min — the post-30 wall 
 4. **Wave HP budget per primary monster** uses only `hp`, ignoring armour/regen/shield, so waves of
    armoured or healing monsters are effectively stronger; consider an "effective hp" weight per monster.
 5. Expose `AITemplates` through `Config/init.luau` (`Config.AITemplates`).
+
+## 9 Dec tuning (O-1, O-2)
+
+Status: **tested hypothesis from the Python simulator, not a playtested truth.** Owner decisions O-1
+(all four elements competitive, identities kept, identical prices) and O-2 (sent HP follows the wave
+curve) are binding; O-3 (no protection of weak players) is respected: no comeback or anti-pile-on value
+was added. No `.luau` file was changed. Sections 1–8 above describe the pre-O-2 state and are kept for
+history; where they disagree, this section is current.
+
+### Method and sample sizes
+
+* Tool: `tools/balance/run_matrix.py` (see `tools/balance/README.md`). *Before* = `--quick` on the
+  committed config of `27dd879` (O-2 rule, `sentHpWaveFactor` 1.2): **3 seeds** per ordered pairing per
+  maze, 48 FFA seats per player count → `MATRIX_BASELINE.md`. *After* = `--full` on the tuned config:
+  **16 seeds** per ordered pairing per maze (192 games per element cell), all cross-strategy pairs (1 024
+  games per strategy pair), **240 FFA seats** per player count (2/4/6/8/10), 6 418 matches, 93 min on
+  4 cores → `MATRIX_TUNED.md`, `results/matrix_tuned_full.json`. Mazes: `tight_wallwise` (171 towers,
+  path 190) and `loose_wallwise` (68 towers, path 80).
+* Wilson 95 % intervals in parentheses. Before-numbers have intervals of ±15–25 points; after-numbers
+  ±7 points per strategy cell, ±10 per maze cell.
+* Tuning loop: in-memory overrides (`--set-file`, `TowerBase`, `MonsterPatch`), 10 seeds × 2 mazes ×
+  bal/off duels per candidate (~4 min), solo survival per maze, FFA and the monster lab; ~35 candidates.
+  The final candidate is `tools/balance/tuning/o1_o2_final.json` (now applied to Config).
+* **Key observation:** 2-player outcomes are a race (whoever dies first loses), so win rates respond
+  very steeply to small changes: ±5 % tower damage moves an element 20–30 points, and one more
+  surviving wave in a defensive mirror turns into ~80–90 % wins. Exact 50 % per cell is therefore not a
+  realistic tuning target with scripted players; the targets below are pooled values and FFA placement.
+
+### Values changed (before → after) and why
+
+| Where | Value | Before | After | Why |
+|---|---|---|---|---|
+| Towers Fire | damage / range / splash | 10.5 / 2.75 / 35 % | 11.4 / 2.85 / 27 % | Fire won offence mirrors via splash on mass sends but lost long games; some value moved from splash to single-target hits. Still the only area tower (identity). |
+| Towers Water | damage / range / slow / growth | 13 / 2.75 / 25 % 2 s / 1.52 | 12.1 / 3.05 / 30 % 3 s / 1.50 | Water leaked its first 10 minutes (22 lives at min 10 vs Air 42). More reach and a longer, stronger slow make it the control/support tower; lower growth stops it from being the late default. |
+| Towers Earth | damage / cooldown / pierce | 21 / 1.8 s / 50 % (+4 %/lvl, cap 86 %) | 18.85 / 1.4 s / 80 % (cap 98 %) | Earth missed fast early monsters (Runners) with its 1.8 s cooldown; heavier armour pierce makes it the anti-armour/boss tower. |
+| Towers Air | damage / cooldown / chain / range / growth | 7 / 0.5 s / 60 % / 3.0 (+0.1/lvl) / 1.52 | 8.15 / 0.7 s / 50 % / 2.65 (+0.18/lvl) / 1.57 | Air dominated every early game (94 % 2p). Lower raw DPS and short base range; range grows fastest so Air is the longest-range tower from level 6 (4.27 at L10 vs ≤ 3.95). |
+| Elements | minDamageFraction | 0.2 | 0.4 | Flat armour made low-per-hit towers (Air, Fire splash) useless late; Earth keeps its edge via pierce. Beats cycle and 1.5 / 0.75 unchanged. |
+| Monsters | Runner hp / speed | 60 / 2.6 | 70 / 2.3 | Runners (Air) were the main life loss of Earth players, as waves and as cheap counter-sends. |
+| Monsters | Fire el. hp; Magma regen; Air el. hp/speed; Water el. hp; Regenerator hp/cost | 260; 3; 280/2.2; 260; 200/35 | 240; 2; 260/2.0; 290; 220/40 | Even out the counter-sends: each element's cheapest counter-monster should cost a similar effort. |
+| Monsters | Swarm cost | 16 | 24 | With O-2 the swarm became the best minute-5 send (6.3 lives/100 g vs 3.8 next). |
+| Monsters | income of all purchasables | ≈ 14 % of cost | round(cost × 0.27) (Grunt 4, Tank 11, elementals 15, beasts 38) | Offensive play never won a ≥4-player FFA (0/66 seats): sends did not pay back before the post-30 wall. |
+| Economy | sentHpWaveFactor | 1.2 | 1.5 | Sends stay relevant late (O-2) without being unstoppable (see monster lab). |
+| Economy | sentBountyFraction | 0.5 | 0.3 | Defenders recovered too much of the attacker's gold. |
+
+Unchanged: all prices and level costs (identical per element), Waves.json, Match.json, the beats cycle,
+AITemplates.json (AI profiles were not touched; the AI ordering still holds, see `AI.md`).
+
+### 2-player element results (each element vs the other three mono elements, same strategy both sides)
+
+| Strategy | | Fire | Water | Earth | Air |
+|---|---|---|---|---|---|
+| balanced | before (3 seeds) | 50 (34–66) | **22 (12–38)** | **33 (20–50)** | **94 (82–98)** |
+| balanced | after (16 seeds) | **37 (30–44)** | **60 (53–67)** | **59 (52–66)** | 43 (36–50) |
+| offensive | before | **69 (53–82)** | **22 (12–38)** | **14 (6–29)** | **94 (82–98)** |
+| offensive | after | 52 (44–58) | **29 (23–36)** | 45 (38–52) | **74 (67–80)** |
+| defensive | before | 54 (38–69) | **25 (14–41)** | 51 (36–67) | **69 (53–82)** |
+| defensive | after | 44 (37–51) | **70 (63–76)** | 50 (43–57) | **36 (30–43)** |
+| all three pooled | after | 44 | 53 | 51 | 51 |
+
+Bold = flagged (outside 45–55 % and interval excludes 50 %). Per maze (after, balanced): tight F 38 /
+W 68 / E 71 / A 23; loose F 35 / W 53 / E 48 / A 64. Seat-1 win rate 50 % (48–52, n = 2 048).
+
+**Reading.** The 94/22 gap is gone and pooled over strategies every element is 44–53 %. What remains
+is a *timing* split, consistent with the identities: Air is the early/short-game element (strong in
+offence mirrors and on the loose maze, alive at minute 30 in only 25 % of tight balanced duels); Water
+and Earth are long-game elements (strong in defensive/balanced play on the tight maze); Fire is
+slightly weak everywhere except offence (37–52 %). Individual strategy × maze cells still range 8–78 %.
+
+### Mixed builds (balanced, vs all 7 other builds)
+
+| Build | Fire | Water | Earth | Air | Water+Earth | Fire+Air | Water+Fire | All four |
+|---|---|---|---|---|---|---|---|---|
+| before | 46 | 25 | 31 | 84 | 20 | 83 | 25 | 84 |
+| after | 30 (25–34) | 44 (40–49) | 45 (40–50) | 36 (32–41) | 64 (60–69) | 44 (40–49) | 60 (55–64) | **77 (73–81)** |
+
+Mixing now beats mono everywhere, and the Water pairs are the strong two-element builds (Water's support
+identity). All-four is the best build (77 %), as before (84 %). Open question for the owner below.
+
+### Strategies
+
+| 2p cross-strategy (after, n = 1 024 each) | vs defensive | vs balanced | vs offensive |
+|---|---|---|---|
+| defensive | – | 31 (28–34) | 42 (39–45) |
+| balanced | 69 (66–72) | – | 33 (30–36) |
+| offensive | 58 (55–61) | 67 (64–70) | – |
+
+| FFA (after) | 2p win | 4p win / place score | 6p | 8p | 10p |
+|---|---|---|---|---|---|
+| fair share | 50 | 25 / 0.50 | 17 / 0.50 | 12.5 / 0.50 | 10 / 0.50 |
+| defensive | 36 (27–47) | 28 (19–39) / 0.65 | 25 (17–36) / 0.74 | 18 (11–28) / 0.73 | 12 (7–22) / 0.73 |
+| balanced | 53 (42–63) | 21 (13–31) / 0.43 | 6 (3–14) / 0.39 | 6 (3–14) / 0.45 | 5 (2–12) / 0.43 |
+| offensive | 64 (52–75) | 26 (18–37) / 0.43 | 19 (12–29) / 0.36 | 14 (8–23) / 0.33 | 12 (7–21) / 0.35 |
+
+Before (3 seeds, 48 seats): offensive won **0 of 66** FFA seats with 4+ players; defensive won 74 % of
+2p FFA games. After: offence wins its fair share in every player count, and attacking is now the best
+plan in 2p (offensive beats defensive 58 %, balanced 67 %). Defensive play keeps the best *placement*
+in big lobbies (it survives longest) but no longer the most wins. Balanced is the weakest FFA plan at
+6–10 players (5–6 % wins) — it pays for sends without the full income. Sends now matter late: income at
+minute 30 is ~1 000/wave vs ~350 before, and every match still ends at the post-30 wall (mean 2p length
+20 min, 10p 31 min).
+
+### FFA by element (after; placement score 0.5 = fair, CI ±0.12)
+
+| Players | Fire | Water | Earth | Air |
+|---|---|---|---|---|
+| 2 (win %) | 44 (33–55) | 44 (32–57) | 56 (43–67) | 60 (46–73) |
+| 4 | 0.49 | **0.36 (0.25–0.49)** | 0.62 | 0.53 |
+| 6 | 0.56 | **0.34 (0.23–0.46)** | 0.54 | 0.57 |
+| 8 | 0.54 | 0.54 | 0.43 | 0.50 |
+| 10 | 0.54 | 0.41 | 0.51 | 0.54 |
+
+Before: Air 0.71–0.82 at every N, Water 0.30–0.42. After all elements are within 0.43–0.62 except Water
+at 4 and 6 players (0.34–0.36, interval just below 0.5). Water as a *mono* build is the FFA risk; Water
+in a mix is strong.
+
+### Early / mid / late (tight maze, balanced 2p, players alive and their lives)
+
+| | min 10 lives (before → after) | alive at min 30 (before → after) |
+|---|---|---|
+| Fire | 36 → 37 | 0.71 → 0.54 |
+| Water | 22 → 34 | 0.25 → 0.72 |
+| Earth | 21 → 35 | 0.33 → 0.76 |
+| Air | 43 → 38 | 0.90 → 0.25 |
+| All four | 42 → 41 | 1.00 → 0.98 |
+
+The early game is now even (34–38 lives at minute 10 for every mono element). Minute 45 is reached by
+18–45 % of mono players (all four: 80 %); no match ran past ~44 minutes. Solo survival (defensive, 6
+seeds): tight F 40.2 / W 40.0 / E 40.3 / A 36.8 / all four 41.7 (before 38.2 / 38.7 / 38.3 / 36.2 /
+40.2); loose F 20.7 / W 21.8 / E 20.7 / A 26.3 / all four 25.3 (before 20.5 / 16.2 / 19.7 / 28.2 / 20.3).
+
+### Monster value (no dominant send) — `results/monster_value.json`, 3 seeds
+
+Best buy per minute (lives per 100 g): min 5 Swarm 4.2 / Grunt 3.8 / Runner 3.3; min 10 Tank 2.4 /
+Armored 2.2; min 20 Regenerator 1.6 / Splitter 1.6 / Magma 1.4; min 30 Regenerator, Shield, Splitter
+1.0 / Healer 0.97. The top pick is within ~10 % of the next at every minute. Minute 40 could not be
+measured: the reference defender has already died to the wave wall (all monsters 0.2), so the 45+
+"late send" question is answered only by the FFA/duel results above.
+
+### Identity check — `python3 tools/balance/identity_lab.py` (60 towers at L3, tight maze)
+
+HP removed from a pack calibrated so the all-four board removes 50 %; "best" = highest mono board.
+
+| Element | Clearly best against | Evidence |
+|---|---|---|
+| Fire (area + burn) | Neutral groups and fast Air monsters: Grunt, Swarm, Shield, Splitter, Berserker, Runner, Air Elemental, Storm Beast | 0.40–0.54 vs ≤ 0.39 for the others; Fire is the best mono pick against every swarm-type wave. |
+| Water (control/support) | Fire monsters (Fire Elemental 0.54, Magma 0.52) and the Guardian boss (0.50, slow) | Fire+Water beats the mean of its parts on every monster (up to +0.26 HP removed); Earth+Water and Air+Water gain on most monsters (up to +0.15) but lose against Water monsters; Water+Earth / Water+Fire are the strongest two-element builds in PvP (64 % / 60 %). |
+| Earth (heavy hit + pierce) | Water monsters (Healer 0.80, Frost Beast 0.69, Water Elemental 0.60, Regenerator) and the Titan (0.55, armour 10) | Pierce 80–98 % ignores armour; best tower against the boss. |
+| Air (fast + chain + range) | Earth monsters including armoured ones: Tank, Armored, Earth Elemental, Crystal Beast (0.44–0.48) | Strongest early game (min-10 lives) and longest range from L6. Not best against fast monsters: the fixed beats cycle gives that to Fire (Fire beats Air). |
+
+Two identity gaps cannot be closed with values alone: Earth is not the best tower against *armoured
+Earth-element* monsters (the beats cycle makes Air ×1.5 there; Earth's armour edge shows on Neutral
+armour, i.e. bosses), and Air is not best against *fast* monsters (most fast monsters are Air-element).
+See the Logic proposals.
+
+### What is tested vs what needs playtests
+
+* **Tested (simulation, scripted AI, 16 seeds):** the numbers above; prices identical per element and
+  level; the six AI difficulties still order Beginner < … < Legendary in 1v1 (0.12 / 0.17 / 0.55 / 0.57 /
+  0.62 / 0.95, `AI.md`); goldens regenerated (`tests/golden/waves.json` changed because Swarm/Runner hp
+  changed the unit counts).
+* **Needs real playtests:** everything that depends on human behaviour — mazes other than the two AI
+  templates, adaptive element choice, smarter counter-sends (the AI sends Regenerators at Fire although
+  burn stops their regen), focus-firing, and whether 27 % send income feels like a runaway in 2p.
+  Win rates for comparable *human* players will be flatter than the race-like AI duels.
+
+### Remaining risks
+
+1. **Timing split by strategy/maze** (Air early, Water/Earth late): Air 23 % in tight balanced duels and
+   8 % in tight defensive mirrors; Water 27–31 % in offence mirrors. Pooled values are fair, single
+   cells are not.
+2. **Fire slightly weak** (37–52 % in 2p mirrors; fine in FFA, 0.49–0.56).
+3. **Mono Water in 4–6-player FFA** (placement 0.34–0.36).
+4. **Offence strongest in 2p** (beats defensive 58 %, balanced 67 %); balanced weakest in large FFAs.
+   A send income of ~22 % (instead of 27 %) is the obvious next lever; not yet measured with --full.
+5. **All-four mix is the best build** (77 %); mono builds are viable but worse in 2p.
+6. **Bosses are a flat tax**: in duels almost every player leaks the wave-10/20/30 Titan and the
+   Guardians (5–10 lives each) regardless of element; they compress games but do not separate elements.
+7. **Runaway**: income ~1 000/wave at minute 30 (3× before); harmless now because the post-30 wall ends
+   every match by ~44 min, but it would matter if games became longer.
+
+### Logic changes recommended (for the lead; not implemented — no `.luau` edited)
+
+1. **Water "soak" debuff**: slowed monsters take +X % damage from other elements (new
+   `special.vulnerablePct`). Makes Water's support identity explicit and lets mono Water be weaker but
+   mixes stronger without touching damage.
+2. **Earth bonus vs armour/bosses**: e.g. `special.bossMult` or pierce also stripping shields, so Earth
+   is the clear anti-armour pick even against Earth-element armoured monsters.
+3. **Air bonus vs fast monsters**: `special.fastBonus` (damage × k when monster speed > threshold) to give
+   Air its "strong vs fast/fragile" identity, which the beats cycle currently gives to Fire.
+4. **AI counter-send** (`Logic/AI`): skip regenerating monsters against Fire towers (burn blocks regen);
+   the current choice understates attacks against Fire players.
+5. Expose the sent-lane spacing (`Economy.sentSpawnSpacing`, recommendation 8.3 above) — area-vs-single
+   target balance in offence mirrors depends on it.
+
+### Open questions for the owner
+
+1. Is an "all-four mix is best, mono viable" outcome acceptable, or should mono builds reach parity with
+   mixes?
+2. Is a timing identity (Air strongest early/short games, Water/Earth strongest long games) acceptable
+   as long as pooled win rates are fair?
+3. Should attacking be the best 2p plan (current) or only equal to defence (lower send income to ~22 %)?
