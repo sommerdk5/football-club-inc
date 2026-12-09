@@ -619,3 +619,186 @@ See the Logic proposals.
 2. Is a timing identity (Air strongest early/short games, Water/Earth strongest long games) acceptable
    as long as pooled win rates are fair?
 3. Should attacking be the best 2p plan (current) or only equal to defence (lower send income to ~22 %)?
+
+
+## 9 Dec tuning round 2
+
+Status: **tested hypothesis from the Python simulator, not playtested.** Same rules as round 1: O-1
+(identities kept, identical prices, balance through damage/range/speed/specials/strengths) and O-2 (sent HP
+follows `Waves.sentHpMult`, unchanged here) are binding. Value changes only: no `.luau` file and no simulator
+logic was changed (the round-2 run already includes the lead's `sim/board.py` alive-cap spawn-timer fix,
+commit `b16f504`). Config schema unchanged. Round 1 ("R1") = the section above; round 2 = "R2".
+
+### Method and sample sizes
+
+* Probes: `run_matrix.py --only builds,strategies --seeds 3 --set-file …` (576 matches, ~10 min each), two
+  candidates, compared against the same seeds 1–3 of the R1 full run. With 3 seeds an element cell has
+  n = 36 (±16 points), so the probes only catch large effects — the final numbers below are the full run.
+* Final: `python3 tools/balance/run_matrix.py --full --out docs/balance/results/matrix_r2_full.json --md
+  docs/balance/MATRIX_TUNED_R2.md` on the applied Config: **16 seeds** per ordered pairing per maze
+  (n = 192 per element cell, 448 per build row, 1 024 per cross-strategy cell), **240 FFA seats** per player
+  count, 6 418 matches, 106 min on 4 cores (round 1: 93 min). Before = `results/matrix_tuned_full.json`
+  (identical design and seeds), so before/after differences are paired by seed.
+* Wilson 95 % intervals in parentheses; **bold** = outside 45–55 % and the interval excludes 50 %.
+* Overrides for reproduction: `tools/balance/tuning/o1_r2_final.json` (relative to the R1 Config).
+
+### Values changed in round 2 (before → after) and why
+
+| Where | Value | Round 1 | Round 2 | Why |
+|---|---|---|---|---|
+| Towers Fire | damage (L1) | 11.4 | 11.8 (+3.5 %) | Fire was ~30 % vs all builds and 37 % in balanced mono duels. Identity unchanged (still the only area tower, still best vs swarms/fast monsters in the identity lab). A 12.0 probe overshot (Fire 81–83 % in def/off mirrors, 3 seeds). |
+| Towers Water | damage (L1) / growth / slow | 12.1 / 1.50 / 30 % | 12.4 / 1.49 / 27 % | Water lost offence mirrors (29 %) but won defensive ones (70 %): a little power moved to the early levels. The slow is the engine of the Water pairs and the all-four mix (77 %), so it was cut 3 points; slow still grows +2 %/level (cap 43 %) and lasts 3 s+. |
+| Towers Air | damage growth | 1.57 | 1.58 | Air was 23 % (balanced) / 8 % (defensive) on the long tight maze but 64 % on the loose maze; +1 point growth adds ~5 % at L10 and nothing at L1, so the short-game strength is untouched. Range per level kept (Air keeps the longest range from L6). |
+| Monsters | income of all purchasables | round(cost × 0.27) | round(cost × 0.22) (Grunt/Runner 3, Swarm 5, Armored 7, Tank/Regenerator/Shield 9, Healer 10, Splitter 11, elementals 12, Berserker 15, beasts 31) | Offence beat defensive 58 % and balanced 67 % in 2p — the lever named in round 1. |
+
+Unchanged: all prices and level costs (identical per element), beats cycle and strong/weak multipliers
+(1.5 / 0.75), minDamageFraction 0.4, Waves.json (O-2 curve), Economy.json, Match.json, AITemplates.json, every
+`.luau` file and the simulator logic. Config schema unchanged (no keys added or removed).
+
+Rejected in the probes (3 seeds, builds + def/off mirrors, `tools/balance/run_matrix.py --set-file`):
+* **strongMult 1.5 → 1.4, weakMult 0.75 → 0.8** (to make coverage less valuable and so weaken the
+  all-four mix): all-four did *not* drop (83 → 85 % on the same seeds) while mono Air collapsed
+  (10 % vs all builds) because Air's niche is the ×1.5 against armoured Earth monsters. The mix's edge is
+  not the beats coverage.
+* **Air base 8.15 → 7.9 with growth 1.59 and rangePerLevel 0.18 → 0.15**: Air fell further (14 % balanced
+  mono). Range is part of what Air wins with on the loose maze; it was kept.
+* **Fire 12.0**: overshoots (see above). 11.7 in the second probe was still low in balanced builds (25 %);
+  11.8 is the interpolation.
+
+### 2-player element results (each mono element vs the other three, same strategy both sides)
+
+| Strategy | | Fire | Water | Earth | Air |
+|---|---|---|---|---|---|
+| balanced | R1 | **37 (30–44)** | **60 (53–67)** | **59 (52–66)** | 43 (36–50) |
+| balanced | R2 | **58 (51–65)** | 49 (42–56) | 56 (49–63) | **38 (31–45)** |
+| offensive | R1 | 52 (45–59) | **29 (23–36)** | 45 (38–52) | **74 (67–80)** |
+| offensive | R2 | 53 (46–60) | **30 (24–36)** | **42 (35–49)** | **75 (68–81)** |
+| defensive | R1 | 44 (37–51) | **70 (63–76)** | 50 (43–57) | **36 (29–43)** |
+| defensive | R2 | **61 (54–68)** | 55 (48–62) | 47 (40–54) | **38 (31–45)** |
+
+Per maze (R1 → R2, point estimates):
+
+Seat-1 win rate over all build matches: 50 (47–52) n = 2 048 (tight 51, loose 48) — no seat bias.
+
+### Builds (balanced, vs all 7 other builds)
+
+| Strategy | maze | Fire | Water | Earth | Air |
+|---|---|---|---|---|---|
+| balanced | tight | 39 → 74 | 68 → 46 | 71 → 67 | 23 → 14 |
+| balanced | loose | 35 → 42 | 53 → 52 | 48 → 45 | 64 → 61 |
+| offensive | tight | 36 → 43 | 27 → 39 | 59 → 42 | 77 → 77 |
+| offensive | loose | 67 → 64 | 31 → 21 | 31 → 43 | 71 → 73 |
+| defensive | tight | 57 → 73 | 78 → 60 | 56 → 56 | 8 → 10 |
+| defensive | loose | 31 → 49 | 61 → 49 | 44 → 38 | 64 → 65 |
+
+### Strategies
+
+| Build (balanced, vs 7 others) | Fire | Water | Earth | Air | Water+Earth | Fire+Air | Water+Fire | All four |
+|---|---|---|---|---|---|---|---|---|
+| R1 | **29 (25–34)** | **44 (40–49)** | **45 (40–49)** | **36 (32–41)** | **64 (60–69)** | **44 (40–49)** | **60 (55–64)** | **77 (73–81)** |
+| R2 | **42 (37–46)** | **42 (37–46)** | **44 (40–49)** | **30 (26–35)** | **58 (53–62)** | 54 (50–59) | 50 (45–54) | **80 (76–84)** |
+
+| 2p cross-strategy (row win %) | | vs defensive | vs balanced | vs offensive |
+|---|---|---|---|---|
+| defensive | R1 | – | **31 (28–34)** | **42 (39–45)** |
+| defensive | R2 | – | **32 (29–35)** | 55 (52–58) |
+| balanced | R1 | **69 (66–72)** | – | **33 (30–36)** |
+| balanced | R2 | **68 (65–71)** | – | 46 (43–49) |
+| offensive | R1 | **58 (55–61)** | **67 (64–70)** | – |
+| offensive | R2 | 45 (42–48) | 54 (51–57) | – |
+
+FFA by strategy: win % (Wilson 95 %) / placement score (0.5 = fair)
+
+| Players | fair | | defensive | balanced | offensive |
+|---|---|---|---|---|---|
+| 2 | 50.0 | R1 | 36 (27–47) / 0.36 | 53 (42–63) / 0.53 | 64 (52–75) / 0.64 |
+| 2 | 50.0 | R2 | 47 (36–57) / 0.47 | 54 (44–64) / 0.54 | 49 (38–61) / 0.49 |
+| 4 | 25.0 | R1 | 28 (19–39) / 0.65 | 21 (13–31) / 0.43 | 27 (18–37) / 0.43 |
+| 4 | 25.0 | R2 | 35 (25–46) / 0.72 | 30 (22–41) / 0.51 | 11 (6–19) / 0.29 |
+| 6 | 16.7 | R1 | 25 (17–35) / 0.74 | 6 (3–14) / 0.39 | 19 (12–29) / 0.36 |
+| 6 | 16.7 | R2 | 29 (20–39) / 0.77 | 9 (4–17) / 0.42 | 12 (7–22) / 0.31 |
+| 8 | 12.5 | R1 | 18 (11–28) / 0.73 | 6 (3–14) / 0.45 | 14 (8–23) / 0.33 |
+| 8 | 12.5 | R2 | 20 (13–30) / 0.76 | 9 (4–17) / 0.48 | 9 (4–17) / 0.27 |
+| 10 | 10.0 | R1 | 12 (7–22) / 0.73 | 5 (2–12) / 0.43 | 12 (7–21) / 0.35 |
+| 10 | 10.0 | R2 | 18 (11–27) / 0.76 | 4 (1–11) / 0.48 | 9 (4–17) / 0.27 |
+
+Mean match length: 2p builds 23.0 → 23.3 min, 2p strategies 20.5 → 20.9, FFA 10p 31.1 → 31.7 min.
+Tight maze, balanced builds (min-10 lives / share alive at min 30): Fire 37 / 0.34 → 39 / 0.51, Water
+34 / 0.45 → 33 / 0.44, Earth 35 / 0.44 → 35 / 0.43, **Air 38 / 0.09 → 38 / 0.04**, all four 41 / 0.57 →
+42 / 0.62.
+
+### Reading — what improved, what did not
+
+| Problem (task list) | R1 | R2 | Verdict |
+|---|---|---|---|
+| Mono Fire ~30 % vs all builds | 29 (25–34) | 42 (37–46) | **Improved**, now level with mono Water/Earth (42/44). Fire mirrors 53–61 %; tight-maze Fire is now strong (74 % balanced, 73 % defensive) while loose Fire stays 42–64 %. FFA placement 0.58–0.61 (slightly above fair at 4–10 players). |
+| Offence too strong in 2p | off beats def 58, bal 67 | off vs def **45 (42–48)**, vs bal 54 (51–57) | **Fixed in 2p** (send income 27 % → 22 %). 2p FFA: def 47 / bal 54 / off 49. |
+| Balanced weakest in 6–10 FFA | wins 5–6 %, place 0.39–0.45 | wins 4–9 %, place 0.42–0.48 | **Slightly better placement, wins still below fair** (fair 10–17 %). |
+| Water 27–31 % in offence mirrors | 29 (23–36) | **30 (24–36)** | **Not fixed.** Tight 27 → 39, loose 31 → 21. Water's defensive dominance is gone (70 → 55) and balanced is fair (49), so the long-game bias is reduced; the offence gap remains. |
+| Air 8–23 % on tight balanced duels | tight bal 23, def 8 | tight bal **14**, def **10** | **Not fixed, slightly worse** (Air vs all builds 36 → 30). Loose maze Air is still 61–73 %. Air is alive at minute 30 in 4 % of tight balanced duels. |
+| All-four mix dominant (77 %) | 77 (73–81) | **80 (76–84)** | **Not fixed.** The slow cut weakened the Water pairs (64 → 58, 60 → 50), not the all-four mix. |
+| New: offence weak in large FFA | place 0.33–0.43 | place **0.27–0.31**, wins 9–12 % (fair 10–25 %) | **Regression.** With 22 % income an attacker pays for sends that no longer pay back in a 4–10-player lobby; 4p offence wins 11 % (6–19) vs fair 25 %. |
+
+**Net:** round 2 fixes Fire and the 2p strategy triangle, keeps the identity lab unchanged
+(`results/identity_r2.json`: the "best against" lists per element are identical to round 1), and makes no
+progress on Air on long mazes, Water in offence mirrors and the all-four mix. The send-income lever trades
+"offence too strong in 2p" for "offence too weak in big FFAs": 22 % is about right for duels and too low for
+≥ 4 players; a single value cannot satisfy both with the current send/targeting rules. Pooled over the
+three mirror strategies, the elements are Fire 57, Water 45, Earth 48, Air 50 (R1: 44 / 53 / 51 / 51).
+
+### Monster value (`results/monster_value_r2.json`, 3 seeds)
+
+Best buy per minute (lives per 100 g): min 5 Swarm 4.6 / Shield 3.9 / Grunt 3.6; min 10 Armored 2.7 / Tank,
+Splitter 2.5; min 20 Armored 2.0 / Regenerator 2.0 / Tank 1.5; min 30 ~0.95–0.97 for most monsters. The
+min-5 Swarm is now ~19 % above the next pick (R1: within ~10 %) — watch in playtests; not changed because
+Swarm cost/HP were tuned in R1 and the effect is early-only.
+
+### AI ladder (`run_ai.py`, `results/ai_r2.json`, `results/ai_r2_duel8.json`, see `AI.md`)
+
+1v1 aggregate, 4 seeds: 0.12 / 0.15 / 0.60 / 0.53 / 0.68 / 0.93; 8 seeds (duel only): 0.12 / 0.16 / 0.56 /
+0.56 / 0.65 / 0.94 (Beginner → Legendary). Head-to-head every higher difficulty beats every lower one at
+8 seeds (Hard–Normal 0.62, Expert–Hard 0.56, Legendary–Expert 0.69). Normal and Hard tie on the aggregate
+(R1 0.55 / 0.57 was already within noise) and separate in solo survival (35.0 vs 39.8 waves). **Ordering
+holds**, Normal/Hard gap small as before. Goldens regenerated (`tests/golden/waves.json`: only
+`configSha256_16` changed — unit counts unchanged); `TOWERS.md` / `MONSTERS.md` regenerated.
+
+### Remaining risks (round 2)
+
+1. **Air on long mazes** (tight: 10–14 % in defensive/balanced mirrors, alive at min 30 in 4 %); Air vs all
+   builds 30 % (26–35). Air remains the short-game/loose-maze element (offence 75 %, loose 61–73 %). On
+   the 171-tower maze its chain/range identity does not scale. Values tried in the probes (growth 1.59,
+   lower base, less range growth) made it worse overall; a +1 point growth change was too small to show.
+2. **All-four mix 80 %** — not a beats-coverage effect (lowering strong/weak multipliers did not reduce it)
+   and not mainly the slow. Likely the AI build itself (four specials + the right element for every
+   wave/send) — see logic recommendations.
+3. **Water 30 % in offence mirrors** (and 0.37–0.38 FFA placement at 4–6 players); fair elsewhere.
+4. **Offence in ≥ 4-player FFA** now weak (placement 0.27–0.31) — regression from the income cut.
+5. **Fire strong on the tight maze** (73–74 % in def/bal mirrors) — the new Fire value could overshoot once
+   Air/Water are fixed; Fire is very sensitive (+5 % damage = +25–45 points in the probes).
+6. Response to values is steep (race-like AI duels); 2p single cells move ±20 points per few % of damage.
+   Individual strategy × maze cells still span 10–77 %.
+
+### Logic changes recommended (for the lead; not implemented)
+
+In addition to the round-1 list (Water soak debuff, Earth vs armour/bosses, Air vs fast, AI counter-send,
+expose sent-lane spacing):
+
+1. **Lobby-size-dependent send income** (e.g. `Economy.sendIncomeByPlayers` or income × f(alive players)):
+   the only way to have offence fair both in 2p (needs ~22 %) and in 4–10p FFA (needs ~27 %+). Needs a new
+   key, so it was not done here (schema frozen).
+2. **Air late scaling that is not raw damage**: e.g. chain targets every 2 levels instead of 3, or chain
+   damage not decaying on armoured targets — gives Air a long-maze game without touching its early power.
+3. **Diminishing returns for mixed boards** or AI review of the all-four build (it cycles elements and so
+   always has the beats ×1.5 *and* every special). Options: a small per-element "attunement" bonus for
+   towers of the same element (mono identity), or make the scripted mix less perfect. Needs logic.
+4. **Water vs mass sends**: slow that applies to a small area (`special.slowRadius`) would give Water an
+   answer to offence rushes without more damage.
+
+### Open questions for the owner (round 2)
+
+1. Send income: keep 22 % (fair 2p, offence weak in big FFAs) or go back towards 25–27 % (FFA fair, 2p
+   offence-favoured)? Or approve a lobby-size-dependent income (new config key)?
+2. Is "Air = short game / open mazes, weak on very long mazes" acceptable as an identity (players can
+   adapt their maze), or must Air be competitive on the 171-tower maze too (needs a logic change)?
+3. The all-four mix is 80 % against scripted builds. Accept as "adaptation wins", or ask for a logic
+   mechanism that rewards mono builds (attunement) — values alone did not move it?
