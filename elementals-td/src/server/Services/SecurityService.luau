@@ -417,6 +417,17 @@ function SecurityService.on(name: string, handler: (Player, any) -> (), onReject
 	rejectHandlers[name] = onReject
 end
 
+-- Takes one token from a remote's rate bucket on behalf of another entry point to the same action
+-- (e.g. joining a box by stepping on its pad shares the LobbyJoinBox budget). An empty bucket
+-- returns false WITHOUT a violation: the caller simply ignores the attempt.
+function SecurityService.consume(player: Player, name: string): boolean
+	local r = record(player)
+	if r.kicked then
+		return false
+	end
+	return allow(r, name)
+end
+
 -- Lets other services report suspicious behaviour that only they can detect (e.g. touch spam).
 function SecurityService.report(player: Player, reason: string, points: number?)
 	violation(player, record(player), reason, points or SCORE_INVALID)
