@@ -190,8 +190,6 @@ return {
 	LOBBY_MENU = "Menu",
 	LOBBY_HIDE_MENU = "Hide",
 	LOBBY_KEY_HINT = "{label} ({key})",
-	LOBBY_EXPAND = "Show the big menu",
-	LOBBY_COMPACT = "Show the side menu",
 	LOBBY_WALK_HINT = "Walk onto a coloured pad to join a match",
 	LOBBY_IN_BOX = "You are in Box {n} · {seats}/{max}",
 	LOBBY_SECTION_BOX = "{title} · Box {n}",

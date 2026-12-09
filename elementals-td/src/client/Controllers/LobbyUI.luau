@@ -290,7 +290,7 @@ local function joinButton(parent: Instance, box: any, i: number, suggested: bool
 	Ui.setEnabled(join, enabled)
 end
 
-local refreshChrome: (() -> ())? = nil -- set in start: status bar, hint, headers, pad marker
+local refreshChrome: (() -> ())? = nil -- = updateChrome (views section): status bar, hint, headers, pad marker
 
 local function refreshBoxes()
 	for _, ch in boxList:GetChildren() do
@@ -356,7 +356,7 @@ local function refreshBoxes()
 				LayoutOrder = if isMine then 0 else i,
 			}, boxList)
 			Ui.corner(row, 10)
-			local rightW = if isMine then 0 else 96
+			local rightW = if mine == nil then 96 else 0 -- room for Join (only shown while in no box)
 			Ui.label(row, title .. "   " .. seats .. "/" .. max, {
 				Position = UDim2.fromOffset(10, 6),
 				Size = UDim2.new(1, -(20 + rightW), 0, 22),
@@ -491,11 +491,292 @@ function LobbyUI.openTutorial()
 	tutorial.Visible = true
 end
 
+-- ===== toasts ============================================================================
+
+local function toastKind(key: string): string?
+	if key == "BOX_JOINED" or key == "BOX_SWITCHED" or key == "AUTO_JOINED_BOX" then
+		return "good"
+	elseif key == "BOX_FULL" or key == "BOX_BUSY" or string.sub(key, 1, 4) == "ERR_" then
+		return "bad"
+	end
+	return nil
+end
+
+-- Same look as Hud.toast (the HUD ScreenGui is disabled in the lobby). Keeps the newest three.
+function LobbyUI.toast(text: string, kind: string?)
+	local color = if kind == "bad" then Ui.Theme.bad elseif kind == "good" then Ui.Theme.good else Ui.Theme.text
+	local t = Ui.label(toastList, text, {
+		Size = UDim2.fromOffset(0, 38),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 0.04,
+		BackgroundColor3 = Ui.Theme.panel,
+		Font = Ui.FONT_BOLD,
+		TextSize = 17,
+		TextColor3 = color,
+		TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		LayoutOrder = os.clock() * 1000 // 1,
+	})
+	Ui.corner(t, 10)
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, t)
+	local labels = {}
+	for _, ch in toastList:GetChildren() do
+		if ch:IsA("GuiObject") then
+			table.insert(labels, ch)
+		end
+	end
+	table.sort(labels, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	for i = 1, #labels - 3 do
+		labels[i]:Destroy()
+	end
+	task.delay(3, function()
+		if t.Parent then
+			t:Destroy()
+		end
+	end)
+end
+
+-- ===== own pad marker (client-only Highlight + billboard) =================================
+
+local function padPart(id: any): BasePart?
+	local world = workspace:FindFirstChild("World")
+	local lobbyFolder = world and world:FindFirstChild("Lobby")
+	local folder = lobbyFolder and lobbyFolder:FindFirstChild("Box" .. tostring(id))
+	local pad = folder and folder:FindFirstChild("Pad")
+	return if pad and pad:IsA("BasePart") then pad else nil
+end
+
+local function refreshPadMarker()
+	local pad = if currentMine ~= nil and gui.Enabled then padPart(currentMine.id) else nil
+	if not pad then
+		if padHighlight then
+			padHighlight.Parent = nil
+		end
+		if padTag then
+			padTag.Parent = nil
+		end
+		return
+	end
+	local hl = padHighlight
+	if not hl then
+		hl = Ui.make("Highlight", {
+			Name = "ETD_MyBox",
+			FillColor = Color3.new(1, 1, 1),
+			FillTransparency = 0.55,
+			OutlineColor = Color3.new(1, 1, 1),
+			OutlineTransparency = 0,
+			DepthMode = Enum.HighlightDepthMode.Occluded,
+		})
+		padHighlight = hl
+	end
+	local tag = padTag
+	if not tag then
+		tag = Ui.make("BillboardGui", {
+			Name = "ETD_MyBoxTag",
+			Size = UDim2.fromOffset(170, 40),
+			StudsOffset = Vector3.new(0, 4, 0),
+			MaxDistance = 220,
+			LightInfluence = 0,
+			AlwaysOnTop = false,
+		})
+		local l = Ui.label(tag, "★ " .. Ui.t("YOUR_BOX"), {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Ui.Theme.accent,
+			TextColor3 = Color3.new(1, 1, 1),
+			Font = Ui.FONT_BOLD,
+			TextSize = 22,
+			TextWrapped = false,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		})
+		Ui.corner(l, 10)
+		padTag = tag
+	end
+	if hl then
+		hl.Adornee = pad
+		hl.Parent = pad
+	end
+	if tag then
+		tag.Adornee = pad
+		tag.Parent = pad
+	end
+end
+
+-- ===== views =============================================================================
+
+local function toolbarWidth(): number
+	local n = if view == "hidden" then 2 else 3 -- ⤢ is hidden with the menu
+	return MENU_W + n * (Ui.TAP + 6)
+end
+
+local function relayout(L: any)
+	local W, H = L.width, L.height
+	local tw = toolbarWidth()
+	toolbar.Size = UDim2.fromOffset(tw, Ui.TAP)
+
+	-- Full view (the original two-panel menu). Wide screens: header right of the chat window,
+	-- match list below it; the header ends left of the toolbar.
+	local hx = if L.chatRight > 0 then L.chatRight + 8 else 16
+	header.Position = UDim2.fromOffset(hx, 10)
+	header.Size = UDim2.new(1, -(hx + 16 + tw + 8), 0, 70)
+	local boxTop = if L.chatRight > 0 then math.max(90, L.chatBottom + 8) else 90
+	boxesPanel.Position = UDim2.fromOffset(16, boxTop)
+	if L.compact then
+		boxesPanel.Size = UDim2.new(0.56, -24, 1, -(boxTop + 16))
+		soloPanel.Size = UDim2.new(0.44, -8, 1, -106)
+	else
+		boxesPanel.Size = UDim2.new(0.6, -24, 1, -(boxTop + 16))
+		soloPanel.Size = UDim2.new(0.4, -8, 1, -106)
+	end
+
+	-- Compact view: side panel under the toolbar (right side: the chat sits top-left), two
+	-- accordion sections; with both closed it shrinks to its two headers.
+	local sideW = math.min(SIDE_W, math.floor(W * 0.45))
+	local top = 10 + Ui.TAP + 8
+	local gap = 6
+	local panelH = if section then H - top - 16 else 2 * Ui.TAP + gap + 20
+	sidePanel.Size = UDim2.fromOffset(sideW, panelH)
+	local innerH = panelH - 20 -- minus padding
+
+	-- The match list and the solo controls are shared by both views and re-parented.
+	if view == "full" then
+		boxList.Parent = boxesPanel
+		boxList.Position = UDim2.fromOffset(0, 32)
+		boxList.Size = UDim2.new(1, 0, 1, -32)
+		boxList.Visible = true
+		soloBody.Parent = soloPanel
+		soloBody.Position = UDim2.fromOffset(0, 36)
+		soloBody.Size = UDim2.new(1, 0, 1, -36)
+		soloBody.Visible = true
+		soloContent.Size = UDim2.new(1, -8, 0, math.max(SOLO_H, H - 106 - 24 - 36))
+	else
+		boxList.Parent = sidePanel
+		soloBody.Parent = sidePanel
+		local y = 0
+		matchesHead.Position = UDim2.fromOffset(0, y)
+		y += Ui.TAP + gap
+		boxList.Visible = section == "matches"
+		if section == "matches" then
+			local bodyH = math.max(0, innerH - y - Ui.TAP)
+			boxList.Position = UDim2.fromOffset(0, y)
+			boxList.Size = UDim2.new(1, 0, 0, math.max(0, bodyH - gap))
+			y += bodyH
+		end
+		soloHead.Position = UDim2.fromOffset(0, y)
+		y += Ui.TAP + gap
+		soloBody.Visible = section == "solo"
+		if section == "solo" then
+			local bodyH = math.max(0, innerH - y)
+			soloBody.Position = UDim2.fromOffset(0, y)
+			soloBody.Size = UDim2.new(1, 0, 0, bodyH)
+			soloContent.Size = UDim2.new(1, -8, 0, math.max(SOLO_H, bodyH))
+		end
+	end
+
+	-- Hint / status bar / toasts, centred in the area the panels leave free. Phones: at the top
+	-- (thumbstick and jump button are at the bottom); PC: bottom centre (chat is top-left).
+	local atTop = L.touch or L.compact
+	local freeL, freeR = 16, W - 16
+	if view == "compact" then
+		freeR -= sideW + 8
+	end
+	if atTop then
+		freeR = math.min(freeR, W - 16 - tw - 8)
+	end
+	local freeW = math.max(200, freeR - freeL)
+	local cx = freeL + (freeR - freeL) / 2
+	local barH = Ui.TAP + 12
+	statusBar.Size = UDim2.fromOffset(math.min(440, freeW), barH)
+	toastList.Size = UDim2.fromOffset(math.min(600, freeW), 130)
+	if atTop then
+		statusBar.AnchorPoint = Vector2.new(0.5, 0)
+		statusBar.Position = UDim2.fromOffset(cx, 10)
+		hintLabel.AnchorPoint = Vector2.new(0.5, 0)
+		hintLabel.Position = UDim2.fromOffset(cx, 18)
+		toastList.AnchorPoint = Vector2.new(0.5, 0)
+		toastList.Position = UDim2.fromOffset(cx, 10 + barH + 8)
+		toastLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+	else
+		statusBar.AnchorPoint = Vector2.new(0.5, 1)
+		statusBar.Position = UDim2.fromOffset(cx, H - 16)
+		hintLabel.AnchorPoint = Vector2.new(0.5, 1)
+		hintLabel.Position = UDim2.fromOffset(cx, H - 24)
+		toastList.AnchorPoint = Vector2.new(0.5, 1)
+		toastList.Position = UDim2.fromOffset(cx, H - 16 - barH - 8)
+		toastLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	end
+
+	tutorial.Size = UDim2.fromOffset(math.min(560, W - 24), math.min(260, H - 24))
+end
+
+-- Texts and visibility that depend on the view, the open section and the own box.
+local function updateChrome()
+	local keyed = function(label: string): string
+		if Ui.layout.touch then
+			return label
+		end
+		return Ui.t("LOBBY_KEY_HINT", { label = label, key = "M" })
+	end
+	menuBtn.Text = if view == "hidden" then "☰ " .. keyed(Ui.t("LOBBY_MENU")) else "✕ " .. keyed(Ui.t("LOBBY_HIDE_MENU"))
+	sizeBtn.Text = if view == "full" then "⤡" else "⤢"
+	local mine = currentMine
+	local mt = Ui.t("MATCH_BOXES", nil, "Matches")
+	if mine ~= nil then
+		mt = Ui.t("LOBBY_SECTION_BOX", { title = mt, n = mine.id })
+	end
+	matchesHead.Text = (if section == "matches" then "▾ " else "▸ ") .. mt
+	soloHead.Text = (if section == "solo" then "▾ " else "▸ ") .. Ui.t("SOLO", nil, "Solo")
+	-- "You are in Box n" + Leave whenever the match list itself is not on screen.
+	local showBox = mine ~= nil and (view == "hidden" or (view == "compact" and section ~= "matches"))
+	statusBar.Visible = showBox
+	if mine ~= nil and showBox then
+		local seats = #(mine.players or {}) + #botsOf(mine)
+		statusLabel.Text = Ui.t("LOBBY_IN_BOX", { n = mine.id, seats = seats, max = mine.max or Config.Match.maxPlayers })
+		Ui.setEnabled(statusLeave, not isBusy(boxStatus(mine)))
+	end
+	hintLabel.Visible = mine == nil and view == "hidden"
+	refreshPadMarker()
+end
+refreshChrome = updateChrome
+
+local function applyView()
+	header.Visible = view == "full"
+	boxesPanel.Visible = view == "full"
+	soloPanel.Visible = view == "full"
+	sidePanel.Visible = view == "compact"
+	sizeBtn.Visible = view ~= "hidden"
+	refreshBoxes() -- row geometry depends on the view; also runs updateChrome
+	relayout(Ui.layout)
+end
+
+local function setView(v: string)
+	if v ~= "hidden" then
+		lastOpenView = v
+	end
+	view = v
+	applyView()
+end
+
+local function toggleMenu()
+	setView(if view == "hidden" then lastOpenView else "hidden")
+	ctx.Audio.play("ui_click")
+end
+
+local function toggleSection(name: string)
+	section = if section == name then nil else name
+	relayout(Ui.layout)
+	updateChrome()
+	ctx.Audio.play("ui_click")
+end
+
 -- ===== start =============================================================================
 
 local function refreshVisible()
 	local S = ctx.State
 	gui.Enabled = S.mode == "lobby" and S.lobby ~= nil
+	refreshPadMarker()
 end
 
 function LobbyUI.start(c)
@@ -503,25 +784,45 @@ function LobbyUI.start(c)
 	gui, root = Ui.screen("ETD_Lobby", 1)
 	gui.Enabled = false
 
-	local header = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 70) }, root)
-	local titleBack = Ui.panel(header, { Size = UDim2.new(1, -200, 1, 0), BackgroundTransparency = 0.12 })
-	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingTop = UDim.new(0, 2) }, titleBack)
-	Ui.label(titleBack, Ui.t("GAME_TITLE"), { Size = UDim2.new(1, 0, 0, 40), Font = Ui.FONT_BOLD, TextSize = 34, TextColor3 = Ui.Theme.accent, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd })
-	Ui.label(titleBack, Ui.t("SLOGAN"), { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 24), Font = Ui.FONT_BOLD, TextSize = 17, TextColor3 = Ui.Theme.textDim, TextTruncate = Enum.TextTruncate.AtEnd })
-	local hb = Ui.make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(190, Ui.TAP) }, header)
-	Ui.list(hb, true, 6, Enum.HorizontalAlignment.Right)
-	Ui.button(hb, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 1 }, LobbyUI.openTutorial)
-	Ui.button(hb, "⚙", {
+	-- Toolbar, top right, always visible: Menu/Hide, ⤢ (big menu), ?, ⚙.
+	toolbar = Ui.make("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 10),
+		Size = UDim2.fromOffset(MENU_W + 3 * (Ui.TAP + 6), Ui.TAP),
+		ZIndex = 3,
+	}, root)
+	Ui.list(toolbar, true, 6, Enum.HorizontalAlignment.Right)
+	menuBtn = Ui.button(toolbar, "", { Size = UDim2.fromOffset(MENU_W, Ui.TAP), TextSize = 17, LayoutOrder = 0 }, toggleMenu)
+	sizeBtn = Ui.button(toolbar, "⤢", {
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
+		TextSize = 24,
+		LayoutOrder = 1,
+		BackgroundColor3 = Ui.Theme.panelAlt,
+		TextColor3 = Ui.Theme.text,
+	}, function()
+		setView(if view == "full" then "compact" else "full")
+		ctx.Audio.play("ui_click")
+	end)
+	Ui.button(toolbar, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 2 }, LobbyUI.openTutorial)
+	Ui.button(toolbar, "⚙", {
 		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
 		TextSize = 22,
-		LayoutOrder = 2,
+		LayoutOrder = 3,
 		BackgroundColor3 = Ui.Theme.panelAlt,
 		TextColor3 = Ui.Theme.text,
 	}, function()
 		ctx.Audio.toggleSettings()
 	end)
 
-	local boxesPanel = Ui.panel(root, { Position = UDim2.fromOffset(16, 90), Size = UDim2.new(0.6, -24, 1, -106) })
+	-- Full view: title + two panels.
+	header = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 70) }, root)
+	local titleBack = Ui.panel(header, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.12 })
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingTop = UDim.new(0, 2) }, titleBack)
+	Ui.label(titleBack, Ui.t("GAME_TITLE"), { Size = UDim2.new(1, 0, 0, 40), Font = Ui.FONT_BOLD, TextSize = 34, TextColor3 = Ui.Theme.accent, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	Ui.label(titleBack, Ui.t("SLOGAN"), { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 24), Font = Ui.FONT_BOLD, TextSize = 17, TextColor3 = Ui.Theme.textDim, TextTruncate = Enum.TextTruncate.AtEnd })
+
+	boxesPanel = Ui.panel(root, { Position = UDim2.fromOffset(16, 90), Size = UDim2.new(0.6, -24, 1, -106) })
 	Ui.padding(boxesPanel, 10)
 	Ui.label(boxesPanel, Ui.t("MATCH_BOXES", nil, "Matches"), { Size = UDim2.new(1, 0, 0, 26), Font = Ui.FONT_BOLD, TextSize = 20 })
 	boxList = Ui.make("ScrollingFrame", {
@@ -542,7 +843,18 @@ function LobbyUI.start(c)
 	})
 	Ui.padding(soloPanel, 12)
 	Ui.label(soloPanel, Ui.t("SOLO", nil, "Solo"), { Size = UDim2.new(1, 0, 0, 26), Font = Ui.FONT_BOLD, TextSize = 20 })
-	local stepper = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, Ui.TAP) }, soloPanel)
+	-- Solo controls live in a scrolling body so the short compact section can scroll them.
+	soloBody = Ui.make("ScrollingFrame", {
+		Position = UDim2.fromOffset(0, 36),
+		Size = UDim2.new(1, 0, 1, -36),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+	}, soloPanel)
+	soloContent = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, SOLO_H) }, soloBody)
+	local stepper = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Ui.TAP) }, soloContent)
 	Ui.button(stepper, "−", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 26 }, function()
 		aiCount = math.max(0, aiCount - 1)
 		refreshSolo()
@@ -558,8 +870,8 @@ function LobbyUI.start(c)
 		aiCount = math.min(Config.Match.maxPlayers - 1, aiCount + 1)
 		refreshSolo()
 	end)
-	Ui.label(soloPanel, Ui.t("DIFFICULTY", nil, "Difficulty"), { Position = UDim2.fromOffset(0, 40 + Ui.TAP), Size = UDim2.new(1, 0, 0, 20), TextSize = 14, TextColor3 = Ui.Theme.textDim })
-	local grid = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 64 + Ui.TAP), Size = UDim2.new(1, 0, 0, Ui.TAP * 3 + 12) }, soloPanel)
+	Ui.label(soloContent, Ui.t("DIFFICULTY", nil, "Difficulty"), { Position = UDim2.fromOffset(0, 4 + Ui.TAP), Size = UDim2.new(1, 0, 0, 20), TextSize = 14, TextColor3 = Ui.Theme.textDim })
+	local grid = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28 + Ui.TAP), Size = UDim2.new(1, 0, 0, Ui.TAP * 3 + 12) }, soloContent)
 	Ui.make("UIGridLayout", {
 		CellSize = UDim2.new(0.5, -4, 0, Ui.TAP),
 		CellPadding = UDim2.fromOffset(8, 6),
@@ -571,7 +883,7 @@ function LobbyUI.start(c)
 			refreshSolo()
 		end)
 	end
-	Ui.label(soloPanel, Ui.t("SOLO_UNRANKED"), {
+	Ui.label(soloContent, Ui.t("SOLO_UNRANKED"), {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -(Ui.TAP + 14)),
 		Size = UDim2.new(1, 0, 0, 20),
@@ -579,7 +891,7 @@ function LobbyUI.start(c)
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
-	Ui.button(soloPanel, Ui.t("START_SOLO", nil, "Play solo"), {
+	Ui.button(soloContent, Ui.t("START_SOLO", nil, "Play solo"), {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, Ui.TAP + 8),
@@ -589,6 +901,71 @@ function LobbyUI.start(c)
 		ctx.Net.send(ctx.Net.Remotes.C2S.LobbyStartSolo, { ai = aiCount, difficulty = difficulty })
 		ctx.Audio.play("ui_click")
 	end)
+
+	-- Compact view: slim side panel with the Matches / Solo accordion.
+	sidePanel = Ui.panel(root, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 10 + Ui.TAP + 8),
+		Size = UDim2.fromOffset(SIDE_W, 300),
+		Visible = false,
+	})
+	Ui.padding(sidePanel, 10)
+	local function sectionHead(name: string): TextButton
+		local b = Ui.button(sidePanel, "", {
+			Size = UDim2.new(1, 0, 0, Ui.TAP),
+			TextSize = 18,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextWrapped = false,
+			BackgroundColor3 = Ui.Theme.panelAlt,
+			TextColor3 = Ui.Theme.text,
+		}, function()
+			toggleSection(name)
+		end)
+		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 8) }, b)
+		return b
+	end
+	matchesHead = sectionHead("matches")
+	soloHead = sectionHead("solo")
+
+	-- Hidden / compact: "You are in Box n" + Leave, or the walk-onto-a-pad hint.
+	statusBar = Ui.panel(root, { Size = UDim2.fromOffset(440, Ui.TAP + 12), Visible = false, ZIndex = 3 })
+	statusLabel = Ui.label(statusBar, "", {
+		Position = UDim2.fromOffset(14, 0),
+		Size = UDim2.new(1, -(14 + 112), 1, 0),
+		Font = Ui.FONT_BOLD,
+		TextSize = 16,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	statusLeave = Ui.button(statusBar, Ui.t("LEAVE", nil, "Leave"), {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -6, 0.5, 0),
+		Size = UDim2.fromOffset(100, Ui.TAP),
+		BackgroundColor3 = Ui.Theme.panelAlt,
+		TextColor3 = Ui.Theme.text,
+		TextSize = 15,
+	}, function()
+		ctx.Net.send(ctx.Net.Remotes.C2S.LobbyLeaveBox)
+		ctx.Audio.play("ui_click")
+	end)
+	hintLabel = Ui.label(root, Ui.t("LOBBY_WALK_HINT"), {
+		Size = UDim2.fromOffset(0, 40),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 0.15,
+		BackgroundColor3 = Ui.Theme.panel,
+		Font = Ui.FONT_BOLD,
+		TextSize = 17,
+		TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = false,
+		ZIndex = 3,
+	})
+	Ui.corner(hintLabel, 10)
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, hintLabel)
+
+	toastList = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(600, 130), ZIndex = 4 }, root)
+	toastLayout = Ui.list(toastList, false, 4, Enum.HorizontalAlignment.Center)
 
 	tutorial = Ui.panel(root, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -617,24 +994,20 @@ function LobbyUI.start(c)
 		end
 	end)
 
+	refreshSolo()
+	applyView()
 	Ui.onLayout(function(L)
-		-- Wide screens: header right of the chat window, match list below it.
-		local hx = if L.chatRight > 0 then L.chatRight + 8 else 16
-		header.Position = UDim2.fromOffset(hx, 10)
-		header.Size = UDim2.new(1, -(hx + 16), 0, 70)
-		local boxTop = if L.chatRight > 0 then math.max(90, L.chatBottom + 8) else 90
-		boxesPanel.Position = UDim2.fromOffset(16, boxTop)
-		if L.compact then
-			boxesPanel.Size = UDim2.new(0.56, -24, 1, -(boxTop + 16))
-			soloPanel.Size = UDim2.new(0.44, -8, 1, -106)
-		else
-			boxesPanel.Size = UDim2.new(0.6, -24, 1, -(boxTop + 16))
-			soloPanel.Size = UDim2.new(0.4, -8, 1, -106)
-		end
-		tutorial.Size = UDim2.fromOffset(math.min(560, L.width - 24), math.min(260, L.height - 24))
+		relayout(L)
+		updateChrome() -- the key hint "(M)" depends on touch vs keyboard
 	end)
 
-	refreshSolo()
+	-- M toggles the menu (not while typing in chat: gameProcessed is true there).
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if not gameProcessed and gui.Enabled and input.KeyCode == MENU_KEY then
+			toggleMenu()
+		end
+	end)
+
 	local S = ctx.State
 	S.on("lobby", function()
 		refreshBoxes()
@@ -644,6 +1017,12 @@ function LobbyUI.start(c)
 		end
 	end)
 	S.on("mode", refreshVisible)
+	-- Server notices in the lobby (box joined / left / full, ...); the HUD shows them in matches.
+	S.on("notify", function(n)
+		if S.mode ~= "match" and S.lobby ~= nil and type(n) == "table" and type(n.key) == "string" then
+			LobbyUI.toast(Ui.t(n.key, n.params), toastKind(n.key))
+		end
+	end)
 	-- The profile may arrive after the first LobbyState: close the tutorial for returning players.
 	S.on("settings", function(settings)
 		if type(settings) == "table" and settings.tutorialSeen == true and tutorial.Visible and tutPage == 1 then

@@ -43,6 +43,12 @@ Owner played a match in Roblox Studio. Observations:
 
 Follow-up (same day, client UX, unverified in Studio): boss HP banner, monster info card, always-on boss bars, status visuals, attack "Watch" toast, chat-aware layout, labelled HUD, camera framing – see `CHANGELOG.md` and `KNOWN_ISSUES.md` "Playtest 1 feedback". Re-test checklist: boss banner numbers vs next-wave preview HP; tap a monster on PC and phone (incl. while not in build mode, on an inspected board); card closes when the monster dies; chat open/closed on PC; camera at match start with the mouse resting on a window edge; particles on low/high quality.
 
+Walkable lobby follow-up (owner asked: "can you walk into the boxes?" – yes: each coloured pad has an invisible trigger; stepping on it joins that box with the same checks as the Join button). Unverified in Studio. Re-test checklist:
+* Lobby opens in the compact view: arena, pads and signboards visible in the centre; side panel on the right; chat (top left) does not cover it. **M** and the Menu button hide/show it; ⤢ opens the big menu, ⤡ goes back; the choice survives a match round trip (Studio in-process match → back to lobby).
+* Walk onto pad 3: toast "You joined Box 3", pad 3 highlighted with "★ YOUR BOX", billboard shows 1/10. Walk off: you stay in Box 3 (by design). Walk onto pad 5: "You left Box 3 and joined Box 5". Press Leave while standing on pad 5: "You left Box 5", and shuffling on pad 5 does not re-join until you step off and back on.
+* Full box (Studio: `BOX_MAX` override, or a 2-player test): standing/walking on its pad shows "This box is full" once per ~3 s, not continuously.
+* Typing "m" in chat does not toggle the menu. Phone emulator (e.g. iPhone landscape): side panel fits, hint/status bar at the top, toolbar buttons ≥ 44 px, thumbstick and jump usable.
+
 ## Studio run log
 
 | Date | Version | Result | By |
