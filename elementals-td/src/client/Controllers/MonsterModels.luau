@@ -11,6 +11,16 @@
 -- The root carries everything that attaches to a monster: health bar Adornee, status particles,
 -- the info-card pick position. Status colours are applied to all body pieces (not Neon accents)
 -- only when the snapshot flags change (paint).
+--
+-- Character motion (Track 3, alpha): MonsterModels.pose turns the renderer's root CFrame into a
+-- posed one (gait bounce, hover flutter, sway, nod, swarm cluster offset) from Looks.monster[id]
+-- .motion. It is O(1) per monster and only changes the ONE root CFrame that already goes into
+-- the BulkMoveTo, so welded pieces (and the WELDED = false fallback, which places extras at
+-- cf * offsets) follow. High quality only; low quality returns the unposed CFrame.
+-- Boss entrance (MonsterModels.bossEntrance): a short pooled ring + light pillar at the boss's
+-- feet, client-only, high quality only, tweened by the engine (no per-frame Lua work).
+local TweenService = game:GetService("TweenService")
+
 local MonsterModels = {}
 
 MonsterModels.WELDED = true
@@ -199,6 +209,131 @@ function MonsterModels.setQuality(low: boolean)
 	end
 end
 
+-- ===== character motion ====================================================================
+
+-- Posed root CFrame. `rot` = the renderer's rec.rot (yaw * look.rotOffset), `body` = the root
+-- position (already including the renderer's idle bob for floating types), `now` = os.clock(),
+-- `phase` = the per-monster phase (rec.phase). Allocates only the CFrames it returns (as the
+-- unposed `rot + body` does); no tables.
+local ZERO_ANGLE = 1e-4
+function MonsterModels.pose(look: any, rot: CFrame, body: Vector3, now: number, phase: number): CFrame
+	local m = look.motion
+	if m == nil or lowQuality then
+		return rot + body
+	end
+	local t = now * m.freq + phase
+	local s = math.sin(t)
+	local up = math.abs(s) * m.hop + s * m.flut
+	local p = body
+	local sp = m.spread
+	if sp > 0 then
+		local a = phase * 4.1 -- fixed spot per monster (phase is stable per id)
+		p += Vector3.new(math.cos(a) * sp, up, math.sin(a) * sp)
+	elseif up ~= 0 then
+		p += Vector3.new(0, up, 0)
+	end
+	local cf = rot + p
+	local axis = m.rollAxis * (s * m.sway) + m.pitchAxis * (math.sin(t * 2) * m.nod)
+	local angle = axis.Magnitude
+	if angle > ZERO_ANGLE then
+		cf *= CFrame.fromAxisAngle(axis / angle, angle)
+	end
+	return cf
+end
+
+-- True when `look` should be re-posed every frame (keeps a settled rig in the move list).
+function MonsterModels.animated(look: any): boolean
+	return look.motion ~= nil and not lowQuality
+end
+
+-- ===== boss entrance flourish ================================================================
+
+local FLOURISH_SETS = 2 -- at most two flourishes at once (several boards / Guardian + Titan)
+local FLOURISH_TIME = 0.75
+local PILLAR_HEIGHT = 14
+local flourishes: { any } = {}
+local flourishGen = 0
+
+local function flourishPart(): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = MAT.Neon
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Transparency = 1
+	p.Size = Vector3.new(0.1, 1, 1)
+	p.CFrame = PARK
+	p.Parent = folder
+	return p
+end
+
+local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2) -- cylinder axis (X) -> vertical
+local RING_INFO = TweenInfo.new(FLOURISH_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PILLAR_INFO = TweenInfo.new(FLOURISH_TIME * 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+
+-- Cosmetic entrance for a boss rig that just appeared at `ground` (board surface under it):
+-- an expanding ring in the boss's ring colour and a light pillar that narrows and fades.
+-- High quality only; skipped when both pooled sets are busy. Rare (one boss wave per 5), so
+-- the two Tween objects per call are fine (not a hot path).
+function MonsterModels.bossEntrance(look: any, ground: Vector3)
+	if lowQuality or folder == nil or not look.boss then
+		return
+	end
+	local set = nil
+	for _, f in flourishes do
+		if not f.busy then
+			set = f
+			break
+		end
+	end
+	if set == nil then
+		if #flourishes >= FLOURISH_SETS then
+			return
+		end
+		set = { busy = false, ring = flourishPart(), pillar = flourishPart() }
+		table.insert(flourishes, set)
+	end
+	set.busy = true
+	local gen = flourishGen
+	local d = look.auraSize
+	local color = look.auraColor
+	local ring, pillar = set.ring, set.pillar
+	ring.Color = color
+	ring.Size = Vector3.new(0.14, d * 0.5, d * 0.5)
+	ring.CFrame = UPRIGHT + (ground + Vector3.new(0, 0.12, 0))
+	ring.Transparency = 0.15
+	pillar.Color = color:Lerp(Color3.new(1, 1, 1), 0.5)
+	pillar.Size = Vector3.new(PILLAR_HEIGHT, d * 0.55, d * 0.55)
+	pillar.CFrame = UPRIGHT + (ground + Vector3.new(0, PILLAR_HEIGHT / 2, 0))
+	pillar.Transparency = 0.45
+	TweenService:Create(ring, RING_INFO, { Size = Vector3.new(0.14, d * 2.4, d * 2.4), Transparency = 1 }):Play()
+	TweenService:Create(pillar, PILLAR_INFO, { Size = Vector3.new(PILLAR_HEIGHT, 0.2, 0.2), Transparency = 1 }):Play()
+	task.delay(FLOURISH_TIME + 0.05, function()
+		if gen ~= flourishGen then
+			return -- cleared meanwhile (parts destroyed)
+		end
+		ring.Transparency = 1
+		pillar.Transparency = 1
+		ring.CFrame = PARK
+		pillar.CFrame = PARK
+		set.busy = false
+	end)
+end
+
+local function clearFlourishes()
+	flourishGen += 1
+	for _, f in flourishes do
+		f.ring:Destroy()
+		f.pillar:Destroy()
+	end
+	table.clear(flourishes)
+end
+
 function MonsterModels.freeCount(): number
 	return freeCount
 end
@@ -220,6 +355,7 @@ function MonsterModels.trim(keep: number, maxN: number)
 end
 
 function MonsterModels.clearFree()
+	clearFlourishes()
 	for _, pools in { freeHigh, freeLow } do
 		for _, list in pools do
 			for _, h in list do

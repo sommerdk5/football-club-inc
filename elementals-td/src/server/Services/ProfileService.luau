@@ -13,10 +13,20 @@
 --   * Rating-relevant stats (wins, bestPlacement, rankedMatches) only change for ranked results;
 --     unranked matches (AI in the lineup, solo, survival) go to stats.unranked (O-4).
 --   * Settings (SaveSettings / ProfileSettings) live in data.settings.
+--   * Schema, migrations, sanitising and result application are pure code in
+--     Shared/Logic/Progression (Track 9, schema v3: match history + lifetime stats; specs in
+--     tests/specs/Progression.spec). This file keeps DataStores, locking, the inbox and lifecycle.
+--   * ProfileSummary (stats + last matches) is pushed to the client only once Track 6 adds the
+--     S2C remote "ProfileSummary" to Shared/Net/Remotes; until then nothing is sent.
 --   * Without DataStore access (unpublished place / Studio without API access) everything
 --     degrades to in-memory stores for the lifetime of the server.
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Progression = require(Shared:WaitForChild("Logic"):WaitForChild("Progression"))
+local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 
 local Util = require(script.Parent.Util)
 local Net = require(script.Parent.Net)
@@ -24,14 +34,12 @@ local SecurityService = require(script.Parent.SecurityService)
 
 local ProfileService = {}
 
-local SCHEMA_VERSION = 2
 local LOCK_STALE_SECONDS = 30 * 60
 local LOCK_WAIT_ATTEMPTS = 6 -- x 5 s: covers a lobby->match teleport releasing the lock late
 local AUTOSAVE_SECONDS = 120
 local MERGE_SECONDS = 60
-local RING_SIZE = 64 -- must stay larger than INBOX_MAX so a merged entry is always recognised
 local INBOX_MAX = 32 -- newest entries kept per user; merges run every minute, so this is never reached in practice
-local ELEMENTS = { "Fire", "Water", "Earth", "Air" }
+assert(Progression.RING_SIZE > INBOX_MAX, "lastMatchIds ring must be larger than the inbox bound")
 
 local store = nil
 local inboxStore = nil
@@ -45,6 +53,7 @@ type Profile = {
 	userId: number,
 	data: any?,
 	loading: boolean,
+	loaded: boolean, -- data is the player's real record (not the fallback defaults after a failed load)
 	readOnly: boolean,
 	removed: boolean,
 	released: boolean,
@@ -61,74 +70,9 @@ local inboxOutstanding = 0
 local closeHooks: { () -> () } = {}
 local closing = false -- BindToClose started
 
-local function defaultSettings(): any
-	return { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMuted = false, tutorialSeen = false }
-end
-
-local function defaultData(): any
-	local fav = {}
-	for _, e in ELEMENTS do
-		fav[e] = 0
-	end
-	return {
-		version = SCHEMA_VERSION,
-		stats = {
-			matchesPlayed = 0, -- every recorded match, any mode
-			rankedMatches = 0, -- rating-relevant (O-4): all-human multiplayer only
-			wins = 0, -- ranked only
-			bestPlacement = 0, -- ranked only; 0 = none yet
-			kills = 0,
-			monstersSent = 0,
-			favouriteElement = fav, -- towers built per element
-			survivalBestWave = 0,
-			unranked = { matchesPlayed = 0, wins = 0, bestPlacement = 0 }, -- solo vs AI and boxes with AI
-		},
-		settings = defaultSettings(),
-		lastMatchIds = {},
-	}
-end
-
--- Fill missing / wrongly typed fields from the template (keeps unknown extra fields).
-local function reconcile(data: any, template: any)
-	for k, v in template do
-		if type(v) == "table" then
-			if type(data[k]) ~= "table" then
-				data[k] = Util.deepCopy(v)
-			else
-				reconcile(data[k], v)
-			end
-		elseif type(data[k]) ~= type(v) then
-			data[k] = v
-		end
-	end
-end
-
--- MIGRATIONS[v] upgrades a record from version v to v + 1.
-local MIGRATIONS: { [number]: (any) -> any } = {
-	[0] = function(data)
-		return data -- pre-release records: reconcile() fills the fields
-	end,
-	[1] = function(data)
-		-- v2 adds rankedMatches, stats.unranked and settings (reconcile fills them). v1 wins and
-		-- bestPlacement mixed solo-vs-AI and multiplayer; pre-release data, kept as is.
-		return data
-	end,
-}
-
-local function migrate(old: any): any
-	local data = if type(old) == "table" then old else defaultData()
-	local v = tonumber(data.version) or 0
-	while v < SCHEMA_VERSION do
-		local f = MIGRATIONS[v]
-		if f then
-			data = f(data)
-		end
-		v += 1
-	end
-	data.version = SCHEMA_VERSION
-	reconcile(data, defaultData())
-	return data
-end
+-- Schema template / migrations / sanitising: Shared/Logic/Progression (pure, spec-tested).
+local defaultData = Progression.defaultData
+local migrate = Progression.migrate
 
 local function key(userId: number): string
 	return "u_" .. tostring(userId)
@@ -170,7 +114,7 @@ local function acquire(userId: number): (any?, any)
 			store:UpdateAsync(key(userId), function(old)
 				-- The transform may run more than once: reset outputs every time.
 				result, wasLocked, newer = nil, false, false
-				if type(old) == "table" and (tonumber(old.version) or 0) > SCHEMA_VERSION then
+				if Progression.isNewer(old) then
 					newer = true
 					result = old
 					return nil -- never downgrade a record written by a newer server
@@ -264,58 +208,32 @@ end
 
 -- ===== Results ==============================================================================
 
-local function better(placement: number, best: number): boolean
-	return best == 0 or placement < best
+-- Idempotent per matchId (lastMatchIds); stats rules per mode, history and lifetime stats live in
+-- Progression.applyResult. `at` = when the result happened (inbox entries carry their own time).
+local function applyResult(data: any, matchId: string, info: any, at: number?): boolean
+	return Progression.applyResult(data, matchId, info, at or os.time())
 end
 
--- info = { placement?, kills, monstersSent, wavesSurvived, mode, ranked, aborted?, elements = {Fire=n,...} }
-local function applyResult(data: any, matchId: string, info: any): boolean
-	if type(matchId) ~= "string" or type(info) ~= "table" then
-		return false
+-- Client view of a profile: stats + last matches (Progression.summary). nil until really loaded.
+function ProfileService.getSummary(userId: number): any?
+	local prof = profiles[userId]
+	return if prof and prof.data and prof.loaded then Progression.summary(prof.data) else nil
+end
+
+-- Pushes the summary to the player. Inert until Track 6 adds S2C "ProfileSummary" to Remotes
+-- (docs/alpha/09_profiles.md, request R1); never throws.
+local function sendSummary(userId: number)
+	if not Remotes.S2C.ProfileSummary then
+		return
 	end
-	if table.find(data.lastMatchIds, matchId) then
-		return false -- already recorded (idempotent)
-	end
-	table.insert(data.lastMatchIds, matchId)
-	while #data.lastMatchIds > RING_SIZE do
-		table.remove(data.lastMatchIds, 1)
-	end
-	local s = data.stats
-	s.matchesPlayed += 1
-	local placement = tonumber(info.placement)
-	if info.mode == "survival" then
-		s.survivalBestWave = math.max(s.survivalBestWave, tonumber(info.wavesSurvived) or 0)
-	elseif info.ranked == true then
-		-- Rating-relevant stats: only ever from ranked (all-human) matches (owner decision O-4).
-		s.rankedMatches += 1
-		if placement then
-			if placement == 1 then
-				s.wins += 1
-			end
-			if better(placement, s.bestPlacement) then
-				s.bestPlacement = placement
-			end
-		end
-	else
-		local u = s.unranked
-		u.matchesPlayed += 1
-		if placement then
-			if placement == 1 then
-				u.wins += 1
-			end
-			if better(placement, u.bestPlacement) then
-				u.bestPlacement = placement
-			end
+	local player = Players:GetPlayerByUserId(userId)
+	local summary = ProfileService.getSummary(userId)
+	if player and summary then
+		local ok, err = pcall(Net.send, "ProfileSummary", player, summary)
+		if not ok then
+			warn("[Profile] ProfileSummary failed for", userId, err)
 		end
 	end
-	s.kills += math.max(0, tonumber(info.kills) or 0)
-	s.monstersSent += math.max(0, tonumber(info.monstersSent) or 0)
-	if type(info.elements) == "table" then
-		for _, e in ELEMENTS do
-			s.favouriteElement[e] += math.max(0, tonumber(info.elements[e]) or 0)
-		end
-	end
-	return true
 end
 
 -- Appends one result to the player's inbox (idempotent per matchId, bounded). Yields.
@@ -432,7 +350,7 @@ function ProfileService.mergeInbox(userId: number)
 		for _, e in entries do
 			if type(e) == "table" and type(e.id) == "string" then
 				seen[e.id] = true
-				if applyResult(prof.data, e.id, e.info) then
+				if applyResult(prof.data, e.id, e.info, tonumber(e.t)) then
 					applied = true
 				end
 			end
@@ -440,6 +358,7 @@ function ProfileService.mergeInbox(userId: number)
 		local saved = true
 		if applied then
 			saved = save(userId, false)
+			sendSummary(userId)
 		end
 		if saved and next(seen) then
 			removeFromInbox(userId, seen)
@@ -464,6 +383,7 @@ function ProfileService.recordMatch(userId: number, matchId: string, info: any)
 		if applyResult(prof.data, matchId, info) then
 			table.insert(prof.unsaved, { matchId = matchId, info = info })
 			task.spawn(save, userId, false)
+			sendSummary(userId)
 		end
 		return
 	end
@@ -522,6 +442,7 @@ local function onPlayerAdded(player: Player)
 		userId = userId,
 		data = nil,
 		loading = true,
+		loaded = false,
 		readOnly = false,
 		removed = false,
 		released = false,
@@ -535,6 +456,7 @@ local function onPlayerAdded(player: Player)
 	local data, extra = acquire(userId)
 	prof.loading = false
 	local loaded = data ~= nil
+	prof.loaded = loaded
 	if not data then
 		warn("[Profile] could not load", userId, extra, "- stats go to the inbox this session")
 		prof.data = defaultData()
@@ -568,6 +490,7 @@ local function onPlayerAdded(player: Player)
 	end
 	if loaded and player.Parent == Players then
 		sendSettings(player, prof)
+		sendSummary(userId)
 	end
 	if not prof.readOnly then
 		if #pending > 0 then

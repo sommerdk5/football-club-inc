@@ -67,6 +67,26 @@ function Rating.repeatFactor(opponentKey: string, recentOpponentSets: { string }
 	return 1 / (1 + repeats)
 end
 
+-- Guard for the post-alpha rating hook: may this match's results (Match.buildResults shape, with
+-- `ranked` set) move anyone's rating? Only ranked matches (Match.isRankedLineup: 2+ humans, no AI,
+-- O-4) with no bot entry and at least two placed players. Aborted / unplaced players are excluded
+-- by the caller (no placement). Defensive on purpose: a bot entry makes the whole match unrated.
+function Rating.isRatedMatch(results: any): boolean
+	if type(results) ~= "table" or results.ranked ~= true or type(results.players) ~= "table" then
+		return false
+	end
+	local placed = 0
+	for _, p in results.players do
+		if type(p) ~= "table" or p.isBot then
+			return false
+		end
+		if type(p.placement) == "number" then
+			placed += 1
+		end
+	end
+	return placed >= 2
+end
+
 -- Season soft reset (Decision 48): pull ratings halfway back towards the default.
 function Rating.seasonReset(rating: number): number
 	return math.floor(Rating.DEFAULT + (rating - Rating.DEFAULT) * 0.5 + 0.5)
