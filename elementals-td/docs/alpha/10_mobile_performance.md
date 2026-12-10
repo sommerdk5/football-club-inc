@@ -14,7 +14,7 @@ Nothing here has been run in Roblox. Every number is an estimate from reading th
 | `src/client/Controllers/InputController.luau` | **Long press** (0.45 s) shows info and never builds. **Confirm-to-place** on touch. **Row drag** keeps the last end when the finger leaves the board. **Pinch** goes through `pinchZoom`. Preview re-check on snapshots is limited to 5 Hz. New API: `setTouchConfirm("auto"\|"on"\|"off")`, `touchConfirm()`. |
 | `src/client/Controllers/State.luau` | `State.anchors` is cached per snapshot list and de-duplicated per cell (was ~600 tables per pointer move/snapshot with 300 monsters). Track 11 request: `settings.matchTipsSeen = false` default. Track 6 request: the snapshot assembler and per-board timestamps reset on every MatchInit. |
 | `src/shared/Locale/en.luau` | `[Track 10]` block: `TAP_AGAIN_TO_BUILD`, `TAP_AGAIN_TO_BUILD_ROW`. |
-| `docs/PERFORMANCE.md` | Network bullet, culling, three-tier quality, targets, and a new "Alpha load analysis" section. |
+| `docs/PERFORMANCE.md` | Network bullet, culling, three-tier quality, targets, a new "Alpha load analysis" section, and Track 2's attack-cue / tower idle numbers (96-Part + 5-emitter pool, 140 particles/s, 30 Hz idle with ≤ 160 parts, `Cues` = live effects). |
 
 ## New features
 
@@ -60,7 +60,7 @@ Nothing here has been run in Roblox. Every number is an estimate from reading th
 2. **Track 3, boss entrance:** `MonsterModels.bossEntrance(look, target - look.lift)` is called when a boss rig is created on the focused board. This includes the "boss reveal" when such a board is first inspected.
 3. **Track 3, ring colour:** `acquireAura(size, look.auraColor)`. Pooled rings are recoloured on reuse.
 4. **Track 2, tower idle animation:** AttackCues already calls `TowerModels.animate(now, slot)` for the focused board when not in low quality. BoardRenderer does **not** call it again; I removed my own planned hook to avoid a double call.
-   - **Request to Track 2:** gate the call in AttackCues with `ctx.BoardRenderer.animAllowed()`, which covers the tier and the zoom, and with `ctx.BoardRenderer.boardVisible(slot)`, which is false while that board is culled.
+   - **Done by Track 2:** AttackCues gates the call with `ctx.BoardRenderer.animAllowed()` (tier and zoom) and `ctx.BoardRenderer.boardVisible(slot)` (false while that board is culled). Keep these two names stable.
    - Example: `if not low and ctx.BoardRenderer.animAllowed() and ctx.BoardRenderer.boardVisible(slot) then TowerModels.animate(now, slot) end`.
    - `animAllowed()` is false on low, and false on medium beyond 110 studs. Use `Quality.extras()` instead if tower idle animation should be high-only.
 
@@ -123,7 +123,6 @@ The test scene is from PERFORMANCE.md: a 10-player solo vs AI match (9 Legendary
 - **Track 6 (MatchService):**
   - Optional: send the own board at 5 Hz while the player inspects another board (`ctx.views[player] ~= pid`). The camera is on the other board and BoardRenderer culls it. Saves up to ~6 KB/s per inspecting player.
   - Update the comment at the head of `sendSnapshots`: records are now 8 bytes, 100 per chunk.
-- **Track 2 (AttackCues):** gate `TowerModels.animate` with `ctx.BoardRenderer.animAllowed()` and `ctx.BoardRenderer.boardVisible(slot)` (see Hook API, point 4).
 - **Track 4 (Hud / settings UI):**
   - Add a "Graphics: Auto / High / Medium / Low" selector (`Quality.setOverride`).
   - Add a "Tap twice to build: Auto / On / Off" selector (`ctx.InputController.setTouchConfirm`).
