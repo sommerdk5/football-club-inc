@@ -2,8 +2,8 @@
 --
 -- Every entry carries a `ref` that matches a production brief in docs/AUDIO_BRIEFS.md and a row
 -- in docs/ASSET_REGISTER.md. An id may only be filled in once that register row shows status
--- "Cleared" (original work, rights assigned to / owned by the AS Studio group, uploaded by the
--- group). Never paste third-party or "found" asset ids here.
+-- "Cleared" (original work, rights owned by the owner account KASStudio, uploaded by that account;
+-- decision D-OWNER-FINAL). Never paste third-party or "found" asset ids here.
 --
 -- Empty strings are intentional: Audio.luau treats any id that is not exactly
 -- "rbxassetid://<digits>" as missing and silently skips it, so the internal Studio test runs

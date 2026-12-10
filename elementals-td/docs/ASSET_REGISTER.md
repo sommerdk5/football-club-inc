@@ -187,3 +187,12 @@ every future imported visual asset, logo, icon set or font.
 | ID | File | Author | Licence / rights evidence | Third-party material | Roblox asset id | Uploaded by | Date | Status |
 |---|---|---|---|---|---|---|---|---|
 | VIS-LOGO-MAIN | — | — | — | — | — | — | — | Planned (Q-CURRENCY: final logo pending) |
+
+
+## Alpha mini sound pack (D-AUDIO-MINI, 10 Dec)
+
+| Ref | SoundBank key | File | Source | Rights | Asset id | Status |
+|---|---|---|---|---|---|---|
+| SFX-WAVE-START | wave_start | assets/audio/etd_wave_start.ogg | Synthesised by tools/audio/gen_sfx.py (oscillators + noise, no samples) | Original, owned by KASStudio | – | Awaiting upload by KASStudio |
+| SFX-LIFE-LOST | leak | assets/audio/etd_life_lost.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | – | Awaiting upload by KASStudio |
+| SFX-WAVE-CLEAR | wave_clear | assets/audio/etd_wave_clear.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | – | Awaiting upload by KASStudio |
