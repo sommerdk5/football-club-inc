@@ -187,12 +187,12 @@ Apples definition: *"displaying first-party ads in your app, sending marketing c
 - Googles datadisclosure-side nævner kun *"third-party advertising and analytics"* og *"displaying ads"*, ikke udviklerens egen markedsføring. Formålet står kun i manifestet, som er en statisk erklæring for alle AdMob-kunder.
 - Vi viser ingen egne annoncer (ingen house ads eller krydspromovering i koden). Vi sender ingen markedsføring til brugerne (appen indsamler ingen kontaktdata). Vi deler ikke data med nogen, der viser annoncer for os.
 - **Anbefaling: deklarér det IKKE**, forudsat at ejeren bekræfter to forhold i AdMob/Google Ads:
-  - ☐ ingen **house ads/egne kampagner** i AdMob for appen;
-  - ☐ ingen **Google Ads-app-kampagne** for Football Club Inc., der er koblet til AdMob-kontoen.
+  - ✔ ingen **house ads/egne kampagner** i AdMob for appen (bekræftet af ejeren 10.12);
+  - ✔ ingen **Google Ads-app-kampagne** for Football Club Inc., der er koblet til AdMob-kontoen (bekræftet af ejeren 10.12).
 
   Ændres det senere, opdateres App Privacy (kræver ikke ny build).
 
-**ENDELIG TABEL v3 (10.12):** som v2, men **uden Developer's Advertising or Marketing** (forudsat de to ☐ ovenfor):
+**ENDELIG TABEL v3 (10.12) – ✔ GODKENDT af ejeren 10.12** (Tracking = No med den beskrevne restusikkerhed om Googles interne databehandling). Det er den tabel, der udfyldes i G4:
 
 | # | Datatype | Linked | Tracking | Purposes |
 |---|---|---|---|---|
@@ -303,6 +303,8 @@ Jeg svarer med GO/NO-GO til H og den præcise H-vejledning.
 ---
 
 ## Log
+
+- 10.12: Ejer bekræftede ingen house ads og ingen koblede Google Ads-kampagner. Tabel v3 GODKENDT med Tracking = No. Build 10 bevares (uden ATT, kun NPA). Publisher first-party ID → vurderes i 2.0.1.
 
 - 10.12: Tracking-dossier (Apple/Google-kilder). Tracking = No dokumenteret for alt, vi kontrollerer; Googles serverpraksis kan ikke verificeres. Publisher first-party ID fundet aktivt (ikke tracking; skærpelse i 2.0.1). Tabel v3 uden Developer's Advertising (afventer 2 ejerbekræftelser).
 
