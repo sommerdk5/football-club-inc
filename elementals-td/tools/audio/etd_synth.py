@@ -147,6 +147,21 @@ def sweep_noise(n, lo, hi, seed, frame=1024, soft=0.35):
     return y / (np.std(y) + 1e-9)
 
 
+def grains(n, rate, seed, lo=900, hi=3500, grain=0.007, env=None):
+    """Gravel / debris: many short Hann-windowed noise grains (lower crest factor than clicks).
+    env (array, len n) scales the grain density over time."""
+    r = rng(seed)
+    src = bandpass(r.standard_normal(n + n_of(grain) * 2), lo, hi, soft=0.4)
+    src /= np.std(src) + 1e-9
+    x = np.zeros(n + n_of(grain) * 2)
+    g = n_of(grain)
+    w = np.hanning(g)
+    starts = np.nonzero(r.random(n) < rate / SR * (env if env is not None else 1.0))[0]
+    for st in starts:
+        x[st:st + g] += src[st:st + g] * w * r.uniform(0.4, 1.0)
+    return x[:n]
+
+
 def sat(x, drive=0.7):
     """Soft saturation (tanh) of a unit-variance noise: lowers its crest factor so short noisy
     sounds (flame, splash) read louder without hard limiting."""
