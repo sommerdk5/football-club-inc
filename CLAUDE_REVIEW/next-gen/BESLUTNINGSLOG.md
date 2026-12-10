@@ -531,3 +531,23 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - **D-vurdering:** Intet skal ændres i AdMob før build 10; GDPR-beskeden er publiceret, og SSV er korrekt. D1 sammenligner annonce-id'erne med koden, D2 tjekker app-ads.txt i browseren. D3 (kobling til App Store-opslaget) sker efter release. Testenheder er ikke mulige uden ATT; reglen er i stedet: ingen klik på egne annoncer.
 - **Godkendt:** C2.2–C2.6 og D1–D2 (fil 45).
 - **Næste STOP:** Ejeren sender C2.2–C2.6 og D1–D2. Build 10 (E) kræver ejerens egen godkendelse ("godkendt produktion build 10"); den afhænger ikke af C2.
+
+## 2026-12-10 – C2, D og E gennemført; GO/NO-GO
+- **Ejeren:**
+  - **C2:**
+    - Restore behavior = Transfer; Transfer tilføjet på webhook 1 og 2.
+    - Sandbox-test gav 200 og kun SANDBOX; production-test gav 200 og PRODUCTION + SANDBOX.
+    - ENABLE_APPLE_PRODUCTION_PURCHASES=true + Republish.
+    - Status: not_activated, ready:true; aktivering 0.
+  - **D:** D1/D2 OK.
+  - **E:** build 2.0.0 (10) fra 1bbaaff, profil production, 37 flag, uden test-save. Build-ID 3ed201a8-bf75-4f1a-b62d-3e49c7592582; uploadet til ASC 6840331126. Ikke indsendt.
+- **Vurdering:** B, C1, C2, D og E er gennemført. Fire bekræftelser mangler (kun at se):
+  - K1 Sandbox Testing Access = Anybody;
+  - K2 fem events på webhook 1 og 2;
+  - K3/K3b Republish uden SQL, og prod-fingeraftrykket er uændret;
+  - K4 credentials.json slettet.
+- **GO:**
+  - F (røgtest, fil 42; skærmbilleder af klubben først, installér oven på 9) og G (fil 43), begge nu.
+  - H fredag 11.12. bliver GO, når F er OK, G er komplet (alle 6 IAP Ready to Submit, Agreements Active), K1–K4 er OK, og lederen har gennemgået G.
+- **NO-GO:** C3 indtil Apples godkendelse og en rettet C3-vejledning (Shell bruger heliumdb, ikke neondb).
+- **Status og tidsplan:** fil 47 på claude/launch-prep.
