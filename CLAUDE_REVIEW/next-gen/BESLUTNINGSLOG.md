@@ -571,17 +571,17 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - **Screenshots:** ny pakke med 8 autentiske skærmbilleder i mørkeblå/guld ramme (fil 49). Status: **AFVENTER EJER**.
 - Ingen builds, kode-, database- eller produktionsændringer. Intet indsendt.
 
-## 2026-12-11 – App Privacy endelig tabel
+## 2026-12-10 (sen) – App Privacy endelig tabel
 - 9 datatyper; Diagnostics fik Third-Party Advertising (Googles side 7.8.2026). App Functionality og Linked=Yes er bevidst forsigtige valg. Tracking=No (ingen ATT/IDFA, tracking-domæner blokeres af iOS, NPA, ingen datamæglere).
 - SDK 13.10.0 privacy manifest: **IKKE VERIFICERET** (download fra dl.google.com afvist i sessionen). Status: **AFVENTER EJER**.
 
-## 2026-12-11 – App Privacy v2 (manifester verificeret) + ejergodkendelser
+## 2026-12-10 (sen) – App Privacy v2 (manifester verificeret) + ejergodkendelser
 - Hentet med ejerens godkendelse: GMA 13.10.0 og UMP 3.1.0 fra dl.google.com (SHA-256 = Googles SPM-checksum), RevenueCat 5.99.0 manifest fra GitHub-tag. Status: **BESTÅET** (læst og kontrolleret).
 - Tabel v2: App Functionality kun hvor UMP/RevenueCat angiver det; Developer's Advertising tilføjet (GMA); Diagnostics Linked=No. Tidligere påstand om tracking-domæner trukket tilbage (GMA-manifestet har ingen).
 - Device ID: GMA-manifest tracking=true; vores konfiguration (ingen ATT, intet IDFA, NPA) → anbefalet Tracking=No. Googles interne brug af IDFV **IKKE VERIFICERET**. Status: **AFVENTER EJER**.
 - Ejer godkendte: China mainland fravælges; supporttilføjelsen (ordlyd rettet til "cannot open a mail app", fallback set på enhed ved røgtest pkt. 5); screenshot-plan fil 49. Status: **GODKENDT**.
 
-## 2026-12-12 – Tracking-dossier og tabel v3
+## 2026-12-10 (sen) – Tracking-dossier og tabel v3
 - Tracking = No for Device ID: dokumenteret for alt, vi kontrollerer (intet ATT/IDFA, NPA, ingen mediation, IDFV tilladt efter Apple). Googles serverpraksis **IKKE VERIFICERBAR**. Anbefaling A (No, build 10). Status: **AFVENTER EJER** (ejer har på forhånd godkendt No, hvis dokumenteret).
 - Publisher first-party ID er aktivt som standard i build 10: ikke tracking (udviklerbundet); slås fra i 2.0.1 som skærpelse. Status: **UDSKUDT** (2.0.1).
 - Developer's Advertising or Marketing: deklareres ikke, forudsat ejeren bekræfter ingen house ads og ingen koblet Google Ads-kampagne. Status: **AFVENTER EJER**.
