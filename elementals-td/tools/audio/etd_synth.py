@@ -533,7 +533,7 @@ def master(x, name, metric, target, tp_max, quality, loop=False):
     path = os.path.join(OUT, name + ".ogg")
     y = x / (np.max(np.abs(x)) + 1e-9) * 0.5
     ceiling = tp_max - 0.6
-    for _ in range(6):
+    for _ in range(12):
         m = measure(y)
         y = y * 10 ** ((target - m[metric]) / 20)
         y = soft_limit(y, ceiling, circular=loop)

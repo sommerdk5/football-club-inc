@@ -51,6 +51,7 @@ Three tiers since the alpha (Track 10): **high**, **medium**, **low**. `Quality.
 | Hitch when switching the inspected board | no frame > 50 ms PC / 100 ms phone; full detail within ≈ 0.5 s | MicroProfiler | – |
 | Client memory after a 45 min match | no growth after the first 10 min (pools capped) | Developer Console → Memory | – |
 | Network receive per client (server-side, REVIEW M4) | ≤ 50 KB/s (estimate after alpha: ≤ 26 KB/s) | Developer Console → Network | – |
+| Client scenery Parts (Track 1 `Environment`) | record per tier; counted in the Parts total above | attribute `Parts` on the `ETD_Env` folder (client) | – |
 | Snapshot packet size | ≤ 900 B (max 808 B by construction) | spec `Misc.spec` + Network tab | – |
 | Ping on 4G phone during a big wave | ≤ 250 ms, no rising trend | Developer Console → Network / Stats | – |
 
@@ -78,7 +79,7 @@ Packets: ≤ 35/s per client (was 55). Largest packet 808 B (limit ~900). Other 
 ### Client CPU / parts (worst case: own + inspected board full)
 * Monster render step: with culling usually one board on screen → ~300 BulkMoveTo entries per frame, ~1.5 µs Lua per rig + ~1 µs for the gait pose on the focused board ≈ 0.75 ms PC, ≈ 3 ms on a mid-range phone (low tier: no pose, no bob, fewer parts). Budget ≤ 2 ms PC / ≤ 4 ms phone.
 * Snapshot decode: one table per monster per snapshot (≤ 4 500 tables/s) – acceptable GC load; placement-preview anchors are now cached per snapshot and de-duplicated (was ~600 tables per pointer move / snapshot), and the preview re-check on snapshots is limited to 5 Hz.
-* Parts: as in the table above (≈ 6 600 high / ≈ 4 400 low) plus whatever Tracks 1 (Environment), 2 (ElementFx) and 3 (new rigs) add – recount in Studio.
+* Parts: as in the table above (≈ 6 600 high / ≈ 4 400 low) plus the client scenery of Track 1 (read the `Parts` attribute of the `ETD_Env` folder), Track 2's 96-Part effect pool and Track 3's new rigs – recount in Studio.
 
 ### Device test scenarios
 See `docs/alpha/10_mobile_performance.md` → "Device test scenarios" (Studio Device Emulator and physical phone/tablet with pass criteria for FPS, memory, ping and readability).

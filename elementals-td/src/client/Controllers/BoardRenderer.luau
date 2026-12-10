@@ -1075,6 +1075,8 @@ local function refreshSelection()
 	end
 end
 
+-- The four bars lie in the 0.5-stud band just outside the build plate (plate edge to -0.5 / bw+0.5).
+-- Keep them there: Track 1's plinth frame leaves a 0.6-stud gap next to the plate for this outline.
 local function drawOutline()
 	local slot = ctx.State.mySlot()
 	local bw, bh = Layout.boardSize()
