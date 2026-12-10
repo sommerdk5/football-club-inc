@@ -19,6 +19,14 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 | QA F-M1 | A rostered player who reaches the match server after the start (after the 30 s roster wait) is sent back to a lobby; they got an `aborted` result. | Accepted trade-off for a correct ranked flag. |
 | — | 12 minor review items (edge panning dead code, juggle limit vs. legitimate mid-wave rebuilding, farmable solo wins, client-relayed teleport fallback, …). | See REVIEW.md "Minor". |
 
+## Playtest 2 (10 Dec, owner, Studio, version 0af5cb3)
+91/91 tests passed. Walkable lobby, pad join toast and new in-match visuals confirmed working by the owner.
+
+| Issue | Status |
+|---|---|
+| Lobby toolbar/section glyphs (☰ ▾ ▸ ⤢ ⤡ ★) render as empty boxes in the game font. | Open – replace with plain text or image icons. |
+| Lobby toolbar (Hide/⤢/?/⚙) overlaps the Roblox top-right player list. | Open – move below the Roblox top bar / player list area. |
+
 ## Playtest 1 feedback (9 Dec, owner, Studio) – addressed in code, not yet re-tested
 | Item | Change | Still open / unverified |
 |---|---|---|
