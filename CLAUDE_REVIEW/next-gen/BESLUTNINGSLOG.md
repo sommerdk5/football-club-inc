@@ -562,3 +562,11 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - **G GO** efter fil 48.
   - **H GO fredag 11.12.**, når G1–G6 er færdige og lederen har gennemgået G7; ellers mandag 14.12.
   - **NO-GO:** C3 og release kræver ejerens særskilte godkendelse.
+
+## 2026-12-10 aften – G-fase: QA af IAP-flow, App Privacy, China, Review Notes
+- **IAP:** versionssiden har ingen IAP-sektion. Ifølge Apple lægger "Add for Review" kun elementer i et udkast; intet sendes før "Submit for Review". Første consumable og non-consumable skal med en ny version → samlet udkast med 7 elementer (fil 48 G6b). Status: **AFKLARET**.
+- **App Privacy:** formålene udvidet med App Functionality (svindelforebyggelse) og User ID → Analytics. Tracking = No hviler på tre punkter: Apples definition, NPA uden IDFA og ingen datamæglere. Googles tabel er **IKKE VERIFICERET** herfra (DNS-blokering) → ejeren tjekker; STOP, hvis Google angiver tracking. Status: **AFVENTER EJER**.
+- **China mainland:** fravælges (anbefaling; spillicens og nye erklæringer). Status: **AFVENTER EJER**.
+- **Review Notes:** alle udsagn kontrolleret mod 1bbaaff. Én tilføjelse om mail-fallback foreslået. Status: **AFVENTER EJER**.
+- **Screenshots:** ny pakke med 8 autentiske skærmbilleder i mørkeblå/guld ramme (fil 49). Status: **AFVENTER EJER**.
+- Ingen builds, kode-, database- eller produktionsændringer. Intet indsendt.
