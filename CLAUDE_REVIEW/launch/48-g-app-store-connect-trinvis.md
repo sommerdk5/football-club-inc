@@ -94,9 +94,9 @@ ASC → appen → **Monetization → In-App Purchases** (eller "Features → In-
 **Restrisiko:** Google bruger IP og IDFV til frekvensbegrænsning og aggregeret annoncerapportering.
 ☐ **Tjek:** hvis Googles tabel markerer en datatype som "used for tracking" **uden** IDFA, så STOP og send mig et skærmbillede. Så skal vi enten have ATT (ny build) eller fjerne den datatype. Vi svarer **aldrig** "Yes" til tracking uden ATT.
 
-**ENDELIG TABEL v2 (11.12 – verificeret mod SDK-manifesterne; erstatter alle tidligere tabeller og fil 43 §7)**
+**ENDELIG TABEL v2 (10.12 – verificeret mod SDK-manifesterne; erstatter alle tidligere tabeller og fil 43 §7)**
 
-Kilder (hentet og læst 11.12, alle checksummer kontrolleret):
+Kilder (hentet og læst 10.12, alle checksummer kontrolleret):
 - Google Mobile Ads SDK **13.10.0**: `googlemobileadsios-spm-13.10.0.zip`, SHA-256 `04a18e81…d5321c` = Googles SPM-manifest, `PrivacyInfo.xcprivacy`.
 - UMP **3.1.0**: `googleusermessagingplatformios-spm-3.1.0.zip`, SHA-256 `90fe6bf3…6db231` = Googles SPM-manifest, `PrivacyInfo.xcprivacy`.
 - RevenueCat iOS **5.99.0** (react-native-purchases 10.16.1 → PurchasesHybridCommon 19.17.0 → RevenueCat 5.99.0): `Sources/PrivacyInfo.xcprivacy` fra RevenueCats repo, tag 5.99.0.
@@ -116,7 +116,7 @@ Kilder (hentet og læst 11.12, alle checksummer kontrolleret):
 
 Alt andet er Not collected. Det gælder også Contact Info og User Content: Contact Support er kun mailto, og appen sender intet.
 
-**Rettelser i forhold til v1 (11.12 morgen):**
+**Rettelser i forhold til v1 (10.12):**
 - **App Functionality fjernet** fra Device ID, Advertising Data, Crash Data og Other Diagnostic Data. Intet manifest angiver det der. Det bevares kun, hvor UMP angiver det (4, 5, 8) og for 1 og 3.
 - **Developer's Advertising or Marketing tilføjet** på alle Google-typer undtagen Crash Data, fordi Googles manifest angiver det. Vi viser ikke selv egne annoncer; formålet er Googles erklærede brug.
 - **Diagnostics Linked = No** (7–9), som Googles og UMP's manifest angiver.
@@ -140,9 +140,9 @@ Risiko: Apples privatlivsrapport for buildet (sammenlagt fra SDK-manifesterne) v
 Alternativet, Tracking = Yes, kræver ATT-prompt efter retningslinje 5.1.2. Det betyder ny build og er uden for den nuværende godkendelse.
 ☐ ejeren: **Tracking = No** for Device ID (anbefalet) / ønsker i stedet ATT i en senere build.
 
-### G4-dossier: Tracking = No for Device ID (12.12)
+### G4-dossier: Tracking = No for Device ID (10.12)
 
-Kilder hentet og læst 12.12:
+Kilder hentet og læst 10.12:
 - **Apple:** "User Privacy and Data Use" og "App Privacy Details" (developer.apple.com).
 - **Google:** "App store data disclosure" (opdateret til SDK 13.12.0), "Privacy strategies", "Ad serving modes", "IDFA message" og "Targeting" (developers.google.com).
 
@@ -168,7 +168,7 @@ Kilder hentet og læst 12.12:
 - ✔ **Google bekræfter:** uden ATT sendes IDFA ikke.
 - ◐ **Slutning, ikke Googles ordlyd:** manifestets "Device ID – tracking: true" dækker IDFA-tilfældet. Google forklarer ikke flaget pr. identifikator.
 - ✖ **Ikke verificerbart:** Googles server-side brug af IP/IDFV.
-- ⚠ **Fundet 12.12:** Googles **"Publisher first-party ID"** er slået til som standard (SDK ≥ 10.14.0), og build 10 slår det ikke fra. Google beskriver det som *"to help you deliver more relevant and personalized ads by using data collected from your apps"*. Det er bundet til udvikleren, ikke på tværs af virksomheder, så det er **ikke tracking efter Apples definition**, og NPA-flaget slår personalisering fra pr. anmodning. Det kan slås fra med `setPublisherFirstPartyIdEnabled(false)`, som findes i react-native-google-mobile-ads 17.4.0, men det kræver en kodeændring og en ny build. **Anbefaling: 2.0.1 som skærpelse, ikke nødvendigt nu.**
+- ⚠ **Fundet 10.12:** Googles **"Publisher first-party ID"** er slået til som standard (SDK ≥ 10.14.0), og build 10 slår det ikke fra. Google beskriver det som *"to help you deliver more relevant and personalized ads by using data collected from your apps"*. Det er bundet til udvikleren, ikke på tværs af virksomheder, så det er **ikke tracking efter Apples definition**, og NPA-flaget slår personalisering fra pr. anmodning. Det kan slås fra med `setPublisherFirstPartyIdEnabled(false)`, som findes i react-native-google-mobile-ads 17.4.0, men det kræver en kodeændring og en ny build. **Anbefaling: 2.0.1 som skærpelse, ikke nødvendigt nu.**
 
 **Konklusion:** Tracking = No for Device ID er **dokumenteret for alt, vi kontrollerer**. Den eneste restusikkerhed er Googles egen server-praksis, som ingen udvikler kan revidere. Apple placerer ansvaret hos udvikleren ("responsible for all code included in their apps").
 
@@ -192,7 +192,7 @@ Apples definition: *"displaying first-party ads in your app, sending marketing c
 
   Ændres det senere, opdateres App Privacy (kræver ikke ny build).
 
-**ENDELIG TABEL v3 (12.12):** som v2, men **uden Developer's Advertising or Marketing** (forudsat de to ☐ ovenfor):
+**ENDELIG TABEL v3 (10.12):** som v2, men **uden Developer's Advertising or Marketing** (forudsat de to ☐ ovenfor):
 
 | # | Datatype | Linked | Tracking | Purposes |
 |---|---|---|---|---|
@@ -296,7 +296,7 @@ Send mig skærmbilleder af:
 `Settings also has a Support card with "Contact Support", which opens the device's own mail app. If the device cannot open a mail app, the app shows our support address instead.`
 
 **Verifikation af fallback:** i koden (`app/settings.tsx` l. 28–31) vises "No mail app could be opened. Write to kontakt@as-studio.dk." kun, når iOS afviser at åbne mailto-linket. Er Mail installeret uden konto, åbner iOS Mail-opsætningen, og teksten vises ikke. Derfor er ordlyden rettet fra "no mail account is set up" til "cannot open a mail app". Fallback-teksten **er set på en enhed**: ved røgtest punkt 5 viste build 10 supportadressen (afsnit 0). Fallbacken er dermed verificeret i både kode og build.
-✔ Godkendt af ejeren 11.12 (med rettet ordlyd).
+✔ Godkendt af ejeren 10.12 (med rettet ordlyd).
 
 Jeg svarer med GO/NO-GO til H og den præcise H-vejledning.
 
@@ -304,11 +304,11 @@ Jeg svarer med GO/NO-GO til H og den præcise H-vejledning.
 
 ## Log
 
-- 12.12: Tracking-dossier (Apple/Google-kilder). Tracking = No dokumenteret for alt, vi kontrollerer; Googles serverpraksis kan ikke verificeres. Publisher first-party ID fundet aktivt (ikke tracking; skærpelse i 2.0.1). Tabel v3 uden Developer's Advertising (afventer 2 ejerbekræftelser).
+- 10.12: Tracking-dossier (Apple/Google-kilder). Tracking = No dokumenteret for alt, vi kontrollerer; Googles serverpraksis kan ikke verificeres. Publisher first-party ID fundet aktivt (ikke tracking; skærpelse i 2.0.1). Tabel v3 uden Developer's Advertising (afventer 2 ejerbekræftelser).
 
-- 11.12: Tabel v2 verificeret mod manifesterne for GMA 13.10.0, UMP 3.1.0 og RevenueCat 5.99.0 (checksummer OK). Device ID-tracking afviger fra GMA-manifestet → ejerbeslutning. Ejer godkendte: China fravælges, support-tilføjelsen, fil 49.
+- 10.12: Tabel v2 verificeret mod manifesterne for GMA 13.10.0, UMP 3.1.0 og RevenueCat 5.99.0 (checksummer OK). Device ID-tracking afviger fra GMA-manifestet → ejerbeslutning. Ejer godkendte: China fravælges, support-tilføjelsen, fil 49.
 
-- 11.12: endelig App Privacy-tabel med 9 datatyper (Diagnostics + Third-Party Advertising). Privacy manifest for SDK 13.10.0 ikke verificeret (download afvist).
+- 10.12: endelig App Privacy-tabel med 9 datatyper (Diagnostics + Third-Party Advertising). Privacy manifest for SDK 13.10.0 ikke verificeret (download afvist).
 
 - 10.12 aften: G4 revideret (formål inkl. App Functionality og tracking-begrundelse), China mainland fravælges (anbefaling), G6 trin 7 erstattet af G6b (samlet udkast), G7 revideret, Review Notes kontrolleret mod 1bbaaff.
 
