@@ -13,7 +13,6 @@ from . import towerstats as TS
 from .combat import element_mult
 from .config import CFG
 from .rng import Rng
-from . import waves as Waves
 
 QTY = (10, 5, 1)
 
@@ -23,8 +22,6 @@ CMD_BURST = 30
 
 DEFAULTS = dict(
     hesitate=0.0,         # chance per think to do nothing at all (slow / distracted player)
-    bossPush=False,       # time the saved-up push to land with a boss wave
-    bossPrep=False,       # before a boss wave: no new sends, defence first
     upgradeElementAware=False,  # "focus" upgrades weigh the tower's element vs the coming threat
 )
 
@@ -335,9 +332,6 @@ class AI:
         wave = match.waveIndex
         canSend = (p["sendShare"] > 0 and wave >= p["sendStartWave"] and match.time >= self.calmUntil
                    and len(match.alive_players()) > 1)
-        bossNext = Waves.is_boss_wave(wave + 1)
-        if canSend and bossNext and _opt(p, "bossPrep") and not _opt(p, "bossPush"):
-            canSend = False  # our own boss defence first
         inWindow = True
         if p["sendTiming"] == "wave":
             # Time the attack so it lands together with the next automatic wave.
@@ -346,13 +340,9 @@ class AI:
             inWindow = lead - 1 <= ttw <= lead + p["sendWindow"]
         if canSend and not self.bursting:
             # Save up for a big push: start sending once the budget reaches burstPerWave * wave,
-            # then keep sending until the budget is spent. With bossPush the push goes in with the
-            # next boss wave instead (every board meets the boss at the same time).
+            # then keep sending until the budget is spent.
             budget0 = p["sendShare"] * board.stats["goldEarned"] - board.stats["goldSpentMonsters"]
-            if _opt(p, "bossPush"):
-                if bossNext and budget0 >= p["burstPerWave"]:
-                    self.bursting = True
-            elif budget0 >= p["burstPerWave"] * max(1, wave):
+            if budget0 >= p["burstPerWave"] * max(1, wave):
                 self.bursting = True
         if not self.bursting:
             inWindow = False

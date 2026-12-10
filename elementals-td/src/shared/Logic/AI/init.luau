@@ -27,7 +27,6 @@ local Remotes = require(script.Parent.Parent.Net.Remotes)
 local Combat = require(script.Parent.Combat)
 local Rng = require(script.Parent.Rng)
 local TowerStats = require(script.Parent.TowerStats)
-local Waves = require(script.Parent.Waves)
 
 local AITemplates: any = (Config :: any).AITemplates or require(script.Parent.Parent.Config.AITemplates) :: any
 
@@ -46,8 +45,6 @@ local CMD_BURST: number = Remotes.RATE.MatchCommand.burst
 -- profile tables from the balance tools still work.
 local DEFAULTS: { [string]: any } = {
 	hesitate = 0, -- chance per think to do nothing at all (slow / distracted player)
-	bossPush = false, -- time the saved-up push to land with a boss wave
-	bossPrep = false, -- before a boss wave: no new sends, defence first
 	upgradeElementAware = false, -- "focus" upgrades weigh the tower's element vs the coming threat
 }
 
@@ -544,10 +541,6 @@ function AI.think(self: any, match: any, playerId: string)
 		and wave >= p.sendStartWave
 		and match.time >= self.calmUntil
 		and #match:alivePlayers() > 1
-	local bossNext = Waves.isBossWave(wave + 1)
-	if canSend and bossNext and opt(p, "bossPrep") and not opt(p, "bossPush") then
-		canSend = false -- our own boss defence first
-	end
 	local inWindow = true
 	if p.sendTiming == "wave" then
 		-- Time the attack so it lands together with the next automatic wave.
@@ -557,14 +550,9 @@ function AI.think(self: any, match: any, playerId: string)
 	end
 	if canSend and not self.bursting then
 		-- Save up for a push: start sending once the budget reaches burstPerWave * wave,
-		-- then keep sending until the budget is spent. With bossPush the push goes in with the
-		-- next boss wave instead (every board meets the boss at the same time).
+		-- then keep sending until the budget is spent.
 		local budget0 = p.sendShare * stats.goldEarned - stats.goldSpentMonsters
-		if opt(p, "bossPush") then
-			if bossNext and budget0 >= p.burstPerWave then
-				self.bursting = true
-			end
-		elseif budget0 >= p.burstPerWave * math.max(1, wave) then
+		if budget0 >= p.burstPerWave * math.max(1, wave) then
 			self.bursting = true
 		end
 	end

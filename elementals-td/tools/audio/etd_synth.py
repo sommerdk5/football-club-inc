@@ -526,9 +526,11 @@ def encode_ogg(x, path, quality):
     subprocess.run(cmd, input=raw, check=True)
 
 
-def master(x, name, metric, target, tp_max, quality, loop=False):
+def master(x, name, metric, target, tp_max, quality, loop=False, max_limit_db=3.0):
     """Normalise `x` so `metric` ('I' or 'M') hits `target` LUFS with true peak <= tp_max dBTP
-    (measured on the encoded OGG), then write assets/audio/<name>.ogg. Returns the final measurement."""
+    (measured on the encoded OGG), then write assets/audio/<name>.ogg. Returns the final measurement.
+    The limiter may shave at most `max_limit_db` off the peaks; a very short or very peaky sound
+    that would need more stays below its target instead of being squashed (reported)."""
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".ogg")
     x = x / (np.max(np.abs(x)) + 1e-9)
@@ -542,7 +544,11 @@ def master(x, name, metric, target, tp_max, quality, loop=False):
         if m["TP"] > tp_max:
             ceiling -= (m["TP"] - tp_max) + 0.1
         elif abs(m[metric] - target) > 0.3:
-            g *= 10 ** ((target - m[metric]) / 20)
+            g_cap = 10 ** ((ceiling + max_limit_db) / 20)  # x is peak-normalised to 1.0
+            g_new = min(g * 10 ** ((target - m[metric]) / 20), g_cap)
+            if abs(g_new - g) < 1e-6:
+                break
+            g = g_new
         else:
             break
     m["bytes"] = os.path.getsize(path)
