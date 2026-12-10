@@ -17,6 +17,8 @@ local Config = require(Shared.Config)
 local TowerStats = require(Shared.Logic.TowerStats)
 
 local Ui = require(script.Parent.Ui)
+-- Track 2 visual tiers (new model look at levels 5 and 10); optional, with the same rule as fallback.
+local okModels, TowerModels = pcall(require, script.Parent.TowerModels)
 
 local TowerMenu = {}
 
@@ -98,6 +100,24 @@ end
 
 local function statText(key: string, v: number): string
 	return if key == "speed" then num(v) .. "/s" else num(v)
+end
+
+local function tierOf(level: number): number
+	if okModels and type(TowerModels) == "table" and type(TowerModels.tierOf) == "function" then
+		return TowerModels.tierOf(level)
+	end
+	return if level >= 10 then 3 elseif level >= 5 then 2 else 1
+end
+
+-- Next level whose tower model gets a new look (tier milestone), or nil at the last tier.
+local function nextMilestone(level: number, maxLevel: number): number?
+	local tier = tierOf(level)
+	for l = level + 1, maxLevel do
+		if tierOf(l) > tier then
+			return l
+		end
+	end
+	return nil
 end
 
 -- ===== build bar =========================================================================
@@ -246,13 +266,19 @@ local function refreshPanel()
 	if cost then
 		setText(upgradeButton, Ui.t("UPGRADE") .. "  " .. Ui.t("TOWER_COST", { cost = cost }, "{cost} gold"))
 		Ui.setEnabled(upgradeButton, not pending and gold >= cost)
+		local note
 		if gold >= cost then
-			setText(noteLabel, Ui.t("TM_NEXT_LEVEL", { n = t.level + 1 }, "Next: level {n}"))
+			note = Ui.t("TM_NEXT_LEVEL", { n = t.level + 1 }, "Next: level {n}")
 			noteLabel.TextColor3 = Ui.Theme.textDim
 		else
-			setText(noteLabel, Ui.t("SHOP_NEED_GOLD", { n = Ui.formatNumber(cost - gold) }, "Need {n} more gold"))
+			note = Ui.t("SHOP_NEED_GOLD", { n = Ui.formatNumber(cost - gold) }, "Need {n} more gold")
 			noteLabel.TextColor3 = Ui.Theme.bad
 		end
+		local milestone = nextMilestone(t.level, maxLevel)
+		if milestone then
+			note ..= "  ·  " .. Ui.t("TM_MILESTONE", { n = milestone }, "New look at level {n}")
+		end
+		setText(noteLabel, note)
 	else
 		setText(upgradeButton, Ui.t("MAX_LEVEL"))
 		Ui.setEnabled(upgradeButton, false)
