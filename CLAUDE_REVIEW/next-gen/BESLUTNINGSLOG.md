@@ -551,3 +551,14 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - H fredag 11.12. bliver GO, når F er OK, G er komplet (alle 6 IAP Ready to Submit, Agreements Active), K1–K4 er OK, og lederen har gennemgået G.
 - **NO-GO:** C3 indtil Apples godkendelse og en rettet C3-vejledning (Shell bruger heliumdb, ikke neondb).
 - **Status og tidsplan:** fil 47 på claude/launch-prep.
+
+## 2026-12-10 – Røgtest af build 10 OK; G GO
+- **Ejeren:** Røgtesten efter fil 42 er gennemført på en fysisk iPhone. Punkt 1–4 og 6–10 er OK; klubben er bevaret; ingen køb.
+- **Punkt 5** (Contact Support åbner ikke Mail):
+  - Appens indbyggede reservevej viste adressen (`app/settings.tsx`: "No mail app could be opened. Write to kontakt@as-studio.dk.").
+  - Vurdering: telefonens mail-opsætning; ingen app-fejl. Ejeren accepterer afvigelsen; ingen ny build. En valgfri Safari-mailto-kontrol er tilbudt.
+- **K1–K4:** OK. K3-loggen er udokumenteret, men K3b-fingeraftrykket er uændret, så K3 er godkendt.
+- **Beslutning:**
+  - **G GO** efter fil 48.
+  - **H GO fredag 11.12.**, når G1–G6 er færdige og lederen har gennemgået G7; ellers mandag 14.12.
+  - **NO-GO:** C3 og release kræver ejerens særskilte godkendelse.
