@@ -22,6 +22,12 @@
 --   * Lobby toasts: server notices (BOX_JOINED/LEFT/SWITCHED, BOX_FULL, ...) are shown here; the
 --     HUD ScreenGui that used to show them is disabled in the lobby, so they were invisible.
 --   * The pad of your current box gets a local Highlight and a "YOUR BOX" billboard.
+--   * Alpha pass (Track 4): shared tokens / toasts / pills / button variants; the host's bot edits
+--     are debounced (QA F-m22: rapid taps are merged locally and sent once, BOT_DEBOUNCE s after
+--     the last tap); a Profile panel (toolbar person button) shows ranked and unranked stats
+--     separately plus the last 10 matches from the server's ProfileSummary (Track 9 / 6); new
+--     players (0 matches) get Solo vs 1 Beginner AI preselected with "Play your first match";
+--     the "?" panel can replay the first-match tips (Track 11, ctx.Tutorial.replayNextMatch).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -40,6 +46,8 @@ local MENU_KEY = Enum.KeyCode.M
 local SIDE_W = 360 -- compact side panel width (design px)
 local SOLO_H = 360 -- height the solo controls need; shorter areas scroll
 local MENU_W = 150 -- Menu/Hide button width
+local BOT_DEBOUNCE = 0.35 -- seconds of quiet before merged bot edits are sent (QA F-m22)
+local HISTORY_ROWS = 10 -- matches listed in the Profile panel
 
 local ctx: any
 local gui: ScreenGui
@@ -84,6 +92,18 @@ local aiCount = 0
 local difficulty = "Normal"
 local nextBotDifficulty = "Normal" -- difficulty a new box bot gets (last one the host picked)
 local myId = tostring(Players.LocalPlayer.UserId)
+-- Debounced host bot edits: the list shown and sent (nil = use the server's).
+local pendingBots: { string }? = nil
+local botToken = 0
+local botsSent = false
+-- Solo defaults for new players (profile summary says 0 matches) until the player touches them.
+local soloTouched = false
+local firstMatch = false
+local startSoloButton: TextButton
+-- Profile panel.
+local profilePanel: Frame
+local profileBody: ScrollingFrame
+local profileSummary: any = nil
 
 -- ===== boxes =============================================================================
 
@@ -149,9 +169,26 @@ local function nextDifficulty(d: string): string
 	return DIFFICULTIES[i % #DIFFICULTIES + 1]
 end
 
+local refreshBoxesFn: (() -> ())? = nil -- = refreshBoxes (defined below)
+
+-- QA F-m22: bot edits are applied to a local list at once (the strip redraws from it) and sent
+-- as one LobbyConfigureBox after BOT_DEBOUNCE s without further taps. The local list is dropped
+-- at the first LobbyState after the send (the server's list is the truth again).
 local function sendBots(list: { string })
-	ctx.Net.send(ctx.Net.Remotes.C2S.LobbyConfigureBox, { ai = list })
+	pendingBots = list
+	botsSent = false
+	botToken += 1
+	local token = botToken
 	ctx.Audio.play("ui_click")
+	if refreshBoxesFn then
+		refreshBoxesFn()
+	end
+	task.delay(BOT_DEBOUNCE, function()
+		if token == botToken and pendingBots then
+			ctx.Net.send(ctx.Net.Remotes.C2S.LobbyConfigureBox, { ai = pendingBots })
+			botsSent = true
+		end
+	end)
 end
 
 -- Same rule as the server's autoJoin: the waiting box with the most humans and a free human
@@ -186,19 +223,14 @@ local function rankedTag(parent: Instance, box: any, props: { [string]: any }): 
 	else
 		text, color = Ui.t("RANKED_NEEDS_PLAYERS"), Ui.Theme.stroke
 	end
-	local tag = Ui.label(parent, text, props)
-	tag.BackgroundTransparency = 0
-	tag.BackgroundColor3 = color
-	tag.TextColor3 = if box.ranked == true then Color3.new(1, 1, 1) else Ui.Theme.text
-	tag.TextXAlignment = Enum.TextXAlignment.Center
-	tag.Font = Ui.FONT_BOLD
-	Ui.corner(tag, 6)
+	local tag = Ui.pill(parent, text, color, props)
+	tag.TextColor3 = if box.ranked == true then Ui.Theme.onAccent else Ui.Theme.text
 	return tag
 end
 
 -- Host-only strip: "+ AI" and one chip per bot (tap = next difficulty, ✕ = remove).
 local function botStrip(row: Frame, box: any, y: number)
-	local bots = botsOf(box)
+	local bots = pendingBots or botsOf(box)
 	local seatsTaken = #(box.players or {}) + #bots
 	local max = box.max or Config.Match.maxPlayers
 	local strip = Ui.make("ScrollingFrame", {
@@ -214,9 +246,9 @@ local function botStrip(row: Frame, box: any, y: number)
 	Ui.list(strip, true, 6)
 	local add = Ui.button(strip, "+ " .. Ui.t("ADD_AI"), {
 		Size = UDim2.fromOffset(120, Ui.TAP),
-		TextSize = 16,
+		TextSize = Ui.Type.label,
 		LayoutOrder = 0,
-		BackgroundColor3 = Ui.Theme.accent,
+		Variant = "primary",
 	}, function()
 		if seatsTaken >= max then
 			return
@@ -232,13 +264,12 @@ local function botStrip(row: Frame, box: any, y: number)
 			BackgroundColor3 = Ui.Theme.panel,
 			LayoutOrder = i,
 		}, strip)
-		Ui.corner(chip, 10)
+		Ui.corner(chip, Ui.Radius.md)
 		Ui.stroke(chip, Ui.Theme.stroke, 1)
 		Ui.button(chip, "🤖 " .. diffName(d), {
 			Size = UDim2.new(1, -54, 1, 0),
-			TextSize = 15,
-			BackgroundColor3 = Ui.Theme.panelAlt,
-			TextColor3 = Ui.Theme.text,
+			TextSize = Ui.Type.body + 1,
+			Variant = "secondary",
 		}, function()
 			local list = table.clone(bots)
 			list[i] = nextDifficulty(d)
@@ -249,8 +280,8 @@ local function botStrip(row: Frame, box: any, y: number)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
 			Size = UDim2.fromOffset(50, Ui.TAP),
-			TextSize = 20,
-			BackgroundColor3 = Ui.Theme.bad,
+			TextSize = Ui.Type.title,
+			Variant = "danger",
 		}, function()
 			local list = table.clone(bots)
 			table.remove(list, i)
@@ -265,8 +296,8 @@ local function ownButtons(btns: Frame, box: any, isHost: boolean, canStart: bool
 		local startText = Ui.t("START_MATCH") .. "\n" .. Ui.t(if box.ranked == true then "RANKED" else "UNRANKED")
 		local start = Ui.button(btns, startText, {
 			Size = UDim2.new(0.62, -4, 1, 0),
-			BackgroundColor3 = Ui.Theme.good,
-			TextSize = 14,
+			Variant = "success",
+			TextSize = Ui.Type.body,
 		}, function()
 			ctx.Net.send(ctx.Net.Remotes.C2S.LobbyStart)
 		end)
@@ -276,9 +307,8 @@ local function ownButtons(btns: Frame, box: any, isHost: boolean, canStart: bool
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = if isHost then UDim2.new(0.38, -4, 1, 0) else UDim2.fromScale(1, 1),
-		BackgroundColor3 = Ui.Theme.panel,
-		TextColor3 = Ui.Theme.text,
-		TextSize = 15,
+		Variant = "surface",
+		TextSize = Ui.Type.body + 1,
 	}, function()
 		ctx.Net.send(ctx.Net.Remotes.C2S.LobbyLeaveBox)
 	end)
@@ -308,6 +338,9 @@ local function refreshBoxes()
 	currentMine = mine
 	if mine then
 		ctx.State.wantNewMatch = false
+	end
+	if not mine or not (mine.host ~= nil and tostring(mine.host) == myId) then
+		pendingBots = nil -- left the box or no longer host: nothing of ours to show
 	end
 	local narrow = view == "compact"
 	local suggested = if ctx.State.wantNewMatch and not mine then suggestedBox(boxes) else nil
@@ -356,7 +389,7 @@ local function refreshBoxes()
 			end
 			row = Ui.make("Frame", {
 				Size = UDim2.new(1, -8, 0, h),
-				BackgroundColor3 = if isMine then Color3.fromRGB(226, 238, 255) else Ui.Theme.panelAlt,
+				BackgroundColor3 = if isMine then Ui.Theme.selectedBg else Ui.Theme.panelAlt,
 				LayoutOrder = if isMine then 0 else i,
 			}, boxList)
 			Ui.corner(row, 10)
@@ -408,7 +441,7 @@ local function refreshBoxes()
 		else
 			row = Ui.make("Frame", {
 				Size = UDim2.new(1, -8, 0, if showStrip then 74 + Ui.TAP + 16 else 74),
-				BackgroundColor3 = if isMine then Color3.fromRGB(226, 238, 255) else Ui.Theme.panelAlt,
+				BackgroundColor3 = if isMine then Ui.Theme.selectedBg else Ui.Theme.panelAlt,
 				LayoutOrder = i,
 			}, boxList)
 			Ui.corner(row, 10)
@@ -468,6 +501,8 @@ local function refreshBoxes()
 	end
 end
 
+refreshBoxesFn = refreshBoxes
+
 -- ===== solo ==============================================================================
 
 local function refreshSolo()
@@ -475,10 +510,13 @@ local function refreshSolo()
 		then Ui.t("SOLO_SURVIVAL", nil, "Survival")
 		else Ui.t("SOLO_AI", { n = aiCount }, "{n} AI opponents")
 	for d, b in diffButtons do
-		local on = d == difficulty
-		b.BackgroundColor3 = if on then Ui.Theme.accent else Ui.Theme.panelAlt
-		b.TextColor3 = if on then Color3.new(1, 1, 1) else Ui.Theme.text
+		Ui.setSelected(b, d == difficulty)
 		Ui.setEnabled(b, aiCount > 0)
+	end
+	if startSoloButton then
+		startSoloButton.Text = if firstMatch and not soloTouched
+			then Ui.t("LOBBY_FIRST_MATCH", nil, "Play your first match")
+			else Ui.t("START_SOLO", nil, "Play solo")
 	end
 end
 
@@ -508,38 +546,7 @@ end
 
 -- Same look as Hud.toast (the HUD ScreenGui is disabled in the lobby). Keeps the newest three.
 function LobbyUI.toast(text: string, kind: string?)
-	local color = if kind == "bad" then Ui.Theme.bad elseif kind == "good" then Ui.Theme.good else Ui.Theme.text
-	local t = Ui.label(toastList, text, {
-		Size = UDim2.fromOffset(0, 38),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 0.04,
-		BackgroundColor3 = Ui.Theme.panel,
-		Font = Ui.FONT_BOLD,
-		TextSize = 17,
-		TextColor3 = color,
-		TextWrapped = false,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		LayoutOrder = os.clock() * 1000 // 1,
-	})
-	Ui.corner(t, 10)
-	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, t)
-	local labels = {}
-	for _, ch in toastList:GetChildren() do
-		if ch:IsA("GuiObject") then
-			table.insert(labels, ch)
-		end
-	end
-	table.sort(labels, function(a, b)
-		return a.LayoutOrder < b.LayoutOrder
-	end)
-	for i = 1, #labels - 3 do
-		labels[i]:Destroy()
-	end
-	task.delay(3, function()
-		if t.Parent then
-			t:Destroy()
-		end
-	end)
+	Ui.toast(toastList, text, kind)
 end
 
 -- ===== own pad marker (client-only Highlight + billboard) =================================
@@ -1047,6 +1054,11 @@ function LobbyUI.start(c)
 
 	local S = ctx.State
 	S.on("lobby", function()
+		if botsSent then
+			-- The server has had our merged bot list; its LobbyState is the truth again.
+			pendingBots = nil
+			botsSent = false
+		end
 		refreshBoxes()
 		refreshVisible()
 		if gui.Enabled and not tutorial.Visible and Players.LocalPlayer:GetAttribute("TutorialSeen") ~= true and S.settings.tutorialSeen ~= true and tutPage == 1 then
