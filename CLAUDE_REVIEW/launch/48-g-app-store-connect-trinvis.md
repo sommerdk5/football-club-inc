@@ -94,39 +94,53 @@ ASC → appen → **Monetization → In-App Purchases** (eller "Features → In-
 **Restrisiko:** Google bruger IP og IDFV til frekvensbegrænsning og aggregeret annoncerapportering.
 ☐ **Tjek:** hvis Googles tabel markerer en datatype som "used for tracking" **uden** IDFA, så STOP og send mig et skærmbillede. Så skal vi enten have ATT (ny build) eller fjerne den datatype. Vi svarer **aldrig** "Yes" til tracking uden ATT.
 
-**ENDELIG TABEL (11.12 – erstatter tabellen ovenfor og fil 43 §7).** Grundlag:
-- Googles side "App Store data disclosure" (sidst opdateret 7.8.2026, læst af ejeren/ChatGPT). Den siger, at diagnostik bruges til annoncering og analyse, og at performancedata kan deles med andre annonceaktører.
-- RevenueCats vejledning.
-- Buildets konfiguration @ 1bbaaff, Google Mobile Ads SDK **13.10.0** og UMP 3.1.0.
+**ENDELIG TABEL v2 (11.12 – verificeret mod SDK-manifesterne; erstatter alle tidligere tabeller og fil 43 §7)**
 
-| # | Datatype | Collected | Linked | Tracking | Purposes |
+Kilder (hentet og læst 11.12, alle checksummer kontrolleret):
+- Google Mobile Ads SDK **13.10.0**: `googlemobileadsios-spm-13.10.0.zip`, SHA-256 `04a18e81…d5321c` = Googles SPM-manifest, `PrivacyInfo.xcprivacy`.
+- UMP **3.1.0**: `googleusermessagingplatformios-spm-3.1.0.zip`, SHA-256 `90fe6bf3…6db231` = Googles SPM-manifest, `PrivacyInfo.xcprivacy`.
+- RevenueCat iOS **5.99.0** (react-native-purchases 10.16.1 → PurchasesHybridCommon 19.17.0 → RevenueCat 5.99.0): `Sources/PrivacyInfo.xcprivacy` fra RevenueCats repo, tag 5.99.0.
+- Appens eget manifest og egen kode @ 1bbaaff.
+
+| # | Datatype | Linked | Tracking | Purposes | Kilde |
 |---|---|---|---|---|---|
-| 1 | Identifiers → **User ID** | Yes | Yes | No | App Functionality, Analytics |
-| 2 | Identifiers → **Device ID** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
-| 3 | Purchases → **Purchase History** | Yes | Yes | No | App Functionality, Analytics |
-| 4 | Location → **Coarse Location** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
-| 5 | Usage Data → **Product Interaction** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
-| 6 | Usage Data → **Advertising Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
-| 7 | Diagnostics → **Crash Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
-| 8 | Diagnostics → **Performance Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
-| 9 | Diagnostics → **Other Diagnostic Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 1 | Identifiers → **User ID** | **Yes** | No | App Functionality, Analytics | Egen server + RevenueCat (shop-ID `ce_<uuid>`). Står ikke i noget SDK-manifest: det er vores egen indsamling |
+| 2 | Identifiers → **Device ID** | **Yes** | **No** ⚠ | Third-Party Advertising, Developer's Advertising or Marketing, Analytics | GMA: linked true, **tracking true** |
+| 3 | Purchases → **Purchase History** | **Yes** | No | App Functionality, Analytics | RevenueCat-manifest: App Functionality, linked false. Vores server gemmer købene under shop-ID'et → Linked Yes (ejerbeslutning 15). Analytics: RevenueCats vejledning (dashboard og diagrammer) |
+| 4 | Location → **Coarse Location** | **Yes** | No | Third-Party Advertising, Developer's Advertising or Marketing, Analytics, App Functionality | GMA: linked true, 3 formål. UMP: App Functionality |
+| 5 | Usage Data → **Product Interaction** | **Yes** | No | Third-Party Advertising, Developer's Advertising or Marketing, Analytics, App Functionality | GMA: linked true. UMP: App Functionality |
+| 6 | Usage Data → **Advertising Data** | **Yes** | No | Third-Party Advertising, Developer's Advertising or Marketing, Analytics | GMA: linked true |
+| 7 | Diagnostics → **Crash Data** | **No** | No | Analytics | GMA: linked false, kun Analytics |
+| 8 | Diagnostics → **Performance Data** | **No** | No | Third-Party Advertising, Developer's Advertising or Marketing, Analytics, App Functionality | GMA: linked false. UMP: App Functionality, linked false |
+| 9 | Diagnostics → **Other Diagnostic Data** | **No** | No | Third-Party Advertising, Developer's Advertising or Marketing, Analytics | GMA: linked false |
 
-Alt andet er Not collected. Det gælder også Contact Info og User Content: Contact Support er kun mailto.
+Alt andet er Not collected. Det gælder også Contact Info og User Content: Contact Support er kun mailto, og appen sender intet.
 
-**Begrundelser:**
-- **Third-Party Advertising under Diagnostics (7–9):** tilføjet. Google bruger diagnostik til annoncering og deler performancedata med andre annonceaktører.
-- **App Functionality (2, 4–9):** Google fordeler ikke svindelforebyggelse på de enkelte datatyper. Det er et bevidst forsigtigt valg, fordi Google oplyser, at SDK-data bruges til svindel- og sikkerhedsformål. Apple tillader at deklarere for meget, men ikke for lidt. For 1 og 3 kommer formålet fra RevenueCat (kvitteringsvalidering og rettigheder).
-- **Linked = Yes (alle):** det forsigtige valg. Det passer med politikken v2 (pseudonymt ID) og med, at Google ikke lover, at data er frakoblet brugeren.
-- **Tracking = No (alle):**
-  - appen beder aldrig om ATT, så iOS giver SDK'et intet IDFA;
-  - Google deklarerer sine tracking-domæner i SDK'ets privacy manifest, og iOS blokerer forbindelser til dem uden ATT-samtykke;
-  - vi anmoder kun om ikke-personaliserede annoncer;
-  - vi deler intet med datamæglere.
+**Rettelser i forhold til v1 (11.12 morgen):**
+- **App Functionality fjernet** fra Device ID, Advertising Data, Crash Data og Other Diagnostic Data. Intet manifest angiver det der. Det bevares kun, hvor UMP angiver det (4, 5, 8) og for 1 og 3.
+- **Developer's Advertising or Marketing tilføjet** på alle Google-typer undtagen Crash Data, fordi Googles manifest angiver det. Vi viser ikke selv egne annoncer; formålet er Googles erklærede brug.
+- **Diagnostics Linked = No** (7–9), som Googles og UMP's manifest angiver.
+- **Min tidligere påstand er forkert og trukket tilbage:** jeg skrev, at "Google deklarerer tracking-domæner, som iOS blokerer". GMA 13.10.0's manifest har hverken `NSPrivacyTracking` eller `NSPrivacyTrackingDomains`.
 
-  Dermed sker der ingen kobling med tredjepartsdata til målrettet annoncering eller annoncemåling i Apples forstand. Vi svarer aldrig "Yes" uden ATT.
-- **IKKE VERIFICERET:** selve indholdet af `PrivacyInfo.xcprivacy` i SDK 13.10.0 (tracking-flag, domæner og datatyper). Download af Googles SDK-pakke blev afvist i denne session. Afviger manifestet fra tabellen ved en datatype, så vinder manifestet for "Collected" og "Purposes". Er en datatype markeret som tracking ud over IDFA-baserede kald: STOP.
+**⚠ Device ID – Tracking: afvigelse fra manifestet, kræver ejerens bevidste beslutning**
 
-Regel ved tvivl: Googles tabel vinder. Har Google et formål, som jeg ikke har, så tilføj det. Har jeg et formål, som Google ikke nævner, kan det blive stående (overdeklaration er tilladt, underdeklaration er ikke). Linked = Yes er det forsigtige valg og passer med politikken v2.
+Googles manifest erklærer Device ID som **tracking = true**. Det er en statisk erklæring for SDK'ets maksimale brug, dvs. med IDFA, når brugeren har givet ATT-tilladelse.
+
+Vores konkrete konfiguration (verificeret i koden @ 1bbaaff):
+- Ingen `NSUserTrackingUsageDescription` og intet ATT-kald nogen steder. iOS kan derfor aldrig vise ATT-prompten, status forbliver "not determined", og SDK'et får **kun nuller som IDFA**.
+- Kun ikke-personaliserede annoncer (`requestNonPersonalizedAdsOnly: true`). Appens eget manifest har `NSPrivacyTracking: false`.
+- Det Device ID, SDK'et kan få, er **IDFV**. Det er knyttet til udbyderen og kan ikke kobles på tværs af andre firmaers apps.
+
+Vurdering: med denne konfiguration sker der ikke tracking efter Apples definition, så **Tracking = No er retvisende**.
+
+**IKKE VERIFICERET:** hvordan Google internt bruger IDFV. Det står ikke i manifestet, og jeg har ikke selv læst Googles dokumentationsside (den kan ikke slås op herfra).
+
+Risiko: Apples privatlivsrapport for buildet (sammenlagt fra SDK-manifesterne) vil vise "Device ID – tracking". En reviewer kan spørge til uoverensstemmelsen. Review Notes forklarer det allerede ("non-personalised only … does not track users and does not show the App Tracking Transparency prompt").
+
+Alternativet, Tracking = Yes, kræver ATT-prompt efter retningslinje 5.1.2. Det betyder ny build og er uden for den nuværende godkendelse.
+☐ ejeren: **Tracking = No** for Device ID (anbefalet) / ønsker i stedet ATT i en senere build.
+
+Regel: tabel v2 følger manifesterne. Fravigelser er kun Device ID-tracking (⚠ ovenfor) og Linked Yes for 1 og 3 (vores egen server).
 
 ☐ Tryk **Publish** i App Privacy. Det offentliggør kun etiketten sammen med appen, ikke appen selv.
 
@@ -213,14 +227,18 @@ Send mig skærmbilleder af:
 "Test Ad" er Googles egen mærkning på testannoncer og står derfor ikke i vores kode, som forventet. "The app does not track users" stemmer med G4.
 
 **Anbefalet tilføjelse** (ved support-fallbacken, så en reviewer uden opsat Mail ikke ser det som en fejl). Erstat sætningen om Contact Support med:
-`Settings also has a Support card with "Contact Support", which opens the device's own mail app. If no mail account is set up on the device, the app shows our support address instead.`
-☐ ejeren: godkendt / ikke ønsket.
+`Settings also has a Support card with "Contact Support", which opens the device's own mail app. If the device cannot open a mail app, the app shows our support address instead.`
+
+**Verifikation af fallback:** i koden (`app/settings.tsx` l. 28–31) vises "No mail app could be opened. Write to kontakt@as-studio.dk." kun, når iOS afviser at åbne mailto-linket. Er Mail installeret uden konto, åbner iOS Mail-opsætningen, og teksten vises ikke. Derfor er ordlyden rettet fra "no mail account is set up" til "cannot open a mail app". Fallback-teksten **er set på en enhed**: ved røgtest punkt 5 viste build 10 supportadressen (afsnit 0). Fallbacken er dermed verificeret i både kode og build.
+✔ Godkendt af ejeren 11.12 (med rettet ordlyd).
 
 Jeg svarer med GO/NO-GO til H og den præcise H-vejledning.
 
 ---
 
 ## Log
+
+- 11.12: Tabel v2 verificeret mod manifesterne for GMA 13.10.0, UMP 3.1.0 og RevenueCat 5.99.0 (checksummer OK). Device ID-tracking afviger fra GMA-manifestet → ejerbeslutning. Ejer godkendte: China fravælges, support-tilføjelsen, fil 49.
 
 - 11.12: endelig App Privacy-tabel med 9 datatyper (Diagnostics + Third-Party Advertising). Privacy manifest for SDK 13.10.0 ikke verificeret (download afvist).
 
