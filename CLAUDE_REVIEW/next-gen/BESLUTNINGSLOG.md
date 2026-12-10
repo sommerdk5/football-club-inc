@@ -574,3 +574,9 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 ## 2026-12-11 – App Privacy endelig tabel
 - 9 datatyper; Diagnostics fik Third-Party Advertising (Googles side 7.8.2026). App Functionality og Linked=Yes er bevidst forsigtige valg. Tracking=No (ingen ATT/IDFA, tracking-domæner blokeres af iOS, NPA, ingen datamæglere).
 - SDK 13.10.0 privacy manifest: **IKKE VERIFICERET** (download fra dl.google.com afvist i sessionen). Status: **AFVENTER EJER**.
+
+## 2026-12-11 – App Privacy v2 (manifester verificeret) + ejergodkendelser
+- Hentet med ejerens godkendelse: GMA 13.10.0 og UMP 3.1.0 fra dl.google.com (SHA-256 = Googles SPM-checksum), RevenueCat 5.99.0 manifest fra GitHub-tag. Status: **BESTÅET** (læst og kontrolleret).
+- Tabel v2: App Functionality kun hvor UMP/RevenueCat angiver det; Developer's Advertising tilføjet (GMA); Diagnostics Linked=No. Tidligere påstand om tracking-domæner trukket tilbage (GMA-manifestet har ingen).
+- Device ID: GMA-manifest tracking=true; vores konfiguration (ingen ATT, intet IDFA, NPA) → anbefalet Tracking=No. Googles interne brug af IDFV **IKKE VERIFICERET**. Status: **AFVENTER EJER**.
+- Ejer godkendte: China mainland fravælges; supporttilføjelsen (ordlyd rettet til "cannot open a mail app", fallback set på enhed ved røgtest pkt. 5); screenshot-plan fil 49. Status: **GODKENDT**.
