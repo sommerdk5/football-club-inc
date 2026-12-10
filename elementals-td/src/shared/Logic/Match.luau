@@ -202,8 +202,9 @@ function Match.sendMonsters(self: any, attackerId: string, typeId: string, quant
 			count = qty * group,
 			hpMult = hpMult,
 		})
-		-- Decision 40: discreet warning, no type or count.
-		self:emit(id, { t = "incomingAttack", from = attackerId })
+		-- Decision 40: discreet warning: no type, no count and no sender (QA F-m13: a modified
+		-- client must not learn who attacks it before the monsters arrive).
+		self:emit(id, { t = "incomingAttack" })
 	end
 	self:emit(attackerId, { t = "attackSent", typeId = typeId, quantity = qty, targets = targets, cost = total })
 	return true, nil, { quantity = qty, cost = total, targets = targets }
@@ -259,8 +260,11 @@ function Match.setConnected(self: any, playerId: string, connected: boolean)
 		return
 	end
 	if connected then
-		p.connected, p.disconnectedAt = true, nil
-		self:emit("*", { t = "playerReconnected", player = playerId })
+		-- Only a real return is announced (a repeated attach must not toast "reconnected").
+		if not p.connected then
+			p.connected, p.disconnectedAt = true, nil
+			self:emit("*", { t = "playerReconnected", player = playerId })
+		end
 	elseif p.connected then
 		p.connected, p.disconnectedAt = false, self.time
 		self:emit("*", { t = "playerDisconnected", player = playerId, graceSeconds = Config.Match.reconnectSeconds })

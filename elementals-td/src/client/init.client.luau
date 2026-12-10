@@ -26,6 +26,7 @@ local ORDER = {
 	"NextWavePanel",
 	"Results",
 	"LobbyUI",
+	"Tutorial", -- [Track 11] first-match tips (after Hud/State; reads ctx.Hud.freeRect)
 }
 
 local ctx = {}
@@ -38,5 +39,13 @@ for _, name in ORDER do
 		warn(("[Client] %s.start failed: %s"):format(name, tostring(err)))
 	end
 end
+
+-- [Track 6] Studio in-process matches: the server moved us back to the lobby without a choice of
+-- ours (match aborted, post-match timer ran out). Live servers teleport instead (fresh client).
+ctx.State.on("notify", function(n)
+	if type(n) == "table" and n.key == "RETURNED_TO_LOBBY" and ctx.State.mode == "match" then
+		ctx.State.leaveMatch()
+	end
+end)
 
 ctx.Net.send(ctx.Net.Remotes.C2S.ClientReady)

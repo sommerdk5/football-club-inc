@@ -45,11 +45,17 @@ local DT = 1 / Config.Match.tickRate
 local MAX_STEPS = 5
 local STATE_INTERVAL = 0.25 -- 4 Hz
 local SNAPSHOT_INTERVAL = 1 / Config.Match.snapshotRate
--- UnreliableRemoteEvent payloads are capped (~900 bytes): 1 + 3 + 64*12 = 772 bytes per packet.
+-- UnreliableRemoteEvent payloads are capped (~900 bytes): Snapshot.encodeBoard splits a board into chunks below that.
 local POST_MATCH_SECONDS = 45
 local SNAPSHOT_BUSY = 150 -- own board above this many monsters: 5 Hz instead of 10 Hz
 local SNAPSHOT_KEEPALIVE = 0.4 -- resend an unchanged board after this long (client drops it after 0.6 s)
 local ROSTER_WAIT_SECONDS = 30
+-- Fallback roster only (MemoryStore config unreadable): never start before this, even if the
+-- client-relayed hints say everyone is here, so one client claiming rosterSize = 1 cannot start the
+-- match before the rest of the real roster arrived (QA F-m18).
+local FALLBACK_MIN_WAIT_SECONDS = 10
+-- ClientReady re-sends MatchInit (all towers of all boards) at most this often per player (QA F-m14).
+local INIT_RESEND_SECONDS = 3
 local MAX_TICK_ERRORS = 20
 -- Avatars are parked anchored just below the middle of the board field: hidden under the
 -- ground, but close enough that content streaming (if enabled) still covers every board.
@@ -60,6 +66,11 @@ local contexts: { any } = {}
 local ctxByPlayer: { [Player]: any } = {}
 local returnToLobbyHandler: ((Player, any?) -> ())? = nil
 local rng = Random.new()
+-- Snapshot frame numbers continue across every match on this server. The client keeps one
+-- Snapshot assembler for its whole session and drops a frame that is "up to 1000 behind" the last
+-- one it saw per slot, so a rematch (same reserved server) or a second in-process match in Studio
+-- restarting at frame 1 had its own board stay invisible until the new counter passed the old one.
+local snapshotFrameCounter = 0
 
 -- ===== AI (optional module, written in parallel) ============================================
 
@@ -156,6 +167,7 @@ local function detach(ctx: any, player: Player)
 	end
 	ctx.views[player] = nil
 	ctx.sent[player] = nil
+	ctx.initAt[player] = nil
 	if ctxByPlayer[player] == ctx then
 		ctxByPlayer[player] = nil
 	end
@@ -193,6 +205,7 @@ local function initPayload(ctx: any, pid: string): any
 end
 
 local function sendInit(ctx: any, player: Player)
+	ctx.initAt[player] = os.clock()
 	Net.send("MatchInit", player, initPayload(ctx, pidOf(player)))
 end
 
@@ -206,21 +219,31 @@ local function nextWaveDescription(ctx: any): any
 	return cache.desc
 end
 
-local function sendState(ctx: any)
+local function statePayload(ctx: any, pid: string, pub: any, nextWave: any): any
 	local m = ctx.match
-	local pub = m:publicState()
+	return {
+		time = m.time,
+		wave = m.waveIndex,
+		nextWaveIn = m:timeToNextWave(),
+		phase = m.phase,
+		public = pub,
+		private = m:privateState(pid),
+		nextWave = nextWave,
+	}
+end
+
+local function sendState(ctx: any)
+	local pub = ctx.match:publicState()
 	local nextWave = nextWaveDescription(ctx)
 	for pid, player in ctx.humans do
-		Net.send("MatchState", player, {
-			time = m.time,
-			wave = m.waveIndex,
-			nextWaveIn = m:timeToNextWave(),
-			phase = m.phase,
-			public = pub,
-			private = m:privateState(pid),
-			nextWave = nextWave,
-		})
+		Net.send("MatchState", player, statePayload(ctx, pid, pub, nextWave))
 	end
+end
+
+-- One player's MatchState only (rejoin / ClientReady): never fan a single client's request out to
+-- every player in the match (QA F-m14).
+local function sendStateTo(ctx: any, player: Player)
+	Net.send("MatchState", player, statePayload(ctx, pidOf(player), ctx.match:publicState(), nextWaveDescription(ctx)))
 end
 
 -- Cheap change detector for one board: count + quantised positions, hp and status flags.
@@ -239,7 +262,8 @@ end
 
 local function sendSnapshots(ctx: any)
 	local m = ctx.match
-	ctx.snapshotFrame = ((ctx.snapshotFrame or 0) + 1) % 65536
+	snapshotFrameCounter = (snapshotFrameCounter + 1) % 65536
+	ctx.snapshotFrame = snapshotFrameCounter
 	local frame = ctx.snapshotFrame
 	local now = os.clock()
 	local packetCache: { [string]: { buffer } } = {}
@@ -344,6 +368,7 @@ local function createMatch(spec: any): any?
 		names = {},
 		slots = {}, -- [pid] = board slot
 		views = {}, -- [Player] = inspected pid
+		initAt = {}, -- [Player] = os.clock() of the last MatchInit (ClientReady throttle)
 		leftDeliberately = {},
 		acc = 0,
 		stateTimer = 0,
@@ -476,7 +501,10 @@ end
 
 -- Sends a player back to the lobby (teleport in match servers, in-process in Studio).
 -- autoJoin: "New match" - the lobby puts the player straight into a waiting box.
-local function leaveToLobby(ctx: any, player: Player, autoJoin: boolean?)
+-- forced: the server decided (match aborted, post-match timer ran out), not the player. A teleport
+-- reloads the client, but in Studio the client is still on its match screen, so it is told with
+-- RETURNED_TO_LOBBY (the client glue in init.client.luau then switches to the lobby).
+local function leaveToLobby(ctx: any, player: Player, autoJoin: boolean?, forced: boolean?)
 	local pid = pidOf(player)
 	ctx.leftDeliberately[pid] = true
 	detach(ctx, player)
@@ -484,6 +512,9 @@ local function leaveToLobby(ctx: any, player: Player, autoJoin: boolean?)
 		ReconnectService.clearEntry(player.UserId)
 		ReconnectService.toLobby({ player }, if autoJoin then { autoJoin = true } else nil)
 	elseif returnToLobbyHandler then
+		if forced then
+			Net.notify(player, "RETURNED_TO_LOBBY")
+		end
 		returnToLobbyHandler(player, { autoJoin = autoJoin == true })
 	end
 	maybeClose(ctx)
@@ -636,7 +667,7 @@ local function resolvePost(ctx: any)
 				table.insert(rematch, { id = pid, name = ctx.names[pid], player = player })
 				detach(ctx, player)
 			else
-				leaveToLobby(ctx, player)
+				leaveToLobby(ctx, player, false, true) -- did not choose before the post-match timer ran out
 			end
 		end
 	end
@@ -757,7 +788,7 @@ local function onHeartbeat(frameDt: number)
 					end
 					for _, player in table.clone(ctx.humans) do
 						Net.notify(player, "MATCH_ABORTED")
-						leaveToLobby(ctx, player)
+						leaveToLobby(ctx, player, false, true)
 					end
 					destroyContext(ctx)
 				end
@@ -857,7 +888,7 @@ function MatchService.tryRejoin(player: Player): boolean
 				ReconnectService.clearEntry(player.UserId)
 			end
 			sendInit(ctx, player)
-			sendState(ctx)
+			sendStateTo(ctx, player)
 			return true
 		end
 	end
@@ -870,14 +901,20 @@ function MatchService.isInMatch(player: Player): boolean
 	return ctxByPlayer[player] ~= nil
 end
 
--- ClientReady while in a match: resend everything the client needs to (re)build its view.
+-- ClientReady while in a match: resend everything the client needs to (re)build its view, to that
+-- client only. MatchInit (every tower of every board, can be tens of KB) at most once per
+-- INIT_RESEND_SECONDS per player; a client that got one moments ago (e.g. on rejoin) already has it
+-- queued, because reliable events wait for the client's handler (QA F-m14).
 function MatchService.resendInit(player: Player): boolean
 	local ctx = ctxByPlayer[player]
 	if not ctx then
 		return false
 	end
-	sendInit(ctx, player)
-	sendState(ctx)
+	local last = ctx.initAt[player]
+	if not last or os.clock() - last >= INIT_RESEND_SECONDS then
+		sendInit(ctx, player)
+	end
+	sendStateTo(ctx, player)
 	return true
 end
 
@@ -1048,17 +1085,24 @@ function MatchService.startMatchServer()
 	local closed = false
 	local cfg = nil
 
+	-- Sends a player who cannot play here back to a lobby. Their reconnect entry is cleared first:
+	-- otherwise the lobby would see it and teleport them straight back here, again and again until
+	-- the entry expired.
+	local function bounce(player: Player, key: string)
+		ReconnectService.clearEntry(player.UserId)
+		Net.notify(player, key)
+		ReconnectService.toLobby({ player })
+	end
+
 	local function onAdded(player: Player)
 		if closed then
-			Net.notify(player, "MATCH_ALREADY_OVER")
-			ReconnectService.toLobby({ player })
+			bounce(player, "MATCH_ALREADY_OVER")
 			return
 		end
 		if started then
 			if not MatchService.tryRejoin(player) then
 				-- Not part of this match (or left it on purpose): back to a lobby.
-				Net.notify(player, "NOT_IN_THIS_MATCH")
-				ReconnectService.toLobby({ player })
+				bounce(player, "NOT_IN_THIS_MATCH")
 			end
 			return
 		end
@@ -1078,14 +1122,14 @@ function MatchService.startMatchServer()
 
 	task.spawn(function()
 		cfg = ReconnectService.readMatchConfig(game.PrivateServerId)
-		if cfg and cfg.closed then
+		if cfg and (cfg.closed or cfg.startedAt ~= nil) then
 			-- This reserved server already hosted its match (restarted with the same access code,
-			-- e.g. by a late reconnect). Never replay it under the same matchId.
+			-- e.g. by a late reconnect). Never replay it under the same matchId: `closed` covers a
+			-- normal end or shutdown, `startedAt` a crashed instance that never closed it (QA F-m5).
 			closed = true
 			for _, player in arrived do
 				if player.Parent == Players then
-					Net.notify(player, "MATCH_ALREADY_OVER")
-					ReconnectService.toLobby({ player })
+					bounce(player, "MATCH_ALREADY_OVER")
 				end
 			end
 			return
@@ -1093,7 +1137,8 @@ function MatchService.startMatchServer()
 		if cfg and type(cfg.roster) ~= "table" then
 			cfg = nil
 		end
-		local deadline = os.clock() + ROSTER_WAIT_SECONDS
+		local waitStart = os.clock()
+		local deadline = waitStart + ROSTER_WAIT_SECONDS
 		while true do
 			local everyone = false
 			if cfg then
@@ -1113,7 +1158,7 @@ function MatchService.startMatchServer()
 					local h = hints[userId]
 					expected = math.max(expected, if h then h.rosterSize else 0)
 				end
-				everyone = present > 0 and present >= expected
+				everyone = present > 0 and present >= expected and os.clock() - waitStart >= FALLBACK_MIN_WAIT_SECONDS
 			end
 			if everyone then
 				break
@@ -1154,6 +1199,10 @@ function MatchService.startMatchServer()
 			-- here who is not on the roster go back to a lobby.
 			closed = true
 			task.spawn(ReconnectService.markMatchClosed, game.PrivateServerId)
+		else
+			-- If this instance crashes, a restart with the same access code must not replay the match
+			-- (QA F-m5); a normal end or shutdown additionally marks the config closed.
+			task.spawn(ReconnectService.markMatchStarted, game.PrivateServerId)
 		end
 		for _, r in active.roster do
 			if type(r) == "table" and arrived[r.userId] then
@@ -1162,9 +1211,8 @@ function MatchService.startMatchServer()
 		end
 		-- Anyone who arrived but is not on the roster goes back to a lobby.
 		for userId, player in arrived do
-			if not inRoster(active, userId) and player.Parent == Players then
-				Net.notify(player, "NOT_IN_THIS_MATCH")
-				ReconnectService.toLobby({ player })
+			if player.Parent == Players and (closed or not inRoster(active, userId)) then
+				bounce(player, if closed then "MATCH_ALREADY_OVER" else "NOT_IN_THIS_MATCH")
 			end
 		end
 	end)

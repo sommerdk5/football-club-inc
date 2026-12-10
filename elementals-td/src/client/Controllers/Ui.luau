@@ -16,6 +16,10 @@
 -- wide screens (0 on compact layouts, where it is an on-demand overlay, and when the game
 -- disables the PlayerList core GUI). Ui.layout.width/height are the CoreUISafeInsets area (below
 -- the Roblox top bar), measured with an empty probe ScreenGui.
+-- Alpha style pass (Track 4): design tokens (Ui.Theme, Ui.Type, Ui.Space, Ui.Radius, Ui.Variant),
+-- button states (Ui.styleButton / setSelected / setEnabled), shared toasts, pills, scroll lists,
+-- Frame-built level pips and PC keyboard shortcuts with on-button key badges (Ui.bindKey /
+-- Ui.keyHint, hidden on touch-only devices).
 -- Text glyphs: GothamMedium/GothamBold have no arrows, box-drawing or misc symbols (☰ ▾ ▸ ⤢ ★ ✕
 -- ♛ ● → − rendered as empty boxes). UI text uses ASCII, Latin-1 (· × »), or real emoji, which
 -- Roblox draws with its colour emoji fallback; other icons are built from Frames.
@@ -34,6 +38,9 @@ local Looks = require(script.Parent.Looks)
 
 local Ui = {}
 
+-- ===== Design tokens (Track 4, alpha) =====================================================
+-- One visual language for every screen: colours, type scale, spacing, radii and button
+-- variants are defined here once; controllers use the tokens instead of literal values.
 Ui.Theme = {
 	panel = Color3.fromRGB(255, 255, 255),
 	panelAlt = Color3.fromRGB(240, 244, 250),
@@ -45,6 +52,44 @@ Ui.Theme = {
 	gold = Color3.fromRGB(240, 176, 30),
 	stroke = Color3.fromRGB(200, 210, 225),
 	neutral = Color3.fromRGB(200, 190, 170),
+	-- Added for the alpha style pass (values taken from the literals the screens used before).
+	warn = Color3.fromRGB(235, 150, 60), -- sell / caution
+	goldText = Color3.fromRGB(150, 105, 0), -- prices on light backgrounds
+	onAccent = Color3.new(1, 1, 1), -- text on coloured buttons
+	selectedBg = Color3.fromRGB(226, 238, 255), -- own row / own box
+	bossBg = Color3.fromRGB(255, 236, 236), -- boss rows
+	alertBg = Color3.fromRGB(255, 236, 200), -- incoming-attack pill
+	alertText = Color3.fromRGB(170, 90, 0),
+	barBg = Color3.fromRGB(60, 60, 72), -- HP bar track
+	shade = Color3.fromRGB(220, 230, 245), -- modal backdrop
+	keyBg = Color3.fromRGB(36, 44, 62), -- keyboard-shortcut badge
+	silver = Color3.fromRGB(165, 175, 190),
+	bronze = Color3.fromRGB(205, 127, 50),
+}
+-- Type scale (design px). Captions < small < body < label < button < title < heading.
+Ui.Type = {
+	caption = 12,
+	small = 13,
+	body = 14,
+	label = 16,
+	button = 17,
+	title = 20,
+	heading = 26,
+	display = 34,
+	banner = 44,
+}
+-- Spacing scale (design px) and corner radii.
+Ui.Space = { xs = 4, sm = 6, md = 8, lg = 12, xl = 16 }
+Ui.Radius = { sm = 6, md = 10, lg = 14 }
+-- Button variants: background + text colour. Hover/press = AutoButtonColor, disabled =
+-- Ui.setEnabled, selected = Ui.setSelected (primary vs secondary).
+Ui.Variant = {
+	primary = { bg = Ui.Theme.accent, text = Ui.Theme.onAccent },
+	success = { bg = Ui.Theme.good, text = Ui.Theme.onAccent },
+	danger = { bg = Ui.Theme.bad, text = Ui.Theme.onAccent },
+	warning = { bg = Ui.Theme.warn, text = Ui.Theme.onAccent },
+	secondary = { bg = Ui.Theme.panelAlt, text = Ui.Theme.text },
+	surface = { bg = Ui.Theme.panel, text = Ui.Theme.text },
 }
 Ui.FONT = Enum.Font.GothamMedium
 Ui.FONT_BOLD = Enum.Font.GothamBold
@@ -222,6 +267,15 @@ function Ui.label(parent: Instance?, text: string, props: { [string]: any }?): T
 	return l
 end
 
+-- Apply a button variant (Ui.Variant key) to a TextButton.
+function Ui.styleButton(b: TextButton, variant: string)
+	local v = Ui.Variant[variant] or Ui.Variant.primary
+	b.BackgroundColor3 = v.bg
+	b.TextColor3 = v.text
+end
+
+-- Button with the shared look. props.Variant (optional) picks a Ui.Variant before the other
+-- props are applied, so an explicit BackgroundColor3 / TextColor3 still wins.
 function Ui.button(parent: Instance?, text: string, props: { [string]: any }?, onClick: (() -> ())?): TextButton
 	local b = Ui.make("TextButton", {
 		AutoButtonColor = true,
@@ -234,12 +288,18 @@ function Ui.button(parent: Instance?, text: string, props: { [string]: any }?, o
 		Size = UDim2.fromOffset(120, Ui.TAP),
 	})
 	if props then
+		local variant = props.Variant
+		if type(variant) == "string" then
+			Ui.styleButton(b, variant)
+		end
 		local target: any = b
 		for k, v in props do
-			target[k] = v
+			if k ~= "Variant" then
+				target[k] = v
+			end
 		end
 	end
-	Ui.corner(b, 10)
+	Ui.corner(b, Ui.Radius.md)
 	if onClick then
 		b.Activated:Connect(onClick)
 	end
@@ -254,6 +314,161 @@ function Ui.setEnabled(b: TextButton, enabled: boolean)
 	b.TextTransparency = if enabled then 0 else 0.35
 end
 
+-- Toggle / chip state: selected = `on` variant (primary), otherwise `off` (secondary).
+function Ui.setSelected(b: TextButton, selected: boolean, on: string?, off: string?)
+	Ui.styleButton(b, if selected then on or "primary" else off or "secondary")
+end
+
+-- Small rounded badge (RANKED, BOSS, status tags). Text colour follows the background.
+function Ui.pill(parent: Instance?, text: string, color: Color3, props: { [string]: any }?): TextLabel
+	local l = Ui.label(nil, text, {
+		BackgroundTransparency = 0,
+		BackgroundColor3 = color,
+		TextColor3 = Ui.onColor(color),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.caption,
+		TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.fromOffset(80, 22),
+	})
+	if props then
+		local target: any = l
+		for k, v in props do
+			target[k] = v
+		end
+	end
+	Ui.corner(l, Ui.Radius.sm)
+	l.Parent = parent
+	return l
+end
+
+-- Standard vertical (or horizontal) scrolling list with a UIListLayout.
+function Ui.scrollList(parent: Instance?, props: { [string]: any }?, gap: number?, horizontal: boolean?): ScrollingFrame
+	local f = Ui.make("ScrollingFrame", {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = if horizontal then 4 else 6,
+		ScrollingDirection = if horizontal then Enum.ScrollingDirection.X else Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = if horizontal then Enum.AutomaticSize.X else Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Size = UDim2.fromScale(1, 1),
+	})
+	if props then
+		local target: any = f
+		for k, v in props do
+			target[k] = v
+		end
+	end
+	Ui.list(f, horizontal, gap or Ui.Space.sm)
+	f.Parent = parent
+	return f
+end
+
+-- Toast row in `list` (a Frame with a vertical UIListLayout); keeps the newest `keep` (3) and
+-- removes itself after `seconds` (3). Shared by the HUD and the lobby.
+function Ui.toast(list: Instance, text: string, kind: string?, seconds: number?, keep: number?): TextLabel
+	local color = if kind == "bad" then Ui.Theme.bad elseif kind == "good" then Ui.Theme.good else Ui.Theme.text
+	local t = Ui.label(list, text, {
+		Size = UDim2.fromOffset(0, 38),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 0.04,
+		BackgroundColor3 = Ui.Theme.panel,
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.button,
+		TextColor3 = color,
+		TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		LayoutOrder = os.clock() * 1000 // 1,
+	})
+	Ui.corner(t, Ui.Radius.md)
+	Ui.stroke(t, if kind == "bad" or kind == "good" then color else Ui.Theme.stroke, 1)
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, t)
+	local labels = {}
+	for _, ch in list:GetChildren() do
+		if ch:IsA("GuiObject") then
+			table.insert(labels, ch)
+		end
+	end
+	table.sort(labels, function(x, y)
+		return x.LayoutOrder < y.LayoutOrder
+	end)
+	for i = 1, #labels - (keep or 3) do
+		labels[i]:Destroy()
+	end
+	task.delay(seconds or 3, function()
+		if t.Parent then
+			t:Destroy()
+		end
+	end)
+	return t
+end
+
+-- ===== Keyboard shortcuts (PC) ===========================================================
+-- Ui.bindKey registers a handler; one InputBegan connection (Ui.start) dispatches. Handlers are
+-- skipped while the player types (chat / text box: gameProcessed or a focused TextBox).
+-- Ui.keyHint puts a small key badge on a button; badges are hidden on touch-only devices.
+
+local keyHandlers: { [Enum.KeyCode]: { () -> () } } = {}
+local keyHints: { [TextLabel]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+function Ui.bindKey(key: Enum.KeyCode, fn: () -> ())
+	local list = keyHandlers[key]
+	if not list then
+		list = {}
+		keyHandlers[key] = list
+	end
+	table.insert(list, fn)
+end
+
+function Ui.keyHint(parent: GuiObject, key: string, left: boolean?): TextLabel
+	local l = Ui.label(parent, key, {
+		Name = "KeyHint",
+		AnchorPoint = Vector2.new(if left then 0 else 1, 0),
+		Position = if left then UDim2.fromOffset(3, 3) else UDim2.new(1, -3, 0, 3),
+		Size = UDim2.fromOffset(0, 16),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 0.25,
+		BackgroundColor3 = Ui.Theme.keyBg,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Ui.FONT_BOLD,
+		TextSize = 11,
+		TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = parent.ZIndex + 2,
+		Visible = not Ui.layout.touch,
+	})
+	Ui.corner(l, 4)
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }, l)
+	keyHints[l] = true
+	return l
+end
+
+local function refreshKeyHints()
+	local show = not Ui.layout.touch
+	for l in keyHints do
+		l.Visible = show
+	end
+end
+
+-- Level pips built from Frames (the "●" glyph renders as a box): `filled` of `total` small
+-- squares in a row, `size` design px each.
+function Ui.levelPips(parent: Instance, filled: number, total: number, size: number, color: Color3): Frame
+	local holder = Ui.make("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(total * (size + 3) - 3, size),
+	}, parent)
+	for i = 1, total do
+		local pip = Ui.make("Frame", {
+			Position = UDim2.fromOffset((i - 1) * (size + 3), 0),
+			Size = UDim2.fromOffset(size, size),
+			BackgroundColor3 = if i <= filled then color else Ui.Theme.stroke,
+			BorderSizePixel = 0,
+		}, holder)
+		Ui.corner(pip, 2)
+	end
+	return holder
+end
+
 function Ui.panel(parent: Instance?, props: { [string]: any }?): Frame
 	local f = Ui.make("Frame", {
 		BackgroundColor3 = Ui.Theme.panel,
@@ -266,7 +481,7 @@ function Ui.panel(parent: Instance?, props: { [string]: any }?): Frame
 			target[k] = v
 		end
 	end
-	Ui.corner(f, 14)
+	Ui.corner(f, Ui.Radius.lg)
 	Ui.stroke(f)
 	f.Parent = parent
 	return f
@@ -591,6 +806,7 @@ local function computeLayout()
 		r.scale.Scale = s
 		r.root.Size = UDim2.fromScale(1 / s, 1 / s)
 	end
+	refreshKeyHints()
 	for _, fn in layoutListeners do
 		task.spawn(fn, L)
 	end
@@ -650,6 +866,21 @@ function Ui.start(_ctx)
 		end)
 	end)
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	-- Keyboard shortcuts (Ui.bindKey): ignored while typing in chat or a text box.
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
+			return
+		end
+		if UserInputService:GetFocusedTextBox() then
+			return
+		end
+		local list = keyHandlers[input.KeyCode]
+		if list then
+			for _, fn in list do
+				task.spawn(fn)
+			end
+		end
+	end)
 	UserInputService.LastInputTypeChanged:Connect(computeLayout)
 	-- Re-layout when the chat window is resized, moved, enabled or disabled.
 	pcall(function()

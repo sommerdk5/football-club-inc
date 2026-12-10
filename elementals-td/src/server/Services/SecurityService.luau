@@ -379,6 +379,10 @@ local function replyReject(player: Player, r: PlayerRecord, name: string, reason
 end
 
 local function dispatch(name: string, player: Player, ...: any)
+	-- An event can still arrive after PlayerRemoving; creating a record then would leak it (QA F-m21).
+	if player.Parent ~= Players then
+		return
+	end
 	local r = record(player)
 	if r.kicked then
 		return
@@ -421,6 +425,9 @@ end
 -- (e.g. joining a box by stepping on its pad shares the LobbyJoinBox budget). An empty bucket
 -- returns false WITHOUT a violation: the caller simply ignores the attempt.
 function SecurityService.consume(player: Player, name: string): boolean
+	if player.Parent ~= Players then
+		return false
+	end
 	local r = record(player)
 	if r.kicked then
 		return false

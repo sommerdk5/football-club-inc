@@ -21,7 +21,7 @@ return function(T)
 			expect(list[2].flags).toBe(2 + 4 + 8)
 		end)
 
-		it("carries the max-HP code in the former spare byte without growing the record", function()
+		it("carries the max-HP code in the 8-byte record", function()
 			local hpMult = H.Waves.hpMult(10) * H.Config.Waves.bossHpScale
 			local titanMax = H.Config.monsterById.titan.hp * hpMult
 			local sentMult = H.Waves.sentHpMult(7)
@@ -31,13 +31,50 @@ return function(T)
 				{ id = 3, typeId = "grunt", px = 3, py = 3, hp = 1, maxHp = 123, hpMult = 1, wave = 4, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false },
 			}
 			local buf = H.Snapshot.encode({ { slot = 1, monsters = mons } })
-			expect(buffer.len(buf)).toBe(1 + 7 + 3 * 12)
+			expect(buffer.len(buf)).toBe(1 + 7 + 3 * 8)
 			local list = H.Snapshot.decode(buf)[1]
 			expect(list[1].hpCode).toBe(10)
 			expect(H.MonsterStats.maxHp("titan", list[1].hpCode)).toBe(titanMax)
 			expect(list[2].hpCode).toBe(H.MonsterStats.SENT + 7)
 			expect(H.MonsterStats.maxHp("tank", list[2].hpCode)).toBe(420 * sentMult)
 			expect(list[3].hpCode).toBe(0) -- maxHp does not match its wave: unknown, never a wrong number
+		end)
+
+		it("packs ids, types, flags and positions into 8 bytes without losing range", function()
+			local mons = {}
+			for i, def in H.Config.Monsters.monsters do
+				table.insert(mons, {
+					id = 65535 + i, -- wraps to i - 1
+					typeId = def.id,
+					px = (i % 21) + 0.37,
+					py = 20.5 - (i % 7) * 0.013,
+					hp = 1,
+					maxHp = 1,
+					slowLeft = if i % 2 == 0 then 1 else 0,
+					burnLeft = 1,
+					shield = 0,
+					juggled = i % 3 == 0,
+				})
+			end
+			table.insert(mons, { id = 5, typeId = "grunt", px = -3, py = 99, hp = 0, maxHp = 1, slowLeft = 0, burnLeft = 0, shield = 1, juggled = false })
+			local buf = H.Snapshot.encode({ { slot = 10, monsters = mons } })
+			expect(buffer.len(buf)).toBe(1 + 7 + #mons * 8)
+			local list = H.Snapshot.decode(buf)[10]
+			expect(#list).toBe(#mons)
+			for i, def in H.Config.Monsters.monsters do
+				local r = list[i]
+				expect(r.id).toBe(i - 1)
+				expect(r.typeId).toBe(def.id)
+				expect(r.x).toBeNear(mons[i].px, 0.006)
+				expect(r.y).toBeNear(mons[i].py, 0.006)
+				expect(r.flags).toBe((if i % 2 == 0 then 1 else 0) + 2 + (if i % 3 == 0 then 8 else 0))
+			end
+			local last = list[#mons]
+			expect(last.x).toBe(0) -- clamped, never wraps into other fields
+			expect(last.y).toBeNear(2047 / 96, 0.001)
+			expect(last.typeId).toBe("grunt")
+			expect(last.flags).toBe(4)
+			expect(last.hp).toBe(0)
 		end)
 
 		it("ignores truncated buffers instead of erroring", function()
@@ -51,11 +88,11 @@ return function(T)
 
 		it("splits big boards into chunks below the unreliable size limit and reassembles them", function()
 			local mons = {}
-			for i = 1, 150 do
+			for i = 1, 300 do
 				table.insert(mons, { id = i, typeId = "grunt", px = 5, py = 5, hp = 1, maxHp = 1, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false })
 			end
 			local bufs = H.Snapshot.encodeBoard(2, mons, 7)
-			expect(#bufs).toBe(3)
+			expect(#bufs).toBe(3) -- 300 monsters (the per-board cap) in 3 packets of 100
 			for _, b in bufs do
 				expect(buffer.len(b) <= 900).toBeTruthy()
 			end
@@ -63,12 +100,12 @@ return function(T)
 			expect(next(asm.push(bufs[1]))).toBe(nil)
 			expect(next(asm.push(bufs[3]))).toBe(nil)
 			local done = asm.push(bufs[2])
-			expect(#done[2]).toBe(150)
+			expect(#done[2]).toBe(300)
 		end)
 
 		it("drops a frame with a lost chunk and accepts the next complete frame", function()
 			local mons = {}
-			for i = 1, 70 do
+			for i = 1, 140 do
 				table.insert(mons, { id = i, typeId = "grunt", px = 5, py = 5, hp = 1, maxHp = 1, slowLeft = 0, burnLeft = 0, shield = 0, juggled = false })
 			end
 			local asm = H.Snapshot.newAssembler()
@@ -77,7 +114,7 @@ return function(T)
 			asm.push(f1[1]) -- f1[2] lost
 			expect(next(asm.push(f2[1]))).toBe(nil)
 			expect(next(asm.push(f1[2]))).toBe(nil) -- stale chunk of the old frame is ignored
-			expect(#asm.push(f2[2])[1]).toBe(70)
+			expect(#asm.push(f2[2])[1]).toBe(140)
 		end)
 	end)
 

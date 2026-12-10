@@ -1,6 +1,15 @@
 -- Bottom build bar (FIRE / WATER / EARTH / AIR, same price for all - Decision 15) with the
 -- stats of the chosen element, Row-mode toggle (touch) and an explicit exit (X) button,
 -- plus the selection panel for an own tower (Upgrade with cost + next-level stats, Sell 75 %).
+--
+-- Alpha UX pass (Track 4):
+--   * tower panel: element icon, level + Frame-built level pips, a small stat table (Damage,
+--     Attack speed, Range, special) with the current value and the next level's value and delta
+--     (green when it improves), a "need N more gold" / max-level note, Upgrade and Sell buttons;
+--   * PC shortcuts: U upgrade, Delete / Backspace sell the selected tower (1-4 build and Esc / X
+--     close stay in InputController); key badges on the buttons, hidden on touch devices;
+--   * all buttons use the shared variants; the close button is a full Ui.TAP target;
+--   * the bar and both panels centre on Hud.onBottomCentre (left of an open phone drawer).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -11,24 +20,34 @@ local Ui = require(script.Parent.Ui)
 
 local TowerMenu = {}
 
+local PANEL_W = 420
+local STAT_ROWS = { "damage", "speed", "range", "special" }
+
 local ctx: any
 local gui: ScreenGui
 local root: Frame
 local bar: Frame
 local info: Frame
+local infoIcon: Frame
 local infoTitle: TextLabel
 local infoStats: TextLabel
 local rowButton: TextButton
 local exitButton: TextButton
 local elementButtons: { [string]: { button: TextButton, stroke: UIStroke } } = {}
 local panel: Frame
+local panelIcon: Frame
 local panelTitle: TextLabel
-local panelStats: TextLabel
+local pipsHolder: Frame
+local statCells: { [string]: { label: TextLabel, now: TextLabel, nxt: TextLabel } } = {}
+local noteLabel: TextLabel
 local upgradeButton: TextButton
-local upgradeInfo: TextLabel
 local sellButton: TextButton
 local pending = false
 local shownTouchHint = false
+local shownPanelKey = "" -- element:level of the icon / pips currently built
+local shownInfoEl = ""
+local barSize = 104
+local centreX = -1
 
 -- ===== stat text (shared with other panels) =============================================
 
@@ -67,6 +86,20 @@ function TowerMenu.statsLine(el: string, level: number): string
 	}, "Damage {dmg} · Speed {spd}/s · Range {rng}")
 end
 
+-- Numeric stat of a level row for the stat table.
+local function statValue(r: any, key: string): number
+	if key == "damage" then
+		return r.damage
+	elseif key == "speed" then
+		return 1 / r.cooldown
+	end
+	return r.range
+end
+
+local function statText(key: string, v: number): string
+	return if key == "speed" then num(v) .. "/s" else num(v)
+end
+
 -- ===== build bar =========================================================================
 
 local function refreshBar()
@@ -83,13 +116,20 @@ local function refreshBar()
 	info.Visible = el ~= nil
 	if el then
 		local r = Config.towerLevel(el, 1)
+		if el ~= shownInfoEl then
+			shownInfoEl = el
+			for _, ch in infoIcon:GetChildren() do
+				ch:Destroy()
+			end
+			Ui.elementIcon(infoIcon, el, 36)
+		end
 		infoTitle.Text = Ui.elementName(el) .. "  ·  " .. Ui.t("TOWER_COST", { cost = cost }, "{cost} gold")
+		infoTitle.TextColor3 = if gold >= cost then Ui.Theme.text else Ui.Theme.bad
 		infoStats.Text = TowerMenu.statsLine(el, 1) .. "\n" .. TowerMenu.specialText(r and r.special)
 	end
 	exitButton.Visible = el ~= nil
 	rowButton.Visible = Ui.layout.touch
-	rowButton.BackgroundColor3 = if S.rowMode then Ui.Theme.accent else Ui.Theme.panelAlt
-	rowButton.TextColor3 = if S.rowMode then Color3.new(1, 1, 1) else Ui.Theme.text
+	Ui.setSelected(rowButton, S.rowMode == true)
 	bar.Visible = S.inMatch() and not S.eliminated and S.results == nil
 	if not bar.Visible then
 		info.Visible = false
@@ -117,27 +157,22 @@ local function elementButton(el: string, order: number)
 	icon.AnchorPoint = Vector2.new(0.5, 0)
 	icon.Position = UDim2.new(0.5, 0, 0, 6)
 	Ui.label(b, Ui.t("ELEMENT_" .. string.upper(el), nil, def and def.name or el), {
+		Name = "ElementName",
 		Position = UDim2.fromOffset(0, 52),
 		Size = UDim2.new(1, 0, 0, 22),
 		Font = Ui.FONT_BOLD,
-		TextSize = 17,
+		TextSize = Ui.Type.button,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	Ui.label(b, Ui.t("TOWER_COST", { cost = TowerStats.buildCost() }, "{cost} gold"), {
+		Name = "Cost",
 		Position = UDim2.fromOffset(0, 74),
 		Size = UDim2.new(1, 0, 0, 20),
-		TextSize = 14,
-		TextColor3 = Color3.fromRGB(150, 105, 0),
+		TextSize = Ui.Type.body,
+		TextColor3 = Ui.Theme.goldText,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
-	if not Ui.layout.touch then
-		Ui.label(b, tostring(order), {
-			Position = UDim2.fromOffset(6, 4),
-			Size = UDim2.fromOffset(16, 16),
-			TextSize = 12,
-			TextColor3 = Ui.Theme.textDim,
-		})
-	end
+	Ui.keyHint(b, tostring(order), true)
 	elementButtons[el] = { button = b, stroke = stroke }
 end
 
@@ -149,6 +184,12 @@ local function selectedTower(): any
 	return sel and S.towerAt(S.you, sel.x, sel.y)
 end
 
+local function setText(l: TextLabel | TextButton, text: string)
+	if l.Text ~= text then
+		l.Text = text
+	end
+end
+
 local function refreshPanel()
 	local S = ctx.State
 	local t = selectedTower()
@@ -156,26 +197,69 @@ local function refreshPanel()
 	if not panel.Visible then
 		return
 	end
-	local r = Config.towerLevel(t.element, t.level)
-	panelTitle.Text = Ui.elementName(t.element) .. "  ·  " .. Ui.t("LEVEL", { n = t.level }, "Level {n}")
-	panelStats.Text = TowerMenu.statsLine(t.element, t.level) .. "\n" .. TowerMenu.specialText(r and r.special)
-	local cost = TowerStats.upgradeCost(t.level)
-	if cost then
-		local nr = Config.towerLevel(t.element, t.level + 1)
-		upgradeButton.Text = Ui.t("UPGRADE") .. "  " .. Ui.t("TOWER_COST", { cost = cost }, "{cost} gold")
-		upgradeInfo.Text = Ui.t("NEXT_LEVEL_STATS", {
-			dmg = num(r.damage),
-			dmg2 = num(nr.damage),
-			rng = num(r.range),
-			rng2 = num(nr.range),
-		}, "Damage {dmg} -> {dmg2} · Range {rng} -> {rng2}")
-		Ui.setEnabled(upgradeButton, not pending and S.gold() >= cost)
-	else
-		upgradeButton.Text = Ui.t("MAX_LEVEL")
-		upgradeInfo.Text = ""
-		Ui.setEnabled(upgradeButton, false)
+	local maxLevel = #Config.Towers.towers[t.element].levels
+	local key = t.element .. ":" .. tostring(t.level)
+	if key ~= shownPanelKey then
+		shownPanelKey = key
+		for _, ch in panelIcon:GetChildren() do
+			ch:Destroy()
+		end
+		Ui.elementIcon(panelIcon, t.element, 40)
+		for _, ch in pipsHolder:GetChildren() do
+			ch:Destroy()
+		end
+		Ui.levelPips(pipsHolder, t.level, maxLevel, 9, Ui.elementColor(t.element):Lerp(Color3.new(0, 0, 0), 0.15))
 	end
-	sellButton.Text = Ui.t("SELL") .. "  +" .. Ui.t("TOWER_COST", { cost = TowerStats.sellValue(t.level) }, "{cost} gold")
+	setText(panelTitle, Ui.elementName(t.element) .. "  ·  " .. Ui.t("LEVEL", { n = t.level }, "Level {n}"))
+
+	local r = Config.towerLevel(t.element, t.level)
+	local cost = TowerStats.upgradeCost(t.level)
+	local nr = if cost then Config.towerLevel(t.element, t.level + 1) else nil
+	for _, k in STAT_ROWS do
+		local cell = statCells[k]
+		if k == "special" then
+			local now = TowerMenu.specialText(r and r.special)
+			local nxt = if nr then TowerMenu.specialText(nr.special) else ""
+			setText(cell.now, now)
+			setText(cell.nxt, if nxt ~= "" and nxt ~= now then "-> " .. nxt else "")
+			cell.nxt.TextColor3 = Ui.Theme.good
+		elseif r then
+			local v = statValue(r, k)
+			setText(cell.now, statText(k, v))
+			if nr then
+				local v2 = statValue(nr, k)
+				local d = v2 - v
+				if math.abs(d) < 0.05 then
+					setText(cell.nxt, "-> " .. statText(k, v2))
+					cell.nxt.TextColor3 = Ui.Theme.textDim
+				else
+					setText(cell.nxt, "-> " .. statText(k, v2) .. "  (" .. (if d > 0 then "+" else "") .. num(d) .. ")")
+					cell.nxt.TextColor3 = if d > 0 then Ui.Theme.good else Ui.Theme.bad
+				end
+			else
+				setText(cell.nxt, "")
+			end
+		end
+	end
+
+	local gold = S.gold()
+	if cost then
+		setText(upgradeButton, Ui.t("UPGRADE") .. "  " .. Ui.t("TOWER_COST", { cost = cost }, "{cost} gold"))
+		Ui.setEnabled(upgradeButton, not pending and gold >= cost)
+		if gold >= cost then
+			setText(noteLabel, Ui.t("TM_NEXT_LEVEL", { n = t.level + 1 }, "Next: level {n}"))
+			noteLabel.TextColor3 = Ui.Theme.textDim
+		else
+			setText(noteLabel, Ui.t("SHOP_NEED_GOLD", { n = Ui.formatNumber(cost - gold) }, "Need {n} more gold"))
+			noteLabel.TextColor3 = Ui.Theme.bad
+		end
+	else
+		setText(upgradeButton, Ui.t("MAX_LEVEL"))
+		Ui.setEnabled(upgradeButton, false)
+		setText(noteLabel, Ui.t("MAX_LEVEL"))
+		noteLabel.TextColor3 = Ui.Theme.textDim
+	end
+	setText(sellButton, Ui.t("SELL") .. "  +" .. Ui.t("TOWER_COST", { cost = TowerStats.sellValue(t.level) }, "{cost} gold"))
 	Ui.setEnabled(sellButton, not pending)
 end
 
@@ -195,6 +279,21 @@ local function runOnSelected(kind: string)
 	end)
 end
 
+-- ===== layout ============================================================================
+
+local function place()
+	local L = Ui.layout
+	local cx = if centreX >= 0 then centreX else L.width / 2
+	local w = math.min(PANEL_W, L.width - 16)
+	-- Keep the panels on screen when the centre moved left of an open phone drawer.
+	local pcx = math.clamp(cx, 8 + w / 2, L.width - 8 - w / 2)
+	bar.Position = UDim2.new(0, cx, 1, -8)
+	info.Position = UDim2.new(0, pcx, 1, -(barSize + 32))
+	info.Size = UDim2.fromOffset(w, 78)
+	panel.Position = UDim2.new(0, pcx, 1, -(barSize + 32))
+	panel.Size = UDim2.fromOffset(w, 250)
+end
+
 -- ===== start =============================================================================
 
 function TowerMenu.start(c)
@@ -208,15 +307,16 @@ function TowerMenu.start(c)
 		AutomaticSize = Enum.AutomaticSize.X,
 		Visible = false,
 	})
-	Ui.padding(bar, 8)
-	Ui.list(bar, true, 8, Enum.HorizontalAlignment.Center)
+	Ui.padding(bar, Ui.Space.md)
+	Ui.list(bar, true, Ui.Space.md, Enum.HorizontalAlignment.Center)
 	for i, el in Config.towerElements do
 		elementButton(el, i)
 	end
 	rowButton = Ui.button(bar, Ui.t("ROW_MODE", nil, "Row"), {
 		Size = UDim2.fromOffset(72, 104),
 		LayoutOrder = 10,
-		TextSize = 16,
+		TextSize = Ui.Type.label,
+		Variant = "secondary",
 	}, function()
 		ctx.State.setRowMode(not ctx.State.rowMode)
 	end)
@@ -224,71 +324,160 @@ function TowerMenu.start(c)
 		Size = UDim2.fromOffset(64, 104),
 		LayoutOrder = 11,
 		TextSize = 26,
-		BackgroundColor3 = Ui.Theme.bad,
+		Variant = "danger",
 	}, function()
 		ctx.State.setBuild(nil)
 	end)
+	Ui.keyHint(exitButton, "Esc")
 
+	-- Build info (chosen element): icon, name + price, stats.
 	info = Ui.panel(root, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -136),
-		Size = UDim2.fromOffset(420, 74),
+		Size = UDim2.fromOffset(PANEL_W, 78),
 		Visible = false,
 	})
-	Ui.padding(info, 8)
-	infoTitle = Ui.label(info, "", { Font = Ui.FONT_BOLD, TextSize = 17 })
-	infoStats = Ui.label(info, "", { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 36), TextSize = 14, TextColor3 = Ui.Theme.textDim })
+	Ui.padding(info, Ui.Space.md)
+	infoIcon = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(0, 2) }, info)
+	infoTitle = Ui.label(info, "", { Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -44, 0, 22), Font = Ui.FONT_BOLD, TextSize = Ui.Type.button })
+	infoStats = Ui.label(info, "", {
+		Position = UDim2.fromOffset(44, 22),
+		Size = UDim2.new(1, -44, 0, 38),
+		TextSize = Ui.Type.body,
+		TextColor3 = Ui.Theme.textDim,
+		TextYAlignment = Enum.TextYAlignment.Top,
+	})
 
+	-- Tower panel.
 	panel = Ui.panel(root, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -136),
-		Size = UDim2.fromOffset(420, 176),
+		Size = UDim2.fromOffset(PANEL_W, 250),
 		Visible = false,
+		Active = true, -- clicks on the panel do not fall through to the board
 	})
 	Ui.padding(panel, 10)
-	panelTitle = Ui.label(panel, "", { Size = UDim2.new(1, -60, 0, 24), Font = Ui.FONT_BOLD, TextSize = 19 })
-	panelStats = Ui.label(panel, "", { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 38), TextSize = 14, TextColor3 = Ui.Theme.textDim })
-	upgradeInfo = Ui.label(panel, "", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 20), TextSize = 14, TextColor3 = Ui.Theme.good })
+	panelIcon = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(0, 4) }, panel)
+	panelTitle = Ui.label(panel, "", {
+		Position = UDim2.fromOffset(48, 2),
+		Size = UDim2.new(1, -(48 + Ui.TAP + 4), 0, 24),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.title - 1,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	pipsHolder = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(48, 32), Size = UDim2.fromOffset(130, 10) }, panel)
+	local close = Ui.button(panel, "X", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP - 4),
+		Variant = "secondary",
+		TextSize = Ui.Type.title,
+	}, function()
+		ctx.State.setSelection(nil)
+	end)
+	Ui.keyHint(close, "Esc")
+	-- Stat table: label | now | next (delta).
+	local labels = {
+		damage = Ui.t("TM_DAMAGE", nil, "Damage"),
+		speed = Ui.t("TM_SPEED", nil, "Attack speed"),
+		range = Ui.t("TM_RANGE", nil, "Range"),
+		special = Ui.t("TM_SPECIAL", nil, "Special"),
+	}
+	for i, k in STAT_ROWS do
+		local y = 58 + (i - 1) * 21
+		local row = Ui.make("Frame", {
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.new(1, 0, 0, 20),
+			BackgroundTransparency = if i % 2 == 1 then 0 else 1,
+			BackgroundColor3 = Ui.Theme.panelAlt,
+			BorderSizePixel = 0,
+		}, panel)
+		Ui.corner(row, 4)
+		local common = { TextSize = Ui.Type.small, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }
+		local function cell(x: number, w: number, props: { [string]: any }): TextLabel
+			local l = Ui.label(row, "", common)
+			l.Position = UDim2.new(x, 6, 0, 0)
+			l.Size = UDim2.new(w, -6, 1, 0)
+			for p, v in props do
+				(l :: any)[p] = v
+			end
+			return l
+		end
+		statCells[k] = {
+			label = cell(0, 0.3, { Text = labels[k], TextColor3 = Ui.Theme.textDim }),
+			now = cell(0.3, 0.3, { Font = Ui.FONT_BOLD }),
+			nxt = cell(0.6, 0.4, { Font = Ui.FONT_BOLD, TextColor3 = Ui.Theme.good }),
+		}
+	end
+	noteLabel = Ui.label(panel, "", {
+		Position = UDim2.fromOffset(0, 58 + 4 * 21 + 2),
+		Size = UDim2.new(1, 0, 0, 18),
+		TextSize = Ui.Type.small,
+		TextColor3 = Ui.Theme.textDim,
+		TextWrapped = false,
+	})
 	upgradeButton = Ui.button(panel, "", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(0.58, -4, 0, Ui.TAP),
-		BackgroundColor3 = Ui.Theme.good,
-		TextSize = 17,
+		Variant = "success",
+		TextSize = Ui.Type.button,
 	}, function()
-		runOnSelected("upgrade")
+		if upgradeButton.Active then
+			runOnSelected("upgrade")
+		end
 	end)
+	Ui.keyHint(upgradeButton, "U")
 	sellButton = Ui.button(panel, "", {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.fromScale(1, 1),
 		Size = UDim2.new(0.42, -4, 0, Ui.TAP),
-		BackgroundColor3 = Color3.fromRGB(235, 150, 60),
-		TextSize = 17,
+		Variant = "warning",
+		TextSize = Ui.Type.button,
 	}, function()
-		runOnSelected("sell")
+		if sellButton.Active then
+			runOnSelected("sell")
+		end
 	end)
-	Ui.button(panel, "X", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP - 8),
-		BackgroundColor3 = Ui.Theme.panelAlt,
-		TextColor3 = Ui.Theme.text,
-		TextSize = 20,
-	}, function()
-		ctx.State.setSelection(nil)
-	end)
+	Ui.keyHint(sellButton, "Del")
+
+	-- PC shortcuts for the selected own tower.
+	local function towerKey(kind: string)
+		return function()
+			local S = ctx.State
+			if panel.Visible and S.inMatch() and not S.eliminated then
+				if kind == "upgrade" and not upgradeButton.Active then
+					return
+				end
+				runOnSelected(kind)
+			end
+		end
+	end
+	Ui.bindKey(Enum.KeyCode.U, towerKey("upgrade"))
+	Ui.bindKey(Enum.KeyCode.Delete, towerKey("sell"))
+	Ui.bindKey(Enum.KeyCode.Backspace, towerKey("sell"))
 
 	Ui.onLayout(function(L)
 		local size = if L.compact then 88 else 104
+		barSize = size
 		for _, eb in elementButtons do
 			eb.button.Size = UDim2.fromOffset(size, size)
+			-- Compact: icon + name only (the price is the same for all and shown in the info panel).
+			local cost = eb.button:FindFirstChild("Cost")
+			if cost and cost:IsA("TextLabel") then
+				cost.Visible = not L.compact
+			end
 		end
 		rowButton.Size = UDim2.fromOffset(72, size)
 		exitButton.Size = UDim2.fromOffset(64, size)
 		bar.Size = UDim2.fromOffset(0, size + 16)
-		info.Position = UDim2.new(0.5, 0, 1, -(size + 32))
-		panel.Position = UDim2.new(0.5, 0, 1, -(size + 32))
+		place()
 		refreshBar()
+	end)
+	ctx.Hud.onBottomCentre(function(x)
+		centreX = x
+		place()
 	end)
 
 	local S = ctx.State

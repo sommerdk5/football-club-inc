@@ -1,6 +1,7 @@
 # Elementals TD – Multiplayer, AI fillers and results integrity
 
 Owner: Track B/D (server & multiplayer). Status 9 Dec 2026: written and lint-checked, **not run in Studio or live**.
+Alpha Track 6 (11 Dec 2026): QA pass over lobby, match server, reconnect and network hygiene; changes are marked "alpha Track 6" below. Manual test script: `docs/alpha/06_multiplayer.md`.
 Code: `src/server/Services/{LobbyService,MatchService,ProfileService,ReconnectService,SecurityService}.luau`, client `LobbyUI`, `Results`, `State`, `OpponentPanel`.
 
 ## 1. Lobby boxes and AI fillers (owner decision O-4)
@@ -23,9 +24,13 @@ Code: `src/server/Services/{LobbyService,MatchService,ProfileService,ReconnectSe
 * Host start is refused while any member is still in a match or in a teleport.
 * A teleport that never completes or fails no longer marks a lobby player as busy forever (45 s timeout).
 * **Teleport-data fallback (REVIEW m6):** the client-relayed teleport data is never used for roster membership. If the MemoryStore config cannot be read, the roster is the set of players actually on the reserved server (only a server-side `TeleportAsync` with the access code can put them there), `matchId = "ps-" .. PrivateServerId`, and bots are used only if **every** arrived player relayed the same list. The relayed roster size is only used to decide how long to wait (≤ 30 s).
-* **Restarted reserved server:** when a match ends or a match server shuts down, its MemoryStore config is marked `closed`. A reserved server restarted with the same access code (late reconnect after the old instance died) sends everyone back to a lobby (`MATCH_ALREADY_OVER`) instead of replaying a match under the same `matchId`.
+* **Restarted reserved server:** when a match ends or a match server shuts down, its MemoryStore config is marked `closed`; when a match starts it is marked `startedAt` (alpha Track 6, QA F-m5: covers a crashed instance that never wrote `closed`). A reserved server restarted with the same access code (late reconnect after the old instance died) sends everyone back to a lobby (`MATCH_ALREADY_OVER`) instead of replaying a match under the same `matchId`. A crashed match records nothing for anyone (it counts as never played).
+* **Bounces clear the reconnect entry:** a player sent away from a match server (`MATCH_ALREADY_OVER`, `NOT_IN_THIS_MATCH`) has their reconnect entry removed first, so the lobby cannot teleport them straight back in a loop.
+* **Late reconnect entry (QA F-m15):** the match server writes the entry asynchronously when it sees the player leave. The lobby checks for an entry when the player joins and again after 3 s and 8 s (skipped while the player is launching a new match from this lobby or already teleporting).
+* **Fallback roster (QA F-m18):** without a readable MemoryStore config the match never starts before 10 s, even if the client hints say everyone has arrived.
 * **New match** (results screen): the player returns to a lobby and is auto-joined into the waiting box with the most humans that still has a human seat, else the first empty box (`AUTO_JOINED_BOX`). Live: via `TeleportData.autoJoin` (a client-relayed UX hint, safe because it only does what the Join button does). Studio: in-process. If that fails, the lobby UI highlights and scrolls to the suggested box.
-* **Rematch:** the results card stays open with "Waiting for the other players..." until everyone chose rematch or 45 s pass.
+* **Rematch:** the results card stays open with "Waiting for the other players..." until everyone chose rematch or 45 s pass. Players who chose nothing by then go back to the lobby (Studio: `RETURNED_TO_LOBBY` notice, which switches the client to the lobby; live: teleport). A rematch keeps the same bot list; if only one human chose rematch and there are no bots it is a survival game.
+* **Snapshot frames continue across matches on one server** (alpha Track 6): the client keeps one snapshot assembler per session and ignores frames "up to 1000 behind" the last one per slot, so a rematch (or the next in-process match in Studio) restarting at frame 1 used to leave the own board invisible for up to ~100 s after a short previous match.
 
 ## 3. Results integrity (REVIEW M1)
 
@@ -74,6 +79,13 @@ Saves are serialised per profile and the releasing save is final, so a late auto
 
 ### 3.7 Studio
 Without DataStore access, profiles and inbox are in-memory tables for the server's lifetime; the flow is the same.
+
+## 3.8 Network hygiene (alpha Track 6)
+* `ClientReady` in a match: `MatchState` goes to the caller only (was: every player), and `MatchInit` (all towers of all boards) at most once per 3 s per player (QA F-m14). Rejoin sends init + state to the rejoining player only.
+* `incomingAttack` carries no sender any more (Decision 40, QA F-m13); `attackArrived` still names it (the monsters are visible then anyway).
+* `playerReconnected` is emitted only when the player really was disconnected.
+* SecurityService ignores events from players who already left (no record leak, QA F-m21).
+* Rate limits (`Remotes.RATE`) are unchanged; rejection replies stay throttled (2/s) so spam cannot be amplified.
 
 ## 4. Snapshot bandwidth (Track C, server side)
 * Own board 10 Hz; 5 Hz when it holds more than 150 monsters. Inspected board 5 Hz, on the other frame parity.

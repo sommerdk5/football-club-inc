@@ -39,6 +39,96 @@ return function(T)
 			end
 		end)
 
+		it("is deterministic for a given difficulty and seed", function()
+			local function run()
+				local m = botMatch({ "Hard", "Expert" }, 5, nil)
+				H.run(m, 240)
+				local b1, b2 = m.players.bot1.board, m.players.bot2.board
+				return #b1.towers, b1.gold, b1.stats.upgrades, #b2.towers, b2.gold, b2.stats.monstersSent
+			end
+			local a = { run() }
+			local b = { run() }
+			for i = 1, #a do
+				expect(a[i]).toBe(b[i])
+			end
+		end)
+
+		it("respects the human command rate limit (Remotes.RATE.MatchCommand)", function()
+			local spec = require(H.Shared.Net.Remotes).RATE.MatchCommand
+			local m = botMatch({ "Legendary", "Legendary" }, 9, nil)
+			local stamps: { number } = {}
+			local orig = m.command
+			m.command = function(self, pid, cmd)
+				if pid == "bot1" then
+					table.insert(stamps, self.time)
+				end
+				return orig(self, pid, cmd)
+			end
+			H.run(m, 300)
+			expect(#stamps).toBeGreaterThan(20)
+			-- token bucket: in any window of length w at most burst + rate * w commands
+			local j = 1
+			for i = 1, #stamps do
+				while stamps[i] - stamps[j] > 2 do
+					j += 1
+				end
+				expect(i - j + 1 <= spec.burst + spec.rate * 2 + 1).toBeTruthy()
+			end
+		end)
+
+		it("never counter-sends a regenerating monster at a Fire maze (burn blocks regen)", function()
+			local m = H.Match.new({ seed = 4 })
+			m:addPlayer("p1", { name = "P1" })
+			m:addPlayer("p2", { name = "P2" })
+			m:start()
+			-- p2 builds Fire only
+			local b2 = m.players.p2.board
+			for x = 2, 9 do
+				expect((m:command("p2", { type = "place", x = x, y = 6, element = "Fire" }))).toBeTruthy()
+			end
+			expect(#b2.towers).toBe(8)
+			for _, d in AI.DIFFICULTIES do
+				local ai = AI.new(d, 1)
+				for w = 1, 30 do
+					m.waveIndex = w
+					local id = AI._test.pickMonster(ai, m, "p1", "p2")
+					local def = H.Config.monsterById[id]
+					if ai.p.monsterPolicy == "counter" or ai.p.monsterPolicy == "smart" then
+						expect(def.specials.regenPerSec == nil or def.specials.burnImmune == true).toBeTruthy()
+					end
+				end
+			end
+		end)
+
+		it("smart sends pick the monster that the target's towers hurt least", function()
+			-- vs a pure Water maze: Water towers are strong vs Fire and weak vs Earth monsters
+			local f = AI._test.towerFactor
+			expect(f("Water", H.Config.monsterById.earth_elemental)).toBeLessThan(f("Water", H.Config.monsterById.fire_elemental))
+			-- regenerators are worse than neutral vs Fire towers; burn-immune ones are better
+			expect(f("Fire", H.Config.monsterById.regenerator)).toBeGreaterThan(1)
+			expect(f("Fire", H.Config.monsterById.fire_elemental)).toBeLessThan(f("Fire", H.Config.monsterById.grunt))
+		end)
+
+		it("lower difficulties act less often than higher ones (decision speed, not stats)", function()
+			local counts = {}
+			for _, d in { "Beginner", "Legendary" } do
+				local m = botMatch({ d, "Normal" }, 2, nil)
+				local n = 0
+				local orig = m.command
+				m.command = function(self, pid, cmd)
+					if pid == "bot1" then
+						n += 1
+					end
+					return orig(self, pid, cmd)
+				end
+				H.run(m, 180)
+				counts[d] = n
+				-- same economy: both started from the same gold and income rules
+				expect(m.players.bot1.board.stats.goldEarned > 0).toBeTruthy()
+			end
+			expect(counts.Beginner).toBeLessThan(counts.Legendary)
+		end)
+
 		it("a 10-bot match (one of each level, plus extras) finishes", function()
 			local m = botMatch({ "Beginner", "Easy", "Normal", "Hard", "Expert", "Legendary", "Normal", "Hard", "Easy", "Expert" }, 11, 3 * 3600)
 			while m.phase == "running" do

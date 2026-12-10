@@ -9,7 +9,13 @@
 --
 -- Playtest 2 (10 Dec): on wide screens the bar and the shop dock end left of the Roblox player
 -- list (Ui.layout.playerListW), so its top-right buttons are not covered by it.
+--
+-- Alpha style pass (Track 4): shared tokens/toasts from Ui; the boss pill counts down to the boss
+-- wave; the incoming-attack pill pulses (text unchanged - Decision 40: never type or count);
+-- lives turn amber at <= 25 and red at <= 10; PC shortcuts P (players), N (next waves),
+-- T (attack panel) with key badges on the bar buttons; text is only written when it changes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -39,6 +45,8 @@ local attackPill: TextLabel
 local noticeList: Frame
 local toastList: Frame
 local attackUntil = 0
+local attackPulse: Tween? = nil
+local bossNext = false -- the next wave is a boss wave (boss pill counts down)
 local disconnected: { [string]: { name: string, deadline: number, label: TextLabel } } = {}
 
 -- ===== dock ==============================================================================
@@ -57,15 +65,48 @@ local function leftTop(): number
 	return Hud.TOP
 end
 
+-- Widest bottom bar on compact screens (TowerMenu: 4 x 88 element buttons + Row + X + gaps +
+-- padding). A phone drawer may reach the screen bottom when this fits to its left.
+local COMPACT_BAR_W = 548
+local bottomCentre = -1 -- design-px x the bottom-centre UI centres on (-1 = not laid out yet)
+local bottomListeners: { (number) -> () } = {}
+
+local function setBottomCentre(x: number)
+	if x ~= bottomCentre then
+		bottomCentre = x
+		for _, fn in bottomListeners do
+			task.spawn(fn, x)
+		end
+	end
+end
+
 local function layoutDock()
 	local L = Ui.layout
 	local top = Hud.TOP
 	local avail = L.height - top - Hud.BOTTOM
+	local centre = L.width / 2
 	if L.compact then
+		-- Phone: one right-hand drawer at a time. Alpha UX: when the build bar fits left of the
+		-- drawer, the drawer runs to the screen bottom (about 1.5x the rows) and the bottom-centre
+		-- UI (build bar, tower panel, monster card, toasts) centres in the area left of it.
 		local w = math.min(340, L.width * 0.48)
+		local left = L.width - 8 - w
+		local open = false
+		if ctx.State.inMatch() then
+			for name in docked do
+				if visible[name] then
+					open = true
+				end
+			end
+		end
+		local tall = open and left - 16 >= COMPACT_BAR_W
+		local h = if tall then L.height - top - 8 else avail
 		for _, f in docked do
-			f.Position = UDim2.fromOffset(L.width - 8 - w, top)
-			f.Size = UDim2.fromOffset(w, avail)
+			f.Position = UDim2.fromOffset(left, top)
+			f.Size = UDim2.fromOffset(w, h)
+		end
+		if tall then
+			centre = left / 2
 		end
 	else
 		local w = 290
@@ -87,15 +128,25 @@ local function layoutDock()
 			docked.shop.Size = UDim2.fromOffset(sw, avail)
 		end
 	end
+	setBottomCentre(centre)
+	if toastList then
+		toastList.Position = UDim2.new(0, centre, 1, -(Hud.BOTTOM + 190))
+	end
 	local inMatch = ctx.State.inMatch()
 	for name, f in docked do
 		f.Visible = inMatch and visible[name] == true
 		local b = dockButtons[name]
 		if b then
-			b.BackgroundColor3 = if visible[name] then Ui.Theme.accent else Ui.Theme.panelAlt
-			b.TextColor3 = if visible[name] then Color3.new(1, 1, 1) else Ui.Theme.text
+			Ui.setSelected(b, visible[name] == true)
 		end
 	end
+end
+
+-- x (design px) the bottom-centre UI should centre on; fn runs now and whenever it changes
+-- (compact drawer opened / closed, layout change).
+function Hud.onBottomCentre(fn: (number) -> ())
+	table.insert(bottomListeners, fn)
+	fn(if bottomCentre >= 0 then bottomCentre else Ui.layout.width / 2)
 end
 
 -- Panels call this once; Hud owns their position/size/visibility.
@@ -156,38 +207,7 @@ end
 -- ===== toasts / banners ==================================================================
 
 function Hud.toast(text: string, kind: string?)
-	local color = if kind == "bad" then Ui.Theme.bad elseif kind == "good" then Ui.Theme.good else Ui.Theme.text
-	local t = Ui.label(toastList, text, {
-		Size = UDim2.fromOffset(0, 38),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 0.04,
-		BackgroundColor3 = Ui.Theme.panel,
-		Font = Ui.FONT_BOLD,
-		TextSize = 17,
-		TextColor3 = color,
-		TextWrapped = false,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		LayoutOrder = os.clock() * 1000 // 1,
-	})
-	Ui.corner(t, 10)
-	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, t)
-	local labels = {}
-	for _, ch in toastList:GetChildren() do
-		if ch:IsA("GuiObject") then
-			table.insert(labels, ch)
-		end
-	end
-	table.sort(labels, function(a, b)
-		return a.LayoutOrder < b.LayoutOrder
-	end)
-	for i = 1, #labels - 3 do
-		labels[i]:Destroy()
-	end
-	task.delay(3, function()
-		if t.Parent then
-			t:Destroy()
-		end
-	end)
+	Ui.toast(toastList, text, kind)
 end
 
 -- Toast with one action button (e.g. "Watch" after sending an attack). Stays `seconds` (6).
@@ -200,21 +220,22 @@ function Hud.actionToast(text: string, buttonText: string, onClick: () -> (), se
 		LayoutOrder = os.clock() * 1000 // 1,
 		Active = true,
 	}, toastList)
-	Ui.corner(row, 10)
+	Ui.corner(row, Ui.Radius.md)
+	Ui.stroke(row, Ui.Theme.good, 1)
 	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 6) }, row)
 	Ui.list(row, true, 10)
 	Ui.label(row, text, {
 		Size = UDim2.fromOffset(0, Ui.TAP),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Font = Ui.FONT_BOLD,
-		TextSize = 17,
+		TextSize = Ui.Type.button,
 		TextColor3 = Ui.Theme.good,
 		TextWrapped = false,
 		LayoutOrder = 1,
 	})
 	Ui.button(row, buttonText, {
 		Size = UDim2.fromOffset(110, Ui.TAP - 8),
-		TextSize = 16,
+		TextSize = Ui.Type.label,
 		LayoutOrder = 2,
 	}, function()
 		onClick()
@@ -254,7 +275,7 @@ local function chip(parent: Instance, key: string, captionKey: string, color: Co
 	local f = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(width or 92, Hud.TOP_H - 8), LayoutOrder = order }, parent)
 	local cap = Ui.label(f, CHIP_ICON[key] .. " " .. Ui.t(captionKey), {
 		Size = UDim2.new(1, 0, 0, 16),
-		TextSize = 13,
+		TextSize = Ui.Type.small,
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
@@ -274,17 +295,32 @@ local function chip(parent: Instance, key: string, captionKey: string, color: Co
 	return f
 end
 
+local function setText(l: TextLabel, text: string)
+	if l.Text ~= text then
+		l.Text = text
+	end
+end
+
 local function updateTimer()
 	local S = ctx.State
 	local s = math.ceil(S.timeToNextWave())
 	local timerText = Ui.t(if S.wave == 0 then "HUD_FIRST_WAVE" else "HUD_NEXT_WAVE")
-	timerCaption.Text = if Ui.layout.compact then timerText else CHIP_ICON.timer .. " " .. timerText
-	chips.timer.Text = Ui.formatTime(s)
-	chips.timer.TextColor3 = if s <= 5 then Ui.Theme.bad else Ui.Theme.text
-	attackPill.Visible = os.clock() < attackUntil
+	setText(timerCaption, if Ui.layout.compact then timerText else CHIP_ICON.timer .. " " .. timerText)
+	local t = Ui.formatTime(s)
+	if chips.timer.Text ~= t then
+		chips.timer.Text = t
+		chips.timer.TextColor3 = if s <= 5 then Ui.Theme.bad else Ui.Theme.text
+	end
+	if bossNext then
+		setText(bossPill, Ui.t("HUD_BOSS_IN", { t = t }, "BOSS WAVE in {t}"))
+	end
+	local attackOn = os.clock() < attackUntil
+	if attackPill.Visible ~= attackOn then
+		attackPill.Visible = attackOn
+	end
 	for id, d in disconnected do
 		local left = math.max(0, math.ceil(d.deadline - os.clock()))
-		d.label.Text = Ui.t("RECONNECTING", { name = d.name, s = left })
+		setText(d.label, Ui.t("RECONNECTING", { name = d.name, s = left }))
 		if left <= 0 then
 			d.label:Destroy()
 			disconnected[id] = nil
@@ -295,19 +331,21 @@ end
 local function updateStats()
 	local S = ctx.State
 	local p = S.private
-	chips.gold.Text = Ui.formatNumber(p.gold or 0)
-	chips.income.Text = "+" .. Ui.formatNumber(p.income or 0)
-	chips.lives.Text = tostring(p.lives or 0)
-	chips.lives.TextColor3 = if (p.lives or 0) <= 10 then Ui.Theme.bad else Ui.Theme.text
-	chips.wave.Text = tostring(S.wave)
+	local lives = p.lives or 0
+	setText(chips.gold, Ui.formatNumber(p.gold or 0))
+	setText(chips.income, "+" .. Ui.formatNumber(p.income or 0))
+	setText(chips.lives, tostring(lives))
+	chips.lives.TextColor3 = if lives <= 10 then Ui.Theme.bad elseif lives <= 25 then Ui.Theme.alertText else Ui.Theme.text
+	setText(chips.wave, tostring(S.wave))
 	local boss = false
 	for _, g in S.nextWave do
 		if g.isBoss then
 			boss = true
 		end
 	end
+	bossNext = boss
 	bossPill.Visible = boss
-	ctx.Audio.setLowLives((p.lives or 0) > 0 and (p.lives or 0) <= 10)
+	ctx.Audio.setLowLives(lives > 0 and lives <= 10)
 end
 
 local function playerName(id: string?): string
@@ -328,6 +366,11 @@ local function onEvent(ev: any)
 		-- Decision 40: discreet warning only, never type or count.
 		attackUntil = os.clock() + 6
 		attackPill.Visible = true
+		if attackPulse then
+			attackPulse:Cancel()
+			attackPill.BackgroundColor3 = Ui.Theme.alertBg
+			attackPulse:Play()
+		end
 		ctx.Audio.play("attack_incoming")
 	elseif ev.t == "attackSent" then
 		-- Playtest 1: tell the sender when and where the monsters arrive, with a "Watch" button
@@ -366,7 +409,7 @@ local function onEvent(ev: any)
 		disconnected[ev.player] = {
 			name = playerName(ev.player),
 			deadline = os.clock() + (ev.graceSeconds or Config.Match.reconnectSeconds),
-			label = Ui.label(noticeList, "", { Size = UDim2.fromOffset(360, 22), TextSize = 15, TextColor3 = Ui.Theme.textDim, TextXAlignment = Enum.TextXAlignment.Center }),
+			label = Ui.label(noticeList, "", { Size = UDim2.fromOffset(360, 22), TextSize = Ui.Type.body, TextColor3 = Ui.Theme.textDim, TextXAlignment = Enum.TextXAlignment.Center }),
 		}
 	elseif ev.t == "playerReconnected" or ev.t == "playerEliminated" then
 		local d = disconnected[ev.player]
@@ -394,7 +437,7 @@ function Hud.start(c)
 	local left = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, bar)
 	barLeft = left
 	Ui.list(left, true, 4)
-	chip(left, "gold", "HUD_GOLD", Ui.Theme.gold, 1, 88)
+	chip(left, "gold", "HUD_GOLD", Ui.Theme.goldText, 1, 88)
 	chip(left, "income", "HUD_INCOME", Ui.Theme.good, 2, 100)
 	chip(left, "lives", "HUD_LIVES", Ui.Theme.text, 3, 80)
 	chip(left, "wave", "HUD_WAVE", Ui.Theme.text, 4, 72)
@@ -414,10 +457,9 @@ function Hud.start(c)
 		return Ui.button(right, text, {
 			Size = UDim2.fromOffset(0, Hud.TOP_H - 8),
 			AutomaticSize = Enum.AutomaticSize.X,
-			TextSize = 15,
+			TextSize = Ui.Type.body + 1,
 			LayoutOrder = order,
-			BackgroundColor3 = Ui.Theme.panelAlt,
-			TextColor3 = Ui.Theme.text,
+			Variant = "secondary",
 		}, onClick)
 	end
 	-- Full label on PC, short symbol on phones so the bar never overflows.
@@ -436,10 +478,23 @@ function Hud.start(c)
 	dockButtons.shop = pad(barButton(Ui.t("ATTACK", nil, "Attack"), 3, function()
 		Hud.showPanel("shop")
 	end), "👾")
-	pad(barButton(Ui.t("MY_MAZE"), 4, function()
+	local mazeButton = pad(barButton(Ui.t("MY_MAZE"), 4, function()
 		ctx.CameraController.focusMine()
 		ctx.Net.command({ type = "view", target = ctx.State.you })
 	end), "🏠")
+	-- PC shortcuts (badges hidden on touch). Space / Home = My maze is handled by the camera.
+	Ui.keyHint(dockButtons.players, "P")
+	Ui.keyHint(dockButtons.wave, "N")
+	Ui.keyHint(dockButtons.shop, "T")
+	Ui.keyHint(mazeButton, "Space")
+	for key, name in { [Enum.KeyCode.P] = "players", [Enum.KeyCode.N] = "wave", [Enum.KeyCode.T] = "shop" } do
+		Ui.bindKey(key, function()
+			if gui.Enabled and ctx.State.inMatch() then
+				Hud.showPanel(name)
+				ctx.Audio.play("ui_click")
+			end
+		end)
+	end
 	local settingsBtn = pad(barButton("", 5, function()
 		ctx.Audio.toggleSettings()
 	end), "")
@@ -448,12 +503,12 @@ function Hud.start(c)
 	bossPill = Ui.label(root, Ui.t("NEXT_IS_BOSS", nil, "Next: BOSS WAVE"), {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Hud.TOP),
-		Size = UDim2.fromOffset(220, 30),
+		Size = UDim2.fromOffset(240, 30),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = Ui.Theme.bad,
-		TextColor3 = Color3.new(1, 1, 1),
+		TextColor3 = Ui.Theme.onAccent,
 		Font = Ui.FONT_BOLD,
-		TextSize = 16,
+		TextSize = Ui.Type.label,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
 	})
@@ -462,23 +517,30 @@ function Hud.start(c)
 	attackPill = Ui.label(root, "🚨 " .. Ui.t("INCOMING_ATTACK"), {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Hud.TOP + 36),
-		Size = UDim2.fromOffset(220, 30),
+		Size = UDim2.fromOffset(240, 30),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.fromRGB(255, 236, 200),
-		TextColor3 = Color3.fromRGB(170, 90, 0),
+		BackgroundColor3 = Ui.Theme.alertBg,
+		TextColor3 = Ui.Theme.alertText,
 		Font = Ui.FONT_BOLD,
-		TextSize = 16,
+		TextSize = Ui.Type.label,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
 	})
 	Ui.round(attackPill)
+	Ui.stroke(attackPill, Ui.Theme.alertText, 2)
 	attackPillRef = attackPill
+	-- Pulse between the pale and a stronger amber for ~5 s (event-driven, no per-frame code).
+	attackPulse = TweenService:Create(
+		attackPill,
+		TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 7, true),
+		{ BackgroundColor3 = Color3.fromRGB(255, 200, 120) }
+	)
 	banner = Ui.label(root, "", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.3),
 		Size = UDim2.fromOffset(520, 70),
 		Font = Ui.FONT_BOLD,
-		TextSize = 44,
+		TextSize = Ui.Type.banner,
 		TextStrokeTransparency = 0.6,
 		TextStrokeColor3 = Color3.new(1, 1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -495,7 +557,7 @@ function Hud.start(c)
 	toastList = Ui.make("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(Hud.BOTTOM + 190)),
+		Position = UDim2.new(0, Ui.layout.width / 2, 1, -(Hud.BOTTOM + 190)),
 		Size = UDim2.fromOffset(600, 130),
 	}, root)
 	local tl = Ui.list(toastList, false, 4, Enum.HorizontalAlignment.Center)

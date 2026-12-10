@@ -13,8 +13,12 @@
 --   * status visuals from the snapshot flags (playtest 1): slowed = icy tint + frost sparkles,
 --     burning = orange tint + flame particles, shielded = translucent + ForceField bubble,
 --     juggled = subtle violet tint. Particles/bubbles are pooled, high quality only and capped
---     (STATUS_FX_LIMIT); low quality keeps the colour tints only.
+--     (Quality.budget("statusFx")); low quality keeps the colour tints only.
 --   * cosmetic attack cues (AttackCues, high quality only)
+--   * alpha Track 10: off-screen culling (a live board whose ground area is outside the camera
+--     view gets no per-frame movement; its rigs snap to their target when it comes back), tiered
+--     budgets from Quality (bars, status effects, idle animation), and two optional animation
+--     hooks for the model tracks (see "Animation hooks" below).
 --   * my predicted route (or the candidate route while previewing a placement)
 --   * placement ghosts, range disc, selection ring, outline of my board
 -- Per-frame work allocates no tables; it only writes into reused arrays.
@@ -40,10 +44,13 @@ local FREE_KEEP = { high = 120, low = 80 } -- free monster rigs kept after the g
 local POOL_GRACE = 10 -- s a surplus of free monster rigs is kept (switching back is instant)
 local BOB_SPEED = 2.6 -- rad/s of the idle bob of floating monsters (high quality)
 local TRIM_PER_FRAME = 3 -- rigs destroyed per frame while trimming
-local BAR_POOL = 60
-local BAR_LIMIT = { high = 60, low = 24 }
+local BAR_POOL = 60 -- per-tier limit: Quality.budget("bars") (high 60, medium 40, low 24)
 local BAR_ZOOM = 60 -- health bars only when the camera is closer than this (keeps noise down)
-local STATUS_FX_LIMIT = 40 -- particle emitters + shield bubbles in use at once (high quality)
+-- Particle emitters + shield bubbles in use at once: Quality.budget("statusFx") (high 40,
+-- medium 16, low 0 - low keeps the colour tints only).
+local CULL_INTERVAL = 0.1 -- s between on-screen checks of the live boards
+local CULL_MARGIN = 12 -- studs added around a board (monster height, bars) for the check
+local TOWER_ANIM_INTERVAL = 1 / 30 -- s between TowerModels.animate calls
 local VIEW_GRACE = 4 -- s the previously inspected board keeps its full models
 local BUILD_BUDGET = { high = 0.0015, low = 0.001 } -- s per frame for tower LOD work
 local BUILD_MAX = { high = 32, low = 12 } -- tower LOD changes per frame
@@ -335,6 +342,28 @@ local function checkGrace(now: number)
 end
 
 -- ===== monsters ==========================================================================
+--
+-- Animation hooks (alpha Track 10, for Tracks 2 and 3). Both are optional functions that the
+-- model modules define on themselves; BoardRenderer looks them up each time, so no require cycle
+-- and no registration call is needed. Both run only on the tier "high" (Quality.extras()), only
+-- for the focused board (State.viewing or my own), only while that board is on screen and only
+-- while the camera is closer than Quality.budget("animZoom") (140 studs; default zoom is 105).
+--
+--   MonsterModels.animOffset(h, now: number, phase: number, moving: boolean): CFrame?
+--     Per frame, per rig whose Looks entry has `anim = true` (rigs without it cost nothing).
+--     h = the MonsterModels handle (h.look, h.root, h.parts), phase = stable per-monster value
+--     in [0, 6.3) to desynchronise rigs, moving = still interpolating towards the last snapshot
+--     position. Return an offset in the rig's local space (applied as rootCFrame * offset: bob,
+--     sway, waddle) or nil. Must not yield or allocate tables (CFrame values are fine); budget
+--     ~1 us per call (300 rigs = 0.3 ms). When it is absent, `look.bob` keeps the built-in bob.
+--     Pieces welded to the root follow automatically; moving individual pieces is not supported
+--     (it would leave the one-BulkMoveTo-per-monster model).
+--
+--   TowerModels.animate(now: number, dt: number, slot: number)
+--     At most 30 Hz (dt = time since the previous call) for the full models of board `slot`.
+--     TowerModels already knows them (`active[cellKey]`; slot = key // 1000000). Use for idle
+--     spin/pulse of a few accent pieces (one CFrame write per animated piece; skip heads that
+--     AttackCues aims). Same no-yield / no-table rule; budget ~0.3 ms per call for 171 towers.
 
 type MRec = {
 	part: Part, -- the rig's root (bar Adornee, particles, pick)
@@ -356,7 +385,7 @@ type MRec = {
 	burn: ParticleEmitter?,
 	bubble: Part?,
 }
-type Board = { slot: number, active: { [number]: MRec }, count: number, lastAt: number, stamp: number }
+type Board = { slot: number, active: { [number]: MRec }, count: number, lastAt: number, stamp: number, visible: boolean }
 
 local boards: { [number]: Board } = {}
 local freeAuras: { Part } = {}
@@ -365,6 +394,11 @@ local createdThisSnapshot = 0
 local surplusSince = 0
 local activeMonsters = 0
 local pickedRec: MRec? = nil -- monster with the open info card (gets a disc + a bar at any zoom)
+local setPicked: (pick: any) -> () -- defined below (onSnapshot re-resolves the pick, QA MN-1)
+local cullAt = 0 -- next on-screen check (os.clock)
+local focusSlot: number? = nil -- slot of the focused board (viewing or mine), per frame
+local animOn = false -- animation hooks allowed this frame (tier, zoom)
+local towerAnimAt = 0
 local pickDisc: Part
 local PICK_COLOR = Color3.fromRGB(52, 132, 255)
 
@@ -405,7 +439,7 @@ local function newEmitter(kind: string): ParticleEmitter
 end
 
 local function acquireEmitter(kind: string, part: Part): ParticleEmitter?
-	if statusFx >= STATUS_FX_LIMIT then
+	if statusFx >= Quality.budget("statusFx") then
 		return nil
 	end
 	local e = table.remove(freeEmitters[kind]) or newEmitter(kind)
@@ -424,7 +458,7 @@ local function releaseEmitter(kind: string, e: ParticleEmitter)
 end
 
 local function acquireBubble(size: number): Part?
-	if statusFx >= STATUS_FX_LIMIT then
+	if statusFx >= Quality.budget("statusFx") then
 		return nil
 	end
 	local p = table.remove(freeBubbles)
@@ -479,7 +513,7 @@ end
 local function boardData(slot: number): Board
 	local b = boards[slot]
 	if not b then
-		b = { slot = slot, active = {}, count = 0, lastAt = 0, stamp = 0 }
+		b = { slot = slot, active = {}, count = 0, lastAt = 0, stamp = 0, visible = true }
 		boards[slot] = b
 	end
 	return b
@@ -544,6 +578,8 @@ end
 local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [number]: { any } }?)
 	local now = os.clock()
 	createdThisSnapshot = 0
+	local pick = ctx.State.pickedMonster
+	local repick = false
 	local alive = live or decoded
 	for slot, b in boards do
 		if alive[slot] == nil and b.count > 0 then
@@ -590,6 +626,9 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 						b.count += 1
 						activeMonsters += 1
 						rec = nr
+						if pick and pick.slot == slot and pick.id == id then
+							repick = true -- the card was opened before this rig existed (QA MN-1)
+						end
 					end
 				end
 				if rec then
@@ -609,7 +648,11 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 			end
 		end
 	end
-	BoardRenderer.updateBars()
+	if repick then
+		setPicked(pick) -- also refreshes the bars
+	else
+		BoardRenderer.updateBars()
+	end
 end
 
 -- Reused every frame (no per-frame table allocation).
@@ -622,24 +665,40 @@ local function renderMonsters(now: number)
 		return
 	end
 	local n = 0
-	local bobOn = not Quality.low
+	local extras = Quality.extras()
+	local animFn = MonsterModels.animOffset
+	if type(animFn) ~= "function" then
+		animFn = nil
+	end
 	for _, b in boards do
-		if b.count > 0 then
+		if b.count > 0 and b.visible then
+			-- Idle motion only on the focused board within the animation zoom (tier high).
+			local animBoard = animOn and b.slot == focusSlot
 			for _, rec in b.active do
 				if not rec.settled then
 					local look = rec.look
 					local a = (now - rec.t0) / rec.dur
-					if a >= 1 then
+					local moving = a < 1
+					-- Built-in bob: high tier only, as before; replaced by the hook where it runs.
+					local hook = animBoard and animFn ~= nil and look.anim == true
+					local bob = extras and not hook and look.bob > 0
+					if not moving then
 						a = 1
-						-- Reached the target: skip until the next snapshot (bobbing rigs keep moving).
-						rec.settled = not (bobOn and look.bob > 0)
+						-- Reached the target: skip until the next snapshot (animated rigs keep moving).
+						rec.settled = not (hook or bob)
 					end
 					local pos = rec.from:Lerp(rec.to, a)
 					local body = pos
-					if bobOn and look.bob > 0 then
+					if bob then
 						body = pos + Vector3.new(0, math.sin(now * BOB_SPEED + rec.phase) * look.bob, 0)
 					end
 					local cf = rec.rot + body
+					if hook then
+						local off = (animFn :: any)(rec.model, now, rec.phase, moving)
+						if off then
+							cf *= off
+						end
+					end
 					n += 1
 					moveParts[n] = rec.part
 					moveCFrames[n] = cf
@@ -716,7 +775,7 @@ local function destroyFreeMonsterParts()
 end
 
 -- Health bars: pooled BillboardGuis on the focused board only. Priority order within the
--- quality budget (BAR_LIMIT): the picked monster and bosses first - always, at any zoom and even
+-- quality budget (Quality.budget("bars")): the picked monster and bosses first - always, at any zoom and even
 -- at full HP, with a pixel minimum size so they stay readable when zoomed out (playtest 1) -
 -- then damaged normal monsters, only when zoomed in (BAR_ZOOM).
 local bars: { any } = {}
@@ -786,7 +845,7 @@ function BoardRenderer.updateBars()
 	local i = 0
 	local State = ctx.State
 	local zoomed = ctx.CameraController.distance() < BAR_ZOOM
-	local limit = BAR_LIMIT[q()]
+	local limit = math.min(BAR_POOL, Quality.budget("bars"))
 	local slot = State.slotOf(State.viewing or State.you)
 	local b = slot and boards[slot]
 	if b and b.count > 0 then
@@ -834,7 +893,7 @@ function BoardRenderer.pickMonster(pos: Vector2, minRadius: number): (number?, n
 	end
 	local bestSlot, bestId, bestD = nil, nil, math.huge
 	for slot, b in boards do
-		if b.count > 0 then
+		if b.count > 0 and b.visible then -- culled boards hold stale positions
 			for id, rec in b.active do
 				local p = rec.part.Position
 				local sp, onScreen = cam:WorldToViewportPoint(p)
@@ -855,7 +914,7 @@ function BoardRenderer.pickMonster(pos: Vector2, minRadius: number): (number?, n
 	return bestSlot, bestId
 end
 
-local function setPicked(pick: any)
+setPicked = function(pick: any)
 	local b = pick and boards[pick.slot]
 	local rec = b and b.active[pick.id]
 	pickedRec = rec
@@ -1064,9 +1123,78 @@ end
 
 -- ===== frame loop / quality ================================================================
 
+-- Off-screen culling of live boards: the ground footprint of the camera (the four viewport
+-- corners projected onto the board plane, as an axis-aligned box) is compared with each board's
+-- box. Conservative: if a corner ray misses the ground, every board counts as visible. A board
+-- that becomes visible again gets all its rigs re-placed in the next frame.
+local function updateCulling(now: number)
+	if now < cullAt then
+		return
+	end
+	cullAt = now + CULL_INTERVAL
+	local cam = workspace.CurrentCamera
+	local cc = ctx.CameraController
+	local minX, minZ, maxX, maxZ = math.huge, math.huge, -math.huge, -math.huge
+	local all = cam == nil or cc == nil or type(cc.groundPoint) ~= "function"
+	if not all then
+		local vp = cam.ViewportSize
+		for i = 0, 3 do
+			local px = if i % 2 == 0 then 0 else vp.X
+			local py = if i < 2 then 0 else vp.Y
+			local g = cc.groundPoint(Vector2.new(px, py), true)
+			if not g then
+				all = true
+				break
+			end
+			minX, maxX = math.min(minX, g.X), math.max(maxX, g.X)
+			minZ, maxZ = math.min(minZ, g.Z), math.max(maxZ, g.Z)
+		end
+	end
+	local bw, bh = Layout.boardSize()
+	for slot, b in boards do
+		local vis = true
+		if not all then
+			local c = Layout.boardCorner(slot)
+			vis = c.X - CULL_MARGIN <= maxX and c.X + bw + CULL_MARGIN >= minX and c.Z - CULL_MARGIN <= maxZ and c.Z + bh + CULL_MARGIN >= minZ
+		end
+		if vis ~= b.visible then
+			b.visible = vis
+			if vis then
+				for _, rec in b.active do
+					rec.settled = false
+				end
+			end
+		end
+	end
+end
+
+local function boardVisible(slot: number?): boolean
+	local b = slot and boards[slot]
+	return b == nil or b.visible
+end
+
+-- Optional tower idle animation hook (see "Animation hooks").
+local function animateTowers(now: number)
+	local fn = TowerModels.animate
+	if not animOn or type(fn) ~= "function" or not focusSlot or now < towerAnimAt then
+		return
+	end
+	local dt = math.min(now - (towerAnimAt - TOWER_ANIM_INTERVAL), 0.25)
+	towerAnimAt = now + TOWER_ANIM_INTERVAL
+	if boardVisible(focusSlot) then
+		fn(now, dt, focusSlot)
+	end
+end
+
 local function step()
 	local now = os.clock()
+	local State = ctx.State
+	focusSlot = State.slotOf(State.viewing or State.you)
+	local animZoom = Quality.budget("animZoom")
+	animOn = animZoom > 0 and ctx.CameraController.distance() < animZoom
+	updateCulling(now)
 	renderMonsters(now)
+	animateTowers(now)
 	local cues = AttackCues.step(now)
 	processQueue()
 	checkGrace(now)
@@ -1079,6 +1207,21 @@ local function step()
 	c.TowerQueue = #queue - queueHead + 1
 	c.FreeMonsterParts = MonsterModels.freeCount() -- pooled rigs (name kept for the diagnostics)
 	c.StatusFx = statusFx
+end
+
+-- Tier change (high <-> medium <-> low): budgets for bars and effects changed. Over-budget
+-- effects are dropped by re-styling; bars are re-chosen; animated rigs settle by themselves.
+local function onTier()
+	for _, b in boards do
+		for _, rec in b.active do
+			local f = rec.flags
+			rec.flags = -1
+			setStatusFx(rec, false, false, false)
+			styleMonster(rec, f)
+			rec.settled = false
+		end
+	end
+	BoardRenderer.updateBars()
 end
 
 local function onQuality(low: boolean)
@@ -1134,6 +1277,7 @@ function BoardRenderer.start(c)
 	AttackCues.setLow(Quality.low)
 	AttackCues.setEnabled(false)
 	Quality.onChanged(onQuality)
+	Quality.onTierChanged(onTier)
 
 	rangeDisc = newPart(fxFolder, Enum.PartType.Cylinder, Color3.new(1, 1, 1), 1)
 	selectRing = newPart(fxFolder, Enum.PartType.Cylinder, Color3.fromRGB(52, 132, 255), 1)

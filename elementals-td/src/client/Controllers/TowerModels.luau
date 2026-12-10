@@ -20,17 +20,29 @@
 --   Air   = floating upright hexagonal ring + core, light pylons, electric sparks, 🌀
 --
 -- Growth over the 10 levels (every element follows the same schedule so levels compare across
--- elements): height grows ~5% per level, width ~2%, colours lerp towards white with Towers.json
--- `tint`, small accents switch to Neon from tint >= 0.5 (level 6), and pieces are added:
---   L1 5 parts (plinth + 3 + head) | L2 6 | L3 8 | L4 9 | L5 11 | L6 11 (energised) | L7 13 |
---   L8 15 | L9 15 (bigger head, brighter) | L10 16
---   (Air: 9 10 12 13 14 14 16 16 16 16 - its ring is 6 parts from level 1).
+-- elements; three visual TIERS with levels 5 and 10 as milestones):
+--   Tier I   (L1-4)  pale element-tinted plinth; the core silhouette builds up piece by piece.
+--   Tier II  (L5-9)  MILESTONE at L5: the "crown" pieces that change the silhouette arrive
+--                    (Fire flame tongues, Water tall ice spires, Earth outer crystals, Air rear
+--                    light pylons) and the plinth turns silver; L6 accents go Neon (energised).
+--   Tier III (L10)   MILESTONE: element apex (Fire flame tip, Water drop halo, Earth floating
+--                    gem, Air Neon ring), gold plinth and a gold level badge.
+-- Height grows ~5% per level, width ~2%, colours lerp towards white with Towers.json `tint`.
+--   Parts (plinth + pieces + head): L1 5 | L2 6 | L3 8 | L4 9 | L5 11 | L6 11 | L7 13 | L8 15 |
+--   L9 15 | L10 16   (Air: 9 10 12 13 15 15 16 16 16 16 - its ring is 6 parts from level 1).
+--   Budgets (checked at load, warn() if exceeded): high <= 16, low <= 6.
 -- Head: one small pointer piece per model (Fire nozzle, Water ice lip, Earth crystal shard, Air
 -- spark antenna) that pivots around the muzzle (the emitter on the tower axis). AttackCues turns
 -- it towards the current target with TowerModels.aim (one CFrame write per cue) and starts its
--- bolt at the returned nozzle tip.
+-- attack at the returned nozzle tip; the head then kicks back briefly (recoil, ~0.14 s).
+-- Idle animation (TowerModels.animate; focused board, high quality only, 30 Hz, at most
+-- IDLE_MAX moved parts per tick in one BulkMoveTo, no table allocation): Air ring + ring sparks
+-- rotate in the ring plane, Fire core flickers (Transparency only), Water drop / halo / flowing
+-- ring bob, Earth L10 gem floats and turns. Each tower has its own phase.
+-- Level-up: a rising ring (ElementFx.levelUp; gold double ring at the milestones 5 and 10).
 -- Low quality: a reduced variant of at most 6 parts (core silhouette only, no head, no
--- transparency, plain materials except the Neon accent).
+-- transparency, plain materials except the Neon accent, no idle animation, tier plinth colours
+-- kept).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -38,6 +50,7 @@ local Config = require(Shared.Config)
 
 local Ui = require(script.Parent.Ui)
 local Looks = require(script.Parent.Looks)
+local ElementFx = require(script.Parent.ElementFx)
 
 local TowerModels = {}
 
@@ -117,9 +130,15 @@ local function outward(angle: number, r: number, y: number, tilt: number): CFram
 	return CFrame.Angles(0, angle, 0) * CFrame.new(r, y, 0) * CFrame.Angles(0, 0, -tilt)
 end
 
+-- Idle animation kinds (piece.idle; see TowerModels.animate).
+local IDLE_SPIN = 1 -- rotates in the ring plane (about Z) around the pivot height idleY
+local IDLE_BOB = 2 -- vertical sine offset (idleAmp, phase offset idlePh)
+local IDLE_FLICKER = 3 -- Transparency flicker between alpha and alpha + idleAmp (no CFrame write)
+local IDLE_GEM = 4 -- bob + turn about the vertical axis around idleY
+
 -- Returns, for one element and level:
 --   * the piece list (plinth and head excluded; positions relative to the cell centre on the
---     board surface), Piece = { shape, size, cf, color, material, alpha },
+--     board surface), Piece = { shape, size, cf, color, material, alpha, idle? },
 --   * the height of the top of the model (badge),
 --   * the muzzle height: the emitter the head turns around and attacks come from,
 --   * the head piece or nil (low quality): a small pointer whose cf is relative to the muzzle
@@ -133,15 +152,27 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 	local glow = if t >= 0.5 then MAT.Neon else MAT.SmoothPlastic -- small accents from level 6
 	local color = Ui.elementColor(element)
 	local out = {}
-	local function add(keepLow: boolean, shape: Enum.PartType, size: Vector3, cf: CFrame, col: Color3, mat: Enum.Material?, alpha: number?)
+	local function add(keepLow: boolean, shape: Enum.PartType, size: Vector3, cf: CFrame, col: Color3, mat: Enum.Material?, alpha: number?): any?
 		if low and not keepLow then
-			return
+			return nil
 		end
 		local m = mat or MAT.SmoothPlastic
 		if low and m ~= MAT.Neon then
 			m = MAT.SmoothPlastic -- low quality: plain materials, no transparency
 		end
-		table.insert(out, { shape = shape, size = size, cf = cf, color = col, material = m, alpha = if low then 0 else (alpha or 0) })
+		local piece = { shape = shape, size = size, cf = cf, color = col, material = m, alpha = if low then 0 else (alpha or 0) }
+		table.insert(out, piece)
+		return piece
+	end
+	-- Marks a piece for the idle animation (high quality only; pivot at height y on the axis).
+	local function idle(piece: any?, kind: number, y: number, amp: number, ph: number)
+		if piece and not low then
+			piece.idle = kind
+			piece.idleY = y
+			piece.idleRel = CFrame.new(0, -y, 0) * piece.cf
+			piece.idleAmp = amp
+			piece.idlePh = ph
+		end
 	end
 	local function body(c: Color3): Color3
 		return c:Lerp(WHITE, t * 0.3)
@@ -173,12 +204,13 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		end
 		local d = 0.8 + 0.05 * level
 		local coreY = y + d / 2 + 0.05
-		add(true, PT.Ball, V(d, d, d), CFrame.new(0, coreY, 0), accent(C.fireCore), MAT.Neon)
+		local core = add(true, PT.Ball, V(d, d, d), CFrame.new(0, coreY, 0), accent(C.fireCore), MAT.Neon)
+		idle(core, IDLE_FLICKER, coreY, 0.3, 0)
 		top = coreY + d / 2
 		muzzle = coreY
 		-- Head: a tapering nozzle (wedge, low edge forward) sticking out of the core.
 		setHead(PT.Wedge, V(0.45, 0.4, 0.8), CFrame.new(0, -d * 0.2, -(d / 2 + 0.3)), accent(C.ember), glow)
-		-- Embers standing on the brazier corners (L3: left/right, L5: front/back).
+		-- Embers standing on the brazier corners (L3: left/right, L7: front/back).
 		local eh = 0.65 + 0.03 * level
 		if level >= 3 then
 			for _, a in { 0, math.pi } do
@@ -188,16 +220,17 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		if level >= 4 then -- collar around the spire
 			add(true, PT.Cylinder, V(0.18, 2.4 * w, 2.4 * w), CFrame.new(0, baseTop + 0.8 * g, 0) * UPRIGHT, body(C.flameRed:Lerp(C.char, 0.3)))
 		end
-		if level >= 5 then
-			for _, a in { math.pi / 2, -math.pi / 2 } do
-				add(false, PT.Block, V(0.35, eh, 0.35), outward(a, 1.35 * w, baseTop + eh / 2, 0.15) * DIAG, accent(C.ember), glow)
-			end
-		end
-		-- Flame tongues flaring out of the upper spire (L7: left/right, L8: front/back).
+		-- MILESTONE L5: flame tongues flaring out of the upper spire (L5: left/right, L8:
+		-- front/back) - the silhouette widens into a flame crown.
 		local tongueY = baseTop + 1.6 * g + 0.35
-		if level >= 7 then
+		if level >= 5 then
 			for _, a in { 0, math.pi } do
 				add(false, PT.Block, V(0.32, 1.1 * g, 0.32), outward(a, 0.75 * w, tongueY, 0.35), accent(C.ember:Lerp(C.flameRed, 0.3)), glow)
+			end
+		end
+		if level >= 7 then
+			for _, a in { math.pi / 2, -math.pi / 2 } do
+				add(false, PT.Block, V(0.35, eh, 0.35), outward(a, 1.35 * w, baseTop + eh / 2, 0.15) * DIAG, accent(C.ember), glow)
 			end
 		end
 		if level >= 8 then
@@ -205,8 +238,10 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 				add(false, PT.Block, V(0.32, 1.1 * g, 0.32), outward(a, 0.75 * w, tongueY, 0.35), accent(C.ember:Lerp(C.flameRed, 0.3)), glow)
 			end
 		end
-		if level >= 10 then -- flame tip above the core
-			add(false, PT.Block, V(0.35, 0.9, 0.35), CFrame.new(0, top + 0.5, 0) * DIAG, accent(C.fireCore), MAT.Neon)
+		if level >= 10 then -- MILESTONE: flame tip above the core
+			local tipY = top + 0.5
+			local tip = add(false, PT.Block, V(0.35, 0.9, 0.35), CFrame.new(0, tipY, 0) * DIAG, accent(C.fireCore), MAT.Neon)
+			idle(tip, IDLE_BOB, tipY, 0.12, 0)
 			top += 0.95
 		end
 	elseif element == "Water" then
@@ -221,11 +256,12 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		end
 		local d = 0.75 + 0.04 * level
 		local dropY = y + d / 2 + 0.05
-		add(true, PT.Ball, V(d, d, d), CFrame.new(0, dropY, 0), accent(C.drop), glow)
+		local drop = add(true, PT.Ball, V(d, d, d), CFrame.new(0, dropY, 0), accent(C.drop), glow)
+		idle(drop, IDLE_BOB, dropY, 0.08, 0)
 		top = dropY + d / 2
 		muzzle = dropY
 		setHead(PT.Wedge, V(0.35, 0.3, 0.7), CFrame.new(0, 0, -(d / 2 + 0.25)), body(C.ice), MAT.Ice)
-		-- Ice shards on the basin rim (L3, L5), on the diagonals.
+		-- Ice shards on the basin rim (L3, L7), on the diagonals.
 		local sh = 1.0 + 0.04 * level
 		if level >= 3 then
 			for _, a in { math.pi / 4, math.pi * 5 / 4 } do
@@ -233,18 +269,20 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 			end
 		end
 		if level >= 4 then -- flowing ring around the dome's equator
-			add(true, PT.Cylinder, V(0.14, 3.5 * w, 3.5 * w), CFrame.new(0, domeY, 0) * UPRIGHT, accent(C.drop), MAT.SmoothPlastic, 0.35)
+			local ring = add(true, PT.Cylinder, V(0.14, 3.5 * w, 3.5 * w), CFrame.new(0, domeY, 0) * UPRIGHT, accent(C.drop), MAT.SmoothPlastic, 0.35)
+			idle(ring, IDLE_BOB, domeY, 0.1, math.pi / 2)
 		end
-		if level >= 5 then
-			for _, a in { math.pi * 3 / 4, -math.pi / 4 } do
-				add(false, PT.Block, V(0.35, sh, 0.35), outward(a, 1.25 * w, PLINTH_H + 0.55 + sh / 2 - 0.1, 0.3), body(C.ice), MAT.Ice)
-			end
-		end
-		-- Tall ice spires on the axes (L7: left/right, L8: front/back).
+		-- MILESTONE L5: tall ice spires on the axes (L5: left/right, L8: front/back) - the
+		-- dome gets an ice crown.
 		local sp = 1.6 * g
-		if level >= 7 then
+		if level >= 5 then
 			for _, a in { 0, math.pi } do
 				add(false, PT.Block, V(0.45, sp, 0.45), outward(a, 1.4 * w, PLINTH_H + 0.45 + sp / 2, 0.12), body(C.ice), MAT.Ice)
+			end
+		end
+		if level >= 7 then
+			for _, a in { math.pi * 3 / 4, -math.pi / 4 } do
+				add(false, PT.Block, V(0.35, sh, 0.35), outward(a, 1.25 * w, PLINTH_H + 0.55 + sh / 2 - 0.1, 0.3), body(C.ice), MAT.Ice)
 			end
 		end
 		if level >= 8 then
@@ -252,8 +290,9 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 				add(false, PT.Block, V(0.45, sp, 0.45), outward(a, 1.4 * w, PLINTH_H + 0.45 + sp / 2, 0.12), body(C.ice), MAT.Ice)
 			end
 		end
-		if level >= 10 then -- small glowing halo around the drop
-			add(false, PT.Cylinder, V(0.1, d + 0.7, d + 0.7), CFrame.new(0, dropY, 0) * UPRIGHT, accent(C.drop), MAT.Neon, 0.2)
+		if level >= 10 then -- MILESTONE: small glowing halo around the drop (bobs with it)
+			local halo = add(false, PT.Cylinder, V(0.1, d + 0.7, d + 0.7), CFrame.new(0, dropY, 0) * UPRIGHT, accent(C.drop), MAT.Neon, 0.2)
+			idle(halo, IDLE_BOB, dropY, 0.08, 0)
 		end
 	elseif element == "Earth" then
 		add(true, PT.Block, V(3.0 * w, 1.0, 3.0 * w), CFrame.new(0, y + 0.5, 0), body(C.stone), MAT.Slate)
@@ -272,7 +311,7 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 			add(true, PT.Block, V(0.55, 1.1 * g, 0.55), CFrame.new(0.75, bodyTop + 0.4, 0.3) * DIAG * CFrame.Angles(0, 0, math.rad(-20)),
 				body(color:Lerp(WHITE, 0.2)))
 		end
-		-- Boulders on the base corners (L3: front, L5: back).
+		-- Boulders on the base corners (L3: front, L7: back).
 		if level >= 3 then
 			for _, sx in { -1, 1 } do
 				add(false, PT.Block, V(0.8, 0.7, 0.8), CFrame.new(sx * 1.1 * w, baseTop + 0.25, 1.1 * w) * CFrame.Angles(0, 0.4 * sx, 0), body(C.rock), MAT.Slate)
@@ -281,16 +320,17 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 		if level >= 4 then -- battlement slab on top of the stone body
 			add(true, PT.Block, V(2.6 * w, 0.3, 2.6 * w), CFrame.new(0, bodyTop - 0.05, 0) * DIAG, body(C.stone:Lerp(WHITE, 0.15)), MAT.Slate)
 		end
-		if level >= 5 then
-			for _, sx in { -1, 1 } do
-				add(false, PT.Block, V(0.8, 0.7, 0.8), CFrame.new(sx * 1.1 * w, baseTop + 0.25, -1.1 * w) * CFrame.Angles(0, -0.4 * sx, 0), body(C.rock), MAT.Slate)
-			end
-		end
-		-- Outer crystals leaning out of the slab (L7, L8), on the diagonals.
+		-- MILESTONE L5: outer crystals leaning out of the slab on the diagonals (L5, L8) - a
+		-- crystal crown around the main crystal.
 		local oh = 1.4 * g
-		if level >= 7 then
+		if level >= 5 then
 			for _, a in { math.pi / 4, math.pi * 5 / 4 } do
 				add(false, PT.Block, V(0.5, oh, 0.5), outward(a, 1.05 * w, bodyTop + oh / 2 - 0.1, 0.35), body(color:Lerp(WHITE, 0.1)))
+			end
+		end
+		if level >= 7 then
+			for _, sx in { -1, 1 } do
+				add(false, PT.Block, V(0.8, 0.7, 0.8), CFrame.new(sx * 1.1 * w, baseTop + 0.25, -1.1 * w) * CFrame.Angles(0, -0.4 * sx, 0), body(C.rock), MAT.Slate)
 			end
 		end
 		if level >= 8 then
@@ -298,8 +338,10 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 				add(false, PT.Block, V(0.5, oh, 0.5), outward(a, 1.05 * w, bodyTop + oh / 2 - 0.1, 0.35), body(color:Lerp(WHITE, 0.1)))
 			end
 		end
-		if level >= 10 then -- floating gem above the main crystal
-			add(false, PT.Block, V(0.55, 0.75, 0.55), CFrame.new(0, top + 0.6, 0) * DIAG, accent(C.gem), MAT.Neon)
+		if level >= 10 then -- MILESTONE: floating gem above the main crystal (floats and turns)
+			local gemY = top + 0.6
+			local gem = add(false, PT.Block, V(0.55, 0.75, 0.55), CFrame.new(0, gemY, 0) * DIAG, accent(C.gem), MAT.Neon)
+			idle(gem, IDLE_GEM, gemY, 0.15, 0)
 			top += 0.95
 		end
 	else -- Air
@@ -315,8 +357,9 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 			local ringMat = if level >= 10 then MAT.Neon else MAT.SmoothPlastic -- thin: electric at L10
 			for i = 0, 5 do
 				local a = i * math.pi / 3
-				add(false, PT.Block, V(r * 1.25, thick, thick),
+				local seg = add(false, PT.Block, V(r * 1.25, thick, thick),
 					centre * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2), ringCol, ringMat)
+				idle(seg, IDLE_SPIN, centreY, 0, 0)
 			end
 		end
 		local d = 0.75 + 0.03 * level
@@ -329,36 +372,51 @@ local function geometry(element: string, level: number, low: boolean): ({ any },
 			local len = centreY - r - 0.15 - y
 			add(true, PT.Cylinder, V(len, 0.35, 0.35), CFrame.new(0, y + len / 2, 0) * UPRIGHT, body(C.steel))
 		end
-		-- Electric sparks on the ring (L3: left/right, L5: top).
+		-- Electric sparks riding on the ring (L3: left/right, L7: top); they turn with it.
 		if level >= 3 then
 			for _, a in { 0, math.pi } do
-				add(false, PT.Ball, V(0.4, 0.4, 0.4), centre * CFrame.new(math.cos(a) * (r + 0.15), math.sin(a) * (r + 0.15), 0), accent(C.spark), glow)
+				local s = add(false, PT.Ball, V(0.4, 0.4, 0.4), centre * CFrame.new(math.cos(a) * (r + 0.15), math.sin(a) * (r + 0.15), 0), accent(C.spark), glow)
+				idle(s, IDLE_SPIN, centreY, 0, 0)
 			end
 		end
 		if level >= 4 then -- horizontal halo through the ring: gyroscope look
 			add(true, PT.Cylinder, V(0.1, 2.3 * w, 2.3 * w), centre * UPRIGHT, accent(C.airCore), MAT.SmoothPlastic, 0.45)
 		end
+		-- MILESTONE L5: two light pylons on the rear plinth corners frame the ring (Neon from L8).
 		if level >= 5 then
-			add(false, PT.Ball, V(0.45, 0.45, 0.45), centre * CFrame.new(0, r + 0.15, 0), accent(C.spark), glow)
-		end
-		if level >= 7 then -- two light pylons on the rear plinth corners (Neon tips from L8)
 			local ph = 2.0 * g
 			for _, sx in { -1, 1 } do
 				add(false, PT.Cylinder, V(ph, 0.25, 0.25), CFrame.new(sx * 1.45, y + ph / 2, -1.2) * UPRIGHT,
 					if level >= 8 then accent(C.spark) else body(C.steel), if level >= 8 then MAT.Neon else MAT.SmoothPlastic)
 			end
 		end
+		if level >= 7 then
+			local s = add(false, PT.Ball, V(0.45, 0.45, 0.45), centre * CFrame.new(0, r + 0.15, 0), accent(C.spark), glow)
+			idle(s, IDLE_SPIN, centreY, 0, 0)
+		end
 	end
 	return out, top, muzzle, head
 end
+
+-- Part budgets (plinth + pieces + head) and the per-level counts, checked once at load.
+TowerModels.BUDGET = { high = 16, low = 6 }
+TowerModels.PART_COUNT = {} :: { [string]: { [number]: { high: number, low: number } } }
 
 -- Muzzle height per element and level (same in both quality variants).
 local MUZZLE_Y: { [string]: { number } } = {}
 for _, element in { "Fire", "Water", "Earth", "Air" } do
 	MUZZLE_Y[element] = {}
+	TowerModels.PART_COUNT[element] = {}
 	for level = 1, 10 do
-		local _, _, muzzle = geometry(element, level, false)
+		local list, _, muzzle, head = geometry(element, level, false)
+		local lowList = geometry(element, level, true)
 		MUZZLE_Y[element][level] = muzzle
+		local high = 1 + #list + (if head then 1 else 0)
+		local lowN = 1 + #lowList
+		TowerModels.PART_COUNT[element][level] = { high = high, low = lowN }
+		if high > TowerModels.BUDGET.high or lowN > TowerModels.BUDGET.low then
+			warn(string.format("[TowerModels] part budget exceeded: %s L%d high %d low %d", element, level, high, lowN))
+		end
 	end
 end
 

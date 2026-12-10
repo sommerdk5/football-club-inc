@@ -8,8 +8,11 @@
 --
 -- Fairness rules (no hidden bonuses):
 --   * The AI changes the game ONLY through match:command(playerId, cmd), exactly like a human.
---   * It reads only what a human can see: its own board, every player's public lives/income,
---     tower placements (public events) and the public next-wave preview (Decision 64).
+--   * It reads only what a human can see: its own board (including the monsters walking on it),
+--     every player's public lives/income, tower placements and levels (public events / inspect)
+--     and the public next-wave preview (Decision 64).
+--   * It is bound by the same command rate limit as a human client (Remotes.RATE.MatchCommand
+--     token bucket): every command it issues, successful or not, costs one token.
 --   * Difficulties differ only in decision quality: maze template and build order, element
 --     choice, upgrade policy, which monsters it sends, when and at whom, and reaction speed.
 --   * Deterministic for a given (difficulty, seed): its only randomness is a Park–Miller Rng.
@@ -20,8 +23,11 @@
 --
 -- Keep in sync with the Python port tools/balance/sim/ai.py (same decisions, same RNG call order).
 local Config = require(script.Parent.Parent.Config)
+local Remotes = require(script.Parent.Parent.Net.Remotes)
+local Combat = require(script.Parent.Combat)
 local Rng = require(script.Parent.Rng)
 local TowerStats = require(script.Parent.TowerStats)
+local Waves = require(script.Parent.Waves)
 
 local AITemplates: any = (Config :: any).AITemplates or require(script.Parent.Parent.Config.AITemplates) :: any
 
@@ -31,6 +37,27 @@ AI.__index = AI
 AI.DIFFICULTIES = { "Beginner", "Easy", "Normal", "Hard", "Expert", "Legendary" }
 
 local QTY = { 10, 5, 1 }
+
+-- Same token bucket as a human client's MatchCommand remote (enforced by SecurityService).
+local CMD_RATE: number = Remotes.RATE.MatchCommand.rate
+local CMD_BURST: number = Remotes.RATE.MatchCommand.burst
+
+-- Optional profile fields (alpha, Track 7). Missing fields keep the older behaviour, so custom
+-- profile tables from the balance tools still work.
+local DEFAULTS: { [string]: any } = {
+	hesitate = 0, -- chance per think to do nothing at all (slow / distracted player)
+	bossPush = false, -- time the saved-up push to land with a boss wave
+	bossPrep = false, -- before a boss wave: no new sends, defence first
+	upgradeElementAware = false, -- "focus" upgrades weigh the tower's element vs the coming threat
+}
+
+local function opt(p: any, k: string): any
+	local v = p[k]
+	if v == nil then
+		return DEFAULTS[k]
+	end
+	return v
+end
 
 -- `profile` is optional: the balance tools pass custom tables; the game uses the difficulty name.
 function AI.new(difficulty: string, seed: number, profile: any?)
@@ -65,27 +92,68 @@ function AI.new(difficulty: string, seed: number, profile: any?)
 		cover = {} :: { [number]: number },
 		bursting = false,
 		firstFree = 1, -- template index of the first cell that may still be free
+		tokens = CMD_BURST, -- command rate limit, exactly like a human client
+		waveThreatOf = -1, -- wave index the cached next-wave threat belongs to
+		waveThreat = {} :: { [string]: number },
 	}
 	return setmetatable(self, AI)
 end
 
 -- ===== Helpers ===========================================================================
 
-local function elementForNewTower(self: any, match: any): string
+-- Every command costs one token, like a human's MatchCommand remote call.
+local function command(self: any, match: any, playerId: string, cmd: any): (boolean, string?, any)
+	if self.tokens < 1 then
+		return false, "RATE_LIMITED", nil
+	end
+	self.tokens -= 1
+	return match:command(playerId, cmd)
+end
+
+-- HP per element (Neutral excluded) of the public next wave plus the sent monsters walking on our
+-- own board (both visible to a human). The next-wave part is cached per wave; only called when
+-- the bot places or upgrades, never per frame.
+local function threatOf(self: any, match: any, board: any): { [string]: number }
+	if self.waveThreatOf ~= match.waveIndex then
+		local ww: { [string]: number } = {}
+		for _, g in match:nextWave().groups do
+			local def = Config.monsterById[g.id]
+			if def.element ~= "Neutral" then
+				ww[def.element] = (ww[def.element] or 0) + def.hp * g.hpMult * g.count
+			end
+		end
+		self.waveThreatOf = match.waveIndex
+		self.waveThreat = ww
+	end
+	local w: { [string]: number } = table.clone(self.waveThreat)
+	for _, m in board.monsters do
+		if m.alive and m.source ~= "wave" and m.element ~= "Neutral" then
+			w[m.element] = (w[m.element] or 0) + m.maxHp
+		end
+	end
+	return w
+end
+
+local function elementForNewTower(self: any, match: any, board: any): string
 	local p = self.p
 	local mode = p.elementMode
 	if mode == "single" then
 		return self.element
 	end
 	local els = p.elements
-	if mode == "counter" then
-		-- The next wave is public (Decision 64): build the element that is strong vs its main element.
-		local wave = match:nextWave()
-		local weight: { [string]: number } = {}
-		for _, g in wave.groups do
-			local def = Config.monsterById[g.id]
-			if def.element ~= "Neutral" then
-				weight[def.element] = (weight[def.element] or 0) + def.hp * g.count
+	if mode == "counter" or mode == "adaptive" then
+		-- counter: the public next wave only (Decision 64). adaptive: next wave + the sent monsters
+		-- on our board. Build the element that is strong vs the main threat element.
+		local weight: { [string]: number }
+		if mode == "adaptive" then
+			weight = threatOf(self, match, board)
+		else
+			weight = {}
+			for _, g in match:nextWave().groups do
+				local def = Config.monsterById[g.id]
+				if def.element ~= "Neutral" then
+					weight[def.element] = (weight[def.element] or 0) + def.hp * g.count
+				end
 			end
 		end
 		local bestEl: string? = nil
@@ -137,7 +205,7 @@ local function coverage(self: any, board: any): { [number]: number }
 	return cover
 end
 
-local function pickUpgrade(self: any, board: any): any?
+local function pickUpgrade(self: any, match: any, board: any): any?
 	local p = self.p
 	local cap = p.maxUpgradeLevel
 	local cands = {}
@@ -154,11 +222,36 @@ local function pickUpgrade(self: any, board: any): any?
 		return cands[self.rng:range(1, #cands)]
 	end
 	local cover = coverage(self, board)
+	local mult: { [string]: number }? = nil
+	if mode ~= "spread" and opt(p, "upgradeElementAware") then
+		-- Effective damage factor of each element vs the coming threat (Neutral counts 1).
+		local w = threatOf(self, match, board)
+		local tot = 0
+		for _, el in Config.Elements.elements do
+			tot += w[el] or 0
+		end
+		local mm: { [string]: number } = {}
+		for _, el in Config.Elements.elements do
+			if tot > 0 then
+				local s = 0
+				for _, mel in Config.Elements.elements do
+					s += (w[mel] or 0) * Combat.elementMult(el, mel)
+				end
+				mm[el] = s / tot
+			else
+				mm[el] = 1
+			end
+		end
+		mult = mm
+	end
 	local best: any = nil
 	local bestC = 0
 	for _, t in cands do
 		local c = cover[t.id] or 0
 		if c > 0 then
+			if mult then
+				c *= mult[t.element]
+			end
 			local better: boolean
 			if not best then
 				better = true
@@ -205,14 +298,14 @@ local function tryBuild(self: any, match: any, playerId: string, board: any): bo
 		if not board.towerByCell[idx] then
 			allBuilt = false
 			tries += 1
-			local el = elementForNewTower(self, match)
-			local ok, reason = match:command(playerId, { type = "place", x = x, y = y, element = el })
+			local el = elementForNewTower(self, match, board)
+			local ok, reason = command(self, match, playerId, { type = "place", x = x, y = y, element = el })
 			if ok then
 				self.placed += 1
 				self.spentBuild += TowerStats.buildCost()
 				return true
 			end
-			if reason == "NOT_ENOUGH_GOLD" then
+			if reason == "NOT_ENOUGH_GOLD" or reason == "RATE_LIMITED" then
 				return false
 			end
 			-- MONSTER_ON_CELL (or anything else): skip it for now and retry on a later think.
@@ -269,7 +362,37 @@ local function currentPool(self: any, match: any): { string }
 	return pool or self.p.sendPlan[1].pool
 end
 
-local function pickMonster(self: any, match: any, target: string): string
+-- Fire towers burn, and a burning monster does not regenerate (Board status step).
+local function regenWasted(def: any): boolean
+	return def.specials.regenPerSec ~= nil and not def.specials.burnImmune
+end
+
+-- How hard a tower of element towerEl hits monster def, relative to a plain neutral hit (element
+-- multiplier adjusted for the specials that matter against that tower).
+local function towerFactor(towerEl: string, def: any): number
+	local f = Combat.elementMult(towerEl, def.element)
+	local sp = def.specials
+	if towerEl == "Fire" then
+		if sp.burnImmune then
+			f *= 0.9
+		elseif sp.regenPerSec then
+			f *= 1.15 -- its regeneration is switched off while it burns
+		end
+	elseif towerEl == "Water" then
+		if sp.slowImmune then
+			f *= 0.85
+		elseif sp.slowResist then
+			f *= 1 - 0.3 * sp.slowResist
+		end
+	elseif towerEl == "Earth" then
+		if def.armor >= 3 then
+			f *= 1.1 -- armour pierce makes heavy armour less useful
+		end
+	end
+	return f
+end
+
+local function pickMonster(self: any, match: any, playerId: string, target: string): string
 	local p = self.p
 	local pool = currentPool(self, match)
 	local pol = p.monsterPolicy
@@ -282,7 +405,8 @@ local function pickMonster(self: any, match: any, target: string): string
 	end
 	if pol == "counter" and target ~= "ALL" then
 		-- Count the target's tower elements (tower placements are public) and send a monster
-		-- that resists the most common one; pool order breaks ties.
+		-- that resists the most common one; pool order breaks ties. A regenerating monster is
+		-- never sent at a Fire maze: burn blocks regeneration.
 		local counts: { [string]: number } = {}
 		for _, t in match.players[target].board.towers do
 			counts[t.element] = (counts[t.element] or 0) + 1
@@ -297,9 +421,46 @@ local function pickMonster(self: any, match: any, target: string): string
 		end
 		if top then
 			for _, id in pool do
-				if Config.Elements.beats[Config.monsterById[id].element] == top then
+				local def = Config.monsterById[id]
+				if Config.Elements.beats[def.element] == top and not (top == "Fire" and regenWasted(def)) then
 					return id
 				end
+			end
+		end
+	end
+	if pol == "smart" then
+		-- Score every pool monster against the target's towers, weighted by tower level
+		-- (placements and levels are public); lowest expected damage taken wins, pool order
+		-- breaks ties. "ALL" scores against every opponent's towers together.
+		local lv: { [string]: number } = {}
+		local tot = 0
+		for _, id in match:alivePlayers() do
+			if (target == "ALL" and id ~= playerId) or id == target then
+				for _, t in match.players[id].board.towers do
+					lv[t.element] = (lv[t.element] or 0) + t.level
+					tot += t.level
+				end
+			end
+		end
+		if tot > 0 then
+			local best: string? = nil
+			local bestF = math.huge
+			for _, id in pool do
+				local def = Config.monsterById[id]
+				local f = 0
+				for _, el in Config.Elements.elements do
+					local n = lv[el] or 0
+					if n > 0 then
+						f += n * towerFactor(el, def)
+					end
+				end
+				f /= tot
+				if f < bestF - 1e-9 then
+					best, bestF = id, f
+				end
+			end
+			if best then
+				return best
 			end
 		end
 	end
@@ -311,12 +472,12 @@ local function trySend(self: any, match: any, playerId: string, board: any, budg
 	if not target then
 		return false
 	end
-	local id = pickMonster(self, match, target)
+	local id = pickMonster(self, match, playerId, target)
 	local nTargets = if target == "ALL" then #match:alivePlayers() - 1 else 1
 	local per = Config.monsterById[id].cost * nTargets
 	for _, q in QTY do
 		if q <= self.p.sendChunk and per * q <= budget and per * q <= board.gold then
-			local ok = match:command(playerId, { type = "send", monster = id, quantity = q, target = target })
+			local ok = command(self, match, playerId, { type = "send", monster = id, quantity = q, target = target })
 			return ok
 		end
 	end
@@ -333,11 +494,11 @@ local function defend(self: any, match: any, playerId: string, board: any, reser
 			and self.spentUpgrade < p.upgradeShare * (self.spentBuild + self.spentUpgrade)
 		)
 	if wantUpgrade then
-		local t = pickUpgrade(self, board)
+		local t = pickUpgrade(self, match, board)
 		if t then
 			local cost = TowerStats.upgradeCost(t.level) :: number
 			if cost <= spendable then
-				local ok = match:command(playerId, { type = "upgrade", x = t.x, y = t.y })
+				local ok = command(self, match, playerId, { type = "upgrade", x = t.x, y = t.y })
 				if ok then
 					self.spentUpgrade += cost
 					return true
@@ -357,6 +518,7 @@ end
 -- ===== Main loop =========================================================================
 
 function AI.update(self: any, match: any, playerId: string, dt: number)
+	self.tokens = math.min(CMD_BURST, self.tokens + CMD_RATE * dt)
 	self.timer -= dt
 	if self.timer > 0 then
 		return
@@ -367,6 +529,10 @@ end
 
 function AI.think(self: any, match: any, playerId: string)
 	local p = self.p
+	local hes: number = opt(p, "hesitate")
+	if hes > 0 and self.rng:float() < hes then
+		return -- distracted this time
+	end
 	local board = match.players[playerId].board
 	if self.lastLives ~= nil and board.lives < self.lastLives then
 		self.calmUntil = match.time + p.panicSeconds -- just leaked: defend for a while
@@ -378,6 +544,10 @@ function AI.think(self: any, match: any, playerId: string)
 		and wave >= p.sendStartWave
 		and match.time >= self.calmUntil
 		and #match:alivePlayers() > 1
+	local bossNext = Waves.isBossWave(wave + 1)
+	if canSend and bossNext and opt(p, "bossPrep") and not opt(p, "bossPush") then
+		canSend = false -- our own boss defence first
+	end
 	local inWindow = true
 	if p.sendTiming == "wave" then
 		-- Time the attack so it lands together with the next automatic wave.
@@ -387,9 +557,14 @@ function AI.think(self: any, match: any, playerId: string)
 	end
 	if canSend and not self.bursting then
 		-- Save up for a push: start sending once the budget reaches burstPerWave * wave,
-		-- then keep sending until the budget is spent.
+		-- then keep sending until the budget is spent. With bossPush the push goes in with the
+		-- next boss wave instead (every board meets the boss at the same time).
 		local budget0 = p.sendShare * stats.goldEarned - stats.goldSpentMonsters
-		if budget0 >= p.burstPerWave * math.max(1, wave) then
+		if opt(p, "bossPush") then
+			if bossNext and budget0 >= p.burstPerWave then
+				self.bursting = true
+			end
+		elseif budget0 >= p.burstPerWave * math.max(1, wave) then
 			self.bursting = true
 		end
 	end
@@ -416,5 +591,11 @@ function AI.think(self: any, match: any, playerId: string)
 		end
 	end
 end
+
+-- Pure helpers exposed for tests/specs/AI.spec.luau only.
+AI._test = {
+	pickMonster = pickMonster,
+	towerFactor = towerFactor,
+}
 
 return AI

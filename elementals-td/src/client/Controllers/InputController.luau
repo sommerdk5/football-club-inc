@@ -11,6 +11,16 @@
 --   * one finger drag       -> build mode: aim (ghost follows, places on release if valid) or,
 --                              with Row mode on, a row; no build mode: pan the camera
 --   * two fingers           -> always camera (pan + pinch zoom); never places anything
+-- Alpha Track 10 (phones / tablets):
+--   * long press (LONG_PRESS s without moving) -> info, never a build: own tower -> tower panel,
+--     monster -> info card (leaves build mode if one was found). On an empty own cell in build
+--     mode it starts aiming (ghost + route; release = place / arm as below).
+--   * confirm-to-place (setting ETD_TouchConfirm: "on" | "off" | nil = auto = on for phones):
+--     a tap, aim release or row release only ARMS the placement - the ghost, route and cost stay
+--     on the board with "Tap again to build"; tapping an armed cell builds, tapping elsewhere
+--     re-arms there, two-finger camera moves keep it armed, leaving build mode clears it.
+--   * row drag: a finger that leaves the board keeps the last row end instead of dropping it.
+--   * pinch zoom keeps the point between the fingers in place (CameraController.pinchZoom).
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,12 +33,15 @@ local Placement = require(Shared.Logic.Placement)
 local TowerStats = require(Shared.Logic.TowerStats)
 
 local Ui = require(script.Parent.Ui)
+local Quality = require(script.Parent.Quality)
 
 local InputController = {}
 
 local TAP_SLOP = 14 -- px before a touch counts as a drag
 local PICK_RADIUS_MOUSE = 16 -- px minimum hit radius for monster picks
 local PICK_RADIUS_TOUCH = 32 -- px (64 px wide target, above the 44 px touch minimum)
+local LONG_PRESS = 0.45 -- s a still finger needs for "info"
+InputController.CONFIRM_ATTRIBUTE = "ETD_TouchConfirm"
 
 local ctx: any
 local tooltip: TextLabel
@@ -40,8 +53,12 @@ local lastPointerViewport = true
 type TouchRec = { start: Vector2, last: Vector2 }
 local touches: { [InputObject]: TouchRec } = {}
 local touchCount = 0
-local gesture: string? = nil -- "pending" | "aim" | "row" | "pan" | "camera"
+local gesture: string? = nil -- "pending" | "aim" | "row" | "pan" | "camera" | "held"
 local gestureStart: { number }? = nil
+local rowEnd: { number }? = nil -- last on-board end cell of a touch row
+local pressSeq = 0 -- invalidates pending long-press timers
+-- Confirm-to-place: the armed placement { a = {x, y}, b = {x, y}? (row end) } or nil.
+local armed: { a: { number }, b: { number }? }? = nil
 
 local function canBuild(): boolean
 	local S = ctx.State
@@ -118,6 +135,12 @@ local function showTooltip(p: any)
 	if p.okCount == 0 then
 		text = Ui.errorText(p.reason)
 		tooltip.TextColor3 = Ui.Theme.bad
+	elseif p.confirm and #p.cells > 1 then
+		text = Ui.t("TAP_AGAIN_TO_BUILD_ROW", { n = p.okCount, cost = p.cost }, "Tap again: {n} towers · {cost} gold")
+		tooltip.TextColor3 = Ui.Theme.good
+	elseif p.confirm then
+		text = Ui.t("TAP_AGAIN_TO_BUILD", { cost = p.cost }, "Tap again to build · {cost} gold")
+		tooltip.TextColor3 = Ui.Theme.good
 	elseif #p.cells > 1 then
 		text = Ui.t("ROW_PREVIEW", { n = p.okCount, cost = p.cost }, "{n} towers · {cost} gold")
 		tooltip.TextColor3 = Ui.Theme.text
@@ -154,9 +177,28 @@ local function rowCells(a: { number }, b: { number }): { { number } }
 end
 
 -- Re-evaluate the visible preview (gold, towers or monsters changed).
+local function armedCells(): { { number } }?
+	local a = armed
+	if not a then
+		return nil
+	end
+	if a.b then
+		return rowCells(a.a, a.b)
+	end
+	return { a.a }
+end
+
 local function refreshPreview()
 	if gesture == "aim" or gesture == "row" or gesture == "pending" then
 		return -- touch previews refresh on finger movement
+	end
+	if armed then
+		setPreviewCells(armedCells())
+		if current then
+			current.confirm = true
+			showTooltip(current)
+		end
+		return
 	end
 	if mouseDrag and hover then
 		setPreviewCells(rowCells(mouseDrag, hover))
@@ -226,7 +268,67 @@ function InputController.cancel()
 	mouseDrag = nil
 	gesture = nil
 	gestureStart = nil
+	rowEnd = nil
+	armed = nil
+	pressSeq += 1
 	setPreviewCells(nil)
+end
+
+-- Confirm-to-place setting: "auto" (on for phones) | "on" | "off". Client-side attribute, not
+-- saved in the profile (a settings UI can call this; see docs/alpha/10_mobile_performance.md).
+function InputController.setTouchConfirm(mode: string)
+	local lp = game:GetService("Players").LocalPlayer
+	if lp then
+		lp:SetAttribute(InputController.CONFIRM_ATTRIBUTE, if mode == "on" or mode == "off" then mode else nil)
+	end
+end
+
+function InputController.touchConfirm(): boolean
+	local lp = game:GetService("Players").LocalPlayer
+	local v = lp and lp:GetAttribute(InputController.CONFIRM_ATTRIBUTE)
+	if v == "on" then
+		return true
+	elseif v == "off" then
+		return false
+	end
+	return Quality.isPhone()
+end
+
+local function inCells(cells: { { number } }?, x: number, y: number): boolean
+	if cells then
+		for _, c in cells do
+			if c[1] == x and c[2] == y then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Arms a placement (confirm-to-place) and shows it until confirmed or replaced.
+local function arm(a: { number }, b: { number }?)
+	armed = { a = a, b = if b and (b[1] ~= a[1] or b[2] ~= a[2]) then b else nil }
+	refreshPreview()
+end
+
+-- Builds the armed placement if (x, y) is one of its cells and it is still valid; returns true
+-- when the tap was consumed as a confirmation.
+local function confirmArmed(x: number, y: number): boolean
+	local a = armed
+	local cells = armedCells()
+	if not a or not cells or not inCells(cells, x, y) then
+		return false
+	end
+	armed = nil
+	local p = computePreview(cells)
+	if canBuild() and ctx.State.buildElement and p.okCount > 0 then
+		if a.b then
+			placeRow(a.a, a.b)
+		else
+			place(a.a[1], a.a[2])
+		end
+	end
+	return true
 end
 
 -- ===== mouse =============================================================================
@@ -258,21 +360,72 @@ local function twoTouches(): (TouchRec?, TouchRec?)
 	return a, b
 end
 
+-- Long press: information, never a build (see header).
+local function onLongPress(rec: TouchRec)
+	local S = ctx.State
+	local pos = rec.last
+	local x, y = cellAt(pos, false)
+	local building = S.buildElement ~= nil and canBuild()
+	if x and y and S.towerAt(S.you, x, y) then
+		gesture = "held"
+		if S.buildElement then
+			S.setBuild(nil)
+		end
+		selectAt(x, y)
+		return
+	end
+	local slot, id = ctx.BoardRenderer.pickMonster(pos + GuiService:GetGuiInset(), PICK_RADIUS_TOUCH)
+	if slot and id then
+		gesture = "held"
+		if S.buildElement then
+			S.setBuild(nil)
+		end
+		S.setPickedMonster({ slot = slot, id = id })
+		ctx.Audio.play("ui_select")
+		return
+	end
+	if building and x and y then
+		-- Hold on an empty cell in build mode: aim there (release = place or arm).
+		gesture = if S.rowMode then "row" else "aim"
+		gestureStart = { x, y }
+		rowEnd = { x, y }
+		lastPointer = pos
+		lastPointerViewport = false
+		setPreviewCells({ { x, y } })
+		return
+	end
+	gesture = "held"
+end
+
 local function onTouchStarted(input: InputObject, processed: boolean)
 	if processed or not ctx.State.inMatch() then
 		return
 	end
 	local pos = Vector2.new(input.Position.X, input.Position.Y)
-	touches[input] = { start = pos, last = pos }
+	local rec = { start = pos, last = pos }
+	touches[input] = rec
 	touchCount += 1
+	pressSeq += 1
 	if touchCount >= 2 then
 		gesture = "camera"
 		gestureStart = nil
-		setPreviewCells(nil)
+		rowEnd = nil
+		if armed then
+			refreshPreview() -- an armed placement survives camera moves
+		else
+			setPreviewCells(nil)
+		end
 	elseif touchCount == 1 then
 		gesture = "pending"
 		local x, y = cellAt(pos, false)
 		gestureStart = if x and y then { x, y } else nil
+		rowEnd = gestureStart
+		local seq = pressSeq
+		task.delay(LONG_PRESS, function()
+			if seq == pressSeq and gesture == "pending" and touchCount == 1 and touches[input] == rec then
+				onLongPress(rec)
+			end
+		end)
 	end
 end
 
@@ -294,14 +447,18 @@ local function onTouchMoved(input: InputObject)
 			local d0 = (prev - otherLast).Magnitude
 			local d1 = (pos - otherLast).Magnitude
 			if d0 > 10 and d1 > 10 then
-				ctx.CameraController.zoomBy(d0 / d1)
+				ctx.CameraController.pinchZoom(c1, d0 / d1, false)
 			end
 		end
 		rec.last = pos
 		return
 	end
 	rec.last = pos
+	if gesture == "held" then
+		return -- the long-press info stays; lifting the finger does nothing
+	end
 	if gesture == "pending" and (pos - rec.start).Magnitude > TAP_SLOP then
+		pressSeq += 1 -- moved: no long press
 		if ctx.State.buildElement and canBuild() then
 			gesture = if ctx.State.rowMode then "row" else "aim"
 		else
@@ -317,8 +474,12 @@ local function onTouchMoved(input: InputObject)
 		setPreviewCells(if x and y then { { x, y } } else nil)
 	elseif gesture == "row" then
 		local x, y = cellAt(pos, false)
-		if gestureStart and x and y then
-			setPreviewCells(rowCells(gestureStart, { x, y }))
+		if x and y then
+			rowEnd = { x, y }
+		end
+		-- Off the board: keep the last row end (the row stays visible and placeable).
+		if gestureStart and rowEnd then
+			setPreviewCells(rowCells(gestureStart, rowEnd))
 		else
 			setPreviewCells(nil)
 		end
@@ -332,6 +493,7 @@ local function onTouchEnded(input: InputObject)
 	end
 	touches[input] = nil
 	touchCount = math.max(0, touchCount - 1)
+	pressSeq += 1
 	local pos = Vector2.new(input.Position.X, input.Position.Y)
 	local g = gesture
 	if g == "camera" then
@@ -342,29 +504,60 @@ local function onTouchEnded(input: InputObject)
 	end
 	gesture = nil
 	local x, y = cellAt(pos, false)
+	local confirm = InputController.touchConfirm()
+	local building = ctx.State.buildElement ~= nil and canBuild()
 	if g == "pending" then
-		if ctx.State.buildElement and canBuild() then
+		if building then
 			if x and y then
-				place(x, y)
+				if confirm then
+					if not confirmArmed(x, y) then
+						lastPointer = pos
+						lastPointerViewport = false
+						arm({ x, y })
+					end
+				else
+					place(x, y)
+				end
+			elseif armed then
+				armed = nil -- tapped off the board: drop the armed placement
 			end
 		else
 			tapWorld(pos + GuiService:GetGuiInset(), x, y, true)
 		end
 	elseif g == "aim" then
 		if current and current.okCount > 0 and x and y then
+			if confirm then
+				arm({ x, y })
+				gestureStart = nil
+				rowEnd = nil
+				return
+			end
 			place(x, y)
 		end
 	elseif g == "row" then
-		if current and current.okCount > 0 and gestureStart and x and y then
-			if gestureStart[1] == x and gestureStart[2] == y then
-				place(x, y)
+		local finish = if x and y then { x, y } else rowEnd
+		local start = gestureStart
+		if current and current.okCount > 0 and start and finish then
+			if confirm then
+				gestureStart = nil
+				rowEnd = nil
+				arm(start, finish)
+				return
+			end
+			if start[1] == finish[1] and start[2] == finish[2] then
+				place(start[1], start[2])
 			else
-				placeRow(gestureStart, { x, y })
+				placeRow(start, finish)
 			end
 		end
 	end
 	gestureStart = nil
-	setPreviewCells(nil)
+	rowEnd = nil
+	if armed then
+		refreshPreview()
+	else
+		setPreviewCells(nil)
+	end
 end
 
 -- ===== setup =============================================================================
@@ -452,6 +645,7 @@ function InputController.start(c)
 	local S = ctx.State
 	S.on("build", function()
 		mouseDrag = nil
+		armed = nil -- a new element (or leaving build mode) drops the armed placement
 		refreshPreview()
 	end)
 	S.on("tower", function(owner)
@@ -459,9 +653,13 @@ function InputController.start(c)
 			refreshPreview()
 		end
 	end)
-	-- Monsters moved: only re-check a visible preview (no route redraw at 10 Hz otherwise).
+	-- Monsters moved: only re-check a visible preview (no route redraw at 10 Hz otherwise), and
+	-- at most 5 times per second (each check is a 400-cell BFS per previewed cell).
+	local lastSnapRefresh = 0
 	S.on("snapshot", function()
-		if current then
+		local now = os.clock()
+		if current and now - lastSnapRefresh >= 0.2 then
+			lastSnapRefresh = now
 			refreshPreview()
 		end
 	end)
@@ -484,6 +682,7 @@ function InputController.start(c)
 		touches = {}
 		touchCount = 0
 		gesture = nil
+		pressSeq += 1
 	end)
 end
 

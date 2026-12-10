@@ -120,6 +120,25 @@ function ReconnectService.markMatchClosed(privateServerId: string)
 	end)
 end
 
+-- Marks a reserved server's config as started (QA F-m5). If the instance crashes (no close hook,
+-- so `closed` is never written), a restart with the same access code sees `startedAt` and sends
+-- everyone to a lobby instead of replaying the match under the same matchId with only the
+-- reconnecting player present.
+function ReconnectService.markMatchStarted(privateServerId: string)
+	if privateServerId == "" or not ensureMaps() then
+		return
+	end
+	Util.retry("Reconnect.startCfg", 3, function()
+		configs:UpdateAsync(privateServerId, function(old)
+			if type(old) ~= "table" then
+				return { startedAt = os.time() }
+			end
+			old.startedAt = old.startedAt or os.time()
+			return old
+		end, CONFIG_TTL)
+	end)
+end
+
 -- Called by the match server; retries a few times because the lobby writes it just before
 -- teleporting.
 function ReconnectService.readMatchConfig(privateServerId: string): any?
@@ -300,9 +319,41 @@ end
 
 -- ===== Lobby: send returning players back to their running match ============================
 
+-- The match server writes the entry asynchronously when it sees the player leave. A player whose
+-- old session was replaced by a fast rejoin (or whose disconnect the match server noticed late) can
+-- reach the lobby before the entry exists, so the lobby looks again a few seconds later (QA F-m15).
+local RECHECK_AT = { 0, 3, 8 } -- seconds after the player joined this lobby
+-- Set by LobbyService: true while the player is launching into a new match from this lobby (box
+-- start / solo), so a late-found entry never races that teleport.
+local lobbyBusy: ((Player) -> boolean)? = nil
+
+function ReconnectService.setLobbyBusyCheck(fn: (Player) -> boolean)
+	lobbyBusy = fn
+end
+
+local function busyHere(player: Player): boolean
+	return pending[player] ~= nil or (lobbyBusy ~= nil and lobbyBusy(player))
+end
+
 local function checkReturningPlayer(player: Player)
-	local entry = getEntry(player.UserId)
-	if not entry or entry.expires < os.time() or player.Parent ~= Players then
+	local entry = nil
+	local waited = 0
+	for _, at in RECHECK_AT do
+		if at > waited then
+			task.wait(at - waited)
+			waited = at
+		end
+		-- Gone, or already on the way to another match (started from this lobby meanwhile).
+		if player.Parent ~= Players or busyHere(player) then
+			return
+		end
+		entry = getEntry(player.UserId)
+		if entry and entry.expires >= os.time() then
+			break
+		end
+		entry = nil
+	end
+	if not entry or player.Parent ~= Players or busyHere(player) then
 		return
 	end
 	Net.notify(player, "RECONNECTING_TO_MATCH")
@@ -333,7 +384,7 @@ function ReconnectService.start(serverMode: string)
 	end)
 	if serverMode == "lobby" then
 		Players.PlayerAdded:Connect(function(player)
-			checkReturningPlayer(player)
+			task.spawn(checkReturningPlayer, player)
 		end)
 		for _, p in Players:GetPlayers() do
 			task.spawn(checkReturningPlayer, p)

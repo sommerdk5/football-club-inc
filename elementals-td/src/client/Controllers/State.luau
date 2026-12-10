@@ -138,15 +138,25 @@ end
 
 -- Approximate monster anchors from the last snapshot of a board (both cells a monster may be
 -- between are reported, which is conservative). The server re-checks every placement.
+-- Cached per snapshot list (alpha Track 10): placement previews ask on every pointer move and
+-- every snapshot; with 300 monsters that used to build ~600 small tables each time. Callers must
+-- treat the result as read-only.
+local anchorCache: { [string]: { src: any, out: { any } } } = {}
 function State.anchors(id: string?): { any }
-	local out = {}
 	local slot = State.slotOf(id)
 	local g = State.grid(id)
 	local list = slot and State.snapshots[slot]
 	if not list or not g then
-		return out
+		return {}
 	end
+	local cached = anchorCache[id :: string]
+	if cached and cached.src == list then
+		return cached.out
+	end
+	local out = {}
+	anchorCache[id :: string] = { src = list, out = out }
 	local W, H = g.width, g.height
+	local seen: { [number]: boolean } = {}
 	for _, m in list do
 		local ax = math.clamp(math.floor(m.x + 0.001), 1, W)
 		local ay = math.clamp(math.floor(m.y + 0.001), 1, H)
@@ -154,8 +164,13 @@ function State.anchors(id: string?): { any }
 		local by = math.clamp(math.ceil(m.y - 0.001), 1, H)
 		local a = Grid.index(g, ax, ay)
 		local b = Grid.index(g, bx, by)
-		table.insert(out, { cell = a })
-		if b ~= a then
+		-- One anchor per cell is enough (Placement.check only tests cells); crowds share cells.
+		if not seen[a] then
+			seen[a] = true
+			table.insert(out, { cell = a })
+		end
+		if not seen[b] then
+			seen[b] = true
 			table.insert(out, { cell = b })
 		end
 	end
@@ -279,6 +294,7 @@ local function resetMatch()
 	State.results = nil
 	State.ranked = false
 	table.clear(routeCache)
+	table.clear(anchorCache)
 end
 
 local function applyPublic(list: { any }?)

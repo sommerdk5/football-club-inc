@@ -324,7 +324,8 @@ local function launch(box: Box?, players: { Player }, opts: any)
 			for _, p in players do
 				removeFromBox(p)
 			end
-		else
+		elseif reason ~= "TELEPORT_FAILED" then
+			-- (TELEPORT_FAILED was already shown per player by the onFail callback above.)
 			for _, p in players do
 				if p.Parent == Players then
 					Net.notify(p, reason or "TELEPORT_FAILED")
@@ -526,9 +527,12 @@ function LobbyService.start()
 	SecurityService.on("LobbyStartSolo", LobbyService.startSolo)
 	SecurityService.on("LobbyConfigureBox", LobbyService.configure)
 	MatchService.setReturnToLobbyHandler(returnToLobby)
+	ReconnectService.setLobbyBusyCheck(function(player)
+		return launching[player] == true
+	end)
 	connectPads()
 
-	Players.PlayerAdded:Connect(function(player)
+	local function onPlayerAdded(player: Player)
 		player.CharacterAdded:Connect(function()
 			padBlock[player] = nil -- a fresh avatar spawns at the lobby spawn, off every pad
 		end)
@@ -539,7 +543,12 @@ function LobbyService.start()
 				task.delay(1, LobbyService.autoJoin, player) -- after the reconnect check had its turn
 			end
 		end
-	end)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	-- Players who were already here when the lobby started (slow boot in Play Solo; QA MN-5).
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		removeFromBox(player) -- transfers host if needed
 		launching[player] = nil

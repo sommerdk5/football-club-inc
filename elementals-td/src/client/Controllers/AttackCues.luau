@@ -1,24 +1,28 @@
--- Purely cosmetic, client-only attack cues: a short bolt from a tower to the monster it is
--- probably shooting. Uses only data the client already has (State.towers, the last monster
+-- Purely cosmetic, client-only attack cues: an element attack effect (ElementFx) from a tower to
+-- the monster it is probably shooting. Uses only data the client already has (State.towers, the last monster
 -- snapshot of the board, the board's distance field and tower range/cooldown from Config).
 -- Targeting is approximated as "front-most monster in range" (lowest distance to the exit, like
 -- the server); timing is approximated from the cooldown. Never affects gameplay.
 --
 -- Cost bounds: only the board the camera is focused on (inspected or own); a scan at most every
--- SCAN_INTERVAL; at most MAX_CUES_PER_SCAN cues per scan; a fixed pool of MAX_PARTS parts that
--- is created once; no Instance creation or table allocation per frame.
+-- SCAN_INTERVAL; at most MAX_CUES_PER_SCAN cues per scan; the visuals come from ElementFx's fixed
+-- part pool (created once); no Instance creation or table allocation per frame.
 --
 -- Towers aim (high quality): each cue turns the firing tower's head piece towards its target
--- (TowerModels.aim, one CFrame write per cue, only on the focused board, which always has full
--- models) and the bolt starts at the head's nozzle tip.
--- Low quality: no bolts and no aiming - only a tiny muzzle flash at the tower's emitter, scanned
--- half as often with half the cues per scan.
+-- (TowerModels.aim, one CFrame write per cue, plus a short recoil kick) and the attack starts at
+-- the head's nozzle tip.
+-- Low quality: no projectiles and no aiming - only a tiny element-shaped muzzle flash at the
+-- tower's emitter, scanned half as often with half the cues per scan.
 --
--- Per element (docs/VISUAL_IDENTITY.md):
---   Fire  - thick orange bolt + small orange burst at the target (area damage)
---   Water - medium blue bolt + pale blue splash (slow)
---   Earth - short heavy olive bolt + rock chip at the target (armour pierce)
---   Air   - thin white bolt + a second bolt chaining to the next monster (chain)
+-- Per element (docs/VISUAL_IDENTITY.md; drawn by ElementFx):
+--   Fire  - flame bolt + diamond flame dart, splash disc (splash radius) + embers (area + burn)
+--   Water - water stream + droplet, frost ring on the ground + splash (slow)
+--   Earth - lobbed boulder (L5+ crystal shard, L10 gem shard), dust disc + rock chips (pierce)
+--   Air   - jagged lightning + chain arcs hopping to up to 3 further monsters (chain)
+--
+-- This module also drives the towers' idle animations (TowerModels.animate: Air ring rotation,
+-- Fire core flicker, Water drop bob, Earth gem; focused board, high quality only) because its
+-- step already runs every frame from BoardRenderer.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -26,36 +30,23 @@ local Config = require(Shared.Config)
 local Layout = require(Shared.Logic.Layout)
 
 local TowerModels = require(script.Parent.TowerModels)
+local ElementFx = require(script.Parent.ElementFx)
 
 local AttackCues = {}
 
-local MAX_PARTS = 40
-local LIFETIME = 0.12
 local SCAN_INTERVAL = 0.1
 local MAX_CUES_PER_SCAN = 10
 local MISS_BACKOFF = 0.3 -- s a tower without a target waits before it is scanned again
-local PARK = CFrame.new(0, -520, 0)
+local MIN_FREE = 8 -- stop spawning cues in a scan when ElementFx has fewer free parts
 local INF = math.huge
-local HIT_LIFT = Vector3.new(0, 1, 0)
-local FLASH_SIZE = 0.7 -- low-quality muzzle flash
+local HIT_LIFT = Vector3.new(0, ElementFx.HIT_LIFT, 0)
 local LOW_SCAN_INTERVAL = 0.2
 local LOW_MAX_CUES_PER_SCAN = 5
-
-local STYLE = {
-	Fire = { thick = 0.35, color = Color3.fromRGB(255, 140, 50), impact = 1.3, impactColor = Color3.fromRGB(255, 190, 80), impactShape = Enum.PartType.Ball },
-	Water = { thick = 0.26, color = Color3.fromRGB(70, 165, 255), impact = 1.1, impactColor = Color3.fromRGB(180, 225, 255), impactShape = Enum.PartType.Ball },
-	Earth = { thick = 0.45, color = Color3.fromRGB(130, 150, 70), impact = 0.7, impactColor = Color3.fromRGB(150, 112, 72), impactShape = Enum.PartType.Block },
-	Air = { thick = 0.14, color = Color3.fromRGB(235, 248, 255), impact = 0, chain = true },
-}
+local MAX_CHAIN = 3 -- chain hops drawn per Air cue
 
 local ctx: any
-local folder: Instance? = nil
 local enabled = true
 local low = false
-local free: { Part } = {}
-local liveParts: { Part } = {}
-local liveUntil: { number } = {}
-local liveCount = 0
 local lastScan = 0
 local readyAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -65,103 +56,73 @@ local cellBest: { number } = {}
 local cellKey: { number } = {}
 local stamp = 0
 
-local function newPart(): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CanQuery = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
-	p.Transparency = 1
-	p.CFrame = PARK
-	p.Parent = folder
-	return p
+-- Chain scratch (Air): hop positions and the snapshot indices already used.
+local chainPos: { Vector3 } = { Vector3.zero, Vector3.zero, Vector3.zero, Vector3.zero }
+local chainIdx: { number } = { 0, 0, 0, 0 }
+
+-- Up to `hops` chain hops from monster index `first`: each hop goes to the nearest other monster
+-- (one representative per cell) within `reach` cells of the previous one. Cosmetic approximation
+-- of the server's chain. Returns the number of hops written into chainPos.
+local function findChain(slot: number, list: { any }, first: number, hops: number, reach: number, W: number, H: number): number
+	local count = 0
+	local cur = list[first]
+	chainIdx[1], chainIdx[2], chainIdx[3], chainIdx[4] = first, 0, 0, 0
+	local r = math.ceil(reach)
+	local reach2 = reach * reach
+	while count < hops do
+		local cx = math.clamp(math.floor(cur.x + 0.5), 1, W)
+		local cy = math.clamp(math.floor(cur.y + 0.5), 1, H)
+		local best, bestD = 0, INF
+		for y = math.max(1, cy - r), math.min(H, cy + r) do
+			for x = math.max(1, cx - r), math.min(W, cx + r) do
+				local c = (y - 1) * W + x
+				if cellStamp[c] == stamp then
+					local i = cellBest[c]
+					if i ~= chainIdx[1] and i ~= chainIdx[2] and i ~= chainIdx[3] and i ~= chainIdx[4] then
+						local m = list[i]
+						local dx, dy = m.x - cur.x, m.y - cur.y
+						local d2 = dx * dx + dy * dy
+						if d2 <= reach2 and d2 < bestD then
+							best, bestD = i, d2
+						end
+					end
+				end
+			end
+		end
+		if best == 0 then
+			break
+		end
+		count += 1
+		chainIdx[count + 1] = best
+		cur = list[best]
+		chainPos[count] = Layout.cellToWorld(slot, cur.x, cur.y) + HIT_LIFT
+	end
+	return count
 end
 
-local function take(): Part?
-	local p = table.remove(free)
-	if not p then
-		return nil
-	end
-	liveCount += 1
-	liveParts[liveCount] = p
-	liveUntil[liveCount] = os.clock() + LIFETIME
-	return p
-end
-
-local function bolt(a: Vector3, b: Vector3, thick: number, color: Color3)
-	local len = (b - a).Magnitude
-	if len < 0.1 then
-		return
-	end
-	local p = take()
-	if not p then
-		return
-	end
-	if p.Shape ~= Enum.PartType.Block then
-		p.Shape = Enum.PartType.Block
-	end
-	p.Size = Vector3.new(thick, thick, len)
-	p.CFrame = CFrame.lookAt((a + b) / 2, b)
-	p.Color = color
-	p.Transparency = 0.15
-end
-
-local function impact(at: Vector3, size: number, color: Color3, shape: Enum.PartType)
-	local p = take()
-	if not p then
-		return
-	end
-	if p.Shape ~= shape then
-		p.Shape = shape
-	end
-	p.Size = Vector3.new(size, size, size)
-	p.CFrame = CFrame.new(at)
-	p.Color = color
-	p.Transparency = 0.35
-end
-
-local function spawnCue(slot: number, t: any, m: any, chainTo: any?)
-	local st = STYLE[t.element]
-	if not st then
-		return
-	end
+local function spawnCue(slot: number, t: any, m: any, row: any, list: { any }, mi: number, W: number, H: number)
 	local base = Layout.cellToWorld(slot, t.x, t.y)
 	if low then
-		impact(base + Vector3.new(0, TowerModels.muzzle(t.element, t.level), 0), FLASH_SIZE, st.color, Enum.PartType.Ball)
+		ElementFx.flash(t.element, base + Vector3.new(0, TowerModels.muzzle(t.element, t.level), 0))
 		return
 	end
 	local hitAt = Layout.cellToWorld(slot, m.x, m.y) + HIT_LIFT
 	local from = TowerModels.aim(TowerModels.cellKey(slot, t.x, t.y), hitAt)
 		or base + Vector3.new(0, TowerModels.muzzle(t.element, t.level), 0)
-	bolt(from, hitAt, st.thick, st.color)
-	if st.impact > 0 then
-		impact(hitAt, st.impact, st.impactColor, st.impactShape)
+	local hops = 0
+	local special = row.special
+	if special and special.kind == "chain" then
+		hops = findChain(slot, list, mi, math.min(special.chainTargets or 1, MAX_CHAIN), special.chainRange or 1.5, W, H)
 	end
-	if st.chain and chainTo then
-		bolt(hitAt, Layout.cellToWorld(slot, chainTo.x, chainTo.y) + HIT_LIFT, st.thick * 0.8, st.color)
-	end
-end
-
-local function park(i: number)
-	local p = liveParts[i]
-	p.Transparency = 1
-	p.CFrame = PARK
-	table.insert(free, p)
+	ElementFx.attack(t.element, t.level, from, hitAt, chainPos, hops)
 end
 
 function AttackCues.clear()
-	for i = 1, liveCount do
-		park(i)
-		liveParts[i] = nil :: any
-		liveUntil[i] = nil :: any
-	end
-	liveCount = 0
+	ElementFx.clear()
 end
 
 -- Front-most monster per cell for the focused board, then for every ready tower the front-most
--- (and, for Air, the second) monster within range. Everything is plain number arithmetic.
+-- monster within range (Air: plus its chain hops). Everything is plain number arithmetic.
 local function scan(now: number)
 	local State = ctx.State
 	local owner = State.viewing or State.you
@@ -200,7 +161,7 @@ local function scan(now: number)
 				local reach = range + 0.71
 				local reach2 = reach * reach
 				local r = math.ceil(range + 0.5)
-				local best, bestKey, second, secondKey = 0, INF, 0, INF
+				local best, bestKey = 0, INF
 				for dy = -r, r do
 					local y = t.y + dy
 					if y >= 1 and y <= H then
@@ -215,10 +176,7 @@ local function scan(now: number)
 									if ex * ex + ey * ey <= range2 then
 										local k = cellKey[c]
 										if k < bestKey then
-											second, secondKey = best, bestKey
 											best, bestKey = i, k
-										elseif k < secondKey then
-											second, secondKey = i, k
 										end
 									end
 								end
@@ -228,9 +186,9 @@ local function scan(now: number)
 				end
 				if best > 0 then
 					readyAt[t] = now + row.cooldown
-					spawnCue(slot, t, list[best], if second > 0 then list[second] else nil)
+					spawnCue(slot, t, list[best], row, list, best, W, H)
 					spawned += 1
-					if spawned >= (if low then LOW_MAX_CUES_PER_SCAN else MAX_CUES_PER_SCAN) or #free < 3 then
+					if spawned >= (if low then LOW_MAX_CUES_PER_SCAN else MAX_CUES_PER_SCAN) or ElementFx.freeCount() < MIN_FREE then
 						break
 					end
 				else
@@ -241,29 +199,20 @@ local function scan(now: number)
 	end
 end
 
--- Called every render frame by BoardRenderer.
+-- Called every render frame by BoardRenderer. Returns the number of live effect entries.
 function AttackCues.step(now: number)
-	if liveCount > 0 then
-		local i = 1
-		while i <= liveCount do
-			if now >= liveUntil[i] then
-				park(i)
-				-- swap-remove
-				liveParts[i] = liveParts[liveCount]
-				liveUntil[i] = liveUntil[liveCount]
-				liveParts[liveCount] = nil :: any
-				liveUntil[liveCount] = nil :: any
-				liveCount -= 1
-			else
-				i += 1
-			end
+	local live = ElementFx.step(now)
+	if enabled and ctx.State.inMatch() then
+		if not low then
+			local State = ctx.State
+			TowerModels.animate(now, State.slotOf(State.viewing or State.you))
+		end
+		if now - lastScan >= (if low then LOW_SCAN_INTERVAL else SCAN_INTERVAL) then
+			lastScan = now
+			scan(now)
 		end
 	end
-	if enabled and ctx.State.inMatch() and now - lastScan >= (if low then LOW_SCAN_INTERVAL else SCAN_INTERVAL) then
-		lastScan = now
-		scan(now)
-	end
-	return liveCount
+	return live
 end
 
 function AttackCues.setEnabled(on: boolean)
@@ -277,16 +226,14 @@ end
 function AttackCues.setLow(on: boolean)
 	if low ~= on then
 		low = on
+		ElementFx.setLow(on)
 		AttackCues.clear()
 	end
 end
 
 function AttackCues.start(c, parent: Instance)
 	ctx = c
-	folder = parent
-	for _ = 1, MAX_PARTS do
-		table.insert(free, newPart())
-	end
+	ElementFx.start(parent)
 end
 
 return AttackCues
