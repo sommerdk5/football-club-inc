@@ -471,6 +471,18 @@ local function applyLighting()
 	end
 end
 
+local function countParts(): number
+	local n = 0
+	if folder then
+		for _, d in folder:GetDescendants() do
+			if d:IsA("BasePart") then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 local function build(world: Instance)
 	local tier = currentTier()
 	if builtTier == tier then
@@ -503,16 +515,17 @@ local function build(world: Instance)
 	root:SetAttribute("Quality", tier)
 	root.Parent = workspace
 	folder = root
-	root:SetAttribute("Parts", Environment.partCount())
+	root:SetAttribute("Parts", countParts())
 end
 
 function Environment.start(_ctx: any)
 	task.spawn(function()
-		local world = workspace:WaitForChild("World", 60)
-		if not world then
+		local found = workspace:WaitForChild("World", 60)
+		if not found then
 			warn("[Environment] workspace.World not found; no scenery")
 			return
 		end
+		local world: Instance = found
 		build(world)
 		local function queue()
 			if rebuildQueued then
@@ -534,16 +547,6 @@ function Environment.start(_ctx: any)
 end
 
 -- Number of scenery parts currently built (for budget checks in Studio).
-function Environment.partCount(): number
-	local n = 0
-	if folder then
-		for _, d in folder:GetDescendants() do
-			if d:IsA("BasePart") then
-				n += 1
-			end
-		end
-	end
-	return n
-end
+Environment.partCount = countParts
 
 return Environment

@@ -8,7 +8,7 @@
 --         "monsterPick" (pick?: { slot, id } of the monster whose info card is open)
 --
 -- Settings: State.settings mirrors the profile's { musicVolume, sfxVolume, musicMuted, sfxMuted,
--- tutorialSeen } (ProfileSettings). Audio owns saving; State.saveSettings routes to it.
+-- tutorialSeen, matchTipsSeen } (ProfileSettings; matchTipsSeen: Track 11 first-match tips). Audio owns saving; State.saveSettings routes to it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -46,7 +46,7 @@ State.pickedMonster = nil :: any -- { slot, id } of the monster shown in the inf
 State.eliminated = false
 State.results = nil :: any
 State.ranked = false -- O-4: this match counts for rank (all-human lineup)
-State.settings = { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMuted = false, tutorialSeen = false }
+State.settings = { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMuted = false, tutorialSeen = false, matchTipsSeen = false }
 State.wantNewMatch = false -- "New match" pressed: the lobby highlights / auto-joins a free box
 
 local nextWaveDeadline = 0
@@ -337,11 +337,22 @@ local function towerChanged(owner: string, ev: any)
 	State.fire("tower", owner, idx)
 end
 
+local assembler = Snapshot.newAssembler()
+local slotSeenAt: { [number]: number } = {}
+
+-- A new MatchInit starts a fresh snapshot stream (Track 6 request; second safeguard next to the
+-- server-wide frame counter): drop half-assembled frames and per-board timestamps.
+local function resetSnapshotStream()
+	assembler = Snapshot.newAssembler()
+	table.clear(slotSeenAt)
+end
+
 function State.onMatchInit(p: any)
 	if type(p) ~= "table" then
 		return
 	end
 	resetMatch()
+	resetSnapshotStream()
 	State.matchId = p.matchId
 	State.you = p.you
 	for id, slot in p.slots or {} do
@@ -411,8 +422,6 @@ function State.onEvents(list: any)
 	end
 end
 
-local assembler = Snapshot.newAssembler()
-local slotSeenAt: { [number]: number } = {}
 local STALE_AFTER = 0.6 -- seconds without a complete frame before a board is considered unviewed
 
 function State.onSnapshot(buf: any)

@@ -431,7 +431,7 @@ local function fireAttack(level: number, tier: number, sc: number, from: Vector3
 	local row = Config.towerLevel("Fire", level)
 	local special = row and row.special
 	local r = special and special.splashRadius or 1
-	groundDisc(0, COL.flame, MAT.Neon, to - UP * GROUND_UP, 2 * r * CELL * 0.85, hit, 0.24, 0.45)
+	groundDisc(0, COL.flame, MAT.Neon, to - UP * GROUND_UP, 2 * r * CELL * 0.85, hit, 0.24, 0.55)
 	emitLater(EM_EMBER, hit, to, 3 + 2 * tier)
 end
 
@@ -455,7 +455,7 @@ local function waterAttack(tier: number, sc: number, from: Vector3, to: Vector3,
 		eT0[i], eT1[i] = 0, 0.1
 	end
 	-- Frost ring on the ground (the slow); glowing from the L10 milestone.
-	groundDisc(0, COL.frost, if tier >= 3 then MAT.Neon else MAT.SmoothPlastic, to - UP * GROUND_UP, 3.2 * sc, hit, 0.4, 0.25)
+	groundDisc(0, COL.frost, if tier >= 3 then MAT.Neon else MAT.SmoothPlastic, to - UP * GROUND_UP, 3.2 * sc, hit, 0.4, 0.4)
 	-- Splash.
 	p = take(SPARE, PT.Ball, COL.waterPale, MAT.SmoothPlastic)
 	if p then
@@ -493,7 +493,7 @@ local function earthAttack(tier: number, sc: number, from: Vector3, to: Vector3,
 	end
 	-- Dust disc on impact.
 	local ground = to - UP * GROUND_UP
-	groundDisc(0, COL.dust, MAT.SmoothPlastic, ground, 3.4 * sc, hit, 0.32, 0.3)
+	groundDisc(0, COL.dust, MAT.SmoothPlastic, ground, 3.4 * sc, hit, 0.32, 0.4)
 	-- Two rock chips flying sideways.
 	local flat = V(dir.X, 0, dir.Z)
 	if flat.Magnitude > 0.05 then
