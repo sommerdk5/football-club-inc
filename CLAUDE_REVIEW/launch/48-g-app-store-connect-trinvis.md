@@ -94,16 +94,37 @@ ASC → appen → **Monetization → In-App Purchases** (eller "Features → In-
 **Restrisiko:** Google bruger IP og IDFV til frekvensbegrænsning og aggregeret annoncerapportering.
 ☐ **Tjek:** hvis Googles tabel markerer en datatype som "used for tracking" **uden** IDFA, så STOP og send mig et skærmbillede. Så skal vi enten have ATT (ny build) eller fjerne den datatype. Vi svarer **aldrig** "Yes" til tracking uden ATT.
 
-| ☐ | Datatype | Linked | Tracking | Purposes | Kilde |
+**ENDELIG TABEL (11.12 – erstatter tabellen ovenfor og fil 43 §7).** Grundlag:
+- Googles side "App Store data disclosure" (sidst opdateret 7.8.2026, læst af ejeren/ChatGPT). Den siger, at diagnostik bruges til annoncering og analyse, og at performancedata kan deles med andre annonceaktører.
+- RevenueCats vejledning.
+- Buildets konfiguration @ 1bbaaff, Google Mobile Ads SDK **13.10.0** og UMP 3.1.0.
+
+| # | Datatype | Collected | Linked | Tracking | Purposes |
 |---|---|---|---|---|---|
-| ☐ | Identifiers → **User ID** | Yes | No | **App Functionality, Analytics** | RevenueCat (app-user-ID; dashboard/charts = Analytics) |
-| ☐ | Identifiers → **Device ID** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) IDFV; App Functionality = svindelforebyggelse |
-| ☐ | Purchases → **Purchase History** | Yes | No | **App Functionality, Analytics** | RevenueCat (bekræftet) |
-| ☐ | Location → **Coarse Location** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) IP-adresse |
-| ☐ | Usage Data → **Product Interaction** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) |
-| ☐ | Usage Data → **Advertising Data** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) |
-| ☐ | Diagnostics → **Crash / Performance / Other Diagnostic Data** | Yes | No | **Analytics, App Functionality** | (G) SDK-diagnostik |
-| – | Contact Info, User Content, alle andre | Not collected | – | – | mailto sender intet fra appen |
+| 1 | Identifiers → **User ID** | Yes | Yes | No | App Functionality, Analytics |
+| 2 | Identifiers → **Device ID** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 3 | Purchases → **Purchase History** | Yes | Yes | No | App Functionality, Analytics |
+| 4 | Location → **Coarse Location** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 5 | Usage Data → **Product Interaction** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 6 | Usage Data → **Advertising Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 7 | Diagnostics → **Crash Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 8 | Diagnostics → **Performance Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 9 | Diagnostics → **Other Diagnostic Data** | Yes | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+
+Alt andet er Not collected. Det gælder også Contact Info og User Content: Contact Support er kun mailto.
+
+**Begrundelser:**
+- **Third-Party Advertising under Diagnostics (7–9):** tilføjet. Google bruger diagnostik til annoncering og deler performancedata med andre annonceaktører.
+- **App Functionality (2, 4–9):** Google fordeler ikke svindelforebyggelse på de enkelte datatyper. Det er et bevidst forsigtigt valg, fordi Google oplyser, at SDK-data bruges til svindel- og sikkerhedsformål. Apple tillader at deklarere for meget, men ikke for lidt. For 1 og 3 kommer formålet fra RevenueCat (kvitteringsvalidering og rettigheder).
+- **Linked = Yes (alle):** det forsigtige valg. Det passer med politikken v2 (pseudonymt ID) og med, at Google ikke lover, at data er frakoblet brugeren.
+- **Tracking = No (alle):**
+  - appen beder aldrig om ATT, så iOS giver SDK'et intet IDFA;
+  - Google deklarerer sine tracking-domæner i SDK'ets privacy manifest, og iOS blokerer forbindelser til dem uden ATT-samtykke;
+  - vi anmoder kun om ikke-personaliserede annoncer;
+  - vi deler intet med datamæglere.
+
+  Dermed sker der ingen kobling med tredjepartsdata til målrettet annoncering eller annoncemåling i Apples forstand. Vi svarer aldrig "Yes" uden ATT.
+- **IKKE VERIFICERET:** selve indholdet af `PrivacyInfo.xcprivacy` i SDK 13.10.0 (tracking-flag, domæner og datatyper). Download af Googles SDK-pakke blev afvist i denne session. Afviger manifestet fra tabellen ved en datatype, så vinder manifestet for "Collected" og "Purposes". Er en datatype markeret som tracking ud over IDFA-baserede kald: STOP.
 
 Regel ved tvivl: Googles tabel vinder. Har Google et formål, som jeg ikke har, så tilføj det. Har jeg et formål, som Google ikke nævner, kan det blive stående (overdeklaration er tilladt, underdeklaration er ikke). Linked = Yes er det forsigtige valg og passer med politikken v2.
 
@@ -200,6 +221,8 @@ Jeg svarer med GO/NO-GO til H og den præcise H-vejledning.
 ---
 
 ## Log
+
+- 11.12: endelig App Privacy-tabel med 9 datatyper (Diagnostics + Third-Party Advertising). Privacy manifest for SDK 13.10.0 ikke verificeret (download afvist).
 
 - 10.12 aften: G4 revideret (formål inkl. App Functionality og tracking-begrundelse), China mainland fravælges (anbefaling), G6 trin 7 erstattet af G6b (samlet udkast), G7 revideret, Review Notes kontrolleret mod 1bbaaff.
 
