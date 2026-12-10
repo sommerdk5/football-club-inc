@@ -585,3 +585,9 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Tracking = No for Device ID: dokumenteret for alt, vi kontrollerer (intet ATT/IDFA, NPA, ingen mediation, IDFV tilladt efter Apple). Googles serverpraksis **IKKE VERIFICERBAR**. Anbefaling A (No, build 10). Status: **AFVENTER EJER** (ejer har på forhånd godkendt No, hvis dokumenteret).
 - Publisher first-party ID er aktivt som standard i build 10: ikke tracking (udviklerbundet); slås fra i 2.0.1 som skærpelse. Status: **UDSKUDT** (2.0.1).
 - Developer's Advertising or Marketing: deklareres ikke, forudsat ejeren bekræfter ingen house ads og ingen koblet Google Ads-kampagne. Status: **AFVENTER EJER**.
+
+## 2026-12-10 (sen) – App Privacy tabel v3 godkendt
+- Ejer bekræftede: ingen house ads i AdMob, ingen koblede Google Ads-kampagner → Developer's Advertising deklareres ikke.
+- Tabel v3 med Tracking = No: **GODKENDT** af ejeren, med accepteret restusikkerhed om Googles interne databehandling.
+- Build 10 bevares uden ATT og kun med ikke-personaliserede annoncer. Ingen ny build.
+- Publisher first-party ID: **UDSKUDT** til vurdering i 2.0.1.
