@@ -104,6 +104,8 @@ local startSoloButton: TextButton
 local profilePanel: Frame
 local profileBody: ScrollingFrame
 local profileSummary: any = nil
+local buildProfile: () -> ()
+local onProfileSummary: (any) -> ()
 
 -- ===== boxes =============================================================================
 
@@ -618,7 +620,7 @@ end
 -- ===== views =============================================================================
 
 local function toolbarWidth(): number
-	local n = if view == "hidden" then 2 else 3 -- the size button is hidden with the menu
+	local n = if view == "hidden" then 3 else 4 -- the size button is hidden with the menu (+ Profile, ?, gear)
 	return MENU_W + n * (Ui.TAP + 6)
 end
 
@@ -722,6 +724,7 @@ local function relayout(L: any)
 	end
 
 	tutorial.Size = UDim2.fromOffset(math.min(560, W - 24), math.min(260, H - 24))
+	profilePanel.Size = UDim2.fromOffset(math.min(600, W - 24), math.min(480, H - 24))
 end
 
 -- Texts and visibility that depend on the view, the open section and the own box.
@@ -786,6 +789,214 @@ local function toggleSection(name: string)
 	ctx.Audio.play("ui_click")
 end
 
+-- ===== profile ===========================================================================
+-- Ranked and unranked stats side by side, survival / lifetime line, last HISTORY_ROWS matches.
+-- Built once; the body is re-rendered only when a new summary arrives or the panel opens.
+
+local function modeName(mode: any): string
+	if mode == "survival" then
+		return Ui.t("PROFILE_MODE_SURVIVAL", nil, "Survival")
+	elseif mode == "solo" then
+		return Ui.t("PROFILE_MODE_SOLO", nil, "Solo vs AI")
+	elseif mode == "multi" then
+		return Ui.t("PROFILE_MODE_MULTI", nil, "Multiplayer")
+	end
+	return tostring(mode or "?")
+end
+
+local function agoText(t: any): string
+	if type(t) ~= "number" or t <= 0 then
+		return ""
+	end
+	local d = math.max(0, os.time() - t)
+	if d < 3600 then
+		return Ui.t("PROFILE_AGO_MIN", { n = math.max(1, d // 60) }, "{n} min ago")
+	elseif d < 86400 then
+		return Ui.t("PROFILE_AGO_H", { n = d // 3600 }, "{n} h ago")
+	end
+	return Ui.t("PROFILE_AGO_D", { n = d // 86400 }, "{n} d ago")
+end
+
+local function num(v: any): number
+	return if type(v) == "number" then v else 0
+end
+
+local function statCard(parent: Instance, order: number, heading: string, color: Color3, lines: { { string } })
+	local cardFrame = Ui.make("Frame", {
+		Size = UDim2.new(0.5, -4, 0, 30 + #lines * 22 + 8),
+		BackgroundColor3 = Ui.Theme.panelAlt,
+		BorderSizePixel = 0,
+		LayoutOrder = order,
+	}, parent)
+	Ui.corner(cardFrame, Ui.Radius.md)
+	Ui.pill(cardFrame, heading, color, { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(150, 22) })
+	for i, pair in lines do
+		local y = 30 + (i - 1) * 22 + 2
+		Ui.label(cardFrame, pair[1], { Position = UDim2.fromOffset(10, y), Size = UDim2.new(0.62, -10, 0, 20), TextSize = Ui.Type.body, TextColor3 = Ui.Theme.textDim, TextWrapped = false })
+		Ui.label(cardFrame, pair[2], {
+			Position = UDim2.new(0.62, 0, 0, y),
+			Size = UDim2.new(0.38, -10, 0, 20),
+			Font = Ui.FONT_BOLD,
+			TextSize = Ui.Type.label,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextWrapped = false,
+		})
+	end
+end
+
+local function renderProfile()
+	for _, ch in profileBody:GetChildren() do
+		if ch:IsA("GuiObject") then
+			ch:Destroy()
+		end
+	end
+	local sum = profileSummary
+	if type(sum) ~= "table" or type(sum.stats) ~= "table" then
+		Ui.label(profileBody, Ui.t("PROFILE_LOADING", nil, "Your profile is loading..."), { Size = UDim2.new(1, -8, 0, 24), TextColor3 = Ui.Theme.textDim, LayoutOrder = 1 })
+		return
+	end
+	local st = sum.stats
+	local un = if type(st.unranked) == "table" then st.unranked else {}
+	local function best(v: any): string
+		return if num(v) > 0 then "#" .. tostring(num(v)) else "-"
+	end
+	local cards = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, profileBody)
+	local grid = Ui.list(cards, true, 8)
+	grid.VerticalAlignment = Enum.VerticalAlignment.Top
+	statCard(cards, 1, Ui.t("RANKED"), Ui.Theme.good, {
+		{ Ui.t("PROFILE_MATCHES", nil, "Matches"), tostring(num(st.rankedMatches)) },
+		{ Ui.t("PROFILE_WINS", nil, "Wins"), tostring(num(st.wins)) },
+		{ Ui.t("PROFILE_BEST", nil, "Best place"), best(st.bestPlacement) },
+	})
+	statCard(cards, 2, Ui.t("UNRANKED_AI"), Ui.Theme.neutral, {
+		{ Ui.t("PROFILE_MATCHES", nil, "Matches"), tostring(num(un.matchesPlayed)) },
+		{ Ui.t("PROFILE_WINS", nil, "Wins"), tostring(num(un.wins)) },
+		{ Ui.t("PROFILE_BEST", nil, "Best place"), best(un.bestPlacement) },
+	})
+	Ui.label(profileBody, Ui.t("PROFILE_LIFETIME", {
+		matches = num(st.matchesPlayed),
+		survival = num(st.survivalBestWave),
+		kills = Ui.formatNumber(num(st.kills)),
+		sent = Ui.formatNumber(num(st.monstersSent)),
+	}, "{matches} matches · Survival best wave {survival} · {kills} kills · {sent} monsters sent"), {
+		Size = UDim2.new(1, -8, 0, 36),
+		TextSize = Ui.Type.small,
+		TextColor3 = Ui.Theme.textDim,
+		LayoutOrder = 2,
+	})
+	Ui.label(profileBody, Ui.t("PROFILE_LAST", { n = HISTORY_ROWS }, "Last {n} matches"), {
+		Size = UDim2.new(1, -8, 0, 22),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.label,
+		LayoutOrder = 3,
+	})
+	local history = if type(sum.history) == "table" then sum.history else {}
+	if #history == 0 then
+		Ui.label(profileBody, Ui.t("PROFILE_NO_MATCHES", nil, "No matches yet - play one!"), { Size = UDim2.new(1, -8, 0, 22), TextColor3 = Ui.Theme.textDim, TextSize = Ui.Type.body, LayoutOrder = 4 })
+	end
+	for i, h in history do
+		if i > HISTORY_ROWS then
+			break
+		end
+		if type(h) == "table" then
+			local row = Ui.make("Frame", { Size = UDim2.new(1, -8, 0, 44), BackgroundColor3 = Ui.Theme.panelAlt, BorderSizePixel = 0, LayoutOrder = 10 + i }, profileBody)
+			Ui.corner(row, Ui.Radius.sm + 2)
+			local place = if h.aborted then Ui.t("PROFILE_ABORTED", nil, "Cancelled")
+				elseif type(h.placement) == "number" then "#" .. tostring(h.placement) .. (if type(h.players) == "number" then "/" .. tostring(h.players) else "")
+				else "-"
+			Ui.label(row, place, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 70, 1, 0), Font = Ui.FONT_BOLD, TextSize = Ui.Type.title - 2, TextWrapped = false })
+			Ui.label(row, modeName(h.mode) .. "  ·  " .. agoText(h.t), {
+				Position = UDim2.fromOffset(84, 3),
+				Size = UDim2.new(1, -(84 + 110), 0, 20),
+				Font = Ui.FONT_BOLD,
+				TextSize = Ui.Type.body,
+				TextWrapped = false,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+			Ui.label(row, Ui.t("PROFILE_MATCH_LINE", { waves = num(h.waves), kills = num(h.kills), sent = num(h.sent) }, "Waves {waves} · Kills {kills} · Sent {sent}"), {
+				Position = UDim2.fromOffset(84, 22),
+				Size = UDim2.new(1, -(84 + 110), 0, 18),
+				TextSize = Ui.Type.caption,
+				TextColor3 = Ui.Theme.textDim,
+				TextWrapped = false,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+			Ui.pill(row, Ui.t(if h.ranked then "RANKED" else "UNRANKED"), if h.ranked then Ui.Theme.good else Ui.Theme.neutral, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -8, 0.5, 0),
+				Size = UDim2.fromOffset(96, 22),
+			})
+		end
+	end
+end
+
+function LobbyUI.toggleProfile()
+	if not profilePanel then
+		return
+	end
+	profilePanel.Visible = not profilePanel.Visible
+	if profilePanel.Visible then
+		tutorial.Visible = false
+		renderProfile()
+	end
+	ctx.Audio.play("ui_click")
+end
+
+buildProfile = function()
+	profilePanel = Ui.panel(root, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(600, 480),
+		ZIndex = 6,
+		Visible = false,
+		Active = true,
+	})
+	Ui.padding(profilePanel, Ui.Space.xl)
+	Ui.label(profilePanel, Ui.t("PROFILE_TITLE", { name = Players.LocalPlayer.DisplayName }, "{name}'s profile"), {
+		Size = UDim2.new(1, -(Ui.TAP + 8), 0, 30),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.heading - 2,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	Ui.button(profilePanel, "X", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP - 4),
+		Variant = "secondary",
+		TextSize = Ui.Type.title,
+	}, function()
+		profilePanel.Visible = false
+	end)
+	profileBody = Ui.scrollList(profilePanel, {
+		Position = UDim2.fromOffset(0, Ui.TAP + 4),
+		Size = UDim2.new(1, 0, 1, -(Ui.TAP + 4)),
+	}, Ui.Space.sm)
+end
+
+-- New players (0 recorded matches): preselect Solo vs 1 Beginner AI until they change it.
+onProfileSummary = function(sum: any)
+	if type(sum) ~= "table" then
+		return
+	end
+	profileSummary = sum
+	local played = if type(sum.stats) == "table" then num(sum.stats.matchesPlayed) else -1
+	firstMatch = played == 0
+	if firstMatch and not soloTouched then
+		aiCount = 1
+		difficulty = "Beginner"
+		section = "solo"
+		if gui and gui.Enabled then
+			relayout(Ui.layout)
+			updateChrome()
+		end
+	end
+	refreshSolo()
+	if profilePanel and profilePanel.Visible then
+		renderProfile()
+	end
+end
+
 -- ===== start =============================================================================
 
 local function refreshVisible()
@@ -843,13 +1054,19 @@ function LobbyUI.start(c)
 		backIcon.Visible = full
 		frontIcon.Visible = full
 	end
-	Ui.button(toolbar, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 2 }, LobbyUI.openTutorial)
+	-- Profile (Track 9 summary): person emoji (U+1F464, colour emoji fallback).
+	Ui.button(toolbar, "👤", {
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
+		TextSize = 22,
+		LayoutOrder = 2,
+		Variant = "secondary",
+	}, LobbyUI.toggleProfile)
+	Ui.button(toolbar, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 3 }, LobbyUI.openTutorial)
 	local settingsBtn = Ui.button(toolbar, "", {
 		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
 		TextSize = 22,
-		LayoutOrder = 3,
-		BackgroundColor3 = Ui.Theme.panelAlt,
-		TextColor3 = Ui.Theme.text,
+		LayoutOrder = 4,
+		Variant = "secondary",
 	}, function()
 		ctx.Audio.toggleSettings()
 	end)
@@ -897,6 +1114,7 @@ function LobbyUI.start(c)
 	local stepper = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Ui.TAP) }, soloContent)
 	Ui.button(stepper, "-", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 26 }, function()
 		aiCount = math.max(0, aiCount - 1)
+		soloTouched = true
 		refreshSolo()
 	end)
 	aiLabel = Ui.label(stepper, "", {
@@ -908,6 +1126,7 @@ function LobbyUI.start(c)
 	})
 	Ui.button(stepper, "+", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 26 }, function()
 		aiCount = math.min(Config.Match.maxPlayers - 1, aiCount + 1)
+		soloTouched = true
 		refreshSolo()
 	end)
 	Ui.label(soloContent, Ui.t("DIFFICULTY", nil, "Difficulty"), { Position = UDim2.fromOffset(0, 4 + Ui.TAP), Size = UDim2.new(1, 0, 0, 20), TextSize = 14, TextColor3 = Ui.Theme.textDim })
@@ -920,6 +1139,7 @@ function LobbyUI.start(c)
 	for i, d in DIFFICULTIES do
 		diffButtons[d] = Ui.button(grid, Ui.t("DIFF_" .. string.upper(d), nil, d), { LayoutOrder = i, TextSize = 15 }, function()
 			difficulty = d
+			soloTouched = true
 			refreshSolo()
 		end)
 	end
@@ -931,7 +1151,7 @@ function LobbyUI.start(c)
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
-	Ui.button(soloContent, Ui.t("START_SOLO", nil, "Play solo"), {
+	startSoloButton = Ui.button(soloContent, Ui.t("START_SOLO", nil, "Play solo"), {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, Ui.TAP + 8),
@@ -1038,6 +1258,23 @@ function LobbyUI.start(c)
 		end
 	end)
 
+	-- [Track 11] replay the first-match tips (guarded: Tutorial may be missing).
+	if ctx.Tutorial and type(ctx.Tutorial.replayNextMatch) == "function" then
+		Ui.button(tutorial, Ui.t("LOBBY_TIPS_AGAIN", nil, "Show tips in my next match"), {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, -(180 + 8), 0, Ui.TAP),
+			Variant = "secondary",
+			TextSize = Ui.Type.body,
+			ZIndex = 5,
+		}, function()
+			ctx.Tutorial.replayNextMatch()
+			ctx.Audio.play("ui_click")
+			LobbyUI.toast(Ui.t("LOBBY_TIPS_ON", nil, "Tips will show in your next match"), "good")
+		end)
+	end
+
+	buildProfile()
 	refreshSolo()
 	applyView()
 	Ui.onLayout(function(L)
@@ -1072,6 +1309,14 @@ function LobbyUI.start(c)
 			LobbyUI.toast(Ui.t(n.key, n.params), toastKind(n.key))
 		end
 	end)
+	-- Profile summary (Track 9 payload = Progression.summary, remote added by Track 6). Net.on may
+	-- wait for the remote, so it is connected off the start path; absent remote = no panel data.
+	local summaryRemote = ctx.Net.Remotes.S2C.ProfileSummary
+	if summaryRemote then
+		task.spawn(function()
+			ctx.Net.on(summaryRemote, onProfileSummary)
+		end)
+	end
 	-- The profile may arrive after the first LobbyState: close the tutorial for returning players.
 	S.on("settings", function(settings)
 		if type(settings) == "table" and settings.tutorialSeen == true and tutorial.Visible and tutPage == 1 then

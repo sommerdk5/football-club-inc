@@ -531,26 +531,25 @@ def master(x, name, metric, target, tp_max, quality, loop=False):
     (measured on the encoded OGG), then write assets/audio/<name>.ogg. Returns the final measurement."""
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".ogg")
-    y = x / (np.max(np.abs(x)) + 1e-9) * 0.5
-    ceiling = tp_max - 0.6
-    for _ in range(12):
-        m = measure(y)
-        y = y * 10 ** ((target - m[metric]) / 20)
-        y = soft_limit(y, ceiling, circular=loop)
-        m = measure(y)
-        if abs(m[metric] - target) <= 0.4:
-            break
-    for _ in range(6):
+    x = x / (np.max(np.abs(x)) + 1e-9)
+    g = 10 ** ((target - measure(x)[metric]) / 20)
+    ceiling = tp_max - 0.5
+    y = x
+    for _ in range(16):
+        y = soft_limit(x * g, ceiling, circular=loop)
         encode_ogg(y, path, quality)
-        m = measure_file(path)
-        if m["TP"] <= tp_max:
+        m = measure_file(path)  # judge the file that will actually be uploaded
+        if m["TP"] > tp_max:
+            ceiling -= (m["TP"] - tp_max) + 0.1
+        elif abs(m[metric] - target) > 0.3:
+            g *= 10 ** ((target - m[metric]) / 20)
+        else:
             break
-        ceiling -= (m["TP"] - tp_max) + 0.2
-        y = soft_limit(y, ceiling, circular=loop)
     m["bytes"] = os.path.getsize(path)
+    m["limit_db"] = max(0.0, 20 * np.log10(np.max(np.abs(x * g)) / 10 ** (ceiling / 20)))  # peak reduction
     m["seconds"] = (y.shape[-1]) / SR
     return m
 
 
 def report_line(name, m, metric, target):
-    return f"{name:28s} {m['seconds']:6.2f}s {m['bytes'] / 1024:7.1f} KB  I {m['I']:6.1f}  Mmax {m['M']:6.1f}  TP {m['TP']:5.1f}  ({metric} target {target})"
+    return f"{name:28s} {m['seconds']:6.2f}s {m['bytes'] / 1024:7.1f} KB  I {m['I']:6.1f}  Mmax {m['M']:6.1f}  TP {m['TP']:5.1f}  limiter {m['limit_db']:4.1f} dB  ({metric} target {target})"

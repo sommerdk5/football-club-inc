@@ -175,7 +175,15 @@ end
 function Hud.freeRect(): (number, number, number, number)
 	local L = Ui.layout
 	local left, right = 0, L.width
-	if not L.compact then
+	if L.compact then
+		-- Phone: an open right-hand drawer covers the right side (same width as layoutDock).
+		for name in docked do
+			if Hud.isPanelVisible(name) then
+				right = L.width - 8 - math.min(340, L.width * 0.48)
+				break
+			end
+		end
+	else
 		if Hud.isPanelVisible("players") or Hud.isPanelVisible("wave") then
 			left = 8 + 290
 		end

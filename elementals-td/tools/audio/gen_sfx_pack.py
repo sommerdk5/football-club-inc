@@ -176,8 +176,8 @@ def attack_fire():
     c = lambda tt: 700 + 1900 * np.exp(-tt / 0.06)
     w = E.sweep_noise(n, lambda tt: c(tt) * 0.5, lambda tt: c(tt) * 1.6, seed=51, frame=512)
     b.add(w * env_ar(n, 0, 0.008, 0.07), 0, 0.6)
-    b.add(np.sin(E.phase_of(110 + 110 * np.exp(-t / 0.02), n)) * env_ar(n, 0, 0.002, 0.03), 0, 0.45)
-    b.add(E.crackle(n, 50, 52, 2000, 6000) * np.exp(-t / 0.08), 0, 0.6)
+    b.add(np.sin(E.phase_of(110 + 110 * np.exp(-t / 0.02), n)) * env_ar(n, 0, 0.004, 0.03), 0, 0.3)
+    b.add(E.crackle(n, 50, 52, 2000, 6000) * np.exp(-t / 0.08), 0, 0.3)
     return trim(b.x)
 
 
@@ -213,7 +213,7 @@ def attack_air():
     fc = 750 + 1650 * np.exp(-t / 0.04)
     zap = np.sin(E.phase_of(fc, n) + 2.5 * np.sin(2 * np.pi * 110 * t))
     b.add(zap * env_ar(n, 0, 0.001, 0.035), 0, 0.45)
-    b.add(E.bandpass(E.noise(n, 81), 5000, None) * env_ar(n, 0, 0.0005, 0.006), 0, 0.4)
+    b.add(E.bandpass(E.noise(n, 81), 5000, None) * env_ar(n, 0, 0.0005, 0.006), 0, 0.25)
     b.add(E.bandpass(E.noise(n, 82), 1500, 5000) * env_ar(n, 0, 0.02, 0.04), 0, 0.25)
     return trim(E.bandpass(b.x, 0, 9000))
 

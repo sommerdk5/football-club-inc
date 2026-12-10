@@ -169,7 +169,14 @@ local function elementButton(el: string, order: number)
 		ctx.Audio.play("ui_click")
 		if S.buildElement and Ui.layout.touch and not shownTouchHint then
 			shownTouchHint = true
-			ctx.Hud.toast(Ui.t("HINT_TWO_FINGERS", nil, "Tap to build · two fingers move the camera"))
+			-- Track 10: phones may use confirm-to-place (tap shows the ghost, tap again builds).
+			local IC = ctx.InputController
+			local confirm = IC and type(IC.touchConfirm) == "function" and IC.touchConfirm()
+			if confirm then
+				ctx.Hud.toast(Ui.t("HINT_TAP_TWICE", nil, "Tap a cell, tap again to build · two fingers move the camera"))
+			else
+				ctx.Hud.toast(Ui.t("HINT_TWO_FINGERS", nil, "Tap to build · two fingers move the camera"))
+			end
 		end
 	end)
 	local stroke = Ui.stroke(b, color, 1.5)
