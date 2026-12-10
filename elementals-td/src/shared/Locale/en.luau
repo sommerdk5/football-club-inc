@@ -118,6 +118,9 @@ return {
 	TOWER_COST = "{cost} gold",
 	WAVE_CLEAR_BONUS = "Wave cleared: +{bonus} gold",
 	WAVE_LINE = "HP {hp} · Speed {spd} · Armor {armor}",
+	UPCOMING_WAVES = "Then: waves {from}-{to}",
+	UPCOMING_ESCORT = "+ escort",
+	UPCOMING_UNKNOWN = "Monsters not known yet",
 	WEAK_TO = "Weak to {el}",
 	YOU = "You",
 	-- Multiplayer / AI fillers / ranked (owner decision O-4), lobby and results

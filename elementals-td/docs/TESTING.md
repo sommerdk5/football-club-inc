@@ -3,7 +3,7 @@
 ## Layers
 | Layer | Tool | Where | Runs in this environment? |
 |---|---|---|---|
-| Unit + rule tests (89 cases, 12 spec files; 76 of them passed in Studio on `91defea`; the 5 added for QA track F and the 8 for playtest 1 – `MonsterStats.spec`, Misc snapshot hpCode – are not executed yet) | own TestKit, Luau | `tests/specs/*.spec.luau`, runner `testrunner/` | **No** – needs Studio (`docs/SETUP.md` §3). Status: *written, not executed*. |
+| Unit + rule tests (93 cases, 13 spec files; 76 of them passed in Studio on `91defea`; the 5 added for QA track F, the 8 for playtest 1 – `MonsterStats.spec`, Misc snapshot hpCode – and the 4 in `WavePreview.spec` are not executed yet) | own TestKit, Luau | `tests/specs/*.spec.luau`, runner `testrunner/` | **No** – needs Studio (`docs/SETUP.md` §3). Status: *written, not executed*. |
 | Luau ↔ Python parity (golden vectors) | `Golden.spec.luau` + `tools/balance/gen_golden.py` | `tests/golden/*.json` | Python side **executed** and reproducible; Luau side needs Studio. |
 | Balance & AI simulations | Python port of the Logic layer | `tools/balance/` | **Executed** (see `balance/BALANCE_REPORT.md`, `balance/AI.md`). |
 | Structure lint | `tools/lint/luau_blocks.py` (heuristic) | all `.luau` | **Executed**: 0 problems in all files. Not a parser – it only proves block/bracket balance. |
@@ -19,6 +19,7 @@
 * `Juggle` – no teleporting while the maze changes, juggled monsters pay no bounty.
 * `Misc` – snapshot codec (incl. the hpCode byte), chunking and reassembly with a lost packet, rating, RNG reference values.
 * `MonsterStats` – exact max HP / speed of spawned wave monsters, bosses and sent monsters from the snapshot hpCode, "unknown" instead of a wrong number, element match-ups, special descriptions.
+* `WavePreview` – upcoming-waves list: `Waves.preview` equals `Waves.generate` with the seed, shows only the boss (and wave 1) without it, boss type per wave, element list order / uniqueness.
 * `Golden` – RNG, routes, placement verdicts, row cells, 80 generated waves vs the Python port.
 * `AI` – six difficulties exist, each builds legally without negative gold, a 10-bot match ends with placements.
 
@@ -48,6 +49,13 @@ Walkable lobby follow-up (owner asked: "can you walk into the boxes?" – yes: e
 * Walk onto pad 3: toast "You joined Box 3", pad 3 highlighted with "★ YOUR BOX", billboard shows 1/10. Walk off: you stay in Box 3 (by design). Walk onto pad 5: "You left Box 3 and joined Box 5". Press Leave while standing on pad 5: "You left Box 5", and shuffling on pad 5 does not re-join until you step off and back on.
 * Full box (Studio: `BOX_MAX` override, or a 2-player test): standing/walking on its pad shows "This box is full" once per ~3 s, not continuously.
 * Typing "m" in chat does not toggle the menu. Phone emulator (e.g. iPhone landscape): side panel fits, hint/status bar at the top, toolbar buttons ≥ 44 px, thumbstick and jump usable.
+
+## Tester feedback: "see more waves ahead" (10 Dec)
+A playtester asked to see several upcoming waves instead of only the next one. Follow-up (client only, unverified in Studio): the Next wave panel keeps the expanded next wave and adds a collapsible list of the following 4 waves (3 on phones) – wave number, BOSS pill, main elements, monster icons ×count + name. Full compositions need the match seed in `MatchInit` (`seed`), which the server does not send yet; without it the rows show boss waves / boss type only ("Monsters not known yet" otherwise). See `CHANGELOG.md`. Re-test checklist:
+* PC: panel shows Wave n+1 expanded, then "Then: waves n+2-n+5" with 4 rows; boss waves (every 5th; Titan every 10th) have the red BOSS pill and a crowned icon; the list scrolls when the panel is short; the toggle collapses/expands it; nothing is covered by the chat window or player list.
+* Phone emulator: 3 rows, toggle easy to tap (>= 44 px), drawer still fits.
+* After a wave starts every row shifts by one and the new next wave matches the row that was shown for it (once the seed is sent: same monsters and counts as the spawned wave).
+* No box glyphs in the rows (only ASCII/Latin-1 text, emoji, Frame icons).
 
 ## Studio run log
 

@@ -18,7 +18,7 @@
 --     end-of-match hand-off failed is completed on the next tick, on abort, or at shutdown (QA F-M3).
 --   * No-shows (QA F-M1): rostered humans not on the server when the match is created are left out
 --     of it (ranked is decided from the humans actually present) and get an "aborted" result.
---   * Bots (owner decision O-4): spec.bots = { difficulty... } -> AI.new(difficulty, seed + i).
+--   * Bots (owner decision O-4): spec.bots = { difficulty... } -> AI.new(difficulty, botSeed + i) (botSeed independent of the wave seed).
 -- Runs either in a reserved match server (one match, roster from the lobby) or, in Studio,
 -- in-process inside the lobby server (TeleportService does not work in Studio).
 local Players = game:GetService("Players")
@@ -187,6 +187,7 @@ local function initPayload(ctx: any, pid: string): any
 		wave = m.waveIndex,
 		nextWaveIn = m:timeToNextWave(),
 		phase = m.phase,
+		seed = m.seed, -- wave seed: everyone faces the same waves, so revealing them is fair (upcoming-waves preview)
 		towers = towers, -- flat { owner, id, x, y, element, level } list so a rejoining client can rebuild its view
 	}
 end
@@ -328,6 +329,8 @@ local recordNoShow: (ctx: any, pid: string, mode: string) -> ()
 -- is present at all.
 local function createMatch(spec: any): any?
 	local seed = rng:NextInteger(1, 2147483646)
+	-- Separate bot seed: the wave seed is sent to clients (upcoming-waves preview), bot RNG is not.
+	local botSeed = rng:NextInteger(1, 2147483646)
 	local m = MatchLogic.new({ seed = seed })
 	local ctx = {
 		id = spec.matchId or HttpService:GenerateGUID(false),
@@ -390,7 +393,7 @@ local function createMatch(spec: any): any?
 				break
 			end
 			local botId = "bot" .. i
-			local ok, controller = pcall(AI.new, difficulty, seed + i)
+			local ok, controller = pcall(AI.new, difficulty, botSeed + i)
 			if ok and type(controller) == "table" and type(controller.update) == "function" then
 				slot += 1
 				bots += 1

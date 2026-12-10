@@ -1,26 +1,184 @@
 -- Next wave preview (Decision 64) from MatchState.nextWave (= Waves.describe output):
 -- type, count, HP, speed, element, weak to / resists, boss flag.
+--
+-- Playtest 2 feedback ("see more waves ahead"): below the expanded next wave, a collapsible list
+-- of the following waves (UPCOMING_ROWS, fewer on phones), one compact row each: wave number,
+-- boss marker, main monster elements, monster icons with count x name. Rows come from
+-- Waves.preview with the match seed (State.matchSeed, optional MatchInit field). Every player
+-- faces the same automatic waves, so showing them is fair. Without a seed only seed-independent
+-- facts are shown (which waves are boss waves and which boss comes). Previews are cached per
+-- (seed, wave) and the rows are only rebuilt when the wave, seed or row count changes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Waves = require(Shared.Logic.Waves)
 
 local Ui = require(script.Parent.Ui)
 
 local NextWavePanel = {}
 
+local UPCOMING_ROWS = 4 -- waves after the next one (5 in total)
+local UPCOMING_ROWS_COMPACT = 3 -- phones
+local MAX_ELEMENTS = 2 -- element tags per compact row
+
 local ctx: any
 local panel: Frame
 local title: TextLabel
 local list: ScrollingFrame
+local nextHolder: Frame
+local upToggle: TextButton
+local upLabel: TextLabel
+local setChevron: (boolean) -> ()
+local upHolder: Frame
 local lastKey = ""
+local upKey = ""
+local upOpen = true -- remembered for the session
+local previews: { [number]: Waves.Preview } = {}
+local previewSeed: number? = nil
 
 local function elName(el: string?): string?
 	return if el then Ui.elementName(el) else nil
 end
 
+-- Cached Waves.preview (the seed never changes within a match; cleared when it does).
+local function previewOf(n: number, seed: number?): Waves.Preview
+	if seed ~= previewSeed then
+		table.clear(previews)
+		previewSeed = seed
+	end
+	local p = previews[n]
+	if not p then
+		p = Waves.preview(n, seed)
+		previews[n] = p
+	end
+	return p
+end
+
+local function upcomingRow(p: Waves.Preview, order: number)
+	local row = Ui.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 52),
+		BackgroundColor3 = if p.isBoss then Color3.fromRGB(255, 236, 236) else Ui.Theme.panelAlt,
+		LayoutOrder = order,
+	}, upHolder)
+	Ui.corner(row, 8)
+	-- Line 1: wave number, boss marker, main elements (right).
+	Ui.label(row, Ui.t("WAVE") .. " " .. tostring(p.index), {
+		Position = UDim2.fromOffset(8, 4),
+		Size = UDim2.fromOffset(70, 18),
+		Font = Ui.FONT_BOLD,
+		TextSize = 14,
+		TextWrapped = false,
+	})
+	local elLeft = 78
+	if p.isBoss then
+		local pill = Ui.make("Frame", {
+			Position = UDim2.fromOffset(74, 5),
+			Size = UDim2.fromOffset(46, 16),
+			BackgroundColor3 = Ui.Theme.bad,
+			BorderSizePixel = 0,
+		}, row)
+		Ui.corner(pill, 8)
+		Ui.label(pill, Ui.t("BOSS", nil, "BOSS"), {
+			Size = UDim2.fromScale(1, 1),
+			Font = Ui.FONT_BOLD,
+			TextSize = 11,
+			TextColor3 = Color3.new(1, 1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextWrapped = false,
+		})
+		elLeft = 126
+	end
+	local tags = {}
+	for i, el in p.elements do
+		if i > MAX_ELEMENTS then
+			break
+		end
+		table.insert(tags, Ui.elementTag(el))
+	end
+	Ui.label(row, table.concat(tags, " + "), {
+		Position = UDim2.fromOffset(elLeft, 4),
+		Size = UDim2.new(1, -elLeft - 8, 0, 18),
+		TextSize = 13,
+		TextColor3 = Ui.Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	-- Line 2: one slot per monster group (icon, count, name), or "not known yet".
+	local slots = #p.groups + (if p.known then 0 else 1)
+	local x = 0
+	local function slotFrame(): Frame
+		local f = Ui.make("Frame", {
+			Position = UDim2.new(x / slots, 6, 0, 26),
+			Size = UDim2.new(1 / slots, -8, 0, 22),
+			BackgroundTransparency = 1,
+		}, row)
+		x += 1
+		return f
+	end
+	for _, g in p.groups do
+		local def = Config.monsterById[g.id]
+		local f = slotFrame()
+		Ui.monsterIcon(f, def or { id = g.id, element = g.element }, 22)
+		Ui.label(f, "×" .. tostring(g.count), {
+			Position = UDim2.fromOffset(25, 0),
+			Size = UDim2.fromOffset(28, 22),
+			Font = Ui.FONT_BOLD,
+			TextSize = 13,
+			TextWrapped = false,
+		})
+		Ui.label(f, (def and def.name) or g.id, {
+			Position = UDim2.fromOffset(53, 0),
+			Size = UDim2.new(1, -53, 0, 22),
+			TextSize = 12,
+			TextColor3 = Ui.Theme.textDim,
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+	end
+	if not p.known then
+		local f = slotFrame()
+		local text = if p.isBoss then Ui.t("UPCOMING_ESCORT", nil, "+ escort") else Ui.t("UPCOMING_UNKNOWN", nil, "Monsters not known yet")
+		Ui.label(f, text, {
+			Size = UDim2.fromScale(1, 1),
+			TextSize = 12,
+			TextColor3 = Ui.Theme.textDim,
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+	end
+end
+
+local function refreshUpcoming()
+	local S = ctx.State
+	local count = if Ui.layout.compact then UPCOMING_ROWS_COMPACT else UPCOMING_ROWS
+	local first = (S.wave or 0) + 2
+	local seed = S.matchSeed
+	local key = table.concat({ tostring(seed), tostring(first), tostring(count) }, "|")
+	if key == upKey then
+		return
+	end
+	upKey = key
+	for _, ch in upHolder:GetChildren() do
+		if ch:IsA("Frame") then
+			ch:Destroy()
+		end
+	end
+	for n in previews do
+		if n < first then
+			previews[n] = nil -- past waves are never shown again
+		end
+	end
+	for i = 0, count - 1 do
+		upcomingRow(previewOf(first + i, seed), i + 1)
+	end
+	upLabel.Text = Ui.t("UPCOMING_WAVES", { from = first, to = first + count - 1 }, "Then: waves {from}-{to}")
+end
+
 local function refresh()
 	local S = ctx.State
+	refreshUpcoming()
 	local groups = S.nextWave or {}
 	local boss = false
 	local keyParts = { tostring(S.wave) }
@@ -35,7 +193,7 @@ local function refresh()
 		return
 	end
 	lastKey = key
-	for _, ch in list:GetChildren() do
+	for _, ch in nextHolder:GetChildren() do
 		if ch:IsA("Frame") then
 			ch:Destroy()
 		end
@@ -43,10 +201,10 @@ local function refresh()
 	for i, g in groups do
 		local def = Config.monsterById[g.id]
 		local row = Ui.make("Frame", {
-			Size = UDim2.new(1, -8, 0, 76),
+			Size = UDim2.new(1, 0, 0, 76),
 			BackgroundColor3 = if g.isBoss then Color3.fromRGB(255, 236, 236) else Ui.Theme.panelAlt,
 			LayoutOrder = i,
-		}, list)
+		}, nextHolder)
 		Ui.corner(row, 10)
 		-- Same silhouette / colour / symbol vocabulary as the 3D monster (Looks).
 		local swatch = Ui.monsterIcon(row, def or { id = g.id, element = g.element }, 44)
@@ -82,12 +240,31 @@ local function refresh()
 	end
 end
 
+local function setUpcomingOpen(open: boolean)
+	upOpen = open
+	upHolder.Visible = open
+	setChevron(open)
+end
+
+-- Vertical stack inside the scrolling list that grows with its rows.
+local function stack(order: number, gap: number): Frame
+	local f = Ui.make("Frame", {
+		Size = UDim2.new(1, -8, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = order,
+	}, list)
+	Ui.list(f, false, gap)
+	return f
+end
+
 function NextWavePanel.start(c)
 	ctx = c
 	panel = Ui.panel(nil, { Name = "NextWave" })
 	Ui.padding(panel, 10)
 	Ui.label(panel, Ui.t("NEXT_WAVE", nil, "Next wave"), { Size = UDim2.new(1, 0, 0, 18), TextSize = 13, TextColor3 = Ui.Theme.textDim })
 	title = Ui.label(panel, "", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 26), Font = Ui.FONT_BOLD, TextSize = 20 })
+	-- One scrolling list: next wave (expanded), the upcoming-waves toggle, the compact rows.
 	list = Ui.make("ScrollingFrame", {
 		Position = UDim2.fromOffset(0, 50),
 		Size = UDim2.new(1, 0, 1, -50),
@@ -98,11 +275,41 @@ function NextWavePanel.start(c)
 		CanvasSize = UDim2.new(),
 	}, panel)
 	Ui.list(list, false, 6)
+	nextHolder = stack(1, 6)
+	upToggle = Ui.button(list, "", {
+		Size = UDim2.new(1, -8, 0, 32),
+		BackgroundColor3 = Ui.Theme.panelAlt,
+		LayoutOrder = 2,
+	}, function()
+		setUpcomingOpen(not upOpen)
+	end)
+	local chevron
+	chevron, setChevron = Ui.chevron(upToggle, Ui.Theme.text)
+	chevron.AnchorPoint = Vector2.new(0, 0.5)
+	chevron.Position = UDim2.new(0, 10, 0.5, 0)
+	upLabel = Ui.label(upToggle, "", {
+		Position = UDim2.fromOffset(34, 0),
+		Size = UDim2.new(1, -42, 1, 0),
+		Font = Ui.FONT_BOLD,
+		TextSize = 14,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	upHolder = stack(3, 4)
+	setUpcomingOpen(upOpen)
 	ctx.Hud.dock("wave", panel)
 
+	-- Touch: the toggle is a full Ui.TAP target (>= 44 real px); phones also show fewer rows.
+	Ui.onLayout(function(L)
+		upToggle.Size = UDim2.new(1, -8, 0, if L.touch then Ui.TAP else 32)
+		if ctx.State.inMatch() then
+			refreshUpcoming()
+		end
+	end)
 	ctx.State.on("state", refresh)
 	ctx.State.on("init", function()
 		lastKey = ""
+		upKey = ""
 		refresh()
 	end)
 end

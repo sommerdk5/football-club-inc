@@ -62,6 +62,14 @@ function Waves.isBossWave(n: number): boolean
 	return n % Config.Waves.bossEvery == 0
 end
 
+-- Boss type of wave n (nil if it is not a boss wave). Does not depend on the match seed.
+function Waves.bossId(n: number): string?
+	if not Waves.isBossWave(n) then
+		return nil
+	end
+	return if n % Config.Waves.bossTitanEvery == 0 then "titan" else "guardian"
+end
+
 function Waves.unlocked(n: number): { string }
 	local list = {}
 	for _, entry in Config.Waves.pool do
@@ -106,8 +114,7 @@ function Waves.generate(n: number, seed: number): Wave
 	if Waves.isBossWave(n) then
 		local escort = unlocked[rng:range(1, #unlocked)]
 		add(escort, unitsFor(escort, budget * W.bossEscortFraction), false)
-		local bossId = if n % W.bossTitanEvery == 0 then "titan" else "guardian"
-		add(bossId, 1, true)
+		add(Waves.bossId(n) :: string, 1, true)
 	elseif n == 1 then
 		add("grunt", unitsFor("grunt", budget), false)
 	else
@@ -128,6 +135,59 @@ function Waves.generate(n: number, seed: number): Wave
 		total += g.count
 	end
 	return { index = n, isBoss = Waves.isBossWave(n), groups = groups, total = total }
+end
+
+export type PreviewGroup = {
+	id: string,
+	count: number,
+	element: string,
+	isBoss: boolean,
+}
+
+export type Preview = {
+	index: number,
+	isBoss: boolean,
+	known: boolean, -- false: only the seed-independent part is filled in (see Waves.preview)
+	groups: { PreviewGroup },
+	elements: { string }, -- distinct monster elements, largest HP share first (see Waves.preview)
+}
+
+-- Compact preview of wave n for the "upcoming waves" list (playtest 2: "see more waves ahead").
+-- With the match seed it is exact (same groups and counts as Waves.generate). Without a seed only
+-- what does not depend on it is filled in and `known` is false: a boss wave lists its boss (the
+-- escort is drawn from the seed), any other wave lists nothing; wave 1 (grunts only, no draw) is
+-- always known. `elements` lists each monster element once, by total wave HP share (largest
+-- first, ties by name); Neutral only appears when no group has another element.
+function Waves.preview(n: number, seed: number?): Preview
+	local isBoss = Waves.isBossWave(n)
+	local known = seed ~= nil or (n == 1 and not isBoss)
+	-- Seed 0 stands in when there is none: the boss type and wave 1 do not use the rng.
+	local wave = Waves.generate(n, seed or 0)
+	local groups: { PreviewGroup } = {}
+	local share: { [string]: number } = {}
+	for _, g in wave.groups do
+		if known or g.isBoss then
+			local def = Config.monsterById[g.id]
+			table.insert(groups, { id = g.id, count = g.count, element = def.element, isBoss = g.isBoss })
+			share[def.element] = (share[def.element] or 0) + def.hp * g.hpMult * g.count
+		end
+	end
+	local elements: { string } = {}
+	for el in share do
+		if el ~= "Neutral" then
+			table.insert(elements, el)
+		end
+	end
+	table.sort(elements, function(a, b)
+		if share[a] ~= share[b] then
+			return share[a] > share[b]
+		end
+		return a < b
+	end)
+	if #elements == 0 and share.Neutral then
+		table.insert(elements, "Neutral")
+	end
+	return { index = n, isBoss = isBoss, known = known, groups = groups, elements = elements }
 end
 
 -- Human-readable preview for the "next wave" panel (Decision 64).

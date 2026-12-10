@@ -30,6 +30,9 @@ State.private = { gold = 0, income = 0, lives = 0 }
 State.wave = 0
 State.matchTime = 0
 State.nextWave = {} :: { any }
+-- Match seed for Waves.preview (upcoming-waves list). Optional MatchInit field `seed`; nil while
+-- the server does not send it (the list then shows only seed-independent facts).
+State.matchSeed = nil :: number?
 State.towers = {} :: { [string]: { [number]: any } } -- owner -> cell index -> tower
 State.grids = {} :: { [string]: any }
 State.snapshots = {} :: { [number]: { any } } -- slot -> decoded monsters
@@ -262,6 +265,7 @@ local function resetMatch()
 	State.wave = 0
 	State.matchTime = 0
 	State.nextWave = {}
+	State.matchSeed = nil
 	State.towers = {}
 	State.grids = {}
 	State.snapshots = {}
@@ -329,6 +333,7 @@ function State.onMatchInit(p: any)
 		State.slotOwner[slot] = id
 	end
 	State.ranked = p.ranked == true
+	State.matchSeed = if type(p.seed) == "number" then p.seed else nil
 	applyPublic(p.players)
 	-- A spectator who rejoins must not get the build UI back (REVIEW m4).
 	local me = p.you and State.players[p.you]
