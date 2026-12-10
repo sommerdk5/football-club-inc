@@ -135,7 +135,7 @@ SoundBank.SFX = {
 	-- [Track 8] place_<el>: etd_sfx_place_<el>.ogg in slot 1 (one take each; engine pitch varies it).
 	place_fire = sfx("SFX-PLACE-FIRE", 3, { volume = 0.65, voices = 3, minGap = 0.06 }),
 	place_water = sfx("SFX-PLACE-WATER", 3, { volume = 0.65, voices = 3, minGap = 0.06 }),
-	place_earth = sfx("SFX-PLACE-EARTH", 3, { volume = 0.65, voices = 3, minGap = 0.06 }),
+	place_earth = sfx("SFX-PLACE-EARTH", 3, { volume = 0.8, voices = 3, minGap = 0.06 }), -- +2 dB: file is peak-limited (heavy transient)
 	place_air = sfx("SFX-PLACE-AIR", 3, { volume = 0.65, voices = 3, minGap = 0.06 }),
 	upgrade = sfx("SFX-UPGRADE", 2, { volume = 0.65 }), -- etd_sfx_upgrade.ogg
 	upgrade_fire = sfx("SFX-UPGRADE-FIRE", 2, { volume = 0.65 }),
@@ -168,7 +168,7 @@ SoundBank.SFX = {
 	-- spacing is wider than the plan's 4-variant values (anti-fatigue); revisit when variants exist.
 	attack_fire = sfx("SFX-ATK-FIRE", 4, { volume = 0.4, voices = 2, minGap = 0.14, perSecond = 5, priority = 1, pitch = { 0.9, 1.1 } }),
 	attack_water = sfx("SFX-ATK-WATER", 4, { volume = 0.4, voices = 2, minGap = 0.14, perSecond = 5, priority = 1, pitch = { 0.9, 1.1 } }),
-	attack_earth = sfx("SFX-ATK-EARTH", 4, { volume = 0.42, voices = 2, minGap = 0.18, perSecond = 4, priority = 1, pitch = { 0.88, 1.06 } }),
+	attack_earth = sfx("SFX-ATK-EARTH", 4, { volume = 0.55, voices = 2, minGap = 0.18, perSecond = 4, priority = 1, pitch = { 0.88, 1.06 } }),
 	attack_air = sfx("SFX-ATK-AIR", 4, { volume = 0.36, voices = 2, minGap = 0.12, perSecond = 6, priority = 1, pitch = { 0.92, 1.12 } }),
 	impact_fire = sfx("SFX-IMP-FIRE", 3, { volume = 0.4, voices = 2, minGap = 0.12, perSecond = 5, priority = 1, pitch = { 0.9, 1.08 } }),
 	impact_water = sfx("SFX-IMP-WATER", 3, { volume = 0.4, voices = 2, minGap = 0.12, perSecond = 5, priority = 1, pitch = { 0.9, 1.08 } }),

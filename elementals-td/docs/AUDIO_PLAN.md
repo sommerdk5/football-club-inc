@@ -1,6 +1,8 @@
 # Elementals TD — Audio Plan
 
-Status: **system implemented, no audio files yet** (internal Studio test runs silent by design).
+Status: **system implemented.** Uploaded: the D-AUDIO-MINI pack (wave start, life lost, wave clear).
+**Alpha procedural pack (Track 8, Dec 2026):** 20 more original files synthesised by our own tools,
+awaiting upload by KASStudio — see §10 and `docs/alpha/08_audio.md`. Missing ids stay silent by design.
 Binding input: owner decision **O-5** (`docs/DECISION_LOG.md`), GDD §11.
 Related: `docs/AUDIO_BRIEFS.md` (one brief per file), `docs/ASSET_REGISTER.md` (rights + upload log),
 code: `src/client/Controllers/Audio.luau` (engine), `src/client/Controllers/SoundBank.luau` (the only place asset ids live).
@@ -273,3 +275,51 @@ and a signed rights document per delivery.
 * **Public alpha (minimum):** lobby A, prep, battle A + stem, boss, victory, defeat, all critical SFX,
   place ×4, upgrade, sell, send, income, UI click/error, attack/impact per element (1–2 variants each).
 * **Later:** remaining variants, battle B, lobby B, ambience, per-element upgrades.
+
+---
+
+## 10. Alpha procedural audio pack (Track 8)
+
+The alpha ships with an in-house, fully procedural pack instead of commissioned recordings
+(extends D-AUDIO-MINI; the commissioned briefs in `AUDIO_BRIEFS.md` remain the post-alpha target).
+Generators: `tools/audio/etd_synth.py` (instruments, reverb, mastering), `gen_music.py`,
+`gen_sfx_pack.py`, QA: `check_audio.py`. Only numpy + ffmpeg. Deterministic output.
+
+**Identity.** A signature theme in D (D–A–D–E–F#, then the Lydian G#: "bright, curious") on a
+flute-like additive voice over harp-like plucks, soft string pads, frame drums and shaker; synth
+only as warm additive tone (no bleepy leads). The four element motifs of §1.2 appear one bar each in
+the lobby B section, as marimba calls in battle section C and in counterpoint in the boss loop, and
+as tiny tonal tails in the placement SFX (Fire horn D, Water celesta A, Earth low-string D, Air flute
+F#–A grace).
+
+| File | State | Design |
+|---|---|---|
+| etd_mus_lobby | lobby (+ prep at 70 %, post at 60 %) | 100 BPM, 16 bars (38.4 s). A: theme on flute; B: the four element motifs, then a gentle flute answer back to the top. Energy 2. |
+| etd_mus_battle | battle / spectate | 116 BPM, 24 bars (49.7 s), D Mixolydian. A groove only (pluck ostinato, bass, frame drums), B horn melody (flute doubles), C melody-less marimba element calls → melody absent ~67 % of the loop. No crash on the loop point. |
+| etd_mus_battle_int | intense (stem over battle) | Same length/grid: 16th shaker, light low drums, spiccato low-string ostinato, high string counter-line; no new harmony. −20 LUFS. |
+| etd_mus_boss | boss | 128 BPM, 24 bars (45 s), D minor/Dorian: taiko, spiccato strings, horn stabs; B the theme turned heroic-minor on horns; C choir swells + element motifs. |
+| etd_sting_victory / etd_sting_defeat | SFX stingers | Victory: horn pickup quoting the theme into a D major chord, taiko, glock sparkle with the G#. Defeat: soft descending flute F–E–D–A over Bb → D major ("next time"). |
+
+Seamless loops: notes, drum hits and reverb tails are mixed modulo the loop length (circular mix
+and circular convolution), so the tail of the last bar is already in the first bar. Loops are
+≤ 50 s (shorter than §2.4's 2–3 min), so `loopsBeforeBreak` is 5 (≈ 4 min before a breather).
+
+**Alpha loudness** (measured on the OGG with ffmpeg ebur128; "M" = max momentary, 0.5 s padding).
+Matched to the uploaded mini pack, which sits louder than §1.4 (wave start −9 M):
+
+| Category | Target | True peak | Files |
+|---|---|---|---|
+| Music | −18 LUFS integrated (stem −20) | ≤ −1 dBTP (actual −3…−6) | 4 loops |
+| Critical | −12 M | ≤ −1 dBTP | boss wave, attack incoming, victory, defeat |
+| Feedback | −14 M | ≤ −1 dBTP | place ×4, upgrade, sell, send |
+| Combat | −17 M | ≤ −3 dBTP | attack ×4 |
+| UI | −18 M (lands at −24.7: a 70 ms tick is not limited harder) | ≤ −3 dBTP | ui click |
+
+The peak limiter may shave at most 3 dB (6 dB for the Earth impacts); sounds that would need more
+stay a little under target instead of being squashed, and the SoundBank trims compensate (Earth
++2 dB). Low end is trimmed and presence lifted so phone speakers carry the sounds.
+
+**Engine notes.** The victory/defeat stingers are SFX (they follow the SFX slider/mute); when no
+MUS-VICTORY/MUS-DEFEAT cue exists, `Audio.luau` keeps music silent for 3.5 s so the stinger plays
+alone. With one take per element the attack sounds have wider spacing (`minGap` 0.12–0.18 s,
+≤ 4–6 per second per element) than the four-variant plan.

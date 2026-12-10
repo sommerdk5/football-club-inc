@@ -5,6 +5,11 @@ One brief per deliverable. A brief with "Variants: N" means N separate files
 The ID equals the `ref` in `src/client/Controllers/SoundBank.luau` and the row in `docs/ASSET_REGISTER.md`.
 Sonic identity, loudness table and motifs: `docs/AUDIO_PLAN.md` §1.
 
+**Alpha note (Track 8):** for the alpha, in-house procedural files cover MUS-LOBBY-A, MUS-BATTLE-A
+(+ INT), MUS-BOSS-A, SFX-UI-CLICK, SFX-PLACE-×4, SFX-ATK-×4, SFX-UPGRADE, SFX-SELL, SFX-SEND,
+SFX-ATTACK-INCOMING, SFX-BOSS-WAVE and the victory/defeat stingers (one take each, loops ≤ 50 s; see
+AUDIO_PLAN §10). These briefs remain the target for later commissioned or improved versions.
+
 ## Rules for every file (contractual)
 
 * **Original work only.** No samples, melodies, motifs, chord progressions-plus-arrangement or sound

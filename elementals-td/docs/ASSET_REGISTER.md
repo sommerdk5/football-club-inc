@@ -196,3 +196,35 @@ every future imported visual asset, logo, icon set or font.
 | SFX-WAVE-START | wave_start | assets/audio/etd_wave_start.ogg | Synthesised by tools/audio/gen_sfx.py (oscillators + noise, no samples) | Original, owned by KASStudio | 116896620079631 | Cleared – uploaded by KASStudio 10 Dec |
 | SFX-LIFE-LOST | leak | assets/audio/etd_life_lost.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | 102536017667700 | Cleared – uploaded by KASStudio 10 Dec |
 | SFX-WAVE-CLEAR | wave_clear | assets/audio/etd_wave_clear.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | 89562159715838 | Cleared – uploaded by KASStudio 10 Dec |
+
+## Alpha procedural audio pack (Track 8, alpha update 11–24 Dec)
+
+All 20 files are synthesised from scratch by our own scripts (`tools/audio/etd_synth.py` +
+`gen_music.py` / `gen_sfx_pack.py`): sine partials, additive harmonics and seeded white noise,
+synthetic reverb. No samples, no recordings, no third-party material, no AI audio, no imitation of
+Warcraft III or any other game. Deterministic: re-running the scripts reproduces the files
+bit-for-bit. Rights: original work for Elementals TD, owned by KASStudio (D-OWNER-FINAL).
+Upload as KASStudio, then paste the id into SoundBank (checklist: `docs/alpha/08_audio.md`).
+
+| Ref | SoundBank slot | File | Source | Rights | Asset id | Status |
+|---|---|---|---|---|---|---|
+| MUS-LOBBY-A | MUSIC.lobby track 1 `id` | assets/audio/etd_mus_lobby.ogg | gen_music.py `lobby` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| MUS-BATTLE-A | MUSIC.battle track 1 `id` | assets/audio/etd_mus_battle.ogg | gen_music.py `battle` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| MUS-BATTLE-A-INT | MUSIC.battle track 1 `layerId` | assets/audio/etd_mus_battle_int.ogg | gen_music.py `battle_stem` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| MUS-BOSS-A | MUSIC.boss track 1 `id` | assets/audio/etd_mus_boss.ogg | gen_music.py `boss` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-UI-CLICK | SFX.ui_click (+ ui_select, ui_toggle) | assets/audio/etd_sfx_ui_click.ogg | gen_sfx_pack.py `ui_click` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-PLACE-FIRE | SFX.place_fire | assets/audio/etd_sfx_place_fire.ogg | gen_sfx_pack.py `place_fire` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-PLACE-WATER | SFX.place_water | assets/audio/etd_sfx_place_water.ogg | gen_sfx_pack.py `place_water` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-PLACE-EARTH | SFX.place_earth | assets/audio/etd_sfx_place_earth.ogg | gen_sfx_pack.py `place_earth` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-PLACE-AIR | SFX.place_air | assets/audio/etd_sfx_place_air.ogg | gen_sfx_pack.py `place_air` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-ATK-FIRE | SFX.attack_fire | assets/audio/etd_sfx_attack_fire.ogg | gen_sfx_pack.py `attack_fire` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-ATK-WATER | SFX.attack_water | assets/audio/etd_sfx_attack_water.ogg | gen_sfx_pack.py `attack_water` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-ATK-EARTH | SFX.attack_earth | assets/audio/etd_sfx_attack_earth.ogg | gen_sfx_pack.py `attack_earth` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-ATK-AIR | SFX.attack_air | assets/audio/etd_sfx_attack_air.ogg | gen_sfx_pack.py `attack_air` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-UPGRADE | SFX.upgrade | assets/audio/etd_sfx_upgrade.ogg | gen_sfx_pack.py `upgrade` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-SELL | SFX.sell | assets/audio/etd_sfx_sell.ogg | gen_sfx_pack.py `sell` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-SEND | SFX.attack_sent | assets/audio/etd_sfx_send.ogg | gen_sfx_pack.py `attack_sent` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-ATTACK-INCOMING | SFX.attack_incoming | assets/audio/etd_sfx_attack_incoming.ogg | gen_sfx_pack.py `attack_incoming` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-BOSS-WAVE | SFX.boss_wave | assets/audio/etd_sfx_boss_wave.ogg | gen_sfx_pack.py `boss_wave` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-VICTORY-STING | SFX.victory | assets/audio/etd_sting_victory.ogg | gen_sfx_pack.py `victory` | Original, owned by KASStudio | | Awaiting upload by KASStudio |
+| SFX-DEFEAT-STING | SFX.defeat | assets/audio/etd_sting_defeat.ogg | gen_sfx_pack.py `defeat` | Original, owned by KASStudio | | Awaiting upload by KASStudio |

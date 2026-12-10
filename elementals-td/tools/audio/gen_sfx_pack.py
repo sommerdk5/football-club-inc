@@ -138,11 +138,11 @@ def place_earth():
     n = len(b.x)
     t = tvec(n)
     drop = np.sin(E.phase_of(42 + 40 * np.exp(-t / 0.05), n)) * env_ar(n, 0, 0.002, 0.18)
-    b.add(drop, 0, 0.9)
+    b.add(np.tanh(3.0 * drop) * 0.8 + 0.4 * drop, 0, 0.9)  # saturated: odd harmonics carry the weight on phones
     b.add(E.bandpass(E.noise(n, 31), 40, 400) * env_ar(n, 0, 0.002, 0.06), 0, 0.7)
-    b.add(E.grains(n, 700, 32, 900, 3500, env=np.exp(-t / 0.06)), 0, 0.6)
+    b.add(E.grains(n, 700, 32, 900, 3500, env=np.exp(-t / 0.06)), 0, 0.35)
     settle = E.grains(n, 120, 33, 700, 3000, grain=0.005, env=np.exp(-np.maximum(t - 0.12, 0) / 0.12) * (t > 0.1))
-    b.add(settle, 0, 0.35)
+    b.add(settle, 0, 0.22)
     b.add(E.strings(hz("D2"), 0.3, 1.0, attack=0.01, release=0.15, harm=12), 0.02, 0.5)
     b.add(E.bass(hz("D2"), 0.3, 0.8, bright=1.0), 0.0, 0.35)
     return b.out(ROOM, 0.2)
@@ -198,8 +198,9 @@ def attack_earth():
     b = Buf(0.28)
     n = len(b.x)
     t = tvec(n)
-    b.add(np.sin(E.phase_of(65 + 75 * np.exp(-t / 0.03), n)) * env_ar(n, 0, 0.002, 0.08), 0, 0.8)
-    b.add(E.grains(n, 900, 71, 900, 3500, grain=0.005, env=np.exp(-t / 0.025)), 0, 0.5)
+    thump = np.sin(E.phase_of(65 + 75 * np.exp(-t / 0.03), n)) * env_ar(n, 0, 0.002, 0.08)
+    b.add(np.tanh(3.0 * thump) * 0.8 + 0.4 * thump, 0, 0.8)
+    b.add(E.grains(n, 900, 71, 900, 3500, grain=0.005, env=np.exp(-t / 0.025)), 0, 0.3)
     b.add(E.bandpass(E.noise(n, 72), 60, 500) * env_ar(n, 0, 0.002, 0.04), 0, 0.5)
     return trim(b.x)
 
@@ -340,15 +341,15 @@ def defeat():
 # Extra low-end trim for the heavy sounds so phone speakers (little below ~150 Hz) still carry them.
 PHONE_EQ = dict(hp=70, low_shelf=(220, -7.0), high_shelf=(2500, 3.0))
 
-PACK = [  # (output file, generator, category[, eq override])
+PACK = [  # (output file, generator, category[, eq override[, max peak limiting dB (default 3)]])
     ("etd_sfx_ui_click", ui_click, "ui"),
     ("etd_sfx_place_fire", place_fire, "fb"),
     ("etd_sfx_place_water", place_water, "fb"),
-    ("etd_sfx_place_earth", place_earth, "fb", PHONE_EQ),
+    ("etd_sfx_place_earth", place_earth, "fb", PHONE_EQ, 6.0),
     ("etd_sfx_place_air", place_air, "fb"),
     ("etd_sfx_attack_fire", attack_fire, "cmb"),
     ("etd_sfx_attack_water", attack_water, "cmb"),
-    ("etd_sfx_attack_earth", attack_earth, "cmb", PHONE_EQ),
+    ("etd_sfx_attack_earth", attack_earth, "cmb", PHONE_EQ, 6.0),
     ("etd_sfx_attack_air", attack_air, "cmb"),
     ("etd_sfx_upgrade", upgrade, "fb"),
     ("etd_sfx_sell", sell, "fb"),
@@ -368,7 +369,7 @@ def main(only):
         metric, target, tp = CATS[cat]
         eq = entry[3] if len(entry) > 3 else dict(hp=45, low_shelf=(140, -2.0), high_shelf=(3000, 2.0))
         x = E.eq(fn(), **eq)
-        m = E.master(x, name, metric, target, tp, quality=4)
+        m = E.master(x, name, metric, target, tp, quality=4, max_limit_db=entry[4] if len(entry) > 4 else 3.0)
         print(E.report_line(name, m, metric, target))
 
 
