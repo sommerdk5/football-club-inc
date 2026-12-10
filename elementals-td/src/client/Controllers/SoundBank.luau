@@ -139,15 +139,15 @@ SoundBank.SFX = {
 	sell = sfx("SFX-SELL", 2, { volume = 0.6 }),
 	attack_sent = sfx("SFX-SEND", 2, { volume = 0.65, minGap = 0.15 }),
 	income = sfx("SFX-INCOME", 2, { volume = 0.55, minGap = 0.5 }),
-	wave_clear = sfx("SFX-WAVE-CLEAR", 2, { volume = 0.5, minGap = 0.5 }),
+	wave_clear = sfx("SFX-WAVE-CLEAR", 1, { volume = 0.5, minGap = 0.5, ids = { "rbxassetid://89562159715838" } }),
 
 	-- Waves / threats (critical information; always duplicated visually by the HUD)
-	wave_start = sfx("SFX-WAVE-START", 2, { volume = 0.7, voices = 1, minGap = 1, priority = 3, duck = 0.7, duckHold = 1.2 }),
+	wave_start = sfx("SFX-WAVE-START", 1, { ids = { "rbxassetid://116896620079631" }, volume = 0.7, voices = 1, minGap = 1, priority = 3, duck = 0.7, duckHold = 1.2 }),
 	boss_wave = sfx("SFX-BOSS-WAVE", 1, { volume = 0.8, voices = 1, minGap = 1, priority = 3, pitch = { 1, 1 }, duck = 0.4, duckHold = 2.5 }),
 	countdown_tick = sfx("SFX-COUNTDOWN", 2, { volume = 0.45, voices = 1, minGap = 0.5, priority = 2, pitch = { 1, 1 } }),
 	attack_incoming = sfx("SFX-ATTACK-INCOMING", 1, { volume = 0.7, voices = 1, minGap = 2, priority = 3, pitch = { 1, 1 }, duck = 0.6, duckHold = 1.5 }),
 	attack_arrived = sfx("SFX-ATTACK-ARRIVED", 2, { volume = 0.6, voices = 1, minGap = 1.5, priority = 2 }),
-	leak = sfx("SFX-LIFE-LOST", 3, { volume = 0.6, voices = 2, minGap = 0.12, perSecond = 4, priority = 3 }),
+	leak = sfx("SFX-LIFE-LOST", 1, { ids = { "rbxassetid://102536017667700" }, volume = 0.6, voices = 2, minGap = 0.12, perSecond = 4, priority = 3 }),
 	lives_low = sfx("SFX-LIVES-LOW", 1, { volume = 0.7, voices = 1, minGap = 20, priority = 3, pitch = { 1, 1 }, duck = 0.6, duckHold = 2 }),
 	opponent_eliminated = sfx("SFX-OPP-ELIMINATED", 1, { volume = 0.55, voices = 1, minGap = 1, priority = 2 }),
 	eliminated = sfx("SFX-ELIMINATED", 1, { volume = 0.8, voices = 1, minGap = 5, priority = 3, pitch = { 1, 1 }, duck = 0.2, duckHold = 2 }),

@@ -193,6 +193,6 @@ every future imported visual asset, logo, icon set or font.
 
 | Ref | SoundBank key | File | Source | Rights | Asset id | Status |
 |---|---|---|---|---|---|---|
-| SFX-WAVE-START | wave_start | assets/audio/etd_wave_start.ogg | Synthesised by tools/audio/gen_sfx.py (oscillators + noise, no samples) | Original, owned by KASStudio | – | Awaiting upload by KASStudio |
-| SFX-LIFE-LOST | leak | assets/audio/etd_life_lost.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | – | Awaiting upload by KASStudio |
-| SFX-WAVE-CLEAR | wave_clear | assets/audio/etd_wave_clear.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | – | Awaiting upload by KASStudio |
+| SFX-WAVE-START | wave_start | assets/audio/etd_wave_start.ogg | Synthesised by tools/audio/gen_sfx.py (oscillators + noise, no samples) | Original, owned by KASStudio | 116896620079631 | Cleared – uploaded by KASStudio 10 Dec |
+| SFX-LIFE-LOST | leak | assets/audio/etd_life_lost.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | 102536017667700 | Cleared – uploaded by KASStudio 10 Dec |
+| SFX-WAVE-CLEAR | wave_clear | assets/audio/etd_wave_clear.ogg | Synthesised by tools/audio/gen_sfx.py | Original, owned by KASStudio | 89562159715838 | Cleared – uploaded by KASStudio 10 Dec |
