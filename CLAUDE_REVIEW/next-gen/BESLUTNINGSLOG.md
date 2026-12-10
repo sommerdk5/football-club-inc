@@ -580,3 +580,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Tabel v2: App Functionality kun hvor UMP/RevenueCat angiver det; Developer's Advertising tilføjet (GMA); Diagnostics Linked=No. Tidligere påstand om tracking-domæner trukket tilbage (GMA-manifestet har ingen).
 - Device ID: GMA-manifest tracking=true; vores konfiguration (ingen ATT, intet IDFA, NPA) → anbefalet Tracking=No. Googles interne brug af IDFV **IKKE VERIFICERET**. Status: **AFVENTER EJER**.
 - Ejer godkendte: China mainland fravælges; supporttilføjelsen (ordlyd rettet til "cannot open a mail app", fallback set på enhed ved røgtest pkt. 5); screenshot-plan fil 49. Status: **GODKENDT**.
+
+## 2026-12-12 – Tracking-dossier og tabel v3
+- Tracking = No for Device ID: dokumenteret for alt, vi kontrollerer (intet ATT/IDFA, NPA, ingen mediation, IDFV tilladt efter Apple). Googles serverpraksis **IKKE VERIFICERBAR**. Anbefaling A (No, build 10). Status: **AFVENTER EJER** (ejer har på forhånd godkendt No, hvis dokumenteret).
+- Publisher first-party ID er aktivt som standard i build 10: ikke tracking (udviklerbundet); slås fra i 2.0.1 som skærpelse. Status: **UDSKUDT** (2.0.1).
+- Developer's Advertising or Marketing: deklareres ikke, forudsat ejeren bekræfter ingen house ads og ingen koblet Google Ads-kampagne. Status: **AFVENTER EJER**.
