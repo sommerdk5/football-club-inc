@@ -22,8 +22,8 @@
 --
 -- Readability rules: nothing on or over a board; nothing taller than 2 studs within 6 studs
 -- south of a board (camera side); trees start >= 14 studs outside the terrace.
--- Part budget (estimates; the real count is the ETD_Env attribute Parts): high ~ 470 on a lobby
--- server (field ~ 330, lobby ~ 140), ~ 370 on a match server; low ~ 170 / ~ 120.
+-- Part budget (estimates; the real count is the ETD_Env attribute Parts): high ~ 460 on a lobby
+-- server (field ~ 320, lobby ~ 140), ~ 360 on a match server; low ~ 165 / ~ 130.
 -- See docs/alpha/01_visual_world.md.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -341,7 +341,7 @@ local function buildField(parent: Instance, mode: string, lobbyCenter: Vector3?,
 		end
 		if lobbyCenter then
 			-- Studio / lobby servers: keep the lobby arena and its approach free.
-			if p.Z < -70 and math.abs(p.X - lobbyCenter.X) < 190 then
+			if p.Z < z0 - 46 and math.abs(p.X - lobbyCenter.X) < 190 then
 				return false
 			end
 		end
@@ -429,7 +429,8 @@ local function buildLobby(parent: Instance, c: Vector3, rng: Random)
 		end
 	end
 
-	-- Ring of trees outside the rim (not towards the board field: z > -70 is the field side).
+	-- Ring of trees outside the rim (not towards the board field, which lies south of the lobby).
+	local _, _, fz0 = fieldRect()
 	local trees = sub(f, "Trees")
 	local n = if low then 14 else 26
 	for i = 1, n do
@@ -438,7 +439,7 @@ local function buildLobby(parent: Instance, c: Vector3, rng: Random)
 		local p = c + Vector3.new(math.sin(a) * r, 0, -math.cos(a) * r)
 		local outside = math.abs(p.X - c.X) > half + 10 or math.abs(p.Z - c.Z) > half + 10
 		local titleSign = math.abs(p.X - c.X) < 50 and p.Z < c.Z - half
-		if outside and not titleSign and p.Z < -70 then
+		if outside and not titleSign and p.Z < fz0 - 46 then
 			tree(p, rng, trees)
 		end
 	end
