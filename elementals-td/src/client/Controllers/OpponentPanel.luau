@@ -2,14 +2,37 @@
 -- Decision 39). Tapping an opponent inspects that board (camera + MatchCommand "view") and makes
 -- it the attack target. "My maze" returns to the own board. The header says whether the match is
 -- ranked (owner decision O-4).
+--
+-- Alpha style pass (Track 4): each row has a lives bar (share of the start lives, green -> red),
+-- a status pill on the right (Watching / Target / Offline / Out #n), a coloured edge for the
+-- watched (blue) and targeted (red) board, and dimmed eliminated players; the "My maze" button
+-- is a full Ui.TAP target on touch. Texts and colours are only written when they change.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+
 local Ui = require(script.Parent.Ui)
 
 local OpponentPanel = {}
 
+local ROW_H = 66
+
+type Row = {
+	button: TextButton,
+	stroke: UIStroke,
+	edge: Frame,
+	name: TextLabel,
+	detail: TextLabel,
+	pill: TextLabel,
+	barFill: Frame,
+}
+
 local ctx: any
 local panel: Frame
 local list: ScrollingFrame
-local rows: { [string]: any } = {}
+local mazeButton: TextButton
+local rows: { [string]: Row } = {}
 local title: TextLabel
 
 -- Also used by the "Watch" button of the attack-sent toast (Hud).
@@ -31,23 +54,71 @@ end
 
 OpponentPanel.inspect = inspect
 
-local function ensureRow(id: string, order: number)
+local function setText(l: TextLabel, text: string)
+	if l.Text ~= text then
+		l.Text = text
+	end
+end
+
+local function ensureRow(id: string, order: number): Row
 	local r = rows[id]
 	if r then
 		r.button.LayoutOrder = order
 		return r
 	end
 	local b = Ui.button(list, "", {
-		Size = UDim2.new(1, -8, 0, 58),
-		BackgroundColor3 = Ui.Theme.panel,
+		Size = UDim2.new(1, -8, 0, ROW_H),
+		Variant = "surface",
 		LayoutOrder = order,
 	}, function()
 		inspect(id)
 	end)
 	local stroke = Ui.stroke(b, Ui.Theme.stroke, 1)
-	local name = Ui.label(b, "", { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 24), Font = Ui.FONT_BOLD, TextSize = 16 })
-	local detail = Ui.label(b, "", { Position = UDim2.fromOffset(10, 28), Size = UDim2.new(1, -20, 0, 22), TextSize = 14, TextColor3 = Ui.Theme.textDim })
-	r = { button = b, stroke = stroke, name = name, detail = detail }
+	local edge = Ui.make("Frame", {
+		Position = UDim2.fromOffset(3, 8),
+		Size = UDim2.new(0, 4, 1, -16),
+		BackgroundColor3 = Ui.Theme.accent,
+		BorderSizePixel = 0,
+		Visible = false,
+	}, b)
+	Ui.corner(edge, 2)
+	local name = Ui.label(b, "", {
+		Position = UDim2.fromOffset(12, 5),
+		Size = UDim2.new(1, -(12 + 108), 0, 22),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.label,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	local detail = Ui.label(b, "", {
+		Position = UDim2.fromOffset(12, 27),
+		Size = UDim2.new(1, -24, 0, 18),
+		TextSize = Ui.Type.small + 1,
+		TextColor3 = Ui.Theme.textDim,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	local pill = Ui.pill(b, "", Ui.Theme.accent, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0, 6),
+		Size = UDim2.fromOffset(96, 20),
+		TextSize = 11,
+		Visible = false,
+	})
+	local barBg = Ui.make("Frame", {
+		Position = UDim2.new(0, 12, 1, -14),
+		Size = UDim2.new(1, -24, 0, 6),
+		BackgroundColor3 = Ui.Theme.stroke,
+		BorderSizePixel = 0,
+	}, b)
+	Ui.corner(barBg, 3)
+	local barFill = Ui.make("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Ui.Theme.good,
+		BorderSizePixel = 0,
+	}, barBg)
+	Ui.corner(barFill, 3)
+	r = { button = b, stroke = stroke, edge = edge, name = name, detail = detail, pill = pill, barFill = barFill }
 	rows[id] = r
 	return r
 end
@@ -55,6 +126,7 @@ end
 local function refresh()
 	local S = ctx.State
 	local seen = {}
+	local startLives = math.max(1, Config.Match.startLives or 50)
 	for i, id in S.order do
 		local p = S.players[id]
 		if p then
@@ -68,21 +140,41 @@ local function refresh()
 			if p.isBot then
 				table.insert(tags, Ui.t("BOT", nil, "Bot"))
 			end
-			r.name.Text = p.name .. (if #tags > 0 then "  (" .. table.concat(tags, ", ") .. ")" else "")
-			local status
-			if p.eliminated then
-				status = Ui.t("STATUS_ELIMINATED", { p = p.placement or "?" }, "Out - #{p}")
-			elseif p.connected == false then
-				status = Ui.t("STATUS_DISCONNECTED", nil, "Disconnected")
-			else
-				status = "💖 " .. tostring(p.lives) .. "   " .. Ui.t("INCOME") .. " +" .. Ui.formatNumber(p.income or 0)
-			end
-			r.detail.Text = status
+			setText(r.name, p.name .. (if #tags > 0 then "  (" .. table.concat(tags, ", ") .. ")" else ""))
+			local lives = p.lives or 0
+			setText(r.detail, "💖 " .. tostring(lives) .. "   📈 " .. Ui.t("INCOME") .. " +" .. Ui.formatNumber(p.income or 0))
+			local frac = if p.eliminated then 0 else math.clamp(lives / startLives, 0, 1)
+			r.barFill.Size = UDim2.fromScale(math.max(0.02, frac), 1)
+			r.barFill.BackgroundColor3 = Ui.Theme.bad:Lerp(Ui.Theme.good, frac)
 			local viewing = (S.viewing == id) or (me and S.viewing == nil)
-			local targeted = S.target == id
+			local targeted = not me and S.target == id
+			-- Status pill: the most important state wins.
+			local pillText, pillColor = nil, nil
+			if p.eliminated then
+				pillText, pillColor = Ui.t("STATUS_ELIMINATED", { p = p.placement or "?" }, "Out - #{p}"), Ui.Theme.textDim
+			elseif p.connected == false then
+				pillText, pillColor = Ui.t("STATUS_DISCONNECTED", nil, "Disconnected"), Ui.Theme.warn
+			elseif targeted then
+				pillText, pillColor = Ui.t("OP_TARGET", nil, "Target"), Ui.Theme.bad
+			elseif viewing and not me then
+				pillText, pillColor = Ui.t("OP_WATCHING", nil, "Watching"), Ui.Theme.accent
+			end
+			r.pill.Visible = pillText ~= nil
+			if pillText then
+				setText(r.pill, pillText)
+				r.pill.BackgroundColor3 = pillColor
+				r.pill.TextColor3 = Ui.onColor(pillColor)
+			end
+			local edgeColor = if viewing then Ui.Theme.accent elseif targeted then Ui.Theme.bad else nil
+			r.edge.Visible = edgeColor ~= nil
+			if edgeColor then
+				r.edge.BackgroundColor3 = edgeColor
+			end
 			r.stroke.Color = if viewing then Ui.Theme.accent elseif targeted then Ui.Theme.bad else Ui.Theme.stroke
-			r.stroke.Thickness = if viewing or targeted then 3 else 1
+			r.stroke.Thickness = if viewing or targeted then 2 else 1
+			r.button.BackgroundColor3 = if me then Ui.Theme.selectedBg else Ui.Theme.panel
 			r.button.BackgroundTransparency = if p.eliminated then 0.5 else 0
+			r.name.TextTransparency = if p.eliminated then 0.4 else 0
 		end
 	end
 	for id, r in rows do
@@ -100,28 +192,28 @@ function OpponentPanel.start(c)
 	title = Ui.label(panel, Ui.t("PLAYERS", nil, "Players"), {
 		Size = UDim2.new(1, -128, 0, 26),
 		Font = Ui.FONT_BOLD,
-		TextSize = 18,
+		TextSize = Ui.Type.title - 2,
+		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	Ui.button(panel, Ui.t("MY_MAZE"), {
+	mazeButton = Ui.button(panel, Ui.t("MY_MAZE"), {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(120, 44),
-		TextSize = 15,
+		TextSize = Ui.Type.body + 1,
 	}, function()
 		inspect(ctx.State.you)
 	end)
-	list = Ui.make("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 52),
-		Size = UDim2.new(1, 0, 1, -52),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		CanvasSize = UDim2.new(),
-	}, panel)
-	Ui.list(list, false, 6)
+	list = Ui.scrollList(panel, { Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52) }, Ui.Space.sm)
 	ctx.Hud.dock("players", panel)
+
+	-- Touch: the header button is a full tap target; the list starts below it.
+	Ui.onLayout(function(L)
+		local h = if L.touch then Ui.TAP else 44
+		mazeButton.Size = UDim2.fromOffset(120, h)
+		list.Position = UDim2.fromOffset(0, h + 8)
+		list.Size = UDim2.new(1, 0, 1, -(h + 8))
+	end)
 
 	local S = ctx.State
 	S.on("init", function()

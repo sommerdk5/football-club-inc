@@ -399,8 +399,9 @@ function TowerMenu.start(c)
 			local l = Ui.label(row, "", common)
 			l.Position = UDim2.new(x, 6, 0, 0)
 			l.Size = UDim2.new(w, -6, 1, 0)
+			local target: any = l
 			for p, v in props do
-				(l :: any)[p] = v
+				target[p] = v
 			end
 			return l
 		end

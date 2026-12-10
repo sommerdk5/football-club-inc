@@ -86,6 +86,21 @@ local lowQuality = false
 local active: { [number]: any } = {} -- cellKey -> full-model handle in use (for aim)
 local AIM_DEFAULT = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, 1)) -- heads face the camera side
 
+-- Idle animation / recoil (TowerModels.animate). Reused arrays only; nothing allocated per frame
+-- except the CFrame values of the moved parts.
+local IDLE_DT = 1 / 30 -- s between idle ticks
+local IDLE_MAX = 160 -- moved parts per idle tick (whole towers only; the rest stay still)
+local AIR_SPIN = 0.55 -- rad/s ring rotation
+local KICK_T = 0.14 -- s recoil duration
+local KICK_BACK = 0.28 -- studs the head moves back at the shot
+local KICK_MAX = 64
+local kickList: { any } = {}
+local kickCount = 0
+local bulkParts: { BasePart } = {}
+local bulkCFs: { CFrame } = {}
+local bulkCount = 0
+local lastIdle = 0
+
 local function part(parent: Instance?, shape: Enum.PartType, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -126,6 +141,20 @@ local C = {
 
 -- A piece leaning outwards: placed `r` studs from the centre in direction `angle` (radians,
 -- about the vertical axis), centre height `y`, top tilted outwards by `tilt` radians.
+-- Plinth colour per tier (I: L1-4 pale element tint, II: L5-9 silver, III: L10 gold); every tier
+-- keeps a hint of the element colour. Cached per element.
+local SILVER = Color3.fromRGB(196, 204, 218)
+local GOLD = Color3.fromRGB(238, 190, 64)
+local PLINTH_COL: { [string]: { Color3 } } = {}
+for el in Config.Towers.towers do
+	local c = Ui.elementColor(el)
+	PLINTH_COL[el] = { c:Lerp(WHITE, 0.7), c:Lerp(SILVER, 0.78), c:Lerp(GOLD, 0.82) }
+end
+local function tierOf(level: number): number
+	return if level >= 10 then 3 elseif level >= 5 then 2 else 1
+end
+TowerModels.tierOf = tierOf
+
 local function outward(angle: number, r: number, y: number, tilt: number): CFrame
 	return CFrame.Angles(0, angle, 0) * CFrame.new(r, y, 0) * CFrame.Angles(0, 0, -tilt)
 end
@@ -454,7 +483,10 @@ local function build(element: string): any
 	model.Name = element
 	local color = Ui.elementColor(element)
 	local h = { model = model, element = element, parts = {}, level = nil, low = nil, cf = PARK, badgeOn = false, key = nil,
-		head = nil, headOffset = CFrame.identity, headTip = 0, muzzleY = 0, aimRot = AIM_DEFAULT }
+		head = nil, headOffset = CFrame.identity, headTip = 0, muzzleY = 0, aimRot = AIM_DEFAULT,
+		-- idle animation (parallel arrays reused across level changes) and recoil
+		slot = 0, phase = 0, iN = 0, iMoves = 0, iPart = {}, iKind = {}, iY = {}, iRel = {}, iAmp = {}, iPh = {},
+		kickAt = 0, kicking = false, tier = 0 }
 
 	local plinth = part(model, PT.Block, V(PLINTH_W, PLINTH_H, PLINTH_W), PARK * PIVOT, color:Lerp(WHITE, 0.7))
 	model.PrimaryPart = plinth
@@ -514,7 +546,7 @@ local function build(element: string): any
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	Ui.corner(h.badgeLabel, 6)
-	Ui.make("UIStroke", { Color = color, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, h.badgeLabel)
+	h.badgeStroke = Ui.make("UIStroke", { Color = color, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, h.badgeLabel)
 	h.badge = badge
 	h.gui = gui
 
@@ -564,6 +596,34 @@ local function applyPieces(h: any, list: { any })
 	end
 end
 
+-- Copies the idle annotations of the piece list into the handle's reused arrays.
+local function collectIdle(h: any, list: { any })
+	local k, moves = 0, 0
+	if not lowQuality then
+		for i, s in list do
+			local kind = s.idle
+			if kind then
+				k += 1
+				h.iPart[k] = h.parts[i]
+				h.iKind[k] = kind
+				h.iY[k] = s.idleY
+				h.iRel[k] = s.idleRel
+				h.iAmp[k] = s.idleAmp
+				h.iPh[k] = if kind == IDLE_FLICKER then s.alpha else s.idlePh
+				if kind ~= IDLE_FLICKER then
+					moves += 1
+				end
+			end
+		end
+	end
+	for i = k + 1, h.iN do
+		h.iPart[i] = nil
+		h.iRel[i] = nil
+	end
+	h.iN = k
+	h.iMoves = moves
+end
+
 -- Returns a full model handle placed on `cf` (cell centre at board-surface height).
 -- `key` (TowerModels.cellKey) registers the model for aim(). The caller must call applyLevel
 -- afterwards (pieces are positioned there).
@@ -581,6 +641,10 @@ function TowerModels.acquireFull(element: string, cf: CFrame, parent: Instance, 
 	h.key = key
 	if key then
 		active[key] = h
+		h.slot = key // 1000000
+		h.phase = (key % 997) * 0.618 -- towers do not idle in lockstep
+	else
+		h.slot = 0
 	end
 	return h
 end
@@ -605,10 +669,12 @@ end
 -- variant changed; otherwise only toggles the badge.
 function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 	if h.level ~= level or h.low ~= lowQuality then
+		local prev = h.level
 		local row = Config.towerLevel(h.element, level)
 		local pips = math.clamp(row and row.pips or level, 0, 10)
 		local list, top, muzzle, head = geometry(h.element, level, lowQuality)
 		applyPieces(h, list)
+		collectIdle(h, list)
 		h.muzzleY = muzzle
 		if head then
 			local hp = h.head
@@ -635,8 +701,23 @@ function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 		h.badgeLabel.Text = text
 		h.pips.Text = PIP_TEXT[pips] or ""
 		h.badge.StudsOffsetWorldSpace = V(0, top + 0.9 - PLINTH_H / 2, 0)
+		local tier = tierOf(level)
+		if h.tier ~= tier then
+			h.tier = tier
+			local pc = PLINTH_COL[h.element]
+			if pc then
+				h.plinth.Color = pc[tier]
+			end
+			-- Badge: dark pill (I), thicker rim (II), gold pill with dark number (III).
+			h.badgeLabel.BackgroundColor3 = if tier >= 3 then Ui.Theme.gold else Ui.Theme.text
+			h.badgeLabel.TextColor3 = if tier >= 3 then Ui.Theme.text else WHITE
+			h.badgeStroke.Thickness = if tier >= 2 then 2.5 else 1.5
+		end
 		h.level = level
 		h.low = lowQuality
+		if prev ~= nil and level > prev and not lowQuality then
+			ElementFx.levelUp(h.element, level, h.cf.Position, top)
+		end
 	end
 	local on = showBadge and level >= 2
 	if h.badgeOn ~= on then
@@ -665,7 +746,89 @@ function TowerModels.aim(key: number, target: Vector3): Vector3?
 	local rot = CFrame.lookAt(Vector3.zero, dir)
 	h.aimRot = rot
 	hp.CFrame = CFrame.new(pivot) * rot * h.headOffset
+	h.kickAt = os.clock()
+	if not h.kicking and kickCount < KICK_MAX then
+		h.kicking = true
+		kickCount += 1
+		kickList[kickCount] = h
+	end
 	return pivot + dir * h.headTip + Vector3.new(0, h.headOffset.Position.Y, 0)
+end
+
+-- Per-frame head recoil (always, not in low quality) and idle animation for the focused board
+-- (`focusSlot`, only when `idleOn`: tier high, animation zoom, board on screen - decided by
+-- AttackCues). Called every frame by AttackCues.step; the idle loop runs at 30 Hz with at most
+-- IDLE_MAX moved parts (one BulkMoveTo). Cosmetic only.
+function TowerModels.animate(now: number, focusSlot: number?, idleOn: boolean?)
+	-- Recoil: the head slides back along its aim and returns (swap-remove from the kick list).
+	local i = 1
+	while i <= kickCount do
+		local h = kickList[i]
+		local hp = h.head
+		local u = (now - h.kickAt) / KICK_T
+		local live = h.level ~= nil and hp ~= nil and hp.Parent ~= nil and not lowQuality
+		if live then
+			local pivot = h.cf * CFrame.new(0, h.muzzleY, 0)
+			if u >= 1 then
+				hp.CFrame = pivot * h.aimRot * h.headOffset
+			else
+				hp.CFrame = pivot * h.aimRot * CFrame.new(0, 0, KICK_BACK * (1 - u) * (1 - u)) * h.headOffset
+			end
+		end
+		if not live or u >= 1 then
+			h.kicking = false
+			kickList[i] = kickList[kickCount]
+			kickList[kickCount] = nil
+			kickCount -= 1
+		else
+			i += 1
+		end
+	end
+
+	if lowQuality or not idleOn or not focusSlot or now - lastIdle < IDLE_DT then
+		return
+	end
+	lastIdle = now
+	local n = 0
+	for _, h in active do
+		local k = h.iN
+		if k > 0 and h.slot == focusSlot and h.level ~= nil and not h.low and n + h.iMoves <= IDLE_MAX then
+			local ph = h.phase
+			local spinBase: CFrame? = nil
+			for j = 1, k do
+				local kind = h.iKind[j]
+				local p = h.iPart[j]
+				if kind == IDLE_FLICKER then
+					p.Transparency = h.iPh[j] + h.iAmp[j] * (0.5 + 0.5 * math.sin(now * 11 + ph) * math.sin(now * 4.3 + ph * 2))
+				else
+					local cf: CFrame
+					if kind == IDLE_SPIN then
+						local base = spinBase
+						if not base then
+							base = h.cf * CFrame.new(0, h.iY[j], 0) * CFrame.Angles(0, 0, now * AIR_SPIN + ph)
+							spinBase = base
+						end
+						cf = (base :: CFrame) * h.iRel[j]
+					elseif kind == IDLE_BOB then
+						cf = h.cf * CFrame.new(0, h.iY[j] + h.iAmp[j] * math.sin(now * 1.8 + ph + h.iPh[j]), 0) * h.iRel[j]
+					else -- IDLE_GEM
+						cf = h.cf * CFrame.new(0, h.iY[j] + h.iAmp[j] * math.sin(now * 1.5 + ph), 0) * CFrame.Angles(0, now * 1.2 + ph, 0) * h.iRel[j]
+					end
+					n += 1
+					bulkParts[n] = p
+					bulkCFs[n] = cf
+				end
+			end
+		end
+	end
+	for j = n + 1, bulkCount do
+		bulkParts[j] = nil :: any
+		bulkCFs[j] = nil :: any
+	end
+	bulkCount = n
+	if n > 0 then
+		workspace:BulkMoveTo(bulkParts, bulkCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 end
 
 -- ===== proxies ===========================================================================
@@ -683,7 +846,8 @@ local function styleProxy(p: Part, element: string, level: number, cf: CFrame)
 		p.Shape = spec.type
 	end
 	p.Size = size
-	p.Color = Ui.elementColor(element):Lerp(WHITE, tint * 0.35)
+	local col = Ui.elementColor(element):Lerp(WHITE, tint * 0.35)
+	p.Color = if level >= 10 then col:Lerp(GOLD, 0.35) else col -- max level: gold hint
 	-- Every proxy family is oriented so its vertical extent is size.Y.
 	p.CFrame = cf * CFrame.new(0, size.Y / 2 + 0.05, 0) * spec.rot
 end

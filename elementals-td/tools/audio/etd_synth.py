@@ -444,6 +444,19 @@ def convolve(x, h, circular=False):
     return y[: len(x)]
 
 
+def eq(x, hp=40.0, low_shelf=(160.0, -3.0), high_shelf=(2800.0, 4.5), circular=False):
+    """Zero-phase tone shaping for phone speakers: high-pass rumble, trim the low end, add presence.
+    Shelves are smooth first-order-like curves (gain_db, corner Hz). Works on (n,) or (2, n)."""
+    X = x[None, :] if x.ndim == 1 else x
+    n = X.shape[1]
+    N = n if circular else int(2 ** np.ceil(np.log2(n + 8192)))
+    f = np.maximum(np.fft.rfftfreq(N, 1 / SR), 1.0)
+    g_db = low_shelf[1] / (1 + (f / low_shelf[0]) ** 2) + high_shelf[1] / (1 + (high_shelf[0] / f) ** 2)
+    H = 10 ** (g_db / 20) / (1 + (hp / f) ** 4)
+    Y = np.stack([np.fft.irfft(np.fft.rfft(c, N) * H, N)[:n] for c in X])
+    return Y[0] if x.ndim == 1 else Y
+
+
 def soft_limit(x, ceiling_db=-1.5, block=64, circular=False):
     """Transparent peak limiter (offline): per-block gain = min required by the block and its
     neighbours, linearly interpolated, so no sample exceeds the ceiling. Works on (n,) or (2, n)."""

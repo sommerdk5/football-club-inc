@@ -11,15 +11,20 @@
 --     (default.project.json); here only the quality toggles: low quality disables Bloom and
 --     SunRays and builds no clouds.
 --
--- Quality (Quality.luau): high = full scenery; low = reduced scenery (no flowers, banners,
--- clouds, particles or glass; single-canopy trees, fewer of them; no shadows from scenery).
--- Rebuilt once when the quality changes (debounced). Everything is static, built once, anchored,
+-- Quality tiers (Quality.luau, Track 10):
+--   high   = full scenery + extras (sparkle particles, clouds, SunRays, Bloom).
+--   medium = full scenery geometry, no extras except Bloom (no particles, clouds, SunRays).
+--   low    = reduced scenery (no flowers, banners, glass or transparency; single-canopy trees,
+--            fewer of them; no shadows from scenery), no Bloom/SunRays/clouds/particles.
+-- Rebuilt once when the tier changes (debounced). Everything is static, built once, anchored,
 -- CanCollide/CanQuery/CanTouch false, except a few lobby garden pieces that collide with the
 -- local avatar (client parts collide with the client-simulated character).
 --
 -- Readability rules: nothing on or over a board; nothing taller than 2 studs within 6 studs
 -- south of a board (camera side); trees start >= 14 studs outside the terrace.
--- Part budget: high ~ 330 (field ~ 190, lobby ~ 140), low ~ 150. See docs/alpha/01_visual_world.md.
+-- Part budget (estimates; the real count is the ETD_Env attribute Parts): high ~ 470 on a lobby
+-- server (field ~ 330, lobby ~ 140), ~ 370 on a match server; low ~ 170 / ~ 120.
+-- See docs/alpha/01_visual_world.md.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -53,13 +58,22 @@ local FLOWERS = {
 	Color3.fromRGB(240, 130, 210),
 	Color3.fromRGB(255, 255, 255),
 }
-local ELEMENT_COLOR = { Fire = FIRE, Water = WATER, Earth = EARTH, Air = AIR }
 
 local folder: Folder? = nil
 local clouds: Instance? = nil
-local builtLow: boolean? = nil
+local builtTier: string? = nil
 local rebuildQueued = false
-local low = false -- quality of the build in progress (read by the helpers)
+local low = false -- reduced geometry (tier "low"); read by the helpers during a build
+local extras = true -- eye candy (tier "high"): particles, clouds, SunRays
+
+-- Current tier; tolerant of the older two-level Quality API (no `tier` field).
+local function currentTier(): string
+	local t = (Quality :: any).tier
+	if type(t) == "string" then
+		return t
+	end
+	return if Quality.isLow() then "low" else "high"
+end
 
 -- ===== helpers ===========================================================================
 
@@ -103,8 +117,9 @@ local function sub(parent: Instance, name: string): Folder
 	return f
 end
 
+-- Vertical-axis cylinder (disc) whose top is `top` studs above `at`.
 local function discCF(at: Vector3, top: number, thick: number): CFrame
-	return CFrame.new(at.X, top - thick / 2, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
+	return CFrame.new(at.X, at.Y + top - thick / 2, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
 end
 
 -- ===== props =============================================================================
@@ -112,7 +127,7 @@ end
 local function tree(at: Vector3, rng: Random, parent: Instance)
 	local h = rng:NextNumber(5.5, 9)
 	local d = rng:NextNumber(6.5, 10)
-	local leaves = LEAVES[rng:NextInteger(1, if rng:NextNumber() < 0.15 then 4 else 3)]
+	local leaves = if rng:NextNumber() < 0.12 then LEAVES[4] else LEAVES[rng:NextInteger(1, 3)]
 	make({
 		Name = "Trunk",
 		Shape = Enum.PartType.Cylinder,
@@ -131,7 +146,8 @@ local function tree(at: Vector3, rng: Random, parent: Instance)
 	}, parent))
 	if not low then
 		local s = d * 0.62
-		local off = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)).Unit * d * 0.35
+		local a = rng:NextNumber(0, math.pi * 2)
+		local off = Vector3.new(math.cos(a), 0, math.sin(a)) * d * 0.35
 		make({
 			Name = "Canopy2",
 			Shape = Enum.PartType.Ball,
@@ -172,7 +188,7 @@ local function flowers(at: Vector3, radius: number, count: number, rng: Random, 
 end
 
 local function sparkle(p: BasePart, color: Color3)
-	if low then
+	if not extras then
 		return
 	end
 	local e = Instance.new("ParticleEmitter") -- default built-in sparkle texture, no asset id
@@ -195,7 +211,6 @@ local function shrine(element: string, at: Vector3, s: number, collide: boolean,
 		shadow(p)
 		return if collide then solid(p) else p
 	end
-	local color = ELEMENT_COLOR[element]
 	if element == "Fire" then
 		body(make({ Name = "Base", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2 * s, 9 * s, 9 * s), CFrame = discCF(at, 1.2 * s, 1.2 * s), Color = BASALT, Material = Enum.Material.Slate }, f))
 		body(make({ Name = "Brazier", Size = Vector3.new(4.5 * s, 2.4 * s, 4.5 * s), Position = at + Vector3.new(0, 2.4 * s, 0), Color = BASALT, Material = Enum.Material.Slate }, f))
@@ -228,7 +243,7 @@ local function shrine(element: string, at: Vector3, s: number, collide: boolean,
 		local core = make({ Name = "Core", Shape = Enum.PartType.Ball, Size = Vector3.new(1.4 * s, 1.4 * s, 1.4 * s), Position = at + Vector3.new(0, 8.6 * s, 0), Color = Color3.fromRGB(170, 220, 255), Material = Enum.Material.Neon }, f)
 		sparkle(core, Color3.fromRGB(230, 245, 255))
 		if not low then
-			make({ Name = "Halo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25 * s, 4.2 * s, 4.2 * s), CFrame = discCF(at + Vector3.new(0, 0, 0), 6.2 * s, 0.25 * s), Color = AIR, Material = Enum.Material.Glass, Transparency = 0.5 }, f)
+			make({ Name = "Halo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25 * s, 4.2 * s, 4.2 * s), CFrame = discCF(at, 6.2 * s, 0.25 * s), Color = AIR, Material = Enum.Material.Glass, Transparency = 0.5 }, f)
 		end
 	end
 end
@@ -381,7 +396,7 @@ local function buildLobby(parent: Instance, c: Vector3, rng: Random)
 			Name = "Lawn",
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(0.2, 30, 30),
-			CFrame = discCF(at, top + 0.12, 0.2),
+			CFrame = discCF(at, 0.12, 0.2),
 			Color = Color3.fromRGB(120, 204, 96),
 			Material = Enum.Material.Grass,
 		}, gf)
@@ -433,12 +448,14 @@ end
 
 local function applyLighting()
 	for _, e in Lighting:GetChildren() do
-		if e:IsA("BloomEffect") or e:IsA("SunRaysEffect") then
+		if e:IsA("BloomEffect") then
 			e.Enabled = not low
+		elseif e:IsA("SunRaysEffect") then
+			e.Enabled = extras
 		end
 	end
 	local terrain = workspace:FindFirstChildOfClass("Terrain")
-	if low then
+	if not extras then
 		if clouds then
 			clouds:Destroy()
 			clouds = nil
@@ -455,11 +472,13 @@ local function applyLighting()
 end
 
 local function build(world: Instance)
-	low = Quality.isLow()
-	if builtLow == low then
+	local tier = currentTier()
+	if builtTier == tier then
 		return
 	end
-	builtLow = low
+	builtTier = tier
+	low = tier == "low"
+	extras = tier == "high"
 	if folder then
 		folder:Destroy()
 		folder = nil
@@ -481,9 +500,10 @@ local function build(world: Instance)
 	if lc then
 		buildLobby(root, lc, rng)
 	end
-	root:SetAttribute("Quality", if low then "low" else "high")
+	root:SetAttribute("Quality", tier)
 	root.Parent = workspace
 	folder = root
+	root:SetAttribute("Parts", Environment.partCount())
 end
 
 function Environment.start(_ctx: any)
@@ -494,7 +514,7 @@ function Environment.start(_ctx: any)
 			return
 		end
 		build(world)
-		Quality.onChanged(function()
+		local function queue()
 			if rebuildQueued then
 				return
 			end
@@ -503,7 +523,13 @@ function Environment.start(_ctx: any)
 				rebuildQueued = false
 				build(world)
 			end)
-		end)
+		end
+		local q: any = Quality
+		if type(q.onTierChanged) == "function" then
+			q.onTierChanged(queue)
+		else
+			Quality.onChanged(queue)
+		end
 	end)
 end
 

@@ -26,7 +26,7 @@ Progression.FLAGS = {
 -- ===== Template ============================================================================
 
 function Progression.defaultSettings(): any
-	return { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMuted = false, tutorialSeen = false }
+	return { musicVolume = 0.5, sfxVolume = 0.8, musicMuted = false, sfxMuted = false, tutorialSeen = false, matchTipsSeen = false }
 end
 
 local function defaultFav(): any
@@ -150,7 +150,16 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 	[2] = function(data)
 		-- v3 adds history (empty: older matches were never stored per match) and the lifetime
 		-- fields wavesSurvived / mostWaves / aborted / firstPlayed / lastPlayed (start at 0).
-		-- Every v2 field keeps its value.
+		-- Every v2 field keeps its value. Players who already played a match skip the in-match tips
+		-- (matchTipsSeen, Track 11); new players get them.
+		if type(data.stats) == "table" and (tonumber(data.stats.matchesPlayed) or 0) >= 1 then
+			if type(data.settings) ~= "table" then
+				data.settings = {}
+			end
+			if data.settings.matchTipsSeen == nil then
+				data.settings.matchTipsSeen = true
+			end
+		end
 		return data
 	end,
 }

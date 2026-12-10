@@ -217,4 +217,7 @@ return {
 	TIP_BOSS = "Next wave is a BOSS! Bosses are tough and cost 5 or more lives if they escape. Upgrade towers along the path.",
 	TIP_INSPECT = "Open Players (👥) and pick an opponent to watch their maze and see their lives. My maze (🏠) brings you back.",
 	TIP_FINAL = "That's the basics! Build, upgrade or attack - the last player standing wins. Good luck!",
+	-- [Track 10] Touch confirm-to-place (InputController). ASCII + Latin-1 only.
+	TAP_AGAIN_TO_BUILD = "Tap again to build · {cost} gold",
+	TAP_AGAIN_TO_BUILD_ROW = "Tap again: {n} towers · {cost} gold",
 }

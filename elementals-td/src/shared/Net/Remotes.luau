@@ -15,7 +15,7 @@ Remotes.C2S = table.freeze({
 	LobbyStart = "LobbyStart", -- () host only
 	LobbyStartSolo = "LobbyStartSolo", -- ({ ai: number (0..9), difficulty: string } | { ai: { string } } per-bot difficulties)
 	LobbyConfigureBox = "LobbyConfigureBox", -- host only: ({ ai: { string } }) list of difficulty names, one per AI filler seat
-	SaveSettings = "SaveSettings", -- ({ musicVolume: 0..1, sfxVolume: 0..1, musicMuted: bool, sfxMuted: bool, tutorialSeen: bool })
+	SaveSettings = "SaveSettings", -- ({ musicVolume: 0..1, sfxVolume: 0..1, musicMuted: bool, sfxMuted: bool, tutorialSeen: bool, matchTipsSeen: bool }) partial allowed
 	MatchCommand = "MatchCommand", -- ({ seq: number, type: string, ... })  see Match.command
 	MatchPostChoice = "MatchPostChoice", -- ("rematch" | "newMatch" | "lobby" | "spectate")
 	ClientReady = "ClientReady", -- ()
@@ -31,6 +31,7 @@ Remotes.S2C = table.freeze({
 	MatchResults = "MatchResults", -- (Results)
 	Notify = "Notify", -- ({ key: string, params: {}? })  localised toast
 	ProfileSettings = "ProfileSettings", -- (same shape as SaveSettings) sent once the profile is loaded
+	ProfileSummary = "ProfileSummary", -- (stats + last matches, see ProfileService) sent after load / after a recorded match (Track 9)
 })
 
 -- UnreliableRemoteEvents, server -> client (high-frequency, loss-tolerant)

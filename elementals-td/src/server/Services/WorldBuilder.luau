@@ -165,17 +165,20 @@ local function buildBoardFrame(slot: number, folder: Instance)
 	local mid = corner + Vector3.new(bw / 2, 0, bh / 2)
 	decor(part({
 		Name = "Plinth",
-		Size = Vector3.new(bw + 8, 0.4, bh + 8),
+		Size = Vector3.new(bw + 10, 0.4, bh + 10),
 		Position = mid + Vector3.new(0, 0.1, 0), -- top 0.3
 		Color = PLINTH,
 		Material = Enum.Material.Slate,
 	}, f))
-	local w, fh = 1.2, 0.8 -- frame width, frame top (0.3 above the plate)
+	-- Frame width, frame top (0.2 above the plate) and the gap left free between plate and
+	-- frame: BoardRenderer draws the own-board outline in that 0.5-stud band (Track 10).
+	local w, fh, gap = 1.2, 0.7, 0.6
+	local ox, oz = bw / 2 + gap + w / 2, bh / 2 + gap + w / 2
 	for _, e in {
-		{ 0, -bh / 2 - w / 2, bw + 2 * w, w },
-		{ 0, bh / 2 + w / 2, bw + 2 * w, w },
-		{ -bw / 2 - w / 2, 0, w, bh },
-		{ bw / 2 + w / 2, 0, w, bh },
+		{ 0, -oz, bw + 2 * (gap + w), w },
+		{ 0, oz, bw + 2 * (gap + w), w },
+		{ -ox, 0, w, bh + 2 * gap },
+		{ ox, 0, w, bh + 2 * gap },
 	} do
 		decor(part({
 			Name = "Rail",
@@ -189,8 +192,8 @@ local function buildBoardFrame(slot: number, folder: Instance)
 		for _, sz in { -1, 1 } do
 			decor(part({
 				Name = "CornerCap",
-				Size = Vector3.new(2, 1.1, 2),
-				Position = mid + Vector3.new(sx * (bw / 2 + w / 2), 0.55, sz * (bh / 2 + w / 2)),
+				Size = Vector3.new(2, 0.9, 2), -- top 0.4 above the plate: hides no corner cell
+				Position = mid + Vector3.new(sx * ox, 0.45, sz * oz),
 				Color = GOLD,
 				Material = Enum.Material.Metal,
 			}, f))
@@ -200,7 +203,7 @@ local function buildBoardFrame(slot: number, folder: Instance)
 	-- Entrance arch: north of the entrance cell (behind it as seen from the camera).
 	local e = Config.Match.entrance
 	local ePos = Layout.cellToWorld(slot, e[1], e[2])
-	local archZ = corner.Z - w - 1.4
+	local archZ = corner.Z - gap - w - 1.4
 	for _, sx in { -1, 1 } do
 		decor(part({
 			Name = "GatePillar",
@@ -226,10 +229,10 @@ local function buildBoardFrame(slot: number, folder: Instance)
 	}, f))
 
 	-- Exit: two short posts and a low goal strip just south of the exit cell (camera side:
-	-- 2.2 studs tall at >= 2.4 studs from the edge is below the camera ray, hides nothing).
+	-- 2.2 studs tall at >= 2.9 studs from the edge is below the camera ray, hides nothing).
 	local x = Config.Match.exit
 	local xPos = Layout.cellToWorld(slot, x[1], x[2])
-	local postZ = corner.Z + bh + w + 1.6
+	local postZ = corner.Z + bh + gap + w + 1.6
 	for _, sx in { -1, 1 } do
 		local px = xPos.X + sx * (Layout.CELL / 2 + 1.4)
 		decor(part({
@@ -250,7 +253,7 @@ local function buildBoardFrame(slot: number, folder: Instance)
 	decor(part({
 		Name = "ExitGoal",
 		Size = Vector3.new(Layout.CELL + 1.6, 0.1, 2.4),
-		Position = Vector3.new(xPos.X, 0.35, corner.Z + bh + w + 1.4),
+		Position = Vector3.new(xPos.X, 0.35, corner.Z + bh + gap + w + 1.4),
 		Color = EXIT,
 	}, f))
 end

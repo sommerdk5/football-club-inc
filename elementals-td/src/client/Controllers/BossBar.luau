@@ -4,6 +4,8 @@
 -- hpCode lets the client derive the exact max HP (MonsterStats), percent only otherwise.
 -- Several bosses: the picked one (info card) or else the oldest is shown, plus "+N more".
 -- Tapping the banner opens the boss's info card. Kept clear of the chat window (Ui.centreX).
+-- Alpha style pass (Track 4): shared tokens (colours, type scale, radii); sub-line text is only
+-- written when it changes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -94,7 +96,9 @@ local function refresh()
 	if kind == "wave" and wave then
 		sub ..= "  ·  " .. Ui.t("BOSS_FROM_WAVE", { n = wave })
 	end
-	subLabel.Text = sub
+	if subLabel.Text ~= sub then
+		subLabel.Text = sub
+	end
 	subLabel.TextColor3 = Ui.elementColor(element):Lerp(Ui.Theme.text, 0.55)
 
 	local frac = math.clamp(main.hp or 0, 0, 1)
@@ -128,7 +132,7 @@ function BossBar.start(c)
 		Size = UDim2.fromOffset(W, H),
 		Visible = false,
 	}, root)
-	Ui.corner(frame, 12)
+	Ui.corner(frame, Ui.Radius.md + 2)
 	Ui.stroke(frame, Ui.Theme.gold, 2)
 	Ui.padding(frame, 8)
 	iconHolder = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(0, 2) }, frame)
@@ -136,7 +140,7 @@ function BossBar.start(c)
 		Position = UDim2.fromOffset(54, 0),
 		Size = UDim2.new(0.5, -54, 0, 20),
 		Font = Ui.FONT_BOLD,
-		TextSize = 17,
+		TextSize = Ui.Type.button,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
@@ -152,7 +156,7 @@ function BossBar.start(c)
 	local barBg = Ui.make("Frame", {
 		Position = UDim2.fromOffset(54, 24),
 		Size = UDim2.new(1, -54, 0, 24),
-		BackgroundColor3 = Color3.fromRGB(60, 60, 72),
+		BackgroundColor3 = Ui.Theme.barBg,
 		BorderSizePixel = 0,
 	}, frame)
 	Ui.corner(barBg, 6)

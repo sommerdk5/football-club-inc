@@ -24,6 +24,7 @@
 --     while fewer than SPARE parts are free, so the essential bolt/impact always has a part;
 --   * five ParticleEmitters (built-in rbxasset:// textures only) on five invisible anchors, used
 --     only through :Emit(n) - never Enabled - and capped by a token bucket (PARTICLE_RATE per s);
+--     particles only on the Quality tier "high" (medium: parts only, low: flashes only);
 --   * live effects are parallel arrays of numbers/Vector3/CFrames (swap-remove), so the per-frame
 --     step allocates no tables or closures; the only per-frame values are the CFrames of moving
 --     pieces (unavoidable). Static pieces (bolts, lightning) are positioned once.
@@ -35,6 +36,7 @@ local Layout = require(Shared.Logic.Layout)
 
 local Ui = require(script.Parent.Ui)
 local Looks = require(script.Parent.Looks)
+local Quality = require(script.Parent.Quality)
 
 local ElementFx = {}
 
@@ -294,7 +296,7 @@ local function newEmitter(kind: number): ParticleEmitter
 end
 
 local function doEmit(kind: number, at: Vector3, count: number)
-	if low or tokens < count then
+	if low or tokens < count or not Quality.extras() then -- particles: tier "high" only
 		return
 	end
 	local a = anchors[kind]

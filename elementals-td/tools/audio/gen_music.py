@@ -116,7 +116,7 @@ def lobby():
             mix.add(E.strings(hz(p), 4 * S.spb, 1.0, attack=0.6, release=0.7, seed=bar * 3 + k), S.T(bar, 0, 0), 0.32, (-0.6, 0.0, 0.6)[k], 0.5)
         # percussion: shaker 8ths always; frame drums from bar 5
         for i in range(8):
-            mix.add(E.shaker(S.vel(0.9 if i % 2 else 0.6), seed=bar * 16 + i), S.T(bar, i * 0.5), 0.35, 0.45, 0.15)
+            mix.add(E.shaker(S.vel(0.9 if i % 2 else 0.6), seed=bar * 16 + i), S.T(bar, i * 0.5), 0.5, 0.45, 0.15)
         if bar >= 5:
             mix.add(E.frame_drum(S.vel(0.9), seed=bar), S.T(bar, 0), 0.55, -0.1, 0.2)
             if bar not in (9, 10, 11, 12):
@@ -142,7 +142,7 @@ def lobby():
     # bars 13-16: gentle flute answer leading back to the top of the loop
     melody(mix, S, 13, [(0, "B4", 2), (2, "D5", 2), (4, "C#5", 2), (6, "E5", 2), (8, "F#5", 3), (12, "E5", 2)], _flute, 0.42, pan=0.15, send=0.4)
     ir = E.reverb_ir(2.4, rt_low=1.9, rt_high=0.9, seed=21)
-    return mix.render(ir)
+    return E.eq(mix.render(ir), circular=True)
 
 
 # ===== battle =================================================================================
@@ -196,9 +196,9 @@ def battle():
             mix.add(E.snare(S.vel(0.5), seed=bar * 4 + p), S.T(bar, p * s16), 0.18, 0.1, 0.2)
         for p in range(16):
             if p % 2 == 1 or sec == "B":
-                mix.add(E.shaker(S.vel(0.9 if p % 2 else 0.55), seed=bar * 32 + p), S.T(bar, p * s16), 0.28, 0.45, 0.1)
+                mix.add(E.shaker(S.vel(0.9 if p % 2 else 0.55), seed=bar * 32 + p), S.T(bar, p * s16), 0.42, 0.45, 0.1)
         for p in (2, 6, 10, 14):
-            mix.add(E.hat(S.vel(0.7), seed=bar * 64 + p), S.T(bar, p * s16), 0.2, -0.45, 0.05)
+            mix.add(E.hat(S.vel(0.7), seed=bar * 64 + p), S.T(bar, p * s16), 0.3, -0.45, 0.05)
         mix.add(E.frame_drum(S.vel(0.7), seed=bar, f=100), S.T(bar, 2.5), 0.32, -0.2, 0.15)
         # tom fills at section ends (no crash on the loop point)
         if bar in (8, 16, 24):
@@ -222,7 +222,7 @@ def battle():
         for p in V[BATTLE_PROG[bar - 1]][2][1:]:
             mix.add(E.brass(hz(p), 3.6 * S.spb, 0.45, bright=0.4, attack=0.5), S.T(bar, 0), 0.22, 0.0, 0.45)
     ir = E.reverb_ir(2.0, rt_low=1.5, rt_high=0.6, seed=31)
-    return mix.render(ir), S
+    return E.eq(mix.render(ir), circular=True), S
 
 
 def battle_stem(S):
@@ -234,9 +234,9 @@ def battle_stem(S):
     for bar, ch in enumerate(BATTLE_PROG, start=1):
         bnote, arp, pad = V[ch]
         for p in range(16):
-            mix.add(E.shaker(S.vel(1.0 if p % 4 == 0 else 0.7), seed=5000 + bar * 16 + p), S.T(bar, p * s16), 0.32, -0.5, 0.1)
+            mix.add(E.shaker(S.vel(1.0 if p % 4 == 0 else 0.7), seed=5000 + bar * 16 + p), S.T(bar, p * s16), 0.45, -0.5, 0.1)
         for p, v in ((0, 1.0), (6, 0.7), (10, 0.8), (14, 0.6)):
-            mix.add(E.frame_drum(S.vel(v), seed=bar * 7 + p, f=72, length=0.6), S.T(bar, p * s16), 0.5, 0.15, 0.25)
+            mix.add(E.frame_drum(S.vel(v), seed=bar * 7 + p, f=72, length=0.6), S.T(bar, p * s16), 0.4, 0.15, 0.25)
         root = hz(bnote) * 2
         for i, semis in enumerate([0, 7, 12, 7, 0, 7, 12, 7]):
             sig = E.strings(root * 2 ** (semis / 12), 0.16, 1.0, attack=0.008, release=0.08, harm=12, seed=bar * 8 + i)
@@ -244,7 +244,7 @@ def battle_stem(S):
         third = pad[1] if ch not in ("D", "C") else pad[0]
         mix.add(E.strings(hz(third) * 4, 4 * S.spb, 0.7, attack=0.8, release=0.6, seed=bar), S.T(bar, 0, 0), 0.22, 0.55, 0.5)
     ir = E.reverb_ir(2.0, rt_low=1.5, rt_high=0.6, seed=31)
-    return mix.render(ir)
+    return E.eq(mix.render(ir), circular=True)
 
 
 # ===== boss ===================================================================================
@@ -279,15 +279,15 @@ def boss():
         # pulsing bass, 8ths with accent
         bf = hz(bnote) * (2 if bnote[-1] == "1" else 1)
         for i in range(8):
-            mix.add(E.bass(bf, 0.4 * S.spb, S.vel(1.0 if i % 4 == 0 else 0.75), bright=1.0), S.T(bar, i * 0.5), 0.45, 0, 0.03)
+            mix.add(E.bass(bf, 0.4 * S.spb, S.vel(1.0 if i % 4 == 0 else 0.75), bright=1.0), S.T(bar, i * 0.5), 0.38, 0, 0.03)
         # taiko + kick
         for p, v in ((0, 1.0), (6, 0.6), (8, 0.85), (11, 0.5), (14, 0.65)):
-            mix.add(E.taiko(S.vel(v), seed=bar * 16 + p), S.T(bar, p * s16), 0.55, 0.1 if p % 2 else -0.1, 0.3)
+            mix.add(E.taiko(S.vel(v), seed=bar * 16 + p), S.T(bar, p * s16), 0.45, 0.1 if p % 2 else -0.1, 0.3)
         mix.add(E.kick(S.vel(0.8), seed=bar), S.T(bar, 0), 0.4, 0, 0.02)
         for p in (4, 12):
             mix.add(E.slap(S.vel(0.9), seed=bar * 3 + p), S.T(bar, p * s16), 0.38, 0.2, 0.3)
         for p in (2, 6, 10, 14):
-            mix.add(E.hat(S.vel(0.6), seed=bar * 50 + p), S.T(bar, p * s16), 0.16, -0.5, 0.05)
+            mix.add(E.hat(S.vel(0.6), seed=bar * 50 + p), S.T(bar, p * s16), 0.26, -0.5, 0.05)
         # horn stabs in section A
         if sec == "A":
             for p in pad:
@@ -311,7 +311,7 @@ def boss():
         mix.add(E.taiko(0.8, seed=700 + i, f=55), S.T(19, i), 0.35, 0, 0.3)
     melody(mix, S, 20, [(0.5, "D5", 0.25), (0.75, "F5", 0.5), (1.5, "A5", 0.5), (2.0, "D6", 1.5)], _flute, 0.45, pan=0.25, send=0.4)  # Air
     ir = E.reverb_ir(2.2, rt_low=1.7, rt_high=0.7, seed=41)
-    return mix.render(ir)
+    return E.eq(mix.render(ir), circular=True)
 
 
 # ===== main ===================================================================================

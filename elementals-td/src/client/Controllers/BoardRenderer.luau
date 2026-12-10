@@ -50,7 +50,6 @@ local BAR_ZOOM = 60 -- health bars only when the camera is closer than this (kee
 -- medium 16, low 0 - low keeps the colour tints only).
 local CULL_INTERVAL = 0.1 -- s between on-screen checks of the live boards
 local CULL_MARGIN = 12 -- studs added around a board (monster height, bars) for the check
-local TOWER_ANIM_INTERVAL = 1 / 30 -- s between TowerModels.animate calls
 local VIEW_GRACE = 4 -- s the previously inspected board keeps its full models
 local BUILD_BUDGET = { high = 0.0015, low = 0.001 } -- s per frame for tower LOD work
 local BUILD_MAX = { high = 32, low = 12 } -- tower LOD changes per frame
@@ -343,27 +342,18 @@ end
 
 -- ===== monsters ==========================================================================
 --
--- Animation hooks (alpha Track 10, for Tracks 2 and 3). Both are optional functions that the
--- model modules define on themselves; BoardRenderer looks them up each time, so no require cycle
--- and no registration call is needed. Both run only on the tier "high" (Quality.extras()), only
--- for the focused board (State.viewing or my own), only while that board is on screen and only
--- while the camera is closer than Quality.budget("animZoom") (140 studs; default zoom is 105).
---
---   MonsterModels.animOffset(h, now: number, phase: number, moving: boolean): CFrame?
---     Per frame, per rig whose Looks entry has `anim = true` (rigs without it cost nothing).
---     h = the MonsterModels handle (h.look, h.root, h.parts), phase = stable per-monster value
---     in [0, 6.3) to desynchronise rigs, moving = still interpolating towards the last snapshot
---     position. Return an offset in the rig's local space (applied as rootCFrame * offset: bob,
---     sway, waddle) or nil. Must not yield or allocate tables (CFrame values are fine); budget
---     ~1 us per call (300 rigs = 0.3 ms). When it is absent, `look.bob` keeps the built-in bob.
---     Pieces welded to the root follow automatically; moving individual pieces is not supported
---     (it would leave the one-BulkMoveTo-per-monster model).
---
---   TowerModels.animate(now: number, dt: number, slot: number)
---     At most 30 Hz (dt = time since the previous call) for the full models of board `slot`.
---     TowerModels already knows them (`active[cellKey]`; slot = key // 1000000). Use for idle
---     spin/pulse of a few accent pieces (one CFrame write per animated piece; skip heads that
---     AttackCues aims). Same no-yield / no-table rule; budget ~0.3 ms per call for 171 towers.
+-- Animation hooks (alpha Track 10 with Tracks 2 and 3):
+--   * Monster gait / lean / sway (Track 3): the root CFrame of a moving rig comes from
+--     MonsterModels.pose(look, rot, body, now, phase) - O(1), no tables - but only on the focused
+--     board (State.viewing or my own), while it is on screen and the camera is closer than
+--     Quality.budget("animZoom") (high 140, medium 110 studs; low: pose is a no-op anyway). Other
+--     boards use the plain rot + body. Settle rule unchanged: a posed rig holds its pose while
+--     settled. Bubble / ring / pick disc follow the unposed position.
+--   * Boss entrance (Track 3): MonsterModels.bossEntrance when a boss rig is created on the
+--     focused board (also as a "boss reveal" when such a board is first inspected).
+--   * Tower idle animation (Track 2): driven by AttackCues.step -> TowerModels.animate(now, slot)
+--     for the focused board. BoardRenderer.animAllowed() / BoardRenderer.boardVisible(slot) give
+--     the same tier/zoom/on-screen gate used for monsters, for Track 2 to apply there.
 
 type MRec = {
 	part: Part, -- the rig's root (bar Adornee, particles, pick)
@@ -397,8 +387,7 @@ local pickedRec: MRec? = nil -- monster with the open info card (gets a disc + a
 local setPicked: (pick: any) -> () -- defined below (onSnapshot re-resolves the pick, QA MN-1)
 local cullAt = 0 -- next on-screen check (os.clock)
 local focusSlot: number? = nil -- slot of the focused board (viewing or mine), per frame
-local animOn = false -- animation hooks allowed this frame (tier, zoom)
-local towerAnimAt = 0
+local animOn = false -- pose / idle animation allowed this frame (tier, zoom)
 local pickDisc: Part
 local PICK_COLOR = Color3.fromRGB(52, 132, 255)
 
@@ -527,11 +516,12 @@ local function acquireRig(look: any): any?
 	return h
 end
 
-local function acquireAura(size: number): Part
+local function acquireAura(size: number, color: Color3?): Part
 	local p = table.remove(freeAuras)
 	if not p then
 		p = newPart(monsterFolder, Enum.PartType.Cylinder, Looks.BOSS_AURA_COLOR, 1)
 	end
+	p.Color = color or Looks.BOSS_AURA_COLOR -- [Track 3] per-boss ring colour (pooled rings are recoloured)
 	p.Size = Vector3.new(0.12, size, size)
 	p.Material = if Quality.low then Enum.Material.SmoothPlastic else Enum.Material.Neon
 	p.Transparency = 0.35
@@ -580,6 +570,7 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 	createdThisSnapshot = 0
 	local pick = ctx.State.pickedMonster
 	local repick = false
+	local focusSlotNow = ctx.State.slotOf(ctx.State.viewing or ctx.State.you)
 	local alive = live or decoded
 	for slot, b in boards do
 		if alive[slot] == nil and b.count > 0 then
@@ -621,11 +612,14 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 						nr.to = target
 						nr.rot = look.rotDefault
 						nr.flags = -1
-						nr.aura = if look.boss then acquireAura(look.auraSize) else nil
+						nr.aura = if look.boss then acquireAura(look.auraSize, look.auraColor) else nil
 						b.active[id] = nr
 						b.count += 1
 						activeMonsters += 1
 						rec = nr
+						if look.boss and slot == focusSlotNow then
+							MonsterModels.bossEntrance(look, target - look.lift) -- [Track 3] boss flourish
+						end
 						if pick and pick.slot == slot and pick.id == id then
 							repick = true -- the card was opened before this rig existed (QA MN-1)
 						end
@@ -665,40 +659,27 @@ local function renderMonsters(now: number)
 		return
 	end
 	local n = 0
-	local extras = Quality.extras()
-	local animFn = MonsterModels.animOffset
-	if type(animFn) ~= "function" then
-		animFn = nil
-	end
+	local bobOn = Quality.extras() -- floating types bob on the high tier only (as before)
 	for _, b in boards do
 		if b.count > 0 and b.visible then
-			-- Idle motion only on the focused board within the animation zoom (tier high).
-			local animBoard = animOn and b.slot == focusSlot
+			-- Gait / lean / sway (MonsterModels.pose) only on the focused board within the
+			-- animation zoom; elsewhere the plain pose (see "Animation hooks").
+			local poseOn = animOn and b.slot == focusSlot
 			for _, rec in b.active do
 				if not rec.settled then
 					local look = rec.look
 					local a = (now - rec.t0) / rec.dur
-					local moving = a < 1
-					-- Built-in bob: high tier only, as before; replaced by the hook where it runs.
-					local hook = animBoard and animFn ~= nil and look.anim == true
-					local bob = extras and not hook and look.bob > 0
-					if not moving then
+					if a >= 1 then
 						a = 1
-						-- Reached the target: skip until the next snapshot (animated rigs keep moving).
-						rec.settled = not (hook or bob)
+						-- Reached the target: skip until the next snapshot (bobbing rigs keep moving).
+						rec.settled = not (bobOn and look.bob > 0)
 					end
 					local pos = rec.from:Lerp(rec.to, a)
 					local body = pos
-					if bob then
+					if bobOn and look.bob > 0 then
 						body = pos + Vector3.new(0, math.sin(now * BOB_SPEED + rec.phase) * look.bob, 0)
 					end
-					local cf = rec.rot + body
-					if hook then
-						local off = (animFn :: any)(rec.model, now, rec.phase, moving)
-						if off then
-							cf *= off
-						end
-					end
+					local cf = if poseOn then MonsterModels.pose(look, rec.rot, body, now, rec.phase) else rec.rot + body -- [Track 3] gait / lean / sway
 					n += 1
 					moveParts[n] = rec.part
 					moveCFrames[n] = cf
@@ -1168,22 +1149,16 @@ local function updateCulling(now: number)
 	end
 end
 
-local function boardVisible(slot: number?): boolean
+-- False only for a live board that is currently off screen (culling above).
+function BoardRenderer.boardVisible(slot: number?): boolean
 	local b = slot and boards[slot]
 	return b == nil or b.visible
 end
 
--- Optional tower idle animation hook (see "Animation hooks").
-local function animateTowers(now: number)
-	local fn = TowerModels.animate
-	if not animOn or type(fn) ~= "function" or not focusSlot or now < towerAnimAt then
-		return
-	end
-	local dt = math.min(now - (towerAnimAt - TOWER_ANIM_INTERVAL), 0.25)
-	towerAnimAt = now + TOWER_ANIM_INTERVAL
-	if boardVisible(focusSlot) then
-		fn(now, dt, focusSlot)
-	end
+-- Gate for optional idle animation outside this module (Track 2's TowerModels.animate, driven
+-- by AttackCues): true when the tier allows it and the camera is within the animation zoom.
+function BoardRenderer.animAllowed(): boolean
+	return animOn
 end
 
 local function step()
@@ -1194,7 +1169,6 @@ local function step()
 	animOn = animZoom > 0 and ctx.CameraController.distance() < animZoom
 	updateCulling(now)
 	renderMonsters(now)
-	animateTowers(now)
 	local cues = AttackCues.step(now)
 	processQueue()
 	checkGrace(now)

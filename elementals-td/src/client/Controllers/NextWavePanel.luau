@@ -8,6 +8,10 @@
 -- faces the same automatic waves, so showing them is fair. Without a seed only seed-independent
 -- facts are shown (which waves are boss waves and which boss comes). Previews are cached per
 -- (seed, wave) and the rows are only rebuilt when the wave, seed or row count changes.
+--
+-- Alpha style pass (Track 4): shared tokens; every next-wave row has a stripe in the monster's
+-- element colour and "Weak to" names the counter element with its symbol (what to build); the
+-- header shows the total monster count; the upcoming-waves toggle is a Ui.TAP target on touch.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -58,16 +62,16 @@ end
 local function upcomingRow(p: Waves.Preview, order: number)
 	local row = Ui.make("Frame", {
 		Size = UDim2.new(1, 0, 0, 52),
-		BackgroundColor3 = if p.isBoss then Color3.fromRGB(255, 236, 236) else Ui.Theme.panelAlt,
+		BackgroundColor3 = if p.isBoss then Ui.Theme.bossBg else Ui.Theme.panelAlt,
 		LayoutOrder = order,
 	}, upHolder)
-	Ui.corner(row, 8)
+	Ui.corner(row, Ui.Radius.sm + 2)
 	-- Line 1: wave number, boss marker, main elements (right).
 	Ui.label(row, Ui.t("WAVE") .. " " .. tostring(p.index), {
 		Position = UDim2.fromOffset(8, 4),
 		Size = UDim2.fromOffset(70, 18),
 		Font = Ui.FONT_BOLD,
-		TextSize = 14,
+		TextSize = Ui.Type.body,
 		TextWrapped = false,
 	})
 	local elLeft = 78
@@ -181,12 +185,20 @@ local function refresh()
 	refreshUpcoming()
 	local groups = S.nextWave or {}
 	local boss = false
+	local total = 0
 	local keyParts = { tostring(S.wave) }
 	for _, g in groups do
 		boss = boss or g.isBoss == true
+		total += g.count or 0
 		table.insert(keyParts, tostring(g.id) .. ":" .. tostring(g.count) .. ":" .. tostring(g.hp))
 	end
-	title.Text = Ui.t("WAVE") .. " " .. tostring((S.wave or 0) + 1) .. (if boss then "  ·  " .. Ui.t("BOSS_WAVE") else "")
+	local titleText = Ui.t("WAVE") .. " " .. tostring((S.wave or 0) + 1) .. (if boss then "  ·  " .. Ui.t("BOSS_WAVE") else "")
+	if total > 0 then
+		titleText ..= "  ·  " .. Ui.t("NW_MONSTERS", { n = total }, "{n} monsters")
+	end
+	if title.Text ~= titleText then
+		title.Text = titleText
+	end
 	title.TextColor3 = if boss then Ui.Theme.bad else Ui.Theme.text
 	local key = table.concat(keyParts, "|")
 	if key == lastKey then
@@ -202,10 +214,18 @@ local function refresh()
 		local def = Config.monsterById[g.id]
 		local row = Ui.make("Frame", {
 			Size = UDim2.new(1, 0, 0, 76),
-			BackgroundColor3 = if g.isBoss then Color3.fromRGB(255, 236, 236) else Ui.Theme.panelAlt,
+			BackgroundColor3 = if g.isBoss then Ui.Theme.bossBg else Ui.Theme.panelAlt,
 			LayoutOrder = i,
 		}, nextHolder)
-		Ui.corner(row, 10)
+		Ui.corner(row, Ui.Radius.md)
+		-- Stripe in the monster's element colour.
+		local stripe = Ui.make("Frame", {
+			Size = UDim2.new(0, 4, 1, -12),
+			Position = UDim2.fromOffset(2, 6),
+			BackgroundColor3 = Ui.elementColor(g.element or "Neutral"),
+			BorderSizePixel = 0,
+		}, row)
+		Ui.corner(stripe, 2)
 		-- Same silhouette / colour / symbol vocabulary as the 3D monster (Looks).
 		local swatch = Ui.monsterIcon(row, def or { id = g.id, element = g.element }, 44)
 		swatch.Position = UDim2.fromOffset(6, 10)
@@ -213,7 +233,14 @@ local function refresh()
 		if g.isBoss then
 			name ..= "  ·  " .. Ui.t("BOSS", nil, "BOSS")
 		end
-		Ui.label(row, name, { Position = UDim2.fromOffset(56, 4), Size = UDim2.new(1, -64, 0, 22), Font = Ui.FONT_BOLD, TextSize = 16 })
+		Ui.label(row, name, {
+			Position = UDim2.fromOffset(56, 4),
+			Size = UDim2.new(1, -64, 0, 22),
+			Font = Ui.FONT_BOLD,
+			TextSize = Ui.Type.label,
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
 		Ui.label(row, Ui.t("WAVE_LINE", {
 			hp = Ui.formatNumber(g.hp or 0),
 			spd = string.format("%.1f", g.speed or 0),
@@ -221,12 +248,12 @@ local function refresh()
 		}, "HP {hp} · Speed {spd} · Armor {armor}"), {
 			Position = UDim2.fromOffset(56, 26),
 			Size = UDim2.new(1, -64, 0, 20),
-			TextSize = 13,
+			TextSize = Ui.Type.small,
 		})
 		local rel = {}
 		table.insert(rel, Ui.elementName(g.element or "Neutral"))
 		if g.weakTo then
-			table.insert(rel, Ui.t("WEAK_TO", { el = elName(g.weakTo) }, "Weak to {el}"))
+			table.insert(rel, Ui.t("WEAK_TO", { el = Ui.elementTag(g.weakTo) }, "Weak to {el}"))
 		end
 		if g.resists then
 			table.insert(rel, Ui.t("RESISTS", { el = elName(g.resists) }, "Resists {el}"))
@@ -234,8 +261,10 @@ local function refresh()
 		Ui.label(row, table.concat(rel, " · "), {
 			Position = UDim2.fromOffset(56, 46),
 			Size = UDim2.new(1, -64, 0, 20),
-			TextSize = 13,
+			TextSize = Ui.Type.small,
 			TextColor3 = Ui.Theme.textDim,
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
 	end
 end
@@ -262,8 +291,15 @@ function NextWavePanel.start(c)
 	ctx = c
 	panel = Ui.panel(nil, { Name = "NextWave" })
 	Ui.padding(panel, 10)
-	Ui.label(panel, Ui.t("NEXT_WAVE", nil, "Next wave"), { Size = UDim2.new(1, 0, 0, 18), TextSize = 13, TextColor3 = Ui.Theme.textDim })
-	title = Ui.label(panel, "", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 26), Font = Ui.FONT_BOLD, TextSize = 20 })
+	Ui.label(panel, Ui.t("NEXT_WAVE", nil, "Next wave"), { Size = UDim2.new(1, 0, 0, 18), TextSize = Ui.Type.small, TextColor3 = Ui.Theme.textDim })
+	title = Ui.label(panel, "", {
+		Position = UDim2.fromOffset(0, 18),
+		Size = UDim2.new(1, 0, 0, 26),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.title - 2,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
 	-- One scrolling list: next wave (expanded), the upcoming-waves toggle, the compact rows.
 	list = Ui.make("ScrollingFrame", {
 		Position = UDim2.fromOffset(0, 50),
@@ -278,7 +314,7 @@ function NextWavePanel.start(c)
 	nextHolder = stack(1, 6)
 	upToggle = Ui.button(list, "", {
 		Size = UDim2.new(1, -8, 0, 32),
-		BackgroundColor3 = Ui.Theme.panelAlt,
+		Variant = "secondary",
 		LayoutOrder = 2,
 	}, function()
 		setUpcomingOpen(not upOpen)

@@ -6,6 +6,8 @@
 -- Follows the monster's hp every snapshot and closes when it dies / leaks / its board stops
 -- being sent, on ✕, Esc, a tap elsewhere, entering build mode or selecting a tower.
 -- Same spot as the tower panel (bottom centre, above the build bar): only one is open at a time.
+-- Alpha style pass (Track 4): shared tokens, full Ui.TAP close button with an Esc badge, and the
+-- card centres on Hud.onBottomCentre like the tower panel (left of an open phone drawer).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -31,6 +33,7 @@ local matchLine: TextLabel
 local statusLine: TextLabel
 local specialsLine: TextLabel
 local shownKey = ""
+local centreX = -1
 
 local function fmtNum(n: number): string
 	if math.abs(n - math.floor(n)) < 0.05 then
@@ -161,8 +164,10 @@ end
 local function layout(L: any)
 	local size = if L.compact then 88 else 104 -- TowerMenu build-bar height
 	local w = math.min(W, L.width - 16)
+	local cx = if centreX >= 0 then centreX else L.width / 2
+	cx = math.clamp(cx, 8 + w / 2, L.width - 8 - w / 2)
 	card.Size = UDim2.fromOffset(w, H)
-	card.Position = UDim2.new(0.5, 0, 1, -(size + 32))
+	card.Position = UDim2.new(0, cx, 1, -(size + 32))
 end
 
 function MonsterCard.start(c)
@@ -194,19 +199,19 @@ function MonsterCard.start(c)
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	Ui.button(card, "X", {
+	local closeButton = Ui.button(card, "X", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP - 8),
-		BackgroundColor3 = Ui.Theme.panelAlt,
-		TextColor3 = Ui.Theme.text,
-		TextSize = 20,
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP - 4),
+		Variant = "secondary",
+		TextSize = Ui.Type.title,
 	}, close)
+	Ui.keyHint(closeButton, "Esc")
 	local barBg = Ui.make("Frame", {
 		Position = UDim2.fromOffset(0, 52),
 		Size = UDim2.new(1, 0, 0, 24),
-		BackgroundColor3 = Color3.fromRGB(60, 60, 72),
+		BackgroundColor3 = Ui.Theme.barBg,
 		BorderSizePixel = 0,
 	}, card)
 	Ui.corner(barBg, 6)
@@ -240,6 +245,10 @@ function MonsterCard.start(c)
 	})
 
 	Ui.onLayout(layout)
+	ctx.Hud.onBottomCentre(function(x)
+		centreX = x
+		layout(Ui.layout)
+	end)
 	local S = ctx.State
 	S.on("monsterPick", refresh)
 	S.on("snapshot", refresh)

@@ -16,6 +16,7 @@ local ORDER = {
 	"Audio",
 	"CameraController",
 	"BoardRenderer",
+	"Environment", -- [Track 1] client scenery + lighting quality toggles (after BoardRenderer: Quality started)
 	"Hud",
 	"InputController",
 	"TowerMenu",

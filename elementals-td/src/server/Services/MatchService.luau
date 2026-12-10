@@ -520,6 +520,8 @@ local function leaveToLobby(ctx: any, player: Player, autoJoin: boolean?, forced
 	maybeClose(ctx)
 end
 
+local BOT_RANK = { Beginner = 1, Easy = 2, Normal = 3, Hard = 4, Expert = 5, Legendary = 6 }
+
 -- Records one human's final result, exactly once per match (ctx.recorded). Called at their
 -- elimination (placement is final from then on), at match end for the survivors, and with
 -- aborted = true for anyone left when a running match is torn down.
@@ -541,7 +543,18 @@ local function recordFor(ctx: any, pid: string, aborted: boolean?)
 		end
 	end
 	local stats = p.board.stats or {}
+	-- Track 9 request (progression XP): field size and the strongest bot's difficulty, if any.
+	local topBot, topRank = nil, 0
+	for _, id in m.order do
+		local q = m.players[id]
+		local rank = q.isBot and BOT_RANK[q.difficulty or ""] or 0
+		if rank > topRank then
+			topBot, topRank = q.difficulty, rank
+		end
+	end
 	local ok, err = pcall(ProfileService.recordMatch, userId, ctx.id, {
+		players = #m.order,
+		topBot = topBot,
 		placement = if aborted then nil else p.placement,
 		kills = stats.kills or 0,
 		monstersSent = stats.monstersSent or 0,

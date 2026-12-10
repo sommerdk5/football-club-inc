@@ -4,7 +4,8 @@
 --   * "high"   - everything (status particles, idle bob/animation hooks, attack bolts, 60 bars).
 --   * "medium" - the same models and materials as high (Quality.low stays false, so TowerModels,
 --                MonsterModels and AttackCues are unchanged), but the optional extras are cut:
---                fewer status particles, no idle animation hooks / bobbing, 40 health bars.
+--                fewer status particles, no floating bob, monster gait only up close (camera
+--                < 110 studs instead of 140), 40 health bars.
 --                Start tier of tablets (touch without mouse, min viewport >= 600 px).
 --   * "low"    - Quality.low = true: attack cues as tiny muzzle flashes only, reduced tower and
 --                monster models (see TowerModels / MonsterModels), plain materials, opaque route
@@ -44,7 +45,7 @@ Quality.ATTRIBUTE = "ETD_Quality"
 -- Per-tier budgets read by the renderers (numbers, so no allocation when read).
 local BUDGETS: { [string]: { [string]: number } } = {
 	high = { bars = 60, statusFx = 40, animZoom = 140 },
-	medium = { bars = 40, statusFx = 16, animZoom = 0 },
+	medium = { bars = 40, statusFx = 16, animZoom = 110 },
 	low = { bars = 24, statusFx = 0, animZoom = 0 },
 }
 local RANK = { high = 3, medium = 2, low = 1 }
@@ -129,14 +130,14 @@ local function evaluate()
 	end
 end
 
--- True only on the high tier: optional eye candy (status particles beyond the medium budget,
--- idle bob / animation hooks of monsters and towers).
+-- True only on the high tier: optional eye candy (floating bob, tower idle animation; status
+-- particles beyond the medium budget).
 function Quality.extras(): boolean
 	return Quality.tier == "high"
 end
 
 -- Per-tier budget: "bars" (health bars), "statusFx" (particle emitters + shield bubbles),
--- "animZoom" (camera distance below which idle animation hooks run; 0 = never).
+-- "animZoom" (camera distance below which monster gait / idle animation runs; 0 = never).
 function Quality.budget(name: string): number
 	return BUDGETS[Quality.tier][name] or 0
 end

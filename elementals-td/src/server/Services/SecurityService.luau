@@ -193,8 +193,8 @@ local function onlyKeys(t: any, allowed: { [string]: boolean }): boolean
 end
 
 local SETTINGS_NUMBERS = { musicVolume = true, sfxVolume = true }
-local SETTINGS_BOOLS = { musicMuted = true, sfxMuted = true, tutorialSeen = true }
-local SETTINGS_KEYS = { musicVolume = true, sfxVolume = true, musicMuted = true, sfxMuted = true, tutorialSeen = true }
+local SETTINGS_BOOLS = { musicMuted = true, sfxMuted = true, tutorialSeen = true, matchTipsSeen = true } -- matchTipsSeen: Track 11
+local SETTINGS_KEYS = { musicVolume = true, sfxVolume = true, musicMuted = true, sfxMuted = true, tutorialSeen = true, matchTipsSeen = true }
 local SOLO_KEYS = { ai = true, difficulty = true }
 local CONFIGURE_KEYS = { ai = true }
 
@@ -257,7 +257,7 @@ local VALIDATORS: { [string]: (number, any) -> (boolean, any, number?) } = {
 		end
 		return true, { bots = bots }
 	end,
-	-- Partial updates allowed: any subset of the five keys. Volumes are clamped to 0..1.
+	-- Partial updates allowed: any subset of the six keys. Volumes are clamped to 0..1.
 	SaveSettings = function(n, opts)
 		if n ~= 1 or not isFlatTable(opts) or not onlyKeys(opts, SETTINGS_KEYS) then
 			return false, "BAD_SETTINGS"

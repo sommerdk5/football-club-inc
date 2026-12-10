@@ -21,8 +21,11 @@
 --   Air   - jagged lightning + chain arcs hopping to up to 3 further monsters (chain)
 --
 -- This module also drives the towers' idle animations (TowerModels.animate: Air ring rotation,
--- Fire core flicker, Water drop bob, Earth gem; focused board, high quality only) because its
--- step already runs every frame from BoardRenderer.
+-- Fire core flicker, Water drop bob, Earth gem; focused board, Quality tier "high" only, within
+-- BoardRenderer.animAllowed() zoom and while the board is on screen) and the head recoil, because
+-- its step already runs every frame from BoardRenderer.
+-- Tiers: high = full effects + particles; medium = full effects without particles; low = muzzle
+-- flashes only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -31,6 +34,7 @@ local Layout = require(Shared.Logic.Layout)
 
 local TowerModels = require(script.Parent.TowerModels)
 local ElementFx = require(script.Parent.ElementFx)
+local Quality = require(script.Parent.Quality)
 
 local AttackCues = {}
 
@@ -204,8 +208,14 @@ function AttackCues.step(now: number)
 	local live = ElementFx.step(now)
 	if enabled and ctx.State.inMatch() then
 		if not low then
+			-- Recoil always (it resets the head); idle animation only on the high tier, within the
+			-- animation zoom and while the focused board is on screen (BoardRenderer's gate).
 			local State = ctx.State
-			TowerModels.animate(now, State.slotOf(State.viewing or State.you))
+			local slot = State.slotOf(State.viewing or State.you)
+			local br = ctx.BoardRenderer
+			local idleOn = Quality.extras() and br ~= nil and br.animAllowed ~= nil and br.animAllowed()
+				and (br.boardVisible == nil or br.boardVisible(slot))
+			TowerModels.animate(now, slot, idleOn)
 		end
 		if now - lastScan >= (if low then LOW_SCAN_INTERVAL else SCAN_INTERVAL) then
 			lastScan = now
