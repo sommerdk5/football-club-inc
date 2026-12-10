@@ -570,3 +570,7 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - **Review Notes:** alle udsagn kontrolleret mod 1bbaaff. Én tilføjelse om mail-fallback foreslået. Status: **AFVENTER EJER**.
 - **Screenshots:** ny pakke med 8 autentiske skærmbilleder i mørkeblå/guld ramme (fil 49). Status: **AFVENTER EJER**.
 - Ingen builds, kode-, database- eller produktionsændringer. Intet indsendt.
+
+## 2026-12-11 – App Privacy endelig tabel
+- 9 datatyper; Diagnostics fik Third-Party Advertising (Googles side 7.8.2026). App Functionality og Linked=Yes er bevidst forsigtige valg. Tracking=No (ingen ATT/IDFA, tracking-domæner blokeres af iOS, NPA, ingen datamæglere).
+- SDK 13.10.0 privacy manifest: **IKKE VERIFICERET** (download fra dl.google.com afvist i sessionen). Status: **AFVENTER EJER**.
