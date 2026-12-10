@@ -147,6 +147,12 @@ def sweep_noise(n, lo, hi, seed, frame=1024, soft=0.35):
     return y / (np.std(y) + 1e-9)
 
 
+def sat(x, drive=0.7):
+    """Soft saturation (tanh) of a unit-variance noise: lowers its crest factor so short noisy
+    sounds (flame, splash) read louder without hard limiting."""
+    return np.tanh(drive * x) / drive
+
+
 def crackle(n, rate, seed, lo=1800, hi=7000, density_env=None):
     """Sparse random clicks (embers, gravel, sparks): Poisson impulses through a band filter."""
     r = rng(seed)
