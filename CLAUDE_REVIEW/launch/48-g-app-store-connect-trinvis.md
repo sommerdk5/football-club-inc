@@ -76,19 +76,53 @@ ASC → appen → **Monetization → In-App Purchases** (eller "Features → In-
 
 ---
 
-## G4 – App Privacy
+## G4 – App Privacy (revideret 10.12 aften – erstatter fil 43 §7's formålskolonne)
 
-Fil 43 §7, række for række. Ifølge din beslutning 15 skal User ID og Purchase History stå som **Linked: Yes**. Ingen datatype bruges til tracking.
+**Kildestatus.** Apples definition af tracking og RevenueCats vejledning er læst 10.12. Googles side "App Store data disclosure" (developers.google.com/admob/ios/privacy/data-disclosure) **kan stadig ikke hentes herfra**. Rækkerne mærket (G) bygger derfor på min viden og skal tjekkes af dig mod Googles side.
 
-☐ Tjek Googles rækker mod Googles side "App Store data disclosure" samme dag.
-☐ Tryk **Publish** i App Privacy. Det offentliggør kun privatlivsetiketten sammen med appen, ikke appen selv.
+**Konfigurationen i build 10 (kontrolleret @ 1bbaaff):**
+- AdMob 17.4.0 med `requestNonPersonalizedAdsOnly: true`. Ingen ATT-prompt.
+- Privacy manifest: `NSPrivacyTracking: false`, ingen tracking-domæner. SKAdNetwork-ID'er er til stede (SKAdNetwork er Apples privatlivsbevarende attribution, ikke tracking).
+- RevenueCat 10.16.1 med eget anonymt app-user-ID (`ce_<uuid>`). Ingen `setAttributes`/`setEmail`/`collectDeviceIdentifiers`.
+- Ingen analyse- eller crash-SDK (ingen Firebase, Sentry, Amplitude eller Mixpanel). Contact Support er kun `mailto`.
+
+**Tracking = No – begrundelse.** Fravær af ATT og IDFA er ikke nok i sig selv. Svaret hviler på alle tre punkter:
+1. Apple definerer tracking som at koble data fra appen med **tredjepartsdata til målrettet annoncering eller annoncemåling**, eller at dele data med datamæglere.
+2. Vi beder Google om ikke-personaliserede annoncer, så ingen profil- eller interessemålretning. Uden ATT får SDK'et intet IDFA.
+3. Vi deler ikke data med datamæglere. Undtagelsen for svindelforebyggelse dækker Googles brug til fraud prevention.
+
+**Restrisiko:** Google bruger IP og IDFV til frekvensbegrænsning og aggregeret annoncerapportering.
+☐ **Tjek:** hvis Googles tabel markerer en datatype som "used for tracking" **uden** IDFA, så STOP og send mig et skærmbillede. Så skal vi enten have ATT (ny build) eller fjerne den datatype. Vi svarer **aldrig** "Yes" til tracking uden ATT.
+
+| ☐ | Datatype | Linked | Tracking | Purposes | Kilde |
+|---|---|---|---|---|---|
+| ☐ | Identifiers → **User ID** | Yes | No | **App Functionality, Analytics** | RevenueCat (app-user-ID; dashboard/charts = Analytics) |
+| ☐ | Identifiers → **Device ID** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) IDFV; App Functionality = svindelforebyggelse |
+| ☐ | Purchases → **Purchase History** | Yes | No | **App Functionality, Analytics** | RevenueCat (bekræftet) |
+| ☐ | Location → **Coarse Location** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) IP-adresse |
+| ☐ | Usage Data → **Product Interaction** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) |
+| ☐ | Usage Data → **Advertising Data** | Yes | No | **Third-Party Advertising, Analytics, App Functionality** | (G) |
+| ☐ | Diagnostics → **Crash / Performance / Other Diagnostic Data** | Yes | No | **Analytics, App Functionality** | (G) SDK-diagnostik |
+| – | Contact Info, User Content, alle andre | Not collected | – | – | mailto sender intet fra appen |
+
+Regel ved tvivl: Googles tabel vinder. Har Google et formål, som jeg ikke har, så tilføj det. Har jeg et formål, som Google ikke nævner, kan det blive stående (overdeklaration er tilladt, underdeklaration er ikke). Linked = Yes er det forsigtige valg og passer med politikken v2.
+
+☐ Tryk **Publish** i App Privacy. Det offentliggør kun etiketten sammen med appen, ikke appen selv.
 
 ---
 
 ## G5 – Pricing and Availability
 
 ☐ **Price:** Free.
-☐ **Availability:** dit valg af lande (fil 43 §8).
+☐ **Availability:** dit valg af lande (fil 43 §8). **Fravælg China mainland** (anbefalet, se nedenfor).
+
+**China mainland.** "Security Assessment Required" og "AIGC Services Declaration Required" er Apples nye overholdelseserklæringer for Kina (frist 31.1.2027 for eksisterende apps). Hertil kommer, efter min viden, at spil i Kina kræver en kinesisk spillicens (ISBN/NPPA). Den har vi ikke. Apples sider, som vi læste i dag, nævner den ikke direkte, så det er ikke verificeret her.
+Ifølge Apple:
+- et fravalgt land får ikke appen;
+- appen udgives i alle andre valgte lande;
+- et land kan vælges til igen senere.
+
+Appen har aldrig været i Kina, så ingen brugere rammes. Fravalget fjerner erklæringskravet, så det ikke kan forsinke review. (Det sidste er min slutning: kravet gælder apps, der er tilgængelige i Kina.)
 ☐ **Pre-order:** No.
 
 ---
@@ -103,34 +137,71 @@ Fil 43 §7, række for række. Ifølge din beslutning 15 skal User ID og Purchas
 4. ☐ **Support URL:** `https://as-studio.dk/footballclubinc/`. Marketing URL er valgfri.
 5. ☐ **Copyright:** `© 2026 AS Studio`.
 6. ☐ **Build:** vælg **2.0.0 (10)**. Spørger ASC om eksportkontrol (encryption), skal svaret svare til buildets indstilling: ingen ikke-undtaget kryptering (`usesNonExemptEncryption: false`). Normalt spørger ASC slet ikke.
-7. ☐ **In-App Purchases and Subscriptions:** "+" → vælg **alle 6**. Uden det bliver de ikke gennemgået.
+7. ☐ **In-App Purchases:** versionssiden har ikke længere en IAP-sektion. IAP'erne knyttes via udkastet til indsendelse, se **G6b**.
 8. ☐ **App Review Information:**
    - Sign-in required: **fra**.
    - Kontakt: dit navn, telefon og e-mail, kun i felterne og ikke i Notes.
    - **Notes:** fil 43 §12, ordret.
 9. ☐ **Version Release:** **"Manually release this version"**. Det er afgørende for planen.
 10. ☐ **Phased Release:** fra.
-11. ☐ **Save.** Tryk **ikke** "Add for Review".
+11. ☐ **Save.** Gå derefter til G6b.
+
+### G6b – Samlet udkast (draft submission) – sender intet til Apple
+
+Ifølge Apples vejledning (læst 10.12):
+- **"Add for Review" lægger kun elementet i et udkast (Draft).** Intet sendes til App Review, før der trykkes **"Submit for Review"** i indsendelsesvinduet.
+- Den første consumable og den første non-consumable **skal** indsendes sammen med en ny appversion. Version 2.0.0 og alle 6 IAP'er skal derfor ligge i **samme udkast**.
+
+Trin:
+1. ☐ Version 2.0.0 → **Add for Review** (øverst til højre) → **Create New Submission**. Hvis ASC viser Submit-vinduet: **luk det uden at trykke Submit for Review**.
+2. ☐ For hver af de 6 IAP'er (Monetization → In-App Purchases → produktet) → **Add for Review** → vælg **det eksisterende udkast** (ikke "Create New Submission").
+3. ☐ Kontrollér under **App Review → Drafts / Submissions**, at udkastet indeholder **7 elementer**: 1 version + 6 IAP'er.
+4. ☐ **STOP.** Tryk **ikke** "Submit for Review". Det er trin H og kræver dit særskilte ja efter G7.
+
+Bemærk: Apple dokumenterer ikke, hvordan man fjerner et enkelt element fra et udkast. Hvis noget havner i et forkert udkast: send skærmbillede, og gør ikke mere.
 
 **Valgfrit, kun efter dit særskilte ja:** App Store Server Notifications → RevenueCat. Det giver hurtigere besked om refusioner. Det er ikke et krav for indsendelsen. Sig til, så sender jeg den præcise vejledning.
 
 ---
 
-## G7 – Til min gennemgang (før H)
+## G7 – Afsluttende tjekliste (revideret 10.12 aften)
 
 Send mig skærmbilleder af:
-- Agreements (G1);
-- de 6 IAP'er med status (G2);
-- App Information og Age Rating (G3);
-- App Privacy-oversigten (G4);
-- Pricing (G5);
-- hele versionssiden (G6): screenshots, tekster, valgt build, de 6 IAP'er, App Review Information og **Manual release**.
+1. ☐ **G1** Agreements: Paid Apps = Active; skat og bank er udfyldt.
+2. ☐ **G2** alle 6 IAP'er med status **"Ready to Submit"** (eller "Waiting for Review", hvis de allerede ligger i udkastet). Priser 9/19/39/79/179 og Remove Ads 39 kr.
+3. ☐ **G3** App Information og Age Rating **4+**.
+4. ☐ **G4** App Privacy-oversigten: alle rækker inkl. formål. Tracking: **No** overalt. Med din bekræftelse af, at Googles tabel ikke modsiger.
+5. ☐ **G5** Pricing **Free**, landeliste **uden China mainland**.
+6. ☐ **G6** hele versionssiden:
+   - 8 screenshots i 6,3" (og evt. 6,9");
+   - tekster;
+   - build **2.0.0 (10)**;
+   - Support URL og copyright;
+   - App Review Information (sign-in fra, kontakt i felterne, Notes ordret fra fil 43 §12 + tilføjelsen nedenfor);
+   - **Manually release**; phased release fra.
+7. ☐ **G6b** udkastet med **7 elementer**. **Ikke** indsendt.
+8. ☐ Screenshots godkendt af dig (ny pakke, se fil 49).
+
+**Review Notes – kontrolleret mod build 10 @ 1bbaaff:** alle etiketter findes i koden. Det gælder:
+- "Club shop", "Review", "Apple Sandbox", "Confirm test purchase", "Check secure receipt", "Restore purchases", "Remove optional ads", "Sponsor message", "Privacy policy", "Contact Support", "Ad privacy choices";
+- interstitial efter hver 2. seniorkamp (`INTERSTITIAL_EVERY_SENIOR_MATCHES = 2`);
+- sponsor-cooldown 24 t (serveren);
+- offline-loft 2 t (`MAX_OFFLINE_SECONDS = 7200`);
+- UMP-samtykke gater annonceanmodninger (`adConsent.ts`).
+
+"Test Ad" er Googles egen mærkning på testannoncer og står derfor ikke i vores kode, som forventet. "The app does not track users" stemmer med G4.
+
+**Anbefalet tilføjelse** (ved support-fallbacken, så en reviewer uden opsat Mail ikke ser det som en fejl). Erstat sætningen om Contact Support med:
+`Settings also has a Support card with "Contact Support", which opens the device's own mail app. If no mail account is set up on the device, the app shows our support address instead.`
+☐ ejeren: godkendt / ikke ønsket.
 
 Jeg svarer med GO/NO-GO til H og den præcise H-vejledning.
 
 ---
 
 ## Log
+
+- 10.12 aften: G4 revideret (formål inkl. App Functionality og tracking-begrundelse), China mainland fravælges (anbefaling), G6 trin 7 erstattet af G6b (samlet udkast), G7 revideret, Review Notes kontrolleret mod 1bbaaff.
 
 | Trin | OK |
 |---|---|
