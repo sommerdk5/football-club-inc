@@ -58,8 +58,8 @@ local PROXY_POOL_MAX = 400
 -- Pip strings (one TextLabel instead of ten Frames + ten UICorners per tower).
 local PIP_TEXT: { [number]: string } = {}
 for i = 0, 10 do
-	local a = string.rep("●", math.min(i, 5))
-	local b = string.rep("●", math.max(0, i - 5))
+	local a = string.rep("o", math.min(i, 5))
+	local b = string.rep("o", math.max(0, i - 5))
 	PIP_TEXT[i] = if i > 5 then a .. "\n" .. b else a
 end
 

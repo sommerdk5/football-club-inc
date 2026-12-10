@@ -52,9 +52,9 @@ local function build(slot: number, m: any)
 	end
 	Ui.monsterIcon(iconHolder, def or { id = m.typeId, element = "Neutral" }, 44)
 	local boss = MonsterStats.isBoss(m.typeId)
-	title.Text = (if boss then "♛ " else "") .. (def and def.name or tostring(m.typeId))
+	title.Text = (if boss then Ui.t("BOSS", nil, "BOSS") .. "  ·  " else "") .. (def and def.name or tostring(m.typeId))
 	local element = def and def.element or "Neutral"
-	local parts = { (Ui.GLYPH[element] or Ui.GLYPH.Neutral) .. " " .. Ui.elementName(element) }
+	local parts = { Ui.elementTag(element) }
 	local kind, wave = MonsterStats.decode(m.hpCode)
 	if kind == "wave" and wave then
 		table.insert(parts, Ui.t("MONSTER_FROM_WAVE", { n = wave }))
@@ -194,7 +194,7 @@ function MonsterCard.start(c)
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	Ui.button(card, "✕", {
+	Ui.button(card, "X", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),

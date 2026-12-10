@@ -75,7 +75,7 @@ local function refresh()
 			elseif p.connected == false then
 				status = Ui.t("STATUS_DISCONNECTED", nil, "Disconnected")
 			else
-				status = "♥ " .. tostring(p.lives) .. "   " .. Ui.t("INCOME") .. " +" .. Ui.formatNumber(p.income or 0)
+				status = "💖 " .. tostring(p.lives) .. "   " .. Ui.t("INCOME") .. " +" .. Ui.formatNumber(p.income or 0)
 			end
 			r.detail.Text = status
 			local viewing = (S.viewing == id) or (me and S.viewing == nil)

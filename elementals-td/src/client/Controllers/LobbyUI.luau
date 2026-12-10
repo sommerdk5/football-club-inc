@@ -54,6 +54,10 @@ local sizeBtn: TextButton
 local sidePanel: Frame
 local matchesHead: TextButton
 local soloHead: TextButton
+-- Frame-built icons (set in start; no-ops until then).
+local setSizeIcon: (boolean) -> () = function(_full: boolean) end
+local setMatchesChevron: (boolean) -> () = function(_open: boolean) end
+local setSoloChevron: (boolean) -> () = function(_open: boolean) end
 local soloBody: ScrollingFrame
 local soloContent: Frame
 local statusBar: Frame
@@ -241,7 +245,7 @@ local function botStrip(row: Frame, box: any, y: number)
 			nextBotDifficulty = list[i]
 			sendBots(list)
 		end)
-		Ui.button(chip, "✕", {
+		Ui.button(chip, "X", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
 			Size = UDim2.fromOffset(50, Ui.TAP),
@@ -581,7 +585,7 @@ local function refreshPadMarker()
 			LightInfluence = 0,
 			AlwaysOnTop = false,
 		})
-		local l = Ui.label(tag, "★ " .. Ui.t("YOUR_BOX"), {
+		local l = Ui.label(tag, Ui.t("YOUR_BOX"), {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 0,
 			BackgroundColor3 = Ui.Theme.accent,
@@ -607,36 +611,38 @@ end
 -- ===== views =============================================================================
 
 local function toolbarWidth(): number
-	local n = if view == "hidden" then 2 else 3 -- ⤢ is hidden with the menu
+	local n = if view == "hidden" then 2 else 3 -- the size button is hidden with the menu
 	return MENU_W + n * (Ui.TAP + 6)
 end
 
 local function relayout(L: any)
 	local W, H = L.width, L.height
 	local tw = toolbarWidth()
+	-- Right edge of everything on the right: left of the Roblox player list column (playtest 2).
+	local pl = L.playerListW or 0
+	local right = 16 + pl
+	toolbar.Position = UDim2.new(1, -right, 0, 10)
 	toolbar.Size = UDim2.fromOffset(tw, Ui.TAP)
 
 	-- Full view (the original two-panel menu). Wide screens: header right of the chat window,
 	-- match list below it; the header ends left of the toolbar.
 	local hx = if L.chatRight > 0 then L.chatRight + 8 else 16
 	header.Position = UDim2.fromOffset(hx, 10)
-	header.Size = UDim2.new(1, -(hx + 16 + tw + 8), 0, 70)
+	header.Size = UDim2.new(1, -(hx + right + tw + 8), 0, 70)
 	local boxTop = if L.chatRight > 0 then math.max(90, L.chatBottom + 8) else 90
 	boxesPanel.Position = UDim2.fromOffset(16, boxTop)
-	if L.compact then
-		boxesPanel.Size = UDim2.new(0.56, -24, 1, -(boxTop + 16))
-		soloPanel.Size = UDim2.new(0.44, -8, 1, -106)
-	else
-		boxesPanel.Size = UDim2.new(0.6, -24, 1, -(boxTop + 16))
-		soloPanel.Size = UDim2.new(0.4, -8, 1, -106)
-	end
+	soloPanel.Position = UDim2.new(1, -right, 0, 90)
+	local split = if L.compact then 0.56 else 0.6
+	boxesPanel.Size = UDim2.new(split, -24 - math.floor(pl * split), 1, -(boxTop + 16))
+	soloPanel.Size = UDim2.new(1 - split, -8 - (pl - math.floor(pl * split)), 1, -106)
 
 	-- Compact view: side panel under the toolbar (right side: the chat sits top-left), two
 	-- accordion sections; with both closed it shrinks to its two headers.
-	local sideW = math.min(SIDE_W, math.floor(W * 0.45))
+	local sideW = math.min(SIDE_W, math.floor((W - pl) * 0.45))
 	local top = 10 + Ui.TAP + 8
 	local gap = 6
 	local panelH = if section then H - top - 16 else 2 * Ui.TAP + gap + 20
+	sidePanel.Position = UDim2.new(1, -right, 0, top)
 	sidePanel.Size = UDim2.fromOffset(sideW, panelH)
 	local innerH = panelH - 20 -- minus padding
 
@@ -678,12 +684,12 @@ local function relayout(L: any)
 	-- Hint / status bar / toasts, centred in the area the panels leave free. Phones: at the top
 	-- (thumbstick and jump button are at the bottom); PC: bottom centre (chat is top-left).
 	local atTop = L.touch or L.compact
-	local freeL, freeR = 16, W - 16
+	local freeL, freeR = 16, W - right
 	if view == "compact" then
 		freeR -= sideW + 8
 	end
 	if atTop then
-		freeR = math.min(freeR, W - 16 - tw - 8)
+		freeR = math.min(freeR, W - right - tw - 8)
 	end
 	local freeW = math.max(200, freeR - freeL)
 	local cx = freeL + (freeR - freeL) / 2
@@ -719,15 +725,17 @@ local function updateChrome()
 		end
 		return Ui.t("LOBBY_KEY_HINT", { label = label, key = "M" })
 	end
-	menuBtn.Text = if view == "hidden" then "☰ " .. keyed(Ui.t("LOBBY_MENU")) else "✕ " .. keyed(Ui.t("LOBBY_HIDE_MENU"))
-	sizeBtn.Text = if view == "full" then "⤡" else "⤢"
+	menuBtn.Text = if view == "hidden" then keyed(Ui.t("LOBBY_MENU")) else keyed(Ui.t("LOBBY_HIDE_MENU"))
+	setSizeIcon(view == "full")
 	local mine = currentMine
 	local mt = Ui.t("MATCH_BOXES", nil, "Matches")
 	if mine ~= nil then
 		mt = Ui.t("LOBBY_SECTION_BOX", { title = mt, n = mine.id })
 	end
-	matchesHead.Text = (if section == "matches" then "▾ " else "▸ ") .. mt
-	soloHead.Text = (if section == "solo" then "▾ " else "▸ ") .. Ui.t("SOLO", nil, "Solo")
+	matchesHead.Text = mt
+	soloHead.Text = Ui.t("SOLO", nil, "Solo")
+	setMatchesChevron(section == "matches")
+	setSoloChevron(section == "solo")
 	-- "You are in Box n" + Leave whenever the match list itself is not on screen.
 	local showBox = mine ~= nil and (view == "hidden" or (view == "compact" and section ~= "matches"))
 	statusBar.Visible = showBox
@@ -784,7 +792,8 @@ function LobbyUI.start(c)
 	gui, root = Ui.screen("ETD_Lobby", 1)
 	gui.Enabled = false
 
-	-- Toolbar, top right, always visible: Menu/Hide, ⤢ (big menu), ?, ⚙.
+	-- Toolbar, top right (left of the Roblox player list, see relayout), always visible:
+	-- Menu/Hide, size (big menu / side panel), ?, settings (gear).
 	toolbar = Ui.make("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
@@ -794,7 +803,7 @@ function LobbyUI.start(c)
 	}, root)
 	Ui.list(toolbar, true, 6, Enum.HorizontalAlignment.Right)
 	menuBtn = Ui.button(toolbar, "", { Size = UDim2.fromOffset(MENU_W, Ui.TAP), TextSize = 17, LayoutOrder = 0 }, toggleMenu)
-	sizeBtn = Ui.button(toolbar, "⤢", {
+	sizeBtn = Ui.button(toolbar, "", {
 		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
 		TextSize = 24,
 		LayoutOrder = 1,
@@ -804,8 +813,31 @@ function LobbyUI.start(c)
 		setView(if view == "full" then "compact" else "full")
 		ctx.Audio.play("ui_click")
 	end)
+	-- Window-style icon from Frames (the ⤢ / ⤡ glyphs rendered as boxes): one large outlined
+	-- square = open the big menu; two small overlapping squares = back to the side panel.
+	local function outline(x: number, y: number, w: number, h: number, z: number): Frame
+		local f = Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, x, 0.5, y),
+			Size = UDim2.fromOffset(w, h),
+			BackgroundColor3 = Ui.Theme.panelAlt,
+			BorderSizePixel = 0,
+			ZIndex = z,
+		}, sizeBtn)
+		Ui.corner(f, 3)
+		Ui.stroke(f, Ui.Theme.text, 2.5)
+		return f
+	end
+	local bigIcon = outline(0, 0, 24, 20, 2)
+	local backIcon = outline(3, -3, 15, 13, 2)
+	local frontIcon = outline(-3, 3, 15, 13, 3)
+	setSizeIcon = function(full: boolean)
+		bigIcon.Visible = not full
+		backIcon.Visible = full
+		frontIcon.Visible = full
+	end
 	Ui.button(toolbar, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 2 }, LobbyUI.openTutorial)
-	Ui.button(toolbar, "⚙", {
+	local settingsBtn = Ui.button(toolbar, "", {
 		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
 		TextSize = 22,
 		LayoutOrder = 3,
@@ -814,6 +846,7 @@ function LobbyUI.start(c)
 	}, function()
 		ctx.Audio.toggleSettings()
 	end)
+	Ui.gear(settingsBtn, Ui.Theme.text, Ui.Theme.panelAlt)
 
 	-- Full view: title + two panels.
 	header = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 70) }, root)
@@ -855,7 +888,7 @@ function LobbyUI.start(c)
 	}, soloPanel)
 	soloContent = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, SOLO_H) }, soloBody)
 	local stepper = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Ui.TAP) }, soloContent)
-	Ui.button(stepper, "−", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 26 }, function()
+	Ui.button(stepper, "-", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 26 }, function()
 		aiCount = math.max(0, aiCount - 1)
 		refreshSolo()
 	end)
@@ -905,12 +938,12 @@ function LobbyUI.start(c)
 	-- Compact view: slim side panel with the Matches / Solo accordion.
 	sidePanel = Ui.panel(root, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 10 + Ui.TAP + 8),
+		Position = UDim2.new(1, -16, 0, 10 + Ui.TAP + 8), -- moved left of the player list in relayout
 		Size = UDim2.fromOffset(SIDE_W, 300),
 		Visible = false,
 	})
 	Ui.padding(sidePanel, 10)
-	local function sectionHead(name: string): TextButton
+	local function sectionHead(name: string): (TextButton, (boolean) -> ())
 		local b = Ui.button(sidePanel, "", {
 			Size = UDim2.new(1, 0, 0, Ui.TAP),
 			TextSize = 18,
@@ -922,11 +955,15 @@ function LobbyUI.start(c)
 		}, function()
 			toggleSection(name)
 		end)
-		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 8) }, b)
-		return b
+		-- Chevron (Frames, not ▸ / ▾ glyphs) in the left padding, 12 px from the edge.
+		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 36), PaddingRight = UDim.new(0, 8) }, b)
+		local chev, set = Ui.chevron(b, Ui.Theme.text)
+		chev.AnchorPoint = Vector2.new(0, 0.5)
+		chev.Position = UDim2.new(0, -24, 0.5, 0)
+		return b, set
 	end
-	matchesHead = sectionHead("matches")
-	soloHead = sectionHead("solo")
+	matchesHead, setMatchesChevron = sectionHead("matches")
+	soloHead, setSoloChevron = sectionHead("solo")
 
 	-- Hidden / compact: "You are in Box n" + Leave, or the walk-onto-a-pad hint.
 	statusBar = Ui.panel(root, { Size = UDim2.fromOffset(440, Ui.TAP + 12), Visible = false, ZIndex = 3 })

@@ -168,7 +168,7 @@ local function refreshPanel()
 			dmg2 = num(nr.damage),
 			rng = num(r.range),
 			rng2 = num(nr.range),
-		}, "Damage {dmg} → {dmg2} · Range {rng} → {rng2}")
+		}, "Damage {dmg} -> {dmg2} · Range {rng} -> {rng2}")
 		Ui.setEnabled(upgradeButton, not pending and S.gold() >= cost)
 	else
 		upgradeButton.Text = Ui.t("MAX_LEVEL")
@@ -220,7 +220,7 @@ function TowerMenu.start(c)
 	}, function()
 		ctx.State.setRowMode(not ctx.State.rowMode)
 	end)
-	exitButton = Ui.button(bar, "✕", {
+	exitButton = Ui.button(bar, "X", {
 		Size = UDim2.fromOffset(64, 104),
 		LayoutOrder = 11,
 		TextSize = 26,
@@ -267,7 +267,7 @@ function TowerMenu.start(c)
 	}, function()
 		runOnSelected("sell")
 	end)
-	Ui.button(panel, "✕", {
+	Ui.button(panel, "X", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP - 8),

@@ -81,7 +81,7 @@ local function refresh()
 		local icon = Ui.monsterIcon(iconHolder, def, 46)
 		icon.Position = UDim2.fromOffset(0, 0)
 	end
-	local name = "♛ " .. (def and def.name or tostring(main.typeId))
+	local name = def and def.name or tostring(main.typeId) -- the icon carries the boss crown
 	if count > 1 then
 		name ..= "  " .. Ui.t("BOSS_MORE", { n = count - 1 })
 	end
@@ -90,7 +90,7 @@ local function refresh()
 	end
 	local kind, wave = MonsterStats.decode(main.hpCode)
 	local element = def and def.element or "Neutral"
-	local sub = (Ui.GLYPH[element] or Ui.GLYPH.Neutral) .. " " .. Ui.elementName(element)
+	local sub = Ui.elementTag(element)
 	if kind == "wave" and wave then
 		sub ..= "  ·  " .. Ui.t("BOSS_FROM_WAVE", { n = wave })
 	end

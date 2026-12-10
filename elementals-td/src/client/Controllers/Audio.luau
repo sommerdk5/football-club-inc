@@ -1183,9 +1183,13 @@ function Audio.start(c)
 		Visible = false,
 	})
 	settingsFrame = frame
+	-- Below the lobby toolbar / HUD bar and left of the Roblox player list (playtest 2).
+	Ui.onLayout(function(L)
+		frame.Position = UDim2.new(1, -(16 + (L.playerListW or 0)), 0, 72)
+	end)
 	Ui.padding(frame, 14)
 	Ui.label(frame, Ui.t("SETTINGS", nil, "Settings"), { Size = UDim2.new(0.7, 0, 0, 28), Font = Ui.FONT_BOLD, TextSize = 20 })
-	Ui.button(frame, "✕", {
+	Ui.button(frame, "X", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(Ui.TAP, 44),

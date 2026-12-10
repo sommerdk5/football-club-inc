@@ -101,7 +101,7 @@ local function refresh()
 		local per = def.cost * targets
 		if quantity == "MAX" then
 			local n = math.min(Config.Economy.maxPerPurchase, gold // per)
-			totalLabel.Text = Ui.t("TOTAL_COST") .. ": ≈" .. Ui.formatNumber(n * per) .. "  (" .. n .. "×" .. targets .. ")"
+			totalLabel.Text = Ui.t("TOTAL_COST") .. ": ~" .. Ui.formatNumber(n * per) .. "  (" .. n .. "×" .. targets .. ")"
 			can = n > 0
 		else
 			local total = per * quantity

@@ -6,6 +6,9 @@
 -- wave timer is its own chip, and on wide screens the bar and the left dock start right of /
 -- below the default chat window (Ui.layout.chatRight / chatBottom) instead of under it. The boss
 -- HP banner (BossBar) sits below the bar; Hud.setTopStackOffset pushes the pills below it.
+--
+-- Playtest 2 (10 Dec): on wide screens the bar and the shop dock end left of the Roblox player
+-- list (Ui.layout.playerListW), so its top-right buttons are not covered by it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -80,7 +83,7 @@ local function layoutDock()
 		end
 		if docked.shop then
 			local sw = 340
-			docked.shop.Position = UDim2.fromOffset(L.width - 8 - sw, top)
+			docked.shop.Position = UDim2.fromOffset(L.width - 8 - (L.playerListW or 0) - sw, top)
 			docked.shop.Size = UDim2.fromOffset(sw, avail)
 		end
 	end
@@ -126,7 +129,7 @@ function Hud.freeRect(): (number, number, number, number)
 			left = 8 + 290
 		end
 		if Hud.isPanelVisible("shop") then
-			right = L.width - 8 - 340
+			right = L.width - 8 - (L.playerListW or 0) - 340
 		end
 	end
 	return left, Hud.TOP + topStackOffset, right, L.height - Hud.BOTTOM
@@ -241,7 +244,9 @@ end
 
 -- ===== top bar ===========================================================================
 
-local CHIP_ICON = { gold = "💰", income = "📈", lives = "❤", wave = "🌊", timer = "⏱" }
+-- Emoji with default emoji presentation only (U+1F300+); BMP symbols such as ❤ ⏱ ⚔ ⚠ ⚙ may fall
+-- back to the game font and render as empty boxes (playtest 2).
+local CHIP_ICON = { gold = "💰", income = "📈", lives = "💖", wave = "🌊", timer = "🕒" }
 -- Short captions for compact screens (existing one-word keys).
 local CHIP_SHORT = { gold = "GOLD", income = "INCOME", lives = "LIVES", wave = "WAVE" }
 
@@ -430,14 +435,15 @@ function Hud.start(c)
 	end), "🌊")
 	dockButtons.shop = pad(barButton(Ui.t("ATTACK", nil, "Attack"), 3, function()
 		Hud.showPanel("shop")
-	end), "⚔")
+	end), "👾")
 	pad(barButton(Ui.t("MY_MAZE"), 4, function()
 		ctx.CameraController.focusMine()
 		ctx.Net.command({ type = "view", target = ctx.State.you })
 	end), "🏠")
-	pad(barButton("⚙", 5, function()
+	local settingsBtn = pad(barButton("", 5, function()
 		ctx.Audio.toggleSettings()
-	end), "⚙")
+	end), "")
+	Ui.gear(settingsBtn, Ui.Theme.text, Ui.Theme.panelAlt)
 
 	bossPill = Ui.label(root, Ui.t("NEXT_IS_BOSS", nil, "Next: BOSS WAVE"), {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -453,7 +459,7 @@ function Hud.start(c)
 	})
 	Ui.round(bossPill)
 	bossPillRef = bossPill
-	attackPill = Ui.label(root, "⚠ " .. Ui.t("INCOMING_ATTACK"), {
+	attackPill = Ui.label(root, "🚨 " .. Ui.t("INCOMING_ATTACK"), {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Hud.TOP + 36),
 		Size = UDim2.fromOffset(220, 30),
@@ -499,9 +505,10 @@ function Hud.start(c)
 		-- Wide screens: the bar starts right of the chat window. Captions stay visible everywhere
 		-- (compact: one-word caption without icon + smaller numbers) so no number is unlabeled.
 		local x = if L.chatRight > 0 then L.chatRight + 8 else 8
+		local pl = L.playerListW or 0
 		topBar.Position = UDim2.fromOffset(x, 6)
-		topBar.Size = UDim2.new(1, -(x + 8), 0, Hud.TOP_H)
-		local barW = L.width - x - 8
+		topBar.Size = UDim2.new(1, -(x + 8 + pl), 0, Hud.TOP_H)
+		local barW = L.width - x - 8 - pl
 		local useShort = L.compact or barW < 1000
 		for _, cap in captions do
 			cap.TextSize = if L.compact then 12 else 13

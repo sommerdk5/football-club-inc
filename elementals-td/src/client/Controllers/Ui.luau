@@ -10,9 +10,20 @@
 -- give the design-px area the chat window may cover on wide screens; HUD and lobby lay out
 -- around it. On compact (phone) layouts the chat is an overlay the player opens on demand, so
 -- nothing is reserved there (0).
+--
+-- Playtest 2 (10 Dec): the Roblox player list (top right, below the top bar) covered the lobby
+-- toolbar. Ui.layout.playerListW is the design-px column at the right edge kept free for it on
+-- wide screens (0 on compact layouts, where it is an on-demand overlay, and when the game
+-- disables the PlayerList core GUI). Ui.layout.width/height are the CoreUISafeInsets area (below
+-- the Roblox top bar), measured with an empty probe ScreenGui.
+-- Text glyphs: GothamMedium/GothamBold have no arrows, box-drawing or misc symbols (☰ ▾ ▸ ⤢ ★ ✕
+-- ♛ ● → − rendered as empty boxes). UI text uses ASCII, Latin-1 (· × »), or real emoji, which
+-- Roblox draws with its colour emoji fallback; other icons are built from Frames.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TextChatService = game:GetService("TextChatService")
+local GuiService = game:GetService("GuiService")
+local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -42,13 +53,21 @@ Ui.MIN_SCALE = 0.8
 Ui.MAX_SCALE = 1.25
 
 -- Glyphs double as the element "symbol" (Towers.json symbol: flame/drop/crystal/swirl).
+-- Emoji only (colour emoji fallback); Neutral has no symbol (the shape alone says it).
 Ui.GLYPH = {
 	Fire = "🔥",
 	Water = "💧",
 	Earth = "💎",
 	Air = "🌀",
-	Neutral = "●",
+	Neutral = "",
 }
+
+-- "<symbol> <Element>" without a leading space for symbol-less elements.
+function Ui.elementTag(el: string?): string
+	local g = (el and Ui.GLYPH[el]) or Ui.GLYPH.Neutral
+	local name = Ui.elementName(el or "Neutral")
+	return if g ~= "" then g .. " " .. name else name
+end
 
 -- ===== Locale ============================================================================
 
@@ -348,23 +367,133 @@ function Ui.monsterIcon(parent: Instance?, def: any, size: number): Frame
 		ZIndex = 2,
 	})
 	if boss then
-		Ui.label(holder, "♛", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0),
-			Size = UDim2.fromOffset(size, math.floor(size * 0.45)),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextSize = math.floor(size * 0.42),
-			TextColor3 = Ui.Theme.gold,
-			TextStrokeTransparency = 0.4,
-			ZIndex = 3,
-		})
+		Ui.crown(holder, size)
 	end
 	return holder
 end
 
+-- Disclosure chevron from two Frame bars (">" closed, "v" open), 16x16 design px. Returns the
+-- holder and a setter; replaces the ▸ / ▾ glyphs.
+function Ui.chevron(parent: Instance, color: Color3?): (Frame, (boolean) -> ())
+	local holder = Ui.make("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(16, 16),
+	}, parent)
+	local bars = {}
+	for i = 1, 2 do
+		bars[i] = Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(10, 3),
+			BackgroundColor3 = color or Ui.Theme.text,
+			BorderSizePixel = 0,
+		}, holder)
+		Ui.corner(bars[i], 1)
+	end
+	local function set(open: boolean)
+		if open then -- "v"
+			bars[1].Position = UDim2.fromOffset(5, 8)
+			bars[1].Rotation = 45
+			bars[2].Position = UDim2.fromOffset(11, 8)
+			bars[2].Rotation = -45
+		else -- ">"
+			bars[1].Position = UDim2.fromOffset(8, 5)
+			bars[1].Rotation = 45
+			bars[2].Position = UDim2.fromOffset(8, 11)
+			bars[2].Rotation = -45
+		end
+	end
+	set(false)
+	return holder, set
+end
+
+-- Settings gear from Frames (four rotated bars = eight teeth, a disc, a hole in `bg`), centred
+-- in `parent`, 26x26 design px; replaces the ⚙ glyph.
+function Ui.gear(parent: Instance, color: Color3, bg: Color3): Frame
+	local holder = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(26, 26),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+	}, parent)
+	for i = 0, 3 do
+		Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(24, 6),
+			Rotation = i * 45,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+		}, holder)
+	end
+	local disc = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(17, 17),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	}, holder)
+	Ui.round(disc)
+	local hole = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(7, 7),
+		BackgroundColor3 = bg,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+	}, holder)
+	Ui.round(hole)
+	return holder
+end
+
+-- Small gold crown from Frames (band + three rotated-square points), centred on the top edge of
+-- `parent` (a fonts-safe replacement for the ♛ glyph).
+function Ui.crown(parent: Instance, size: number): Frame
+	local w = math.max(12, math.floor(size * 0.5))
+	local h = math.max(8, math.floor(size * 0.3))
+	local crown = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+	}, parent)
+	local dark = Ui.Theme.gold:Lerp(Color3.new(0, 0, 0), 0.35)
+	local band = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(1, 0, 0.45, 0),
+		BackgroundColor3 = Ui.Theme.gold,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+	}, crown)
+	Ui.corner(band, 2)
+	Ui.stroke(band, dark, 1)
+	local p = math.max(5, math.floor(h * 0.55))
+	for i, x in { 0.12, 0.5, 0.88 } do
+		local point = Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(x, 0, 0.5, if i == 2 then -2 else 0),
+			Size = UDim2.fromOffset(p, p),
+			Rotation = 45,
+			BackgroundColor3 = Ui.Theme.gold,
+			BorderSizePixel = 0,
+			ZIndex = 3,
+		}, crown)
+		Ui.stroke(point, dark, 1)
+	end
+	return crown
+end
+
 -- ===== Responsive layout ==================================================================
 
-Ui.layout = { scale = 1, compact = false, touch = false, width = 1280, height = 760, chatRight = 0, chatBottom = 0 }
+Ui.layout = { scale = 1, compact = false, touch = false, width = 1280, height = 760, chatRight = 0, chatBottom = 0, playerListW = 0 }
+
+-- Real px kept free at the right edge for the Roblox player list on wide screens (list about
+-- 200-230 px wide incl. its edge offset, plus margin; this game has no leaderstats columns).
+local PLAYER_LIST_RESERVE = 250
 
 -- Default TextChatService window plus margin, in real px, when its size cannot be read.
 local CHAT_FALLBACK = Vector2.new(430, 260)
@@ -401,8 +530,29 @@ local function chatCorner(): Vector2
 	return CHAT_FALLBACK
 end
 
+local function playerListShown(): boolean
+	local ok, enabled = pcall(function()
+		return StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList)
+	end)
+	return not ok or enabled ~= false
+end
+
 local roots: { { root: Frame, scale: UIScale } } = {}
 local layoutListeners: { (any) -> () } = {}
+local probe: ScreenGui? = nil -- empty ScreenGui with the same insets as Ui.screen()
+
+-- Real-px size of the area our ScreenGuis cover (below the Roblox top bar, inside safe areas).
+local function safeArea(vp: Vector2): Vector2
+	local p = probe
+	if p and p.AbsoluteSize.X > 0 and p.AbsoluteSize.Y > 0 then
+		return p.AbsoluteSize
+	end
+	local ok, inset = pcall(function()
+		return GuiService:GetGuiInset()
+	end)
+	local top = if ok and typeof(inset) == "Vector2" then inset.Y else 0
+	return Vector2.new(vp.X, math.max(1, vp.Y - top))
+end
 
 local function computeLayout()
 	local cam = workspace.CurrentCamera
@@ -414,24 +564,29 @@ local function computeLayout()
 	local chat = if compact then Vector2.zero else chatCorner()
 	local chatRight = math.ceil(chat.X / s)
 	local chatBottom = math.ceil(chat.Y / s)
+	local area = safeArea(vp)
+	local width, height = area.X / s, area.Y / s
+	local playerListW = if compact or not playerListShown() then 0 else math.ceil(PLAYER_LIST_RESERVE / s)
 	if
 		L.scale == s
 		and L.touch == touch
 		and L.compact == compact
-		and L.width == vp.X / s
-		and L.height == vp.Y / s
+		and L.width == width
+		and L.height == height
 		and L.chatRight == chatRight
 		and L.chatBottom == chatBottom
+		and L.playerListW == playerListW
 	then
 		return
 	end
 	L.scale = s
 	L.touch = touch
 	L.compact = compact
-	L.width = vp.X / s
-	L.height = vp.Y / s
+	L.width = width
+	L.height = height
 	L.chatRight = chatRight
 	L.chatBottom = chatBottom
+	L.playerListW = playerListW
 	for _, r in roots do
 		r.scale.Scale = s
 		r.root.Size = UDim2.fromScale(1 / s, 1 / s)
@@ -480,6 +635,20 @@ local function watchCamera()
 end
 
 function Ui.start(_ctx)
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local p = Ui.make("ScreenGui", {
+		Name = "ETD_LayoutProbe",
+		ResetOnSpawn = false,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+	}, playerGui)
+	probe = p
+	p:GetPropertyChangedSignal("AbsoluteSize"):Connect(computeLayout)
+	-- The game or the player may turn the player list core GUI on/off.
+	pcall(function()
+		StarterGui.CoreGuiChangedSignal:Connect(function()
+			computeLayout()
+		end)
+	end)
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 	UserInputService.LastInputTypeChanged:Connect(computeLayout)
 	-- Re-layout when the chat window is resized, moved, enabled or disabled.
