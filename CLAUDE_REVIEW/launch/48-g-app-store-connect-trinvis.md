@@ -140,6 +140,72 @@ Risiko: Apples privatlivsrapport for buildet (sammenlagt fra SDK-manifesterne) v
 Alternativet, Tracking = Yes, kræver ATT-prompt efter retningslinje 5.1.2. Det betyder ny build og er uden for den nuværende godkendelse.
 ☐ ejeren: **Tracking = No** for Device ID (anbefalet) / ønsker i stedet ATT i en senere build.
 
+### G4-dossier: Tracking = No for Device ID (12.12)
+
+Kilder hentet og læst 12.12:
+- **Apple:** "User Privacy and Data Use" og "App Privacy Details" (developer.apple.com).
+- **Google:** "App store data disclosure" (opdateret til SDK 13.12.0), "Privacy strategies", "Ad serving modes", "IDFA message" og "Targeting" (developers.google.com).
+
+**Spørgsmål 1 – Kan Google bruge andre identifikatorer end IDFA til tracking på tværs af virksomheder?**
+- Googles side nævner som Device ID: *"the device's advertising identifier or other app- or developer-bounded device identifiers"*. Altså IDFA, eller identifikatorer, der er bundet til appen eller udvikleren: IDFV og Googles "Publisher first-party ID".
+- Apple om IDFV: *"may be used for analytics across apps from the same content provider … ATT is not required. The IDFV may not be combined with other data to track a user across apps and websites owned by other companies."*
+- Apple om andre ID'er: tracking kræver ATT uanset identifikator (hashet e-mail, session-ID, fingerprint og device-graph-ID'er). Fingerprinting er forbudt, og apps med SDK'er, der fingerprinter, kan afvises.
+- Google: ved ATT-afvisning (og dermed også uden ATT) *"doesn't send IDFA in the ad request"*.
+- **Svar:** teknisk kan en server altid forsøge at koble via IP eller enhedssignaler. Det er forbudt efter Apples regler, og Google oplyser ikke, at det sker. De identifikatorer, Google selv nævner ud over IDFA, er alle bundet til udvikleren og dermed tilladt uden ATT. **Googles interne serverpraksis kan ikke verificeres** af os eller af nogen anden udvikler.
+
+**Spørgsmål 2 – Er ikke-personaliserede annoncer nok?**
+- Ikke alene. Google: NPA *"don't use cookies or mobile ad identifiers for ad targeting, [but] do still use cookies or mobile ad identifiers for frequency capping and aggregated ad reporting."* Aggregeret rapportering er en form for annoncemåling.
+- Det afgørende for Apples definition er, om data fra vores app **kobles med andre virksomheders data via en fælles identifikator**. Uden ATT findes der ingen sådan identifikator. Det, der er tilbage, er udviklerbundet (IDFV / publisher first-party ID) og må efter Apple bruges uden ATT. Tracking = No hviler derfor på **NPA + intet IDFA tilsammen**, ikke på NPA alene.
+- SKAdNetwork (cstr6suwn9) er Apples egen privatlivsbevarende attribution og kræver ikke ATT.
+
+**Spørgsmål 3 – Kan vi dokumentere, at vores konfiguration ikke bruger de trackingfunktioner, Google deklarerer?**
+- ✔ **Verificeret i koden @ 1bbaaff:**
+  - ingen `NSUserTrackingUsageDescription` og intet ATT-kald, så IDFA er altid nuller;
+  - `requestNonPersonalizedAdsOnly: true` på alle annonceanmodninger;
+  - appens manifest har `NSPrivacyTracking: false`;
+  - ingen mediation (kun Google som annoncekilde);
+  - ingen andre annonce- eller analyse-SDK'er.
+- ✔ **Google bekræfter:** uden ATT sendes IDFA ikke.
+- ◐ **Slutning, ikke Googles ordlyd:** manifestets "Device ID – tracking: true" dækker IDFA-tilfældet. Google forklarer ikke flaget pr. identifikator.
+- ✖ **Ikke verificerbart:** Googles server-side brug af IP/IDFV.
+- ⚠ **Fundet 12.12:** Googles **"Publisher first-party ID"** er slået til som standard (SDK ≥ 10.14.0), og build 10 slår det ikke fra. Google beskriver det som *"to help you deliver more relevant and personalized ads by using data collected from your apps"*. Det er bundet til udvikleren, ikke på tværs af virksomheder, så det er **ikke tracking efter Apples definition**, og NPA-flaget slår personalisering fra pr. anmodning. Det kan slås fra med `setPublisherFirstPartyIdEnabled(false)`, som findes i react-native-google-mobile-ads 17.4.0, men det kræver en kodeændring og en ny build. **Anbefaling: 2.0.1 som skærpelse, ikke nødvendigt nu.**
+
+**Konklusion:** Tracking = No for Device ID er **dokumenteret for alt, vi kontrollerer**. Den eneste restusikkerhed er Googles egen server-praksis, som ingen udvikler kan revidere. Apple placerer ansvaret hos udvikleren ("responsible for all code included in their apps").
+
+Sammenligning af mulighederne:
+
+| Mulighed | Risiko |
+|---|---|
+| **A. Tracking = No, build 10 (anbefalet)** | Lav. Etiket, Review Notes og konfiguration er indbyrdes konsistente. Privatlivsrapporten viser Googles statiske flag; Review Notes forklarer. |
+| B. Tracking = Yes uden ATT | Høj. Selvmodsigende: Apple kræver ATT, når appen erklærer tracking (5.1.2) → sandsynlig afvisning. |
+| C. Ny build med ATT | Strider mod jeres valg (NPA uden ATT) og kræver ny build og test. |
+| D. Ny build, der slår Publisher first-party ID fra | Ændrer ikke svaret (det er ikke tracking). Kun skærpelse, derfor 2.0.1. |
+
+### G4 – Developer's Advertising or Marketing
+
+Apples definition: *"displaying first-party ads in your app, sending marketing communications directly to your users, or sharing data with entities who will display your ads"*. Det handler om **udviklerens egne** annoncer.
+- Googles datadisclosure-side nævner kun *"third-party advertising and analytics"* og *"displaying ads"*, ikke udviklerens egen markedsføring. Formålet står kun i manifestet, som er en statisk erklæring for alle AdMob-kunder.
+- Vi viser ingen egne annoncer (ingen house ads eller krydspromovering i koden). Vi sender ingen markedsføring til brugerne (appen indsamler ingen kontaktdata). Vi deler ikke data med nogen, der viser annoncer for os.
+- **Anbefaling: deklarér det IKKE**, forudsat at ejeren bekræfter to forhold i AdMob/Google Ads:
+  - ☐ ingen **house ads/egne kampagner** i AdMob for appen;
+  - ☐ ingen **Google Ads-app-kampagne** for Football Club Inc., der er koblet til AdMob-kontoen.
+
+  Ændres det senere, opdateres App Privacy (kræver ikke ny build).
+
+**ENDELIG TABEL v3 (12.12):** som v2, men **uden Developer's Advertising or Marketing** (forudsat de to ☐ ovenfor):
+
+| # | Datatype | Linked | Tracking | Purposes |
+|---|---|---|---|---|
+| 1 | User ID | Yes | No | App Functionality, Analytics |
+| 2 | Device ID | Yes | No | Third-Party Advertising, Analytics |
+| 3 | Purchase History | Yes | No | App Functionality, Analytics |
+| 4 | Coarse Location | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 5 | Product Interaction | Yes | No | Third-Party Advertising, Analytics, App Functionality |
+| 6 | Advertising Data | Yes | No | Third-Party Advertising, Analytics |
+| 7 | Crash Data | No | No | Analytics |
+| 8 | Performance Data | No | No | Third-Party Advertising, Analytics, App Functionality |
+| 9 | Other Diagnostic Data | No | No | Third-Party Advertising, Analytics |
+
 Regel: tabel v2 følger manifesterne. Fravigelser er kun Device ID-tracking (⚠ ovenfor) og Linked Yes for 1 og 3 (vores egen server).
 
 ☐ Tryk **Publish** i App Privacy. Det offentliggør kun etiketten sammen med appen, ikke appen selv.
@@ -237,6 +303,8 @@ Jeg svarer med GO/NO-GO til H og den præcise H-vejledning.
 ---
 
 ## Log
+
+- 12.12: Tracking-dossier (Apple/Google-kilder). Tracking = No dokumenteret for alt, vi kontrollerer; Googles serverpraksis kan ikke verificeres. Publisher first-party ID fundet aktivt (ikke tracking; skærpelse i 2.0.1). Tabel v3 uden Developer's Advertising (afventer 2 ejerbekræftelser).
 
 - 11.12: Tabel v2 verificeret mod manifesterne for GMA 13.10.0, UMP 3.1.0 og RevenueCat 5.99.0 (checksummer OK). Device ID-tracking afviger fra GMA-manifestet → ejerbeslutning. Ejer godkendte: China fravælges, support-tilføjelsen, fil 49.
 
