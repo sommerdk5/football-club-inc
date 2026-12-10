@@ -220,6 +220,15 @@ return {
 	-- [Track 10] Touch confirm-to-place (InputController). ASCII + Latin-1 only.
 	TAP_AGAIN_TO_BUILD = "Tap again to build · {cost} gold",
 	TAP_AGAIN_TO_BUILD_ROW = "Tap again: {n} towers · {cost} gold",
+	-- [Track 8] Settings panel (Audio.luau): graphics + tap-twice selectors (session only). ASCII only.
+	SET_GRAPHICS = "Graphics",
+	SET_TAP_TWICE = "Tap twice to build",
+	SET_AUTO = "Auto",
+	SET_HIGH = "High",
+	SET_MEDIUM = "Medium",
+	SET_LOW = "Low",
+	SET_ON = "On",
+	SET_OFF = "Off",
 	-- [Track 4] UI / UX pass (HUD, attack panel, tower panel, players, results, lobby profile).
 	-- ASCII, Latin-1 (· ×) and emoji >= U+1F300 only.
 	HUD_BOSS_IN = "BOSS WAVE in {t}",

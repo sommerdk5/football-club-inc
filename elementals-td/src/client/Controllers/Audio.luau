@@ -47,6 +47,7 @@ local POST_GAIN = 0.6
 local COMBAT_SEARCH_RADIUS = 4 -- cells around a damaged monster to look for the shooting tower
 local COMBAT_MAX_HITS = 8 -- damaged monsters examined per snapshot
 local COMBAT_MAX_KILLS = 2 -- kill impacts per snapshot
+local STING_SILENCE = 3.5 -- music rest after a victory/defeat stinger when no music cue exists
 
 local ELEMENTS = { "Fire", "Water", "Earth", "Air" }
 
@@ -551,6 +552,10 @@ local function setOutcome(kind: string)
 				updateMusic()
 			end
 		end)
+	elseif sfxAvailable(kind) then
+		-- [Track 8] No music cue uploaded (the alpha pack ships the SFX stinger only): let the
+		-- stinger play out over silence before the post-match / spectate bed fades in.
+		postSilenceUntil = os.clock() + STING_SILENCE
 	end
 	updateMusic()
 end
@@ -1080,6 +1085,90 @@ local function volumeRow(parent: Instance, y: number, labelKey: string, labelFal
 	end)
 end
 
+-- ===== graphics / touch selectors (Track 10 APIs; session only, never saved) ================
+
+-- Quality is not part of ctx in the boot order; fall back to requiring the sibling module.
+-- Both lookups are guarded so a missing module only hides its selector.
+local function qualityModule(): any
+	if ctx and ctx.Quality then
+		return ctx.Quality
+	end
+	local m = script.Parent:FindFirstChild("Quality")
+	if m and m:IsA("ModuleScript") then
+		local ok, mod = pcall(require, m)
+		if ok and type(mod) == "table" then
+			return mod
+		end
+	end
+	return nil
+end
+
+local MODE_LABEL: { [string]: { string } } = {
+	auto = { "SET_AUTO", "Auto" },
+	high = { "SET_HIGH", "High" },
+	medium = { "SET_MEDIUM", "Medium" },
+	low = { "SET_LOW", "Low" },
+	on = { "SET_ON", "On" },
+	off = { "SET_OFF", "Off" },
+}
+
+-- A labelled button that cycles through `modes`; `apply(mode)` performs the change.
+local function cycleSelector(parent: Instance, x: UDim, y: number, width: UDim, labelKey: string, labelFallback: string, modes: { string }, current: string, apply: (string) -> ())
+	Ui.label(parent, Ui.t(labelKey, nil, labelFallback), { Position = UDim2.new(x, UDim.new(0, y)), Size = UDim2.new(width, UDim.new(0, 22)), Font = Ui.FONT_BOLD })
+	local index = table.find(modes, current) or 1
+	local button: TextButton? = nil
+	local function refresh()
+		local l = MODE_LABEL[modes[index]]
+		if button then
+			button.Text = Ui.t(l[1], nil, l[2])
+		end
+	end
+	button = Ui.button(parent, "", {
+		Position = UDim2.new(x, UDim.new(0, y + 24)),
+		Size = UDim2.new(width, UDim.new(0, Ui.TAP)),
+		BackgroundColor3 = Ui.Theme.panelAlt,
+		TextColor3 = Ui.Theme.text,
+	}, function()
+		index = index % #modes + 1
+		local ok, err = pcall(apply, modes[index])
+		if not ok then
+			warn("[Audio] settings selector failed: " .. tostring(err))
+		end
+		refresh()
+		playSfx("ui_toggle")
+	end)
+	refresh()
+end
+
+-- Adds the Graphics and "Tap twice to build" selectors at `y`; returns the height used.
+local function addGameplaySelectors(frame: Frame, y: number): number
+	local lp = game:GetService("Players").LocalPlayer
+	local Q = qualityModule()
+	local IC = ctx and ctx.InputController
+	local hasQuality = Q ~= nil and type(Q.setOverride) == "function"
+	local hasConfirm = UserInputService.TouchEnabled and IC ~= nil and type(IC.setTouchConfirm) == "function"
+	if not hasQuality and not hasConfirm then
+		return 0
+	end
+	local half = UDim.new(0.5, -6)
+	local full = UDim.new(1, 0)
+	if hasQuality then
+		local cur = lp and Q.ATTRIBUTE and lp:GetAttribute(Q.ATTRIBUTE)
+		cycleSelector(frame, UDim.new(0, 0), y, if hasConfirm then half else full, "SET_GRAPHICS", "Graphics",
+			{ "auto", "high", "medium", "low" }, if type(cur) == "string" then cur else "auto", function(mode)
+				Q.setOverride(mode)
+			end)
+	end
+	if hasConfirm then
+		local cur = lp and IC.CONFIRM_ATTRIBUTE and lp:GetAttribute(IC.CONFIRM_ATTRIBUTE)
+		cycleSelector(frame, if hasQuality then UDim.new(0.5, 6) else UDim.new(0, 0), y, if hasQuality then half else full,
+			"SET_TAP_TWICE", "Tap twice to build", { "auto", "on", "off" }, if type(cur) == "string" then cur else "auto", function(mode)
+				IC.setTouchConfirm(mode)
+			end)
+	end
+	return 24 + Ui.TAP + 8
+end
+
 function Audio.toggleSettings()
 	local f = settingsFrame
 	if not f then
@@ -1198,6 +1287,11 @@ function Audio.start(c)
 	}, Audio.toggleSettings)
 	volumeRow(frame, 52, "MUSIC_VOLUME", "Music", "musicVolume", "musicMuted")
 	volumeRow(frame, 140, "SFX_VOLUME", "Sound effects", "sfxVolume", "sfxMuted")
+	-- [Track 8 for Track 10] Graphics + "Tap twice to build" selectors (session only, not saved).
+	local extra = addGameplaySelectors(frame, 228)
+	if extra > 0 then
+		frame.Size = UDim2.fromOffset(360, 262 + extra)
+	end
 
 	-- Saved settings from the profile (remote may not exist on an older server: never block start).
 	task.spawn(function()

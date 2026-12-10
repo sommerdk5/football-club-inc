@@ -140,9 +140,9 @@ def place_earth():
     drop = np.sin(E.phase_of(42 + 40 * np.exp(-t / 0.05), n)) * env_ar(n, 0, 0.002, 0.18)
     b.add(drop, 0, 0.9)
     b.add(E.bandpass(E.noise(n, 31), 40, 400) * env_ar(n, 0, 0.002, 0.06), 0, 0.7)
-    b.add(E.crackle(n, 500, 32, 900, 3500) * np.exp(-t / 0.05), 0, 2.0)
+    b.add(E.crackle(n, 500, 32, 900, 3500) * np.exp(-t / 0.05), 0, 3.5)
     settle = E.crackle(n, 90, 33, 700, 3000) * np.exp(-np.maximum(t - 0.12, 0) / 0.12) * (t > 0.1)
-    b.add(settle, 0, 1.2)
+    b.add(settle, 0, 2.0)
     b.add(E.strings(hz("D2"), 0.3, 1.0, attack=0.01, release=0.15, harm=12), 0.02, 0.5)
     b.add(E.bass(hz("D2"), 0.3, 0.8, bright=1.0), 0.0, 0.35)
     return b.out(ROOM, 0.2)
@@ -199,7 +199,7 @@ def attack_earth():
     n = len(b.x)
     t = tvec(n)
     b.add(np.sin(E.phase_of(65 + 75 * np.exp(-t / 0.03), n)) * env_ar(n, 0, 0.002, 0.08), 0, 0.8)
-    b.add(E.bandpass(E.noise(n, 71), 900, 3500) * env_ar(n, 0, 0.001, 0.008), 0, 0.7)
+    b.add(E.bandpass(E.noise(n, 71), 900, 3500) * env_ar(n, 0, 0.001, 0.012), 0, 1.0)
     b.add(E.bandpass(E.noise(n, 72), 60, 500) * env_ar(n, 0, 0.002, 0.04), 0, 0.5)
     return trim(b.x)
 
@@ -275,9 +275,9 @@ def attack_incoming():
     b = Buf(1.3)
     b.add(E.bandpass(E.taiko(0.9, seed=121, f=70, length=0.8), 0, 1500), 0, 0.8)
     b.add(E.bandpass(E.taiko(1.0, seed=122, f=68, length=0.8), 0, 1500), 0.2, 0.9)
-    b.add(E.brass(hz("D3"), 0.3, 0.9, bright=0.7, attack=0.05), 0.33, 0.55)
+    b.add(E.brass(hz("D3"), 0.3, 0.9, bright=0.9, attack=0.05), 0.33, 0.85)
     b.add(E.brass(hz("A3"), 0.3, 0.7, bright=0.6, attack=0.05), 0.33, 0.25)
-    b.add(E.brass(hz("C3"), 0.45, 0.9, bright=0.6, attack=0.05), 0.65, 0.55)
+    b.add(E.brass(hz("C3"), 0.45, 0.9, bright=0.8, attack=0.05), 0.65, 0.85)
     b.add(E.brass(hz("G3"), 0.45, 0.7, bright=0.5, attack=0.05), 0.65, 0.25)
     return b.out(HALL, 0.35, tail=0.3)
 
@@ -337,20 +337,23 @@ def defeat():
 
 # ===== main ===================================================================================
 
-PACK = [  # (output file, generator, category)
+# Extra low-end trim for the heavy sounds so phone speakers (little below ~150 Hz) still carry them.
+PHONE_EQ = dict(hp=70, low_shelf=(220, -7.0), high_shelf=(2500, 3.0))
+
+PACK = [  # (output file, generator, category[, eq override])
     ("etd_sfx_ui_click", ui_click, "ui"),
     ("etd_sfx_place_fire", place_fire, "fb"),
     ("etd_sfx_place_water", place_water, "fb"),
-    ("etd_sfx_place_earth", place_earth, "fb"),
+    ("etd_sfx_place_earth", place_earth, "fb", PHONE_EQ),
     ("etd_sfx_place_air", place_air, "fb"),
     ("etd_sfx_attack_fire", attack_fire, "cmb"),
     ("etd_sfx_attack_water", attack_water, "cmb"),
-    ("etd_sfx_attack_earth", attack_earth, "cmb"),
+    ("etd_sfx_attack_earth", attack_earth, "cmb", PHONE_EQ),
     ("etd_sfx_attack_air", attack_air, "cmb"),
     ("etd_sfx_upgrade", upgrade, "fb"),
     ("etd_sfx_sell", sell, "fb"),
     ("etd_sfx_send", attack_sent, "fb"),
-    ("etd_sfx_attack_incoming", attack_incoming, "crit"),
+    ("etd_sfx_attack_incoming", attack_incoming, "crit", PHONE_EQ),
     ("etd_sfx_boss_wave", boss_wave, "crit"),
     ("etd_sting_victory", victory, "crit"),
     ("etd_sting_defeat", defeat, "crit"),
@@ -358,11 +361,13 @@ PACK = [  # (output file, generator, category)
 
 
 def main(only):
-    for name, fn, cat in PACK:
+    for entry in PACK:
+        name, fn, cat = entry[:3]
         if only and name not in only and fn.__name__ not in only:
             continue
         metric, target, tp = CATS[cat]
-        x = E.eq(fn(), hp=45, low_shelf=(140, -2.0), high_shelf=(3000, 2.0))
+        eq = entry[3] if len(entry) > 3 else dict(hp=45, low_shelf=(140, -2.0), high_shelf=(3000, 2.0))
+        x = E.eq(fn(), **eq)
         m = E.master(x, name, metric, target, tp, quality=4)
         print(E.report_line(name, m, metric, target))
 

@@ -10,6 +10,7 @@
 | `docs/alpha/RETENTION.md` | **New.** Retention review with prioritised proposals (alpha A1–A9, post-alpha B1–B12), anti-patterns and metrics. |
 | `docs/alpha/MONETIZATION_PROPOSAL.md` | **New.** Why "extra lives for Robux" conflicts with the binding decisions, plus the non-pay-to-win catalogue, prices, Roblox rules, effort, phasing and owner decisions. |
 | `docs/alpha/11_onboarding.md` | This report. |
+| `docs/alpha/MONETIZATION_PROPOSAL.md` (follow-up) | Extended after the owner's decision D-MONETIZATION. Adds a Danish summary, global readability rules G1–G6, a part-budget model for skins, and per-category proposals with readability checklists. Categories: tower skins, the Golden/Shadow/Crystal/Ancient Editions, sent-monster skins, board themes, victory and life-loss effects, profiles/titles/markers, bundles, Founder Pack. Also an earn track, prices, revenue model and phasing, research-only notes on VIP/subscriptions/private servers, and an effort and budget table. Documents only. |
 
 No other track's file was edited. No products were created or activated.
 
