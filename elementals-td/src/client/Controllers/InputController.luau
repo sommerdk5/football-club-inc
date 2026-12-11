@@ -153,8 +153,21 @@ local function showTooltip(p: any)
 	if lastPointerViewport then
 		gui = lastPointer - GuiService:GetGuiInset()
 	end
-	local s = Ui.layout.scale
-	tooltip.Position = UDim2.fromOffset(gui.X / s + 18, gui.Y / s - 46)
+	-- UI audit (docs/alpha/UI_DEVICE_AUDIT.md): pointer positions are measured from the GUI inset
+	-- origin, but the ETD_Pointer ScreenGui (CoreUISafeInsets) starts at the notch / safe-area
+	-- inset, so subtract its own offset (0 on PC; ~47 px on a landscape iPhone with a notch).
+	local sg = tooltip:FindFirstAncestorOfClass("ScreenGui")
+	if sg then
+		gui -= sg.AbsolutePosition
+	end
+	local L = Ui.layout
+	local s = L.scale
+	-- Touch: above the finger (a finger covers ~45 real px below and around the contact point).
+	local lift = if L.touch then 46 + math.ceil(30 / s) else 46
+	local w = tooltip.AbsoluteSize.X / s
+	local x = math.clamp(gui.X / s + 18, 8, math.max(8, L.width - 8 - w))
+	local y = math.max(8, gui.Y / s - lift)
+	tooltip.Position = UDim2.fromOffset(x, y)
 	tooltip.Visible = true
 end
 

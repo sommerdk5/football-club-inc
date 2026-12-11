@@ -206,30 +206,36 @@ class Layout:
 
 
 def compute_layout(d: Device, c: dict[str, float], topbar: int, chat_mode: str) -> Layout:
-    s = min(max(min(d.w / c["BASE_W"], d.h / c["BASE_H"]), c["MIN_SCALE"]), c["MAX_SCALE"])
     touch = d.touch
-    compact = d.h < c["COMPACT_Y"] or d.w < c["COMPACT_X"]
-    klass = "compact" if compact else "wide"
-    # If the UI code gained a layout class (Ui.layout.class), model the documented rule.
-    cls_src = has("Ui.luau", r"\bclass\s*=") or has("Ui.luau", r"layout\.class")
-    if cls_src:
-        mn = min(d.w, d.h)
-        if touch and mn < 600:
+    l, t, r, b = d.inset
+    area_w = d.w - l - r
+    area_h = d.h - topbar - t - b
+    pc_s = min(max(min(d.w / c["BASE_W"], d.h / c["BASE_H"]), c["MIN_SCALE"]), c["MAX_SCALE"])
+    if has("Ui.luau", r"local function classify"):
+        # Responsive pass (Ui.luau classify / computeLayout): class from the safe area in real px.
+        phone_short = const("PHONE_SHORT", "Ui.luau", r"PHONE_SHORT\s*=\s*(\d+)", 500)
+        tw = const("TABLET_REF_W", "Ui.luau", r"area\.X\s*/\s*(\d+)\s*,\s*area\.Y\s*/\s*\d+", 1024)
+        th = const("TABLET_REF_H", "Ui.luau", r"area\.X\s*/\s*\d+\s*,\s*area\.Y\s*/\s*(\d+)", 720)
+        if min(area_w, area_h) < phone_short:
             klass = "phone"
         elif touch:
             klass = "tablet"
         else:
-            klass = "desktop" if not compact else "compact"
-    no_reserve_touch = bool(has("Ui.luau", r"if compact or touch then Vector2\.zero")
-                            or has("Ui.luau", r"compact or touch or not playerListShown")
-                            or has("Ui.luau", r"klass ~= \"desktop\"|class ~= \"desktop\""))
-    chat = (0.0, 0.0)
-    if not compact and chat_mode == "fallback" and not (touch and no_reserve_touch):
-        chat = (c["CHAT_W"], c["CHAT_H"])
-    l, t, r, b = d.inset
-    area_w = d.w - l - r
-    area_h = d.h - topbar - t - b
-    pl = 0 if compact or (touch and no_reserve_touch) else math.ceil(c["PLAYER_LIST_RESERVE"] / s)
+            klass = "desktop"
+        s = pc_s
+        if klass == "tablet":
+            s = min(max(min(area_w / tw, area_h / th), c["MIN_SCALE"]), c["MAX_SCALE"])
+        compact = klass == "phone"
+        desktop = klass == "desktop"
+        chat = (c["CHAT_W"], c["CHAT_H"]) if desktop and chat_mode == "fallback" else (0.0, 0.0)
+        pl = math.ceil(c["PLAYER_LIST_RESERVE"] / s) if desktop else 0
+    else:
+        # Before the responsive pass (ad8fb5c): compact from the full viewport, PC reserves on tablets.
+        s = pc_s
+        compact = d.h < c["COMPACT_Y"] or d.w < c["COMPACT_X"]
+        klass = "compact" if compact else "wide"
+        chat = (c["CHAT_W"], c["CHAT_H"]) if not compact and chat_mode == "fallback" else (0.0, 0.0)
+        pl = 0 if compact else math.ceil(c["PLAYER_LIST_RESERVE"] / s)
     return Layout(d, s, touch, compact, area_w / s, area_h / s, math.ceil(chat[0] / s), math.ceil(chat[1] / s), pl, klass)
 
 
@@ -516,6 +522,8 @@ def classify(top: El, under: El, tie: bool) -> str | None:
             return "LOW"  # the player opened it on purpose
         if top.kind == "info":
             return "MEDIUM"
+    if under.kind == "tip" and top.kind in ("core", "control", "panel"):
+        return "MEDIUM"
     if under.kind in ("control", "panel"):
         if top.kind in ("control", "panel"):
             return "HIGH"

@@ -3,9 +3,14 @@
 -- icon, name, wave, a large HP bar and the remaining HP: absolute + percent when the snapshot's
 -- hpCode lets the client derive the exact max HP (MonsterStats), percent only otherwise.
 -- Several bosses: the picked one (info card) or else the oldest is shown, plus "+N more".
--- Tapping the banner opens the boss's info card. Kept clear of the chat window (Ui.centreX).
+-- Tapping the banner opens the boss's info card. Kept clear of the chat window (Hud.infoColumn).
 -- Alpha style pass (Track 4): shared tokens (colours, type scale, radii); sub-line text is only
 -- written when it changes.
+-- Responsive pass: the banner lives in the HUD's info column (Hud.infoColumn, between the open
+-- docks / left of the phone drawer), re-places itself on Hud.onRegionsChanged, sits on the info
+-- layer (Ui.Layer.info, above every non-modal panel) and keeps readable text sizes (Ui.fitText).
+-- Narrow columns (< 380 design px): the element line is hidden; the icon carries the element
+-- symbol, so the boss name keeps the whole row.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -40,10 +45,20 @@ local function setOffset(h: number)
 end
 
 local function layout()
+	local Hud = ctx.Hud
 	local L = Ui.layout
-	local w = math.min(W, L.width - 16)
+	local l, r = 8, L.width - 8
+	if Hud and type(Hud.infoColumn) == "function" then
+		l, r = Hud.infoColumn()
+	end
+	local w = math.min(W, r - l)
 	frame.Size = UDim2.fromOffset(w, H)
-	frame.Position = UDim2.fromOffset(Ui.centreX(w, ctx.Hud.TOP), ctx.Hud.TOP)
+	frame.Position = UDim2.fromOffset(math.floor((l + r) / 2 - w / 2), Hud.TOP)
+	-- Name (left half) + element line (right half) when there is room; otherwise only the name
+	-- row (the element is also on the icon) so neither is cut to a few letters.
+	local room = w >= 380
+	nameLabel.Size = UDim2.new(if room then 0.55 else 1, -54, 0, 20)
+	subLabel.Visible = room
 end
 
 local function refresh()
@@ -119,7 +134,7 @@ end
 function BossBar.start(c)
 	ctx = c
 	local root
-	gui, root = Ui.screen("ETD_BossBar", 2)
+	gui, root = Ui.screen("ETD_BossBar", Ui.Layer.info)
 	gui.Enabled = false
 
 	frame = Ui.make("TextButton", {
@@ -136,23 +151,23 @@ function BossBar.start(c)
 	Ui.stroke(frame, Ui.Theme.gold, 2)
 	Ui.padding(frame, 8)
 	iconHolder = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(0, 2) }, frame)
-	nameLabel = Ui.label(frame, "", {
+	nameLabel = Ui.fitText(Ui.label(frame, "", {
 		Position = UDim2.fromOffset(54, 0),
-		Size = UDim2.new(0.5, -54, 0, 20),
+		Size = UDim2.new(0.55, -54, 0, 20),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.button,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	subLabel = Ui.label(frame, "", {
+	}))
+	subLabel = Ui.fitText(Ui.label(frame, "", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0.5, -40, 0, 20),
+		Size = UDim2.new(0.45, -8, 0, 20),
 		TextSize = 13,
 		TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}), 13, true)
 	local barBg = Ui.make("Frame", {
 		Position = UDim2.fromOffset(54, 24),
 		Size = UDim2.new(1, -54, 0, 24),
@@ -162,7 +177,7 @@ function BossBar.start(c)
 	Ui.corner(barBg, 6)
 	barFill = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BAR_COLOR, BorderSizePixel = 0 }, barBg)
 	Ui.corner(barFill, 6)
-	hpLabel = Ui.label(barBg, "", {
+	hpLabel = Ui.fitText(Ui.label(barBg, "", {
 		Size = UDim2.fromScale(1, 1),
 		Font = Ui.FONT_BOLD,
 		TextSize = 15,
@@ -170,8 +185,9 @@ function BossBar.start(c)
 		TextStrokeTransparency = 0.45,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 2,
-	})
+	}))
 
 	frame.Activated:Connect(function()
 		local S = ctx.State
@@ -187,6 +203,9 @@ function BossBar.start(c)
 	Ui.onLayout(function()
 		layout()
 	end)
+	if type(ctx.Hud.onRegionsChanged) == "function" then
+		ctx.Hud.onRegionsChanged(layout)
+	end
 	local S = ctx.State
 	S.on("mode", function(mode)
 		gui.Enabled = mode == "match"

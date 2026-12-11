@@ -20,6 +20,10 @@
 --     applied directly, so the board stays glued to the fingers like the two-finger pan.
 --   * Returning to the own board (Space/Home, "My maze") also tells the server to stop streaming
 --     the previously inspected board (bandwidth).
+-- UI device audit (docs/alpha/UI_DEVICE_AUDIT.md): tablets (Ui.layout.class "tablet") also fill
+-- the HUD-free area like phones (they used to get the PC distance). A layout change (rotation,
+-- resize, class change) re-frames the watched board; a HUD free-area change (drawer / dock / boss
+-- banner, Hud.onFreeRectChanged) re-frames it only while the player has not panned or zoomed.
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
@@ -48,6 +52,10 @@ local rightDragLast: Vector2? = nil
 local edgeArmed = false -- edge panning allowed (mouse moved inside the focused window)
 local windowFocused = true
 local keys: { [Enum.KeyCode]: boolean } = {}
+-- True while the camera still shows the framing of the last focusSlot (no manual pan / zoom since):
+-- only then may a HUD or layout change re-frame it without fighting the player.
+local autoFramed = false
+local framedSlot: number? = nil
 
 local PAN_KEYS = {
 	[Enum.KeyCode.W] = Vector3.new(0, 0, -1),
@@ -105,11 +113,13 @@ function CameraController.panScreen(from: Vector2, to: Vector2, viewport: boolea
 	if a and b then
 		goalFocus = clampFocus(goalFocus + (a - b))
 		focus = clampFocus(focus + (a - b)) -- direct: drag should feel glued to the finger
+		autoFramed = false
 	end
 end
 
 function CameraController.zoomBy(factor: number)
 	goalDist = math.clamp(goalDist * factor, MIN_DIST, MAX_DIST)
+	autoFramed = false
 end
 
 function CameraController.distance(): number
@@ -121,6 +131,7 @@ end
 -- fingers stays put. Applied directly (no easing) like panScreen.
 function CameraController.pinchZoom(center: Vector2, factor: number, viewport: boolean?)
 	local newDist = math.clamp(goalDist * factor, MIN_DIST, MAX_DIST)
+	autoFramed = false
 	local before = CameraController.groundPoint(center, viewport)
 	dist = newDist
 	goalDist = newDist
@@ -225,19 +236,33 @@ local function project(w: Vector3, at: Vector3, d: number, vp: Vector2, t: numbe
 	return vp.X / 2 + (p.X / -p.Z) / t * half, half - (p.Y / -p.Z) / t * half, true
 end
 
-local FIT_MARGIN = 0.03 -- of the free area's size, kept clear on each side (compact layouts)
+local FIT_MARGIN = 0.03 -- of the free area's size, kept clear on each side (fill layouts)
 
--- Camera distance for focusing board `slot` (see header): compact layouts get the smallest
--- distance at which the whole board (framed by framedFocus) fits the HUD-free area; other
--- layouts get DEFAULT_DIST unless that crops the board. Bisection, ~12 framings, on focus only.
+-- Layouts whose board should FILL the HUD-free area (touch screens: phones and tablets; the
+-- bigger board makes cells easier to hit). Ui.layout.class (responsive pass) when present, else
+-- the older compact / touch flags. Desktop keeps the fixed PC distance.
+local function fillLayout(): boolean
+	local Ui = ctx.Ui
+	local L = Ui and Ui.layout
+	if not L then
+		return false
+	end
+	if L.class ~= nil then
+		return L.class == "phone" or L.class == "tablet"
+	end
+	return L.compact == true or L.touch == true
+end
+
+-- Camera distance for focusing board `slot` (see header): phone and tablet layouts get the
+-- smallest distance at which the whole board (framed by framedFocus) fits the HUD-free area;
+-- desktop gets DEFAULT_DIST unless that crops the board. Bisection, ~12 framings, on focus only.
 local function fitDistance(slot: number): number
 	local cam = workspace.CurrentCamera
 	local l, top, r, bottom = freeArea()
 	if not cam or not l then
 		return DEFAULT_DIST
 	end
-	local Ui = ctx.Ui
-	local compact = Ui ~= nil and Ui.layout ~= nil and Ui.layout.compact == true
+	local compact = fillLayout()
 	if compact then
 		local mx = ((r :: number) - l) * FIT_MARGIN
 		local my = ((bottom :: number) - (top :: number)) * FIT_MARGIN
@@ -288,6 +313,8 @@ function CameraController.focusSlot(slot: number?, instant: boolean?)
 	end
 	goalDist = fitDistance(slot)
 	goalFocus = clampFocus(framedFocus(Layout.boardCenter(slot), goalDist))
+	autoFramed = true
+	framedSlot = slot
 	if instant then
 		focus = goalFocus
 		dist = goalDist
@@ -375,6 +402,7 @@ local function step(dt: number)
 	end
 	if move.Magnitude > 0 then
 		goalFocus = clampFocus(goalFocus + move.Unit * dist * KEY_PAN_SPEED * dt)
+		autoFramed = false
 	end
 	local a = 1 - math.exp(-dt * 12)
 	focus = focus:Lerp(goalFocus, a)
@@ -456,6 +484,57 @@ function CameraController.start(c)
 			CameraController.focusSlot(ctx.State.slotOf(id))
 		end
 	end)
+	-- Re-frame when the HUD-free area changes (rotation, window resize, class change, drawer or
+	-- dock opened / closed, boss banner: Hud.onFreeRectChanged, QA MN-F) - but only while the
+	-- camera still shows its last automatic framing, so a player's own pan / zoom is never undone.
+	-- A layout change (size / class) re-frames even after a manual pan: the old view may no longer
+	-- make sense. Eased, not instant; debounced to one re-frame per frame.
+	local reframeQueued = false
+	local reframeForce = false
+	local function reframe(force: boolean)
+		if not active or not ctx.State.inMatch() then
+			return
+		end
+		if not force and not autoFramed then
+			return
+		end
+		reframeForce = reframeForce or force
+		if reframeQueued then
+			return
+		end
+		reframeQueued = true
+		task.defer(function()
+			reframeQueued = false
+			force = reframeForce
+			reframeForce = false
+			if not active then
+				return
+			end
+			local viewing = ctx.State.viewing
+			local slot = if viewing == nil then ctx.State.mySlot() else ctx.State.slotOf(viewing)
+			if slot and (force or slot == framedSlot) then
+				CameraController.focusSlot(slot)
+			end
+		end)
+	end
+	local Ui = ctx.Ui
+	if Ui and type(Ui.onLayout) == "function" then
+		local lastKey: string? = nil
+		Ui.onLayout(function(L)
+			local key = string.format("%s|%d|%d|%s", tostring(L.class), math.floor(L.width), math.floor(L.height), tostring(L.compact))
+			local changed = lastKey ~= nil and key ~= lastKey
+			lastKey = key
+			if changed then
+				reframe(true)
+			end
+		end)
+	end
+	local Hud = ctx.Hud
+	if Hud and type(Hud.onFreeRectChanged) == "function" then
+		Hud.onFreeRectChanged(function()
+			reframe(false)
+		end)
+	end
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not active then
