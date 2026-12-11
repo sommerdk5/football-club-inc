@@ -29,6 +29,12 @@ Afkryds hvert punkt. Skriv det ned eller tag et skærmbillede, hvis noget ser fo
 
 Hvis noget fejler, skal du kopiere de røde linjer og sende dem til Claude. Fortsæt ikke til del 3.
 
+**Om advarslen `rbxassetid://203785492 … Asset type does not match requested type`:** id'et findes ikke i vores kode. Sådan finder du kilden:
+1. Indsæt denne linje i **Command Bar** (View → Command Bar), og tryk Enter:
+   `for _,d in game:GetDescendants() do for _,p in {"Texture","TextureId","SoundId","Image","MeshId","AnimationId","SkyboxBk","SkyboxFt","SkyboxUp","SkyboxDn","SkyboxLf","SkyboxRt"} do local ok,v=pcall(function() return d[p] end) if ok and type(v)=="string" and v:find("203785492") then print("FUNDET:",d:GetFullName(),p) end end end`
+2. Står der en linje med "FUNDET:", så send den til Claude.
+3. Står der ingenting, kommer advarslen fra Studio selv eller fra et plugin. Prøv at slå alle plugins undtagen Rojo fra (Plugins → Manage Plugins), og kør igen. Advarslen påvirker ikke spillet.
+
 ## Del 2 – Spil i Studio (30–45 min)
 
 Byg spillet: `.\rojo.exe build default.project.json -o ElementalsTD_alpha.rbxl`. Åbn filen, og tryk **F5**.

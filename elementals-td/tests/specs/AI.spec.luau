@@ -100,9 +100,17 @@ return function(T)
 			end
 		end)
 
+		-- Decision speed = how many commands a bot issues when gold is NOT the limit. In a normal
+		-- early game every level is gold-bound (all place the same ~18 towers in 180 s; Expert and
+		-- Legendary also spend gold on sends, i.e. fewer but bigger commands), so counting commands
+		-- there measures the economy, not reaction speed - that made the old Beginner-vs-Legendary
+		-- check fail (18 vs 17 commands, reproduced in tools/balance/sim). Here bot1's gold is kept
+		-- topped up, so the count reflects thinkInterval, actionsPerThink, hesitate and the shared
+		-- 15/s command limit. Python sim, 40 seeds: strictly increasing every time (seed 2:
+		-- 41 / 58 / 144 / 255 / 496 / 922).
 		it("lower difficulties act less often than higher ones (decision speed, not stats)", function()
 			local counts = {}
-			for _, d in { "Beginner", "Legendary" } do
+			for _, d in { "Beginner", "Easy", "Normal", "Hard", "Expert", "Legendary" } do
 				local m = botMatch({ d, "Normal" }, 2, nil)
 				local n = 0
 				local orig = m.command
@@ -112,12 +120,24 @@ return function(T)
 					end
 					return orig(self, pid, cmd)
 				end
-				H.run(m, 180)
+				local b = m.players.bot1.board
+				for _ = 1, math.floor(60 / H.DT + 0.5) do
+					H.yield()
+					b.gold = 1000000 -- gold never limits the decisions
+					m:step(H.DT)
+					if m.phase ~= "running" then
+						break
+					end
+				end
 				counts[d] = n
-				-- same economy: both started from the same gold and income rules
-				expect(m.players.bot1.board.stats.goldEarned > 0).toBeTruthy()
 			end
-			expect(counts.Beginner).toBeLessThan(counts.Legendary)
+			expect(counts.Beginner).toBeLessThan(counts.Easy)
+			expect(counts.Easy).toBeLessThan(counts.Normal)
+			expect(counts.Normal).toBeLessThan(counts.Hard)
+			expect(counts.Hard).toBeLessThan(counts.Expert)
+			expect(counts.Expert).toBeLessThan(counts.Legendary)
+			-- Legendary is held to the human command limit (15/s, burst 30) like everyone else.
+			expect(counts.Legendary <= 15 * 60 + 30 + 1).toBeTruthy()
 		end)
 
 		it("a 10-bot match (one of each level, plus extras) finishes", function()

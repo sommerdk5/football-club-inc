@@ -24,6 +24,7 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 
 | ID | Issue | Status |
 |---|---|---|
+| ASSET-203785492 | Studio output: `ContentId rbxassetid://203785492 failed due to: Asset type does not match requested type`, also in the test place. The id appears nowhere in the repo, the project files or git history; our code only uses rbxasset:// particle textures and the 3 uploaded sound ids. Most likely from Studio itself, a plugin, or an object saved in the place. Harmless warning (no game logic depends on it). | Owner check: run the command-bar scan in TESTGUIDE_DA (Del 1) to see if an object in the place uses it; else disable plugins except Rojo and rerun. |
 | QA MN-D | Settings (incl. `matchTipsSeen`) are saved by autosave / on leave only; a server crash can lose them. | Accepted for alpha (settings only, never results). |
 | QA MN-E | Safe-area inset may be counted twice on notched phones (tap offset). | Needs a device test; one-line fix (drop `+ inset` in `guiOrigin`). |
 | QA MN-F | Camera does not re-fit when the phone drawer opens/closes. | Minor; post-test. |

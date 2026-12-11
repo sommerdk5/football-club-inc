@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-alpha-rc3 – 11 Dec 2026 (owner Studio run: 140/141)
+* **AI.spec fix (test design, not the expectation):** the "lower difficulties act less often" case counted commands in a gold-bound early game, which measures the economy (Beginner–Hard all place the same 18 towers; Expert/Legendary spend part on sends = fewer, bigger commands). Reproduced exactly in the Python sim (18 vs 17). The case now keeps bot1's gold topped up for 60 s so only decision speed counts (thinkInterval, actionsPerThink, hesitate, 15/s limit) and checks all six levels in strict order plus the human command limit for Legendary. Sim, 40 seeds: always strictly increasing (seed 2: 41 / 58 / 144 / 255 / 496 / 922). No AI behaviour or Config change.
+* Asset warning 203785492 investigated: not in the repo or git history; diagnosis steps in KNOWN_ISSUES and TESTGUIDE_DA.
+
 ## 0.2.0-alpha-rc2 – 11 Dec 2026 (owner decisions 1–7)
 * **D-RANKED-MIN (rule change):** ranked results only once the match reached wave 5 (`Match.RANKED_MIN_WAVE`, `Match:rankedResult()`); new spec case; the 10-player spec sets wave 5.
 * **D-PRIVATE-UNRANKED:** a lobby on a private server marks its boxes unranked and launches with `unranked`; the flag travels in the MemoryStore config and the teleport hint (any hint can only make it unranked) and through rematches.
