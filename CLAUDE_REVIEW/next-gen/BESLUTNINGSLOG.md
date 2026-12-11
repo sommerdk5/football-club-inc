@@ -602,3 +602,9 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 
 ## 2026-12-11 aften – Gamle 6 screenshots i kladden
 - Ejer spurgte, om de eksisterende 6 billeder kan bruges, fordi ASC ikke tillader ændringer, mens versionen ligger i kladden. Claude har ikke set de 6 billeder. Ejeren betegnede tidligere ét billede som et misvisende stadionbillede, og det er en reel afvisningsrisiko efter 2.3.3/2.3.7. Afgørelse udskudt til billederne og G7-skærmbillederne er set. Status: **AFVENTER EJER**.
+
+## 2026-12-11 aften – G7 afsluttet: GO til H
+- Gamle 6 screenshots fjernet, 8 nye uploadet, så spørgsmålet om de gamle billeder er bortfaldet. Status: **AFSLUTTET**.
+- G7 gennemgået mod fil 43/48/49/50: ingen reelle blockers. Formålene i App Privacy er ikke set enkeltvis, men kan rettes uden ny version. Description og Notes kontrolleres af ejeren (S1) lige før tryk. Status: **GO til H – Submit for Review** (kræver ejerens eget tryk).
+- DSA trader status "In Review" (27 EU-lande): ingen blocker for indsendelse, men skal være godkendt før release 20.12 (ellers ikke i EU/DK). Status: **AFVENTER APPLE**.
+- Fastholdt: C3 ikke aktiveret; ingen offentlig udgivelse; manuel release 20.12 efter særskilt godkendelse.
