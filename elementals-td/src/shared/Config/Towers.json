@@ -29,7 +29,7 @@
      "level": 1,
      "cost": 10,
      "totalInvestment": 10,
-     "damage": 11.8,
+     "damage": 11.7,
      "cooldown": 1.0,
      "range": 2.85,
      "special": {
@@ -46,7 +46,7 @@
      "level": 2,
      "cost": 15,
      "totalInvestment": 25,
-     "damage": 17.9,
+     "damage": 17.7,
      "cooldown": 1.0,
      "range": 2.95,
      "special": {
@@ -63,7 +63,7 @@
      "level": 3,
      "cost": 25,
      "totalInvestment": 50,
-     "damage": 27.3,
+     "damage": 26.9,
      "cooldown": 1.0,
      "range": 3.05,
      "special": {
@@ -80,7 +80,7 @@
      "level": 4,
      "cost": 40,
      "totalInvestment": 90,
-     "damage": 41.4,
+     "damage": 40.9,
      "cooldown": 1.0,
      "range": 3.15,
      "special": {
@@ -97,7 +97,7 @@
      "level": 5,
      "cost": 60,
      "totalInvestment": 150,
-     "damage": 63.0,
+     "damage": 62.2,
      "cooldown": 1.0,
      "range": 3.25,
      "special": {
@@ -114,7 +114,7 @@
      "level": 6,
      "cost": 90,
      "totalInvestment": 240,
-     "damage": 95.7,
+     "damage": 94.5,
      "cooldown": 1.0,
      "range": 3.35,
      "special": {
@@ -131,7 +131,7 @@
      "level": 7,
      "cost": 135,
      "totalInvestment": 375,
-     "damage": 145.5,
+     "damage": 143.7,
      "cooldown": 1.0,
      "range": 3.45,
      "special": {
@@ -148,7 +148,7 @@
      "level": 8,
      "cost": 200,
      "totalInvestment": 575,
-     "damage": 221.2,
+     "damage": 218.4,
      "cooldown": 1.0,
      "range": 3.55,
      "special": {
@@ -165,7 +165,7 @@
      "level": 9,
      "cost": 300,
      "totalInvestment": 875,
-     "damage": 336.2,
+     "damage": 332.0,
      "cooldown": 1.0,
      "range": 3.65,
      "special": {
@@ -182,7 +182,7 @@
      "level": 10,
      "cost": 450,
      "totalInvestment": 1325,
-     "damage": 511.1,
+     "damage": 504.6,
      "cooldown": 1.0,
      "range": 3.75,
      "special": {
@@ -212,7 +212,7 @@
      "level": 1,
      "cost": 10,
      "totalInvestment": 10,
-     "damage": 12.4,
+     "damage": 12.6,
      "cooldown": 1.0,
      "range": 3.05,
      "special": {
@@ -227,7 +227,7 @@
      "level": 2,
      "cost": 15,
      "totalInvestment": 25,
-     "damage": 18.5,
+     "damage": 18.8,
      "cooldown": 1.0,
      "range": 3.15,
      "special": {
@@ -242,7 +242,7 @@
      "level": 3,
      "cost": 25,
      "totalInvestment": 50,
-     "damage": 27.5,
+     "damage": 28.0,
      "cooldown": 1.0,
      "range": 3.25,
      "special": {
@@ -257,7 +257,7 @@
      "level": 4,
      "cost": 40,
      "totalInvestment": 90,
-     "damage": 41.0,
+     "damage": 41.7,
      "cooldown": 1.0,
      "range": 3.35,
      "special": {
@@ -272,7 +272,7 @@
      "level": 5,
      "cost": 60,
      "totalInvestment": 150,
-     "damage": 61.1,
+     "damage": 62.1,
      "cooldown": 1.0,
      "range": 3.45,
      "special": {
@@ -287,7 +287,7 @@
      "level": 6,
      "cost": 90,
      "totalInvestment": 240,
-     "damage": 91.1,
+     "damage": 92.5,
      "cooldown": 1.0,
      "range": 3.55,
      "special": {
@@ -302,7 +302,7 @@
      "level": 7,
      "cost": 135,
      "totalInvestment": 375,
-     "damage": 135.7,
+     "damage": 137.9,
      "cooldown": 1.0,
      "range": 3.65,
      "special": {
@@ -317,7 +317,7 @@
      "level": 8,
      "cost": 200,
      "totalInvestment": 575,
-     "damage": 202.2,
+     "damage": 205.4,
      "cooldown": 1.0,
      "range": 3.75,
      "special": {
@@ -332,7 +332,7 @@
      "level": 9,
      "cost": 300,
      "totalInvestment": 875,
-     "damage": 301.2,
+     "damage": 306.1,
      "cooldown": 1.0,
      "range": 3.85,
      "special": {
@@ -347,7 +347,7 @@
      "level": 10,
      "cost": 450,
      "totalInvestment": 1325,
-     "damage": 448.8,
+     "damage": 456.1,
      "cooldown": 1.0,
      "range": 3.95,
      "special": {
@@ -375,7 +375,7 @@
      "level": 1,
      "cost": 10,
      "totalInvestment": 10,
-     "damage": 18.9,
+     "damage": 19.3,
      "cooldown": 1.4,
      "range": 3.0,
      "special": {
@@ -389,7 +389,7 @@
      "level": 2,
      "cost": 15,
      "totalInvestment": 25,
-     "damage": 28.7,
+     "damage": 29.3,
      "cooldown": 1.4,
      "range": 3.1,
      "special": {
@@ -403,7 +403,7 @@
      "level": 3,
      "cost": 25,
      "totalInvestment": 50,
-     "damage": 43.6,
+     "damage": 44.6,
      "cooldown": 1.4,
      "range": 3.2,
      "special": {
@@ -417,7 +417,7 @@
      "level": 4,
      "cost": 40,
      "totalInvestment": 90,
-     "damage": 66.2,
+     "damage": 67.8,
      "cooldown": 1.4,
      "range": 3.3,
      "special": {
@@ -431,7 +431,7 @@
      "level": 5,
      "cost": 60,
      "totalInvestment": 150,
-     "damage": 100.6,
+     "damage": 103.0,
      "cooldown": 1.4,
      "range": 3.4,
      "special": {
@@ -445,7 +445,7 @@
      "level": 6,
      "cost": 90,
      "totalInvestment": 240,
-     "damage": 152.9,
+     "damage": 156.6,
      "cooldown": 1.4,
      "range": 3.5,
      "special": {
@@ -459,7 +459,7 @@
      "level": 7,
      "cost": 135,
      "totalInvestment": 375,
-     "damage": 232.5,
+     "damage": 238.0,
      "cooldown": 1.4,
      "range": 3.6,
      "special": {
@@ -473,7 +473,7 @@
      "level": 8,
      "cost": 200,
      "totalInvestment": 575,
-     "damage": 353.4,
+     "damage": 361.8,
      "cooldown": 1.4,
      "range": 3.7,
      "special": {
@@ -487,7 +487,7 @@
      "level": 9,
      "cost": 300,
      "totalInvestment": 875,
-     "damage": 537.1,
+     "damage": 549.9,
      "cooldown": 1.4,
      "range": 3.8,
      "special": {
@@ -501,7 +501,7 @@
      "level": 10,
      "cost": 450,
      "totalInvestment": 1325,
-     "damage": 816.4,
+     "damage": 835.9,
      "cooldown": 1.4,
      "range": 3.9,
      "special": {
@@ -528,9 +528,9 @@
      "level": 1,
      "cost": 10,
      "totalInvestment": 10,
-     "damage": 8.2,
-     "cooldown": 0.7,
-     "range": 2.65,
+     "damage": 9.3,
+     "cooldown": 0.8,
+     "range": 2.9,
      "special": {
       "kind": "chain",
       "chainTargets": 1,
@@ -544,9 +544,9 @@
      "level": 2,
      "cost": 15,
      "totalInvestment": 25,
-     "damage": 12.9,
-     "cooldown": 0.7,
-     "range": 2.83,
+     "damage": 14.4,
+     "cooldown": 0.8,
+     "range": 3.02,
      "special": {
       "kind": "chain",
       "chainTargets": 1,
@@ -560,9 +560,9 @@
      "level": 3,
      "cost": 25,
      "totalInvestment": 50,
-     "damage": 20.3,
-     "cooldown": 0.7,
-     "range": 3.01,
+     "damage": 22.3,
+     "cooldown": 0.8,
+     "range": 3.14,
      "special": {
       "kind": "chain",
       "chainTargets": 1,
@@ -576,9 +576,9 @@
      "level": 4,
      "cost": 40,
      "totalInvestment": 90,
-     "damage": 32.1,
-     "cooldown": 0.7,
-     "range": 3.19,
+     "damage": 34.6,
+     "cooldown": 0.8,
+     "range": 3.26,
      "special": {
       "kind": "chain",
       "chainTargets": 2,
@@ -592,9 +592,9 @@
      "level": 5,
      "cost": 60,
      "totalInvestment": 150,
-     "damage": 50.8,
-     "cooldown": 0.7,
-     "range": 3.37,
+     "damage": 53.7,
+     "cooldown": 0.8,
+     "range": 3.38,
      "special": {
       "kind": "chain",
       "chainTargets": 2,
@@ -608,9 +608,9 @@
      "level": 6,
      "cost": 90,
      "totalInvestment": 240,
-     "damage": 80.2,
-     "cooldown": 0.7,
-     "range": 3.55,
+     "damage": 83.2,
+     "cooldown": 0.8,
+     "range": 3.5,
      "special": {
       "kind": "chain",
       "chainTargets": 2,
@@ -624,9 +624,9 @@
      "level": 7,
      "cost": 135,
      "totalInvestment": 375,
-     "damage": 126.8,
-     "cooldown": 0.7,
-     "range": 3.73,
+     "damage": 129.0,
+     "cooldown": 0.8,
+     "range": 3.62,
      "special": {
       "kind": "chain",
       "chainTargets": 3,
@@ -640,9 +640,9 @@
      "level": 8,
      "cost": 200,
      "totalInvestment": 575,
-     "damage": 200.3,
-     "cooldown": 0.7,
-     "range": 3.91,
+     "damage": 199.9,
+     "cooldown": 0.8,
+     "range": 3.74,
      "special": {
       "kind": "chain",
       "chainTargets": 3,
@@ -656,9 +656,9 @@
      "level": 9,
      "cost": 300,
      "totalInvestment": 875,
-     "damage": 316.5,
-     "cooldown": 0.7,
-     "range": 4.09,
+     "damage": 309.8,
+     "cooldown": 0.8,
+     "range": 3.86,
      "special": {
       "kind": "chain",
       "chainTargets": 3,
@@ -672,9 +672,9 @@
      "level": 10,
      "cost": 450,
      "totalInvestment": 1325,
-     "damage": 500.1,
-     "cooldown": 0.7,
-     "range": 4.27,
+     "damage": 480.3,
+     "cooldown": 0.8,
+     "range": 3.98,
      "special": {
       "kind": "chain",
       "chainTargets": 4,

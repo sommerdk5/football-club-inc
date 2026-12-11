@@ -81,7 +81,7 @@ def jobs_for(only, seeds, mazes, ov):
                 rot = g % len(keys)
                 roster = []
                 for i in range(n):
-                    roster.append(("send", keys[(i + rot) % len(keys)], ELS[(i + g) % 4]))
+                    roster.append(("send", keys[(i + rot) % len(keys)], ELS[(i + g // len(keys)) % 4]))
                 jobs.append((f"sends{n}", g, mazes[g % len(mazes)], roster, ov))
     return jobs
 

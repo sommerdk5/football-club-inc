@@ -3,6 +3,19 @@
 Owner: Balance & AI workstream. Status: alpha hypothesis, validated only in the Python port
 (no Luau runtime was available; the Luau module is a line-by-line port of `tools/balance/sim/ai.py`).
 
+> **Alpha update (Dec 2026, Track 7): the current AI is described in [`docs/alpha/07_ai.md`](../alpha/07_ai.md)**
+> (profiles, templates, ladder results in `docs/alpha/07_ai_results.json`). Changes relevant to this page:
+> bots now obey the same command rate limit as a human client (token bucket, 15 commands/s, burst 30);
+> target ties are broken by the seeded RNG instead of seat order; counter-sends never pick a Regenerator
+> against a Fire maze; and the difficulty schema gained three **optional** fields (missing = old behaviour,
+> so the balance strategy profiles in `tools/balance/sim/profiles.py` are unchanged):
+> * `hesitate` — chance per think to do nothing (slow/distracted player; 0 = never);
+> * `maxTowers` — stop building after this many towers (0 = whole template);
+> * `upgradeElementAware` — "focus" upgrades weight each tower by its element's multiplier against the
+>   coming threat (public next wave + sent monsters on the bot's board).
+> The sections below are the original 9 Dec description and are kept for history where 07_ai.md differs.
+> Balance round 3 (`BALANCE_REPORT.md`, "Round 3 (alpha)") was simulated with this AI.
+
 ## Contract
 
 * `local AI = require(Shared.Logic.AI)`; `AI.new(difficulty, seed)` → controller;

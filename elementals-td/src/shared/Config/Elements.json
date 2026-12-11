@@ -13,6 +13,6 @@
   "Earth": "Water"
  },
  "strongMult": 1.5,
- "weakMult": 0.75,
+ "weakMult": 0.85,
  "minDamageFraction": 0.4
 }

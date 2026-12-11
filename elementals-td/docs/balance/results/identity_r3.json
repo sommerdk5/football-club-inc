@@ -1,0 +1,417 @@
+{
+ "towers": 60,
+ "level": 3,
+ "template": "tight_wallwise",
+ "table": {
+  "grunt": {
+   "hpMult": 107.07,
+   "removed": {
+    "Fire": 0.431,
+    "Water": 0.332,
+    "Earth": 0.328,
+    "Air": 0.379,
+    "Fire+Water": 0.576,
+    "Earth+Water": 0.393,
+    "Air+Water": 0.432,
+    "All four": 0.5
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.194,
+    "Earth": 0.063,
+    "Air": 0.076
+   }
+  },
+  "runner": {
+   "hpMult": 94.349,
+   "removed": {
+    "Fire": 0.56,
+    "Water": 0.331,
+    "Earth": 0.29,
+    "Air": 0.408,
+    "Fire+Water": 0.632,
+    "Earth+Water": 0.321,
+    "Air+Water": 0.392,
+    "All four": 0.5
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.186,
+    "Earth": 0.011,
+    "Air": 0.023
+   }
+  },
+  "tank": {
+   "hpMult": 29.635,
+   "removed": {
+    "Fire": 0.391,
+    "Water": 0.28,
+    "Earth": 0.271,
+    "Air": 0.464,
+    "Fire+Water": 0.427,
+    "Earth+Water": 0.285,
+    "Air+Water": 0.405,
+    "All four": 0.5
+   },
+   "best": "Air",
+   "waterSupport": {
+    "Fire": 0.091,
+    "Earth": 0.009,
+    "Air": 0.033
+   }
+  },
+  "swarm": {
+   "hpMult": 224.871,
+   "removed": {
+    "Fire": 0.423,
+    "Water": 0.388,
+    "Earth": 0.351,
+    "Air": 0.423,
+    "Fire+Water": 0.539,
+    "Earth+Water": 0.358,
+    "Air+Water": 0.396,
+    "All four": 0.5
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.134,
+    "Earth": -0.012,
+    "Air": -0.009
+   }
+  },
+  "armored": {
+   "hpMult": 57.692,
+   "removed": {
+    "Fire": 0.319,
+    "Water": 0.287,
+    "Earth": 0.31,
+    "Air": 0.476,
+    "Fire+Water": 0.424,
+    "Earth+Water": 0.382,
+    "Air+Water": 0.495,
+    "All four": 0.501
+   },
+   "best": "Air",
+   "waterSupport": {
+    "Fire": 0.121,
+    "Earth": 0.084,
+    "Air": 0.114
+   }
+  },
+  "regenerator": {
+   "hpMult": 26.633,
+   "removed": {
+    "Fire": 0.47,
+    "Water": 0.086,
+    "Earth": 0.45,
+    "Air": 0.269,
+    "Fire+Water": 0.423,
+    "Earth+Water": 0.041,
+    "Air+Water": 0.004,
+    "All four": 0.5
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.145,
+    "Earth": -0.227,
+    "Air": -0.173
+   }
+  },
+  "healer": {
+   "hpMult": 23.935,
+   "removed": {
+    "Fire": 0.458,
+    "Water": 0.126,
+    "Earth": 0.854,
+    "Air": 0.555,
+    "Fire+Water": 0.039,
+    "Earth+Water": 0.023,
+    "Air+Water": 0.015,
+    "All four": 0.499
+   },
+   "best": "Earth",
+   "waterSupport": {
+    "Fire": -0.253,
+    "Earth": -0.467,
+    "Air": -0.326
+   }
+  },
+  "shield": {
+   "hpMult": 30.309,
+   "removed": {
+    "Fire": 0.454,
+    "Water": 0.376,
+    "Earth": 0.336,
+    "Air": 0.402,
+    "Fire+Water": 0.527,
+    "Earth+Water": 0.295,
+    "Air+Water": 0.33,
+    "All four": 0.499
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.112,
+    "Earth": -0.061,
+    "Air": -0.059
+   }
+  },
+  "splitter": {
+   "hpMult": 47.254,
+   "removed": {
+    "Fire": 0.453,
+    "Water": 0.377,
+    "Earth": 0.327,
+    "Air": 0.393,
+    "Fire+Water": 0.526,
+    "Earth+Water": 0.296,
+    "Air+Water": 0.331,
+    "All four": 0.499
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.111,
+    "Earth": -0.056,
+    "Air": -0.054
+   }
+  },
+  "fire_elemental": {
+   "hpMult": 32.062,
+   "removed": {
+    "Fire": 0.377,
+    "Water": 0.528,
+    "Earth": 0.36,
+    "Air": 0.311,
+    "Fire+Water": 0.595,
+    "Earth+Water": 0.495,
+    "Air+Water": 0.476,
+    "All four": 0.501
+   },
+   "best": "Water",
+   "waterSupport": {
+    "Fire": 0.142,
+    "Earth": 0.051,
+    "Air": 0.056
+   }
+  },
+  "water_elemental": {
+   "hpMult": 20.392,
+   "removed": {
+    "Fire": 0.442,
+    "Water": 0.34,
+    "Earth": 0.654,
+    "Air": 0.478,
+    "Fire+Water": 0.466,
+    "Earth+Water": 0.485,
+    "Air+Water": 0.384,
+    "All four": 0.499
+   },
+   "best": "Earth",
+   "waterSupport": {
+    "Fire": 0.075,
+    "Earth": -0.012,
+    "Air": -0.025
+   }
+  },
+  "earth_elemental": {
+   "hpMult": 31.261,
+   "removed": {
+    "Fire": 0.344,
+    "Water": 0.262,
+    "Earth": 0.278,
+    "Air": 0.455,
+    "Fire+Water": 0.432,
+    "Earth+Water": 0.343,
+    "Air+Water": 0.442,
+    "All four": 0.5
+   },
+   "best": "Air",
+   "waterSupport": {
+    "Fire": 0.129,
+    "Earth": 0.073,
+    "Air": 0.083
+   }
+  },
+  "air_elemental": {
+   "hpMult": 29.304,
+   "removed": {
+    "Fire": 0.533,
+    "Water": 0.343,
+    "Earth": 0.268,
+    "Air": 0.378,
+    "Fire+Water": 0.631,
+    "Earth+Water": 0.291,
+    "Air+Water": 0.351,
+    "All four": 0.5
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.193,
+    "Earth": -0.015,
+    "Air": -0.01
+   }
+  },
+  "berserker": {
+   "hpMult": 25.248,
+   "removed": {
+    "Fire": 0.433,
+    "Water": 0.395,
+    "Earth": 0.4,
+    "Air": 0.395,
+    "Fire+Water": 0.533,
+    "Earth+Water": 0.403,
+    "Air+Water": 0.422,
+    "All four": 0.5
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.119,
+    "Earth": 0.006,
+    "Air": 0.027
+   }
+  },
+  "crystal_beast": {
+   "hpMult": 9.682,
+   "removed": {
+    "Fire": 0.359,
+    "Water": 0.242,
+    "Earth": 0.372,
+    "Air": 0.48,
+    "Fire+Water": 0.423,
+    "Earth+Water": 0.382,
+    "Air+Water": 0.448,
+    "All four": 0.5
+   },
+   "best": "Air",
+   "waterSupport": {
+    "Fire": 0.122,
+    "Earth": 0.075,
+    "Air": 0.087
+   }
+  },
+  "frost_beast": {
+   "hpMult": 8.532,
+   "removed": {
+    "Fire": 0.413,
+    "Water": 0.366,
+    "Earth": 0.665,
+    "Air": 0.464,
+    "Fire+Water": 0.403,
+    "Earth+Water": 0.531,
+    "Air+Water": 0.418,
+    "All four": 0.5
+   },
+   "best": "Earth",
+   "waterSupport": {
+    "Fire": 0.014,
+    "Earth": 0.015,
+    "Air": 0.003
+   }
+  },
+  "magma_beast": {
+   "hpMult": 8.532,
+   "removed": {
+    "Fire": 0.315,
+    "Water": 0.607,
+    "Earth": 0.343,
+    "Air": 0.245,
+    "Fire+Water": 0.607,
+    "Earth+Water": 0.512,
+    "Air+Water": 0.476,
+    "All four": 0.5
+   },
+   "best": "Water",
+   "waterSupport": {
+    "Fire": 0.146,
+    "Earth": 0.037,
+    "Air": 0.05
+   }
+  },
+  "storm_beast": {
+   "hpMult": 12.645,
+   "removed": {
+    "Fire": 0.532,
+    "Water": 0.35,
+    "Earth": 0.291,
+    "Air": 0.365,
+    "Fire+Water": 0.615,
+    "Earth+Water": 0.307,
+    "Air+Water": 0.346,
+    "All four": 0.5
+   },
+   "best": "Fire",
+   "waterSupport": {
+    "Fire": 0.174,
+    "Earth": -0.014,
+    "Air": -0.012
+   }
+  },
+  "guardian": {
+   "hpMult": 24.07,
+   "removed": {
+    "Fire": 0.295,
+    "Water": 0.489,
+    "Earth": 0.455,
+    "Air": 0.3,
+    "Fire+Water": 0.451,
+    "Earth+Water": 0.592,
+    "Air+Water": 0.448,
+    "All four": 0.501
+   },
+   "best": "Water",
+   "waterSupport": {
+    "Fire": 0.059,
+    "Earth": 0.12,
+    "Air": 0.054
+   }
+  },
+  "titan": {
+   "hpMult": 10.071,
+   "removed": {
+    "Fire": 0.284,
+    "Water": 0.495,
+    "Earth": 0.523,
+    "Air": 0.271,
+    "Fire+Water": 0.442,
+    "Earth+Water": 0.605,
+    "Air+Water": 0.443,
+    "All four": 0.5
+   },
+   "best": "Earth",
+   "waterSupport": {
+    "Fire": 0.053,
+    "Earth": 0.096,
+    "Air": 0.06
+   }
+  }
+ },
+ "bestAgainst": {
+  "Fire": [
+   "grunt",
+   "runner",
+   "swarm",
+   "regenerator",
+   "shield",
+   "splitter",
+   "air_elemental",
+   "berserker",
+   "storm_beast"
+  ],
+  "Water": [
+   "fire_elemental",
+   "magma_beast",
+   "guardian"
+  ],
+  "Earth": [
+   "healer",
+   "water_elemental",
+   "frost_beast",
+   "titan"
+  ],
+  "Air": [
+   "tank",
+   "armored",
+   "earth_elemental",
+   "crystal_beast"
+  ]
+ }
+}

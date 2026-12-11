@@ -1,0 +1,35 @@
+{
+ "Elements": {
+  "weakMult": 0.85
+ },
+ "MonsterPatch": {
+  "guardian": {
+   "armor": 5
+  },
+  "titan": {
+   "armor": 8
+  },
+  "armored": {
+   "armor": 4
+  }
+ },
+ "TowerBase": {
+  "Air": {
+   "range": 2.9,
+   "rangePerLevel": 0.12,
+   "damageGrowth": 1.55,
+   "cooldown": 0.8,
+   "damage": 9.3
+  },
+  "Earth": {
+   "damage": 19.3
+  },
+  "Water": {
+   "damage": 12.6
+  },
+  "Fire": {
+   "damage": 11.65
+  }
+ },
+ "_comment": "Alpha balance round 3 (11 Dec 2026): overrides relative to the round-2 Config (o1_r2_final.json applied). Already applied to Config (gen_towers.BASE, Elements.weakMult, Monsters armour). Re-apply to a round-2 Config with run_matrix.py --set-file."
+}

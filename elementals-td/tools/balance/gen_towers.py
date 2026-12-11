@@ -34,15 +34,22 @@ DAMAGE_GROWTH = 1.52  # per level; roughly tracks cost growth so gold-efficiency
 #    offence mirrors, less late/support value; the slow was the core of the Water-pair and all-four
 #    mixes).
 #  * Air   damage growth 1.57 -> 1.58 (late game on long mazes).
+# Alpha balance round 3 (BALANCE_REPORT.md "Round 3 (alpha)"):
+#  * Air   = fewer, heavier hits and more base reach, less late growth: damage 8.15 -> 9.3, cooldown
+#    0.7 -> 0.8 s (same L1 DPS, still the fastest tower), range 2.65 -> 2.9 but +0.12/level (was +0.18;
+#    L10 3.98 = still the longest), growth 1.58 -> 1.55. Air lost the long tight maze to armoured
+#    bosses and short base reach while it dominated short/open mazes through upgrades.
+#  * Water damage 12.4 -> 12.6 (weak in offence mirrors and overall); Fire 11.8 -> 11.65 and Earth
+#    18.85 -> 19.3 to rebalance after Elements.weakMult 0.75 -> 0.85 and lower boss armour.
 BASE = {
-    "Fire": dict(damage=11.8, cooldown=1.0, range=2.85,
+    "Fire": dict(damage=11.65, cooldown=1.0, range=2.85,
                  special=dict(kind="splash_burn", splashRadius=1.0, splashPct=0.27,
                               burnDps=0.25, burnDuration=3.0)),
-    "Water": dict(damage=12.4, cooldown=1.0, range=3.05, damageGrowth=1.49,
+    "Water": dict(damage=12.6, cooldown=1.0, range=3.05, damageGrowth=1.49,
                   special=dict(kind="slow", slowPct=0.27, slowDuration=3.0)),
-    "Earth": dict(damage=18.85, cooldown=1.4, range=3.0,
+    "Earth": dict(damage=19.3, cooldown=1.4, range=3.0,
                   special=dict(kind="pierce", armorPierce=0.8, pierceCap=0.98)),
-    "Air": dict(damage=8.15, cooldown=0.7, range=2.65, rangePerLevel=0.18, damageGrowth=1.58,
+    "Air": dict(damage=9.3, cooldown=0.8, range=2.9, rangePerLevel=0.12, damageGrowth=1.55,
                 special=dict(kind="chain", chainTargets=1, chainPct=0.5, chainRange=1.5)),
 }
 
