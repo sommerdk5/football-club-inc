@@ -31,7 +31,7 @@ Nr. 1 erstatter "From one pitch to a packed stadium", fordi billedet skal vise d
 
 ☐ ejeren: godkender plan, farver og overskrifter / ønsker ændringer.
 
-## Leverance 11.12 – status: AFVENTER EJERENS GODKENDELSE
+## Leverance 11.12 – status: GODKENDT af ejeren 11.12 (som leveret, inkl. FC Sommer og lavere opløsning på 1 og 2)
 - Kilde: ejerens zip med 8 originaler i den ønskede rækkefølge. De blev kun skaleret, uden beskæring eller retouchering af spillets UI.
 - Overskrifter (ejerens valg, erstatter tabellen ovenfor): BUILD YOUR FOOTBALL EMPIRE · GROW YOUR CLUB · DEVELOP YOUR OWN TALENT · BUILD YOUR DREAM SQUAD · CLIMB 20 DIVISIONS · EXPAND YOUR STADIUM · COMPETE FOR GLORY · CREATE YOUR LEGACY. Sidste ord står i guld. Over hver overskrift står "FOOTBALL CLUB INC.".
 - Output: 8 × 1320 × 2868 og 8 × 1206 × 2622, PNG, RGB uden alfakanal, alle under 3 MB. Renderet med `screenshots/render.js` (Playwright, Inter Display).
