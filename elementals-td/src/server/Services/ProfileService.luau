@@ -20,6 +20,10 @@
 --     S2C remote "ProfileSummary" to Shared/Net/Remotes; until then nothing is sent.
 --   * Without DataStore access (unpublished place / Studio without API access) everything
 --     degrades to in-memory stores for the lifetime of the server.
+--   * D-LB-ALPHA: ProfileService.onStats(fn) listeners (LeaderboardService) get a copy of the
+--     stats after a load and after every SUCCESSFUL save by the lock holder (`saved` = true), so
+--     leaderboards are written only from the server that holds the lock, only after the profile
+--     itself is safe. isPersistent() says whether saves reach a DataStore at all.
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,6 +73,23 @@ local inboxRetry: { { userId: number, matchId: string, info: any } } = {}
 local inboxOutstanding = 0
 local closeHooks: { () -> () } = {}
 local closing = false -- BindToClose started
+local statsListeners: { (number, any, boolean) -> () } = {}
+
+-- D-LB-ALPHA: hands each listener its own copy of `stats`; never yields or throws into the caller.
+local function notifyStats(userId: number, stats: any, saved: boolean)
+	if type(stats) ~= "table" then
+		return
+	end
+	for _, fn in statsListeners do
+		local copy = Util.deepCopy(stats)
+		task.spawn(function()
+			local ok, err = pcall(fn, userId, copy, saved)
+			if not ok then
+				warn("[Profile] stats listener failed for", userId, err)
+			end
+		end)
+	end
+end
 
 -- Schema template / migrations / sanitising: Shared/Logic/Progression (pure, spec-tested).
 local defaultData = Progression.defaultData
@@ -169,6 +190,7 @@ local function save(userId: number, release: boolean): boolean
 		memoryStore[key(userId)] = snapshot
 		prof.unsaved = {}
 		prof.saving = false
+		notifyStats(userId, snapshot.stats, true) -- LeaderboardService never writes while memory-only
 		return true
 	end
 	local lost = false
@@ -189,6 +211,7 @@ local function save(userId: number, release: boolean): boolean
 		for _ = 1, included do
 			table.remove(prof.unsaved, 1)
 		end
+		notifyStats(userId, snapshot.stats, true)
 	elseif lost or release then
 		-- Lost lock, or the final (releasing) save failed: no later save of this profile object
 		-- will run. Results applied here since the last good save go to the inbox, where the
@@ -491,6 +514,7 @@ local function onPlayerAdded(player: Player)
 	if loaded and player.Parent == Players then
 		sendSettings(player, prof)
 		sendSummary(userId)
+		notifyStats(userId, prof.data.stats, false)
 	end
 	if not prof.readOnly then
 		if #pending > 0 then
@@ -513,6 +537,28 @@ local function onPlayerRemoving(player: Player)
 	if profiles[player.UserId] == prof then
 		profiles[player.UserId] = nil
 	end
+end
+
+-- D-LB-ALPHA: fn(userId, statsCopy, saved) after a load (saved = false) and after every successful
+-- save of a profile this server holds the lock for (saved = true). Runs in its own thread.
+function ProfileService.onStats(fn: (number, any, boolean) -> ())
+	table.insert(statsListeners, fn)
+end
+
+-- True once start() decided the storage mode; false until then.
+function ProfileService.isReady(): boolean
+	return ready
+end
+
+-- True when profiles are saved to a DataStore (false while memory-only: no DataEnv on a live
+-- server, or no DataStore access in Studio). Only meaningful once isReady().
+function ProfileService.isPersistent(): boolean
+	return ready and not memoryOnly
+end
+
+-- True while this server holds the player's profile lock (may write the profile directly).
+function ProfileService.holdsLock(userId: number): boolean
+	return ownsLock(profiles[userId])
 end
 
 -- Lets other services flush their own work (e.g. MatchService recording aborted matches) before

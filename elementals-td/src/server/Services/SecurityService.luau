@@ -293,6 +293,10 @@ local VALIDATORS: { [string]: (number, any) -> (boolean, any, number?) } = {
 	ClientReady = function(n)
 		return n == 0, nil
 	end,
+	-- D-LB-ALPHA: no arguments; the reply comes from LeaderboardService's cache.
+	LeaderboardRequest = function(n)
+		return n == 0, nil
+	end,
 }
 
 -- ===== Rate limiting and abuse score ======================================================

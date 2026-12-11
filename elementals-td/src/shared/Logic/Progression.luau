@@ -11,12 +11,18 @@
 --   * rankedMatches / wins / bestPlacement change only for ranked results (all-human lineups).
 --   * Unranked (solo vs AI, boxes with AI) go to stats.unranked; survival only to survivalBestWave.
 --   * matchesPlayed, kills, monstersSent, favouriteElement count every recorded match.
+--   * matchesCounted (D-LB-ALPHA, Matches leaderboard) counts only non-aborted matches that
+--     reached wave COUNTED_MIN_WAVE (= Match.RANKED_MIN_WAVE), so instant quits cannot farm it.
 local Progression = {}
 
 Progression.SCHEMA_VERSION = 3
 Progression.RING_SIZE = 64 -- lastMatchIds; must stay larger than the inbox bound (32)
 Progression.HISTORY_MAX = 20
 Progression.ELEMENTS = { "Fire", "Water", "Earth", "Air" }
+-- D-LB-ALPHA: a match counts for the Matches leaderboard once it reached this wave. Mirrors
+-- Match.RANKED_MIN_WAVE (kept as a literal so this module stays free of Config/Match; a spec
+-- checks they are equal).
+Progression.COUNTED_MIN_WAVE = 5
 
 -- Feature flags. Everything here defaults OFF for the alpha.
 Progression.FLAGS = {
@@ -56,6 +62,8 @@ function Progression.defaultData(): any
 			aborted = 0, -- matches recorded as aborted (server shutdown, no-show, tick errors)
 			firstPlayed = 0, -- os.time() of the first recorded match (0 = none yet)
 			lastPlayed = 0, -- os.time() of the newest recorded match
+			-- D-LB-ALPHA (no schema bump: reconcile fills it, migrate backfills it from history):
+			matchesCounted = 0, -- non-aborted matches, any mode, that reached COUNTED_MIN_WAVE
 		},
 		settings = Progression.defaultSettings(),
 		lastMatchIds = {},
@@ -173,8 +181,13 @@ end
 
 -- Upgrades any stored value (nil, garbage, any older version) to the current schema. The caller
 -- handles isNewer() first. Mutates and returns `old` when it is a table.
+local backfillCounted: (data: any) -> number -- defined with the results below
 function Progression.migrate(old: any): any
 	local data = if type(old) == "table" then old else Progression.defaultData()
+	-- D-LB-ALPHA: matchesCounted was added without a schema bump (older v3 servers keep the field
+	-- as an unknown extra). A record that does not have it yet is backfilled from its history
+	-- (at most HISTORY_MAX matches) after sanitising; reconcile alone would start it at 0.
+	local seedCounted = type(data.stats) == "table" and type(data.stats.matchesCounted) ~= "number"
 	local v = math.max(0, math.floor(tonumber(data.version) or 0))
 	while v < Progression.SCHEMA_VERSION do
 		local f = MIGRATIONS[v]
@@ -186,6 +199,9 @@ function Progression.migrate(old: any): any
 	data.version = Progression.SCHEMA_VERSION
 	Progression.reconcile(data, Progression.defaultData())
 	Progression.sanitize(data)
+	if seedCounted then
+		data.stats.matchesCounted = backfillCounted(data)
+	end
 	return data
 end
 
@@ -242,6 +258,28 @@ function Progression.pushHistory(data: any, entry: any)
 	while #h > Progression.HISTORY_MAX do
 		table.remove(h)
 	end
+end
+
+-- D-LB-ALPHA anti-farming rule for the Matches leaderboard: a completed (non-aborted) match in
+-- any mode that reached wave COUNTED_MIN_WAVE. wavesSurvived is waveIndex - 1 at the player's
+-- elimination / the match end (Match.luau), so "reached wave N" is wavesSurvived + 1 >= N, the
+-- same threshold Match.rankedResult applies to waveIndex.
+function Progression.countsAsPlayed(info: any): boolean
+	if type(info) ~= "table" or info.aborted == true then
+		return false
+	end
+	return count(info.wavesSurvived) + 1 >= Progression.COUNTED_MIN_WAVE
+end
+
+-- Same rule applied to stored history entries ({ waves, aborted }); used once per record.
+backfillCounted = function(data: any): number
+	local n = 0
+	for _, h in ipairs(data.history) do
+		if type(h) == "table" and h.aborted ~= true and count(h.waves) + 1 >= Progression.COUNTED_MIN_WAVE then
+			n += 1
+		end
+	end
+	return n
 end
 
 local applyXp: (data: any, info: any, now: number) -> number -- defined below
@@ -307,6 +345,9 @@ function Progression.applyResult(data: any, matchId: any, info: any, now: number
 	local t = count(now)
 	s.wavesSurvived += waves
 	s.mostWaves = math.max(s.mostWaves, waves)
+	if Progression.countsAsPlayed(info) then
+		s.matchesCounted += 1
+	end
 	if info.aborted == true then
 		s.aborted += 1
 	end
