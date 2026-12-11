@@ -590,7 +590,7 @@ local ELEMENT_KEYS = {
 
 function InputController.start(c)
 	ctx = c
-	local _, rootFrame = Ui.screen("ETD_Pointer", 5)
+	local _, rootFrame = Ui.screen("ETD_Pointer", if Ui.Layer then Ui.Layer.pointer else 5)
 	tooltip = Ui.label(rootFrame, "", {
 		Size = UDim2.fromOffset(240, 30),
 		AutomaticSize = Enum.AutomaticSize.X,

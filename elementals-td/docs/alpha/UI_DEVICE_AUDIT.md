@@ -31,6 +31,115 @@ MODELLED (not run in Roblox - no Studio/devices here):
 * The orientation is landscape only (no `ScreenOrientation` override in the project; Roblox default
   is LandscapeSensor). Portrait was not audited.
 
+## Status after the responsive pass (re-audited on the working tree, 11 Dec)
+
+The UI agent's pass (docs/alpha/14_responsive_ui.md; `Ui.layout.class` phone / tablet / desktop,
+`Ui.layout.tap`, `Ui.Layer`, Hud regions + `Hud.panelArea` / `infoColumn` / `onFreeRectChanged`)
+was re-read and modelled (`layout_audit.py` switches to the region model when `Hud.panelArea`
+exists; `--rev ad8fb5c` reproduces the "before" tables further down).
+
+**The iPad bug is fixed in the model**: tablets have no chat / player-list reserve, use a 1024x720
+design reference (UIScale ~1.03 on iPad 10th gen), and the status bar never lets the buttons cover
+the chips (full -> icon labels -> narrow chips -> buttons on a second row). ETD_Hud is DO 6 with the
+info at ZIndex 6 over the docks (1), the boss banner is DO 7, bottom panels DO 3 live in
+`Hud.panelArea` below the info stack. Zero findings on all five tablets; PC 1920 / 1440p / ultrawide
+clean; no CRITICAL left on PC or tablets.
+
+| Device | Family | Viewport | Safe inset l/t/r/b | UIScale | compact | class | design area | chat reserve | player list reserve |
+|---|---|---|---|---|---|---|---|---|---|
+| PC 1920x1080 | pc | 1920x1080 | 0/0/0/0 | 1.250 | no | desktop | 1536x818 | 344x208 | 200 |
+| PC 1366x768 | pc | 1366x768 | 0/0/0/0 | 1.011 | no | desktop | 1352x703 | 426x258 | 248 |
+| PC 1280x720 | pc | 1280x720 | 0/0/0/0 | 0.947 | no | desktop | 1351x699 | 454x275 | 264 |
+| PC 2560x1440 | pc | 2560x1440 | 0/0/0/0 | 1.250 | no | desktop | 2048x1106 | 344x208 | 200 |
+| PC ultrawide 3440x1440 | pc | 3440x1440 | 0/0/0/0 | 1.250 | no | desktop | 2752x1106 | 344x208 | 200 |
+| iPad 10th gen 1180x820 | tablet | 1180x820 | 0/0/0/20 | 1.031 | no | tablet | 1145x720 | 0x0 | 0 |
+| iPad mini 1133x744 | tablet | 1133x744 | 0/0/0/20 | 0.925 | no | tablet | 1225x720 | 0x0 | 0 |
+| iPad Pro 12.9 1366x1024 | tablet | 1366x1024 | 0/0/0/20 | 1.250 | no | tablet | 1093x757 | 0x0 | 0 |
+| Android tablet 1280x800 | tablet | 1280x800 | 0/0/0/0 | 1.031 | no | tablet | 1242x720 | 0x0 | 0 |
+| Android tablet 1340x800 | tablet | 1340x800 | 0/0/0/0 | 1.031 | no | tablet | 1300x720 | 0x0 | 0 |
+| iPhone SE 667x375 | phone | 667x375 | 0/0/0/0 | 0.800 | yes | phone | 834x396 | 0x0 | 0 |
+| iPhone 14/15 844x390 | phone | 844x390 | 47/0/47/21 | 0.800 | yes | phone | 938x389 | 0x0 | 0 |
+| iPhone Pro Max 932x430 | phone | 932x430 | 59/0/59/21 | 0.800 | yes | phone | 1018x439 | 0x0 | 0 |
+| Android phone 800x360 | phone | 800x360 | 0/0/0/0 | 0.800 | yes | phone | 1000x378 | 0x0 | 0 |
+| Android phone 915x412 | phone | 915x412 | 32/0/0/0 | 0.800 | yes | phone | 1104x442 | 0x0 | 0 |
+
+| Device | CRITICAL | HIGH | MEDIUM | LOW |
+|---|---|---|---|---|
+| PC 1920x1080 | 0 | 0 | 0 | 0 |
+| PC 1366x768 | 0 | 0 | 1 | 1 |
+| PC 1280x720 | 0 | 0 | 1 | 2 |
+| PC 2560x1440 | 0 | 0 | 0 | 0 |
+| PC ultrawide 3440x1440 | 0 | 0 | 0 | 0 |
+| iPad 10th gen 1180x820 | 0 | 0 | 0 | 1 |
+| iPad mini 1133x744 | 0 | 0 | 0 | 0 |
+| iPad Pro 12.9 1366x1024 | 0 | 0 | 0 | 1 |
+| Android tablet 1280x800 | 0 | 0 | 0 | 0 |
+| Android tablet 1340x800 | 0 | 0 | 0 | 0 |
+| iPhone SE 667x375 | 1 | 2 | 2 | 2 |
+| iPhone 14/15 844x390 | 0 | 1 | 2 | 2 |
+| iPhone Pro Max 932x430 | 0 | 0 | 2 | 1 |
+| Android phone 800x360 | 0 | 1 | 3 | 2 |
+| Android phone 915x412 | 0 | 0 | 2 | 1 |
+
+### Remaining issues, worst first (with fixes for the UI agent)
+
+1. **CRITICAL - iPhone SE 667x375: Attack drawer list 9 design px (no monster row).** The drawer is
+   only "tall" when the build bar fits left of it (`Hud.layoutDocks` drawer branch: `left - 16 >=
+   barW`); on SE left = 486, bar = 4 x 88 + 192 = 544, so the drawer stops above the bar band: 206 px.
+   Fix: on phones let an open drawer always run to `H - 8` and either cover the build bar while it is
+   open (the `coverBar` mechanism TowerMenu already has) or size the bar from the space left of the
+   drawer (`(left - 16 - 192) / 4` = 69 px buttons, 55 real px). SE drawer then 310 px.
+2. **HIGH - Attack list under 2 rows on iPhone 14/15 (1.4) and Android 800x360 (1.3).** The phone
+   header (Send-to caption + 56 px target chips) and footer (total + quantity/Send) take ~190 of a
+   ~290 px drawer. Fix: target chips and quantity in one row, or targets as one chip that cycles /
+   opens a picker; total inside the Send button; compact rows 68 -> 56 (one stats line).
+3. **HIGH - iPhone SE: tower panel scaled to x0.68 (text ~8 real px), monster card x0.76.** On SE
+   `panelArea` starts at 78 (status 64) + 66 (boss banner) + 36 (alert row) = 180, leaving 208 px
+   even over the bar band; the wide (196 px) layout needs `colW >= 540` but an open drawer leaves 470.
+   Fixes: (a) `Hud.panelArea` reserves the alert row only while a pill is visible (`alertRowsH` is
+   reserved always today); (b) on phones opening the tower panel / monster card closes the drawer
+   (one sheet at a time) so the wide layout fits; or (c) show them in the drawer slot. Never scale
+   below ~0.9 (text floor 14 real px on phones).
+4. **MEDIUM - phones: tutorial tip card over the build bar** ("match start, boss next": card
+   y 184-334, bar from y 277-327). `Tutorial.placeCard` clamps `y >= top + 4` even when
+   `bottom - top < cardHeight`. Fix: if the card does not fit between `panelArea` top and the free
+   bottom, wait hidden (as already done for open bottom panels) or drop the boss-banner reservation.
+5. **MEDIUM - Results.luau:346 caption `Ui.Type.small` not fitted** (10.4 real px on phones):
+   wrap in `Ui.fitText(.., 13, true)`. (The static text scan found no other unfitted text under
+   11 real px in the match UI.)
+6. **MEDIUM - PC 1366x768 / 1280x720: players dock shows 1 row** (list 66 px). The chat reserve
+   pushes the left column to y ~266-283. Fix: on short desktop windows give the players dock 55 %
+   or let one left panel collapse to its header.
+7. **LOW - phones: toasts can overlap the top of a tall tower panel** (`layoutInfo` clamps the toast
+   bottom to `>= info + 130`); **settings modal covers the boss banner** while open (accepted:
+   modal opened by the player).
+
+Not covered by the model (check on devices): real `ChatWindowConfiguration.AbsoluteSize`, the
+Roblox top-bar height on phones, notch-side placement, text widths of other locales, portrait
+(the project has no orientation override), and the lobby (`LobbyUI.luau`) layout.
+
+### Issue x device matrix (after)
+
+Devices: PC1080 = PC 1920x1080, PC768 = PC 1366x768, PC720 = PC 1280x720, PC1440 = PC 2560x1440, PCUW = PC ultrawide 3440x1440, iPad10 = iPad 10th gen 1180x820, iPadMini = iPad mini 1133x744, iPadPro = iPad Pro 12.9 1366x1024, AT1280 = Android tablet 1280x800, AT1340 = Android tablet 1340x800, iSE = iPhone SE 667x375, i14 = iPhone 14/15 844x390, iMax = iPhone Pro Max 932x430, AP800 = Android phone 800x360, AP915 = Android phone 915x412
+
+| Issue | PC1080 | PC768 | PC720 | PC1440 | PCUW | iPad10 | iPadMini | iPadPro | AT1280 | AT1340 | iSE | i14 | iMax | AP800 | AP915 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| attack panel list has no room for one monster row |  |  |  |  |  |  |  |  |  |  | C |  |  |  |  |
+| attack panel list shows under 2 monster rows |  |  |  |  |  |  |  |  |  |  |  | H |  | H |  |
+| tower panel (upgrade/sell) scaled down to fit |  |  |  |  |  |  |  |  |  |  | H |  |  | M |  |
+| monster card scaled down to fit |  |  |  |  |  |  |  |  |  |  | H |  |  |  |  |
+| build bar under tutorial tip card |  |  |  |  |  |  |  |  |  |  | M | M | M | M | M |
+| text below 11 px: Results.luau:346 |  |  |  |  |  |  |  |  |  |  | M | M | M | M | M |
+| players panel shows under 2 rows |  | M | M |  |  |  |  |  |  |  |  |  |  |  |  |
+| tower panel (upgrade/sell) under toasts (2 stacked) |  |  |  |  |  |  |  |  |  |  | L | L | L | L | L |
+| boss HP banner under settings panel |  | L | L |  |  | L |  | L |  |  |  |  |  |  |  |
+| build bar under toasts (2 stacked) |  |  |  |  |  |  |  |  |  |  | L | L |  | L |  |
+| boss pill (BOSS WAVE in t) under settings panel |  |  | L |  |  |  |  |  |  |  |  |  |  |  |  |
+
+---
+
+The sections below are the original audit of the code BEFORE the responsive pass (ad8fb5c).
+
 ## Device matrix (code at ad8fb5c, before the responsive pass)
 
 `compact` = `vp.Y < 560 or vp.X < 900` (`Ui.luau:778`), UIScale = clamp(min(vp.X/1280, vp.Y/760),
@@ -326,13 +435,24 @@ under the top bar is unreadable at its top edge). Rule for the layout code: a bo
 
 ## Changes by the mobile track (this pass)
 
-* `CameraController.luau`: tablets (`Ui.layout.class == "tablet"`) fill the HUD-free area like
-  phones (they used the fixed PC distance); falls back to `compact or touch` without classes. A
-  layout change (rotation, resize, class change) re-frames the watched board (eased); panel toggles
-  do not re-frame.
-* `InputController.luau`: the build tooltip subtracts its ScreenGui's safe-area offset (it was
-  shifted ~47 px right on notched iPhones), is lifted above the finger on touch, and is clamped to
-  the screen. APIs unchanged (`setTouchConfirm`, `CONFIRM_ATTRIBUTE`, `touchConfirm`).
+* `CameraController.luau`:
+  - tablets fill the HUD-free area like phones (`Ui.layout.class` "phone"/"tablet"; falls back to
+    `compact`/`tap`/`touch` without classes); desktop keeps the fixed PC distance unless it crops;
+  - re-fit on `Hud.onFreeRectChanged(fn(l, t, r, b))` (dock / drawer open-close, boss banner,
+    resize; QA MN-F), guarded with `type(Hud.onFreeRectChanged) == "function"`. The re-fit is the
+    normal eased focus (exponential, ~0.25 s), coalesced to one per frame (`task.defer`), and only
+    while the camera still shows its last automatic framing: a player's own pan / zoom / key pan
+    clears that flag, so opening a drawer never yanks a camera the player has moved. "My maze"
+    (Space / Home) frames again and re-arms it;
+  - a layout change (class or design size: rotation, resize, keyboard attached) always re-frames.
+* `InputController.luau`:
+  - confirm-to-place "auto" = `Ui.layout.phone` when classes exist (else `Quality.isPhone()`);
+  - build tooltip: subtracts its ScreenGui's safe-area offset (was ~47 px right on notched
+    iPhones), lifted above the finger when `Ui.layout.tap`, clamped on screen;
+  - `ETD_Pointer` uses `Ui.Layer.pointer`. APIs unchanged (`setTouchConfirm`,
+    `CONFIRM_ATTRIBUTE`, `touchConfirm`).
 * `Quality.luau`: unchanged (tier by viewport is a GPU decision; `SMALL_VIEWPORT` 600 on the full
-  viewport and the UI's phone class agree for every device in the matrix).
-* `tools/ui/layout_audit.py`: this audit.
+  viewport and the UI's phone class agree for every device in the matrix; `ATTRIBUTE`,
+  `setOverride` unchanged).
+* `tools/ui/layout_audit.py`: the audit (old model for `--rev ad8fb5c`, region model for the current
+  code, DisplayOrders read from `Ui.Layer`, static scan for unfitted small text).

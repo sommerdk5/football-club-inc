@@ -103,6 +103,25 @@ def has(file: str, pattern: str) -> str | None:
     return None
 
 
+def gui_do(key: str, file: str, gui: str, default: float) -> float:
+    """DisplayOrder of Ui.screen(gui, N) or Ui.screen(gui, Ui.Layer.x) (Ui.luau Layer table)."""
+    for i, line in enumerate(_src(file), 1):
+        m = re.search(rf'Ui\.screen\("{gui}",\s*(\d+)\)', line)
+        if m:
+            CONSTS[key] = (float(m.group(1)), f"{file}:{i}")
+            return float(m.group(1))
+        m = re.search(rf'Ui\.screen\("{gui}",\s*Ui\.Layer\.(\w+)\)', line)
+        if m:
+            layer = m.group(1)
+            for j, ln in enumerate(_src("Ui.luau"), 1):
+                m2 = re.match(rf"\s*{layer}\s*=\s*(\d+)", ln)
+                if m2:
+                    CONSTS[key] = (float(m2.group(1)), f"{file}:{i} -> Ui.luau:{j}")
+                    return float(m2.group(1))
+    CONSTS[key] = (default, "default (pattern not found)")
+    return default
+
+
 def load_consts() -> dict[str, float]:
     c: dict[str, float] = {}
     c["TAP"] = const("TAP", "Ui.luau", r"Ui\.TAP\s*=\s*(\d+)", 56)
@@ -137,14 +156,14 @@ def load_consts() -> dict[str, float]:
     c["SHOP_ROW_C"] = const("SHOP_ROW_C", "MonsterShop.luau", r"local ROW_H_COMPACT = (\d+)", 68)
     c["OPP_ROW"] = const("OPP_ROW", "OpponentPanel.luau", r"local ROW_H = (\d+)", 66)
     # HUD info layer: a separate ScreenGui for HUD info above the panels (recommended fix).
-    c["HUD_DO"] = const("HUD_DO", "Hud.luau", r'Ui\.screen\("ETD_Hud", (\d+)\)', 2)
-    c["BOSS_DO"] = const("BOSS_DO", "BossBar.luau", r'Ui\.screen\("ETD_BossBar", (\d+)\)', 2)
-    c["TOWER_DO"] = const("TOWER_DO", "TowerMenu.luau", r'Ui\.screen\("ETD_TowerMenu", (\d+)\)', 3)
-    c["CARD_DO"] = const("CARD_DO", "MonsterCard.luau", r'Ui\.screen\("ETD_MonsterCard", (\d+)\)', 3)
-    c["TIPS_DO"] = const("TIPS_DO", "Tutorial.luau", r'Ui\.screen\("ETD_Tips", (\d+)\)', 4)
-    c["POINTER_DO"] = const("POINTER_DO", "InputController.luau", r'Ui\.screen\("ETD_Pointer", (\d+)\)', 5)
-    c["RESULTS_DO"] = const("RESULTS_DO", "Results.luau", r'Ui\.screen\("ETD_Results", (\d+)\)', 10)
-    c["SETTINGS_DO"] = const("SETTINGS_DO", "Audio.luau", r'Ui\.screen\("ETD_Settings", (\d+)\)', 20)
+    c["HUD_DO"] = gui_do("HUD_DO", "Hud.luau", "ETD_Hud", 2)
+    c["BOSS_DO"] = gui_do("BOSS_DO", "BossBar.luau", "ETD_BossBar", 2)
+    c["TOWER_DO"] = gui_do("TOWER_DO", "TowerMenu.luau", "ETD_TowerMenu", 3)
+    c["CARD_DO"] = gui_do("CARD_DO", "MonsterCard.luau", "ETD_MonsterCard", 3)
+    c["TIPS_DO"] = gui_do("TIPS_DO", "Tutorial.luau", "ETD_Tips", 4)
+    c["POINTER_DO"] = gui_do("POINTER_DO", "InputController.luau", "ETD_Pointer", 5)
+    c["RESULTS_DO"] = gui_do("RESULTS_DO", "Results.luau", "ETD_Results", 10)
+    c["SETTINGS_DO"] = gui_do("SETTINGS_DO", "Audio.luau", "ETD_Settings", 20)
     return c
 
 
@@ -478,6 +497,328 @@ def scenarios(L: Layout) -> list[dict]:
 
 
 # ============================================================================================
+# Responsive-pass model (Hud regions: status / actions / info column / docks|drawer|sheet /
+# panelArea). Used automatically when Hud.luau has Hud.panelArea (working tree after 11 Dec).
+# ============================================================================================
+
+
+def is_v2() -> bool:
+    return has("Hud.luau", r"^function Hud\.panelArea") is not None
+
+
+def text_min(L: Layout) -> tuple[int, int]:
+    """Ui.layout.textMin / captionMin (design px) = ceil(real minimum / scale)."""
+    mins = {"phone": (14, 12), "tablet": (16, 13), "desktop": (16, 13)}.get(L.klass, (16, 13))
+    return math.ceil(mins[0] / L.s), math.ceil(mins[1] / L.s)
+
+
+def ts(L: Layout, base: float, secondary: bool = False) -> float:
+    """Ui.textSize."""
+    tm, cm = text_min(L)
+    return max(base, cm if secondary else tm)
+
+
+def tap_flag(L: Layout) -> bool:
+    return L.touch or L.klass != "desktop"
+
+
+def v2_status(L: Layout, c: dict[str, float]) -> tuple[list[El], dict]:
+    """Hud.layoutStatus (+ TOP_H rule at Hud.relayout)."""
+    top_h = 64 if (tap_flag(L) and 48 * L.s < 44) else 56
+    pl = L.playerListW
+    x0 = L.chatRight + 8 if L.chatRight > 0 else 8
+    x1 = L.width - 8 - pl
+    y = 6.0
+    cap = ts(L, 13, True)
+    icon = {"gold": "💰 Gold", "income": "📈 Income/wave", "lives": "💖 Lives", "wave": "🌊 Wave", "timer": "🕒 First wave"}
+    short = {"gold": "Gold", "income": "Income", "lives": "Lives", "wave": "Wave", "timer": "First wave"}
+    base_w = {"gold": 88, "income": 100, "lives": 84, "wave": 84, "timer": 104}
+    base_n = {"gold": 66, "income": 66, "lives": 66, "wave": 66, "timer": 76}
+
+    def widths(wide: bool):
+        val = text_w("88.8k", ts(L, 22 if wide else 18), ) + 8
+        out = {}
+        for k in ["gold", "income", "lives", "wave", "timer"]:
+            out[k] = max((base_w if wide else base_n)[k], val, text_w((icon if wide else short)[k], cap) * 0.95 + 8)
+        return out, sum(out.values()) + 16
+
+    nW, nT = widths(False)
+    if x1 - x0 - 8 < nT and x0 > 8:
+        x0, y = 8, L.chatBottom + 6
+    inner = x1 - x0 - 8
+    wW, wT = widths(True)
+    h = top_h - 8
+    fsize = ts(L, 15)
+    full_w = sum(max(h, text_w(t, fsize) + 24) for t in ["Players", "Next wave", "Attack", "My maze"]) + h + 24
+    short_w = 4 * max(h, text_w("👥", 22) + 24) + h + 24
+    if wT + 12 + full_w <= inner:
+        wide, sh, two = True, False, False
+    elif wT + 12 + short_w <= inner:
+        wide, sh, two = True, True, False
+    elif nT + 12 + short_w <= inner:
+        wide, sh, two = False, True, False
+    else:
+        wide, sh, two = wT <= inner, full_w > inner, True
+    cw, ctot = (wW, wT) if wide else (nW, nT)
+    els = [El("status bar", "ETD_Hud", c["HUD_DO"], 10, "panel", x0, y, x1 - x0, top_h, "Hud.luau layoutStatus")]
+    cx = x0 + 4
+    for k in ["gold", "income", "lives", "wave", "timer"]:
+        els.append(El(f"chip {k}", "ETD_Hud", c["HUD_DO"], 11, "info", cx, y + 4, cw[k], h, "Hud.luau applyChips", "status bar"))
+        cx += cw[k] + 4
+    bw = short_w if sh else full_w
+    bottom = y + top_h
+    if two:
+        els.append(El("action buttons (2nd row)", "ETD_Hud", c["HUD_DO"], 12, "control", x1 - bw - 8, bottom + 4, bw + 8, top_h, "Hud.luau layoutStatus twoRows"))
+        bottom += 4 + top_h
+    else:
+        els.append(El("top-bar buttons (Players/Next wave/Attack/My maze/Settings)", "ETD_Hud", c["HUD_DO"], 12, "control", x1 - 4 - bw, y + 4, bw, h, "Hud.luau layoutStatus", "status bar"))
+    info = {"bar_x": x0, "bar_w": x1 - x0, "chips_w": ctot, "buttons_w": bw, "use_short": sh, "two_rows": two, "wide": wide,
+            "fits": (not two and ctot + 12 + bw <= inner) or (two and ctot <= inner), "top": bottom + 8, "top_h": top_h}
+    return els, info
+
+
+def v2_bar(L: Layout) -> tuple[float, float]:
+    base = 88 if L.klass == "phone" else 104
+    extras = 16 + 5 * 8 + 72 + 64
+    size = min(max(math.floor((L.width - 16 - extras) / 4), 60), base)
+    return size, 4 * size + extras
+
+
+def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dict]:
+    els, st = v2_status(L, c)
+    TOP = st["top"]
+    W, H = L.width, L.height
+    pl = L.playerListW
+    size, bar_w = v2_bar(L)
+    BOTTOM = size + 24
+    vis = dict(sc["docks"])
+    leftW = min(max(math.floor(W * 0.24), 240), 290)
+    rightW = min(max(math.floor(W * 0.28), 300), 340)
+    centreW = W - 16 - pl - (leftW + 8) - (rightW + 8)
+    mode = "docks" if (L.klass != "phone" and centreW >= 400) else ("drawer" if W >= 640 else "sheet")
+    if mode != "docks":
+        # one panel at a time (the scenario's first open dock)
+        keep = next((n for n in ("shop", "wave", "players") if vis.get(n)), None)
+        if sc.get("phone_docks") is not None:
+            keep = sc["phone_docks"]
+        vis = {keep: True} if keep else {}
+    seqs = {"shop": 1, "players": 2, "wave": 3}  # ZIndex dock = 1 < info 6
+    centre = W / 2
+    colL, colR = 8.0, W - 8 - pl
+    sheet_top = None
+    open_ = any(vis.values())
+    if mode == "docks":
+        lt = TOP
+        if L.chatRight > 0 and L.chatBottom > TOP:
+            lt = L.chatBottom + 8
+        la = max(160, H - lt - BOTTOM)
+        ph = math.floor(la * 0.45)
+        if vis.get("players"):
+            els.append(El("dock players", "ETD_Hud", c["HUD_DO"], seqs["players"], "panel", 8, lt, leftW, ph if vis.get("wave") else la, "Hud.luau layoutDocks"))
+        if vis.get("wave"):
+            y = lt + ph + 8 if vis.get("players") else lt
+            els.append(El("dock next wave", "ETD_Hud", c["HUD_DO"], seqs["wave"], "panel", 8, y, leftW, la - ph - 8 if vis.get("players") else la, "Hud.luau layoutDocks"))
+        rx = W - 8 - pl - rightW
+        if vis.get("shop"):
+            els.append(El("dock shop", "ETD_Hud", c["HUD_DO"], seqs["shop"], "panel", rx, TOP, rightW, H - TOP - BOTTOM, "Hud.luau layoutDocks"))
+            colR = rx - 8
+        if vis.get("players") or vis.get("wave"):
+            colL = 8 + leftW + 8
+    elif mode == "drawer":
+        w = min(340, math.floor((W - pl) * 0.48))
+        right = W - 8 - pl
+        left = right - w
+        tall = open_ and left - 16 >= bar_w
+        h = H - TOP - 8 if tall else H - TOP - BOTTOM
+        for n in vis:
+            nm = {"shop": "dock shop (drawer)", "wave": "dock next wave (drawer)", "players": "dock players (drawer)"}[n]
+            els.append(El(nm, "ETD_Hud", c["HUD_DO"], seqs[n], "panel", left, TOP, w, h, "Hud.luau layoutDocks drawer"))
+        if open_:
+            colR = left - 8
+        if tall:
+            centre = left / 2
+    else:
+        h = math.floor(min((H - TOP - BOTTOM) * 0.55, 560))
+        y = H - BOTTOM - h
+        for n in vis:
+            els.append(El(f"dock {n} (sheet)", "ETD_Hud", c["HUD_DO"], seqs[n], "panel", 8, y, W - 16, h, "Hud.luau layoutDocks sheet"))
+        if open_:
+            sheet_top = y - 8
+    if L.chatRight > 0 and TOP < L.chatBottom:
+        colL = max(colL, L.chatRight + 8)
+    if colR - colL < 240:
+        colL, colR = 8.0, W - 8 - pl
+    colW = colR - colL
+    cx = (colL + colR) / 2
+    off = c["BOSS_H"] if sc.get("boss") else 0
+    pw = min(240, colW)
+    side = colW >= 2 * pw + 8
+    alert_h = 36 if side else 72
+    yinfo = TOP + off
+    if sc.get("boss"):
+        bw = min(c["BOSS_W"], colW)
+        els.append(El("boss HP banner", "ETD_BossBar", c["BOSS_DO"], 0, "info", math.floor(cx - bw / 2), TOP, bw, c["BOSS_H"], "BossBar.luau layout"))
+        els.append(El("boss pill (BOSS WAVE in t)", "ETD_Hud", c["HUD_DO"], 20, "info", (cx - 4 - pw) if side else cx - pw / 2, yinfo, pw, 30, "Hud.luau layoutInfo"))
+    if sc.get("attack"):
+        els.append(El("incoming-attack pill", "ETD_Hud", c["HUD_DO"], 20, "info", (cx + 4) if side else cx - pw / 2, yinfo if side else yinfo + 36, pw, 30, "Hud.luau layoutInfo"))
+    if sc.get("notice"):
+        nw = min(360, colW)
+        els.append(El("reconnect notice", "ETD_Hud", c["HUD_DO"], 20, "info", cx - nw / 2, yinfo + alert_h, nw, 22, "Hud.luau layoutInfo"))
+    # bottom panels (TowerMenu.place / MonsterCard.layout inside Hud.panelArea)
+    pa_t = TOP + off + alert_h
+    pa_b = H - BOTTOM - 8
+    if sheet_top is not None:
+        pa_b = min(pa_b, sheet_top - 8)
+    reserve = BOTTOM
+    cover_any = False
+    tap = tap_flag(L)
+    scaled: list[tuple[str, float]] = []
+
+    def place(name, gui, do, tall_h, wide_h, w_tall, w_wide):
+        nonlocal reserve, cover_any
+        t, b = pa_t, pa_b
+        can_wide = colW >= 540
+        cover = False
+        if tall_h <= b - t:
+            wide, h = False, tall_h
+        elif can_wide and wide_h <= b - t:
+            wide, h = True, wide_h
+        else:
+            cover = True
+            b = H - 8 if sheet_top is None else min(H - 8, sheet_top - 8)
+            wide = can_wide
+            h = wide_h if wide else tall_h
+        w = min(w_wide if wide else w_tall, colW)
+        sp = min(1.0, (b - t) / h) if h > 0 else 1.0
+        if sp < 1:
+            scaled.append((name, sp))
+        els.append(El(name, gui, do, 0, "control", cx - w * sp / 2, b - h * sp, w * sp, h * sp, f"{gui} place (panelArea)"))
+        reserve = max(reserve, H - b + h * sp)
+        cover_any = cover_any or cover
+
+    if sc.get("tower"):
+        rowH = max(20, ts(L, 13) + 4)
+        noteH = ts(L, 13, True) + 5
+        stats = 58 + 4 * (rowH + 1) + 2 + noteH
+        place("tower panel (upgrade/sell)", "ETD_TowerMenu", c["TOWER_DO"], 20 + stats + 6 + c["TAP"], 20 + max(stats, 58 + 2 * c["TAP"] + 6), c["PANEL_W"], 640)
+    if sc.get("monster"):
+        lp, ls = ts(L, 14) + 6, ts(L, 13, True) + 5
+        hd = c["TAP"] + 2 if tap else 52
+        place("monster card", "ETD_MonsterCard", c["CARD_DO"], 20 + hd + 30 + 3 * lp + 2 * ls + 6, 20 + hd + max(24 + 6 + 2 * lp, lp + 2 * ls + 4), c["CARD_W"], 680)
+    if sc.get("build"):
+        iw = min(c["PANEL_W"], colW)
+        els.append(El("build info panel", "ETD_TowerMenu", c["TOWER_DO"], 1, "panel", cx - iw / 2, pa_b - 78, iw, 78, "TowerMenu.luau place"))
+        reserve = max(reserve, H - pa_b + 78)
+    if not cover_any:
+        n_btn = 4 + (1 if L.touch else 0) + (1 if sc.get("build") else 0)
+        bw = 4 * size + (72 if L.touch else 0) + (64 if sc.get("build") else 0) + 8 * (n_btn - 1) + 16
+        els.append(El("build bar", "ETD_TowerMenu", c["TOWER_DO"], 0, "control", centre - bw / 2, H - 8 - size - 16, bw, size + 16, "TowerMenu.luau place"))
+    if sc.get("toast"):
+        ty = H - reserve - 8
+        if sheet_top is not None:
+            ty = min(ty, sheet_top)
+        ty = max(ty, yinfo + alert_h + 130)
+        tw = min(380, colW)
+        els.append(El("toasts (2 stacked)", "ETD_Hud", c["HUD_DO"], 15, "toast", cx - tw / 2, ty - 80, tw, 80, "Hud.luau layoutInfo"))
+    # free rect (Hud.freeRect)
+    fl, fr, fb = 0.0, W, H - BOTTOM
+    if mode == "docks":
+        if vis.get("players") or vis.get("wave"):
+            fl = 8 + leftW
+        if vis.get("shop"):
+            fr = W - 8 - pl - rightW
+    elif open_:
+        if mode == "drawer":
+            fr = W - 8 - pl - min(340, math.floor((W - pl) * 0.48))
+        elif sheet_top is not None:
+            fb = sheet_top
+    free = (fl, TOP + off, fr, fb)
+    if sc.get("tip"):
+        l, t, r, b = free
+        t = max(t, pa_t)
+        r = min(r, W - pl)
+        hidden = False
+        tip_h = 176
+        if reserve > BOTTOM + 1:
+            if H - reserve - t >= tip_h + 8:
+                b = min(b, H - reserve - 8)
+            else:
+                hidden = True
+        if not hidden:
+            fw = r - l
+            if L.compact:
+                w = min(max(c["TIP_W_COMPACT"], math.floor(fw * 0.45)), 420, fw - 16)
+                x = max(8, l + 8)
+            else:
+                w = min(c["TIP_W"], fw - 16)
+                x = max(l + w + 16, r - 8) - w
+            w = max(200, w)
+            if L.compact and fw * 0.45 > 300:
+                tip_h = 150  # wider card, fewer lines
+            mid = t + (b - t) * 0.42
+            y = math.floor(max(t + 4, min(mid - tip_h / 2, b - tip_h)))
+            els.append(El("tutorial tip card", "ETD_Tips", c["TIPS_DO"], 0, "tip", x, y, w, tip_h, "Tutorial.luau placeCard"))
+    if sc.get("settings"):
+        head = c["TAP"] + 4 if tap else 52
+        row = 24 + c["TAP"]
+        extra = 24 + c["TAP"] + 8
+        one = 28 + head + 2 * (row + 8) + extra
+        top = max(72, TOP)
+        right = 16 + pl
+        two = one > H - top - 8 and W - right >= 760
+        w, h = (720, 28 + head + 2 * (row + 8)) if two else (360, one)
+        w = min(w, W - 16)
+        y = max(8, min(top, H - h - 8))
+        x = W - min(right, W - w - 8) - w
+        els.append(El("settings panel", "ETD_Settings", c["SETTINGS_DO"], 0, "modal", x, y, w, h, "Audio.luau layoutSettings"))
+    if not L.touch:
+        if L.chatRight > 0:
+            els.append(El("Roblox chat window", "CoreGui", 1e9, 0, "core", 0, 0, L.chatRight - 8, L.chatBottom - 8, "Ui.luau chatCorner"))
+        if pl > 0:
+            ph = (40 + 8 * 34) / L.s
+            plw = 230 / L.s
+            els.append(El("Roblox player list (8 players)", "CoreGui", 1e9, 0, "core", W - plw, 0, plw, ph, "Ui.luau PLAYER_LIST_RESERVE"))
+    info = {"bar": st, "dock": {"mode": mode, "centre": centre}, "free": free, "scaled": scaled, "mode": mode, "TOP": TOP, "BOTTOM": BOTTOM}
+    return els, info
+
+
+def scan_small_text(L: Layout, min_text: float) -> list[tuple[str, float, str]]:
+    """Literal TextSize values in the match UI files that are not passed through Ui.fitText /
+    Ui.textSize (within 8 lines) and end up below `min_text` real px on this layout."""
+    out = []
+    files = ["Hud.luau", "NextWavePanel.luau", "OpponentPanel.luau", "MonsterShop.luau", "TowerMenu.luau", "BossBar.luau",
+             "MonsterCard.luau", "Tutorial.luau", "Results.luau", "Audio.luau"]
+    types = {"caption": 12, "small": 13, "body": 14, "label": 16, "button": 17, "title": 20}
+    rx = re.compile(r"TextSize\s*=\s*(?:(\d+)|Ui\.Type\.(\w+))(\s*[-+]\s*\d+)?")
+    for f in files:
+        lines = _src(f)
+        for i, line in enumerate(lines):
+            if line.lstrip().startswith("--"):
+                continue
+            m = rx.search(line)
+            if not m or "textSize" in line or "fitText" in line:
+                continue
+            v = float(m.group(1)) if m.group(1) else float(types.get(m.group(2), 99))
+            if m.group(3):
+                v += float(m.group(3).replace(" ", ""))
+            window = "\n".join(lines[max(0, i - 12): i + 9])
+            if "fitText" in window or "Ui.textSize" in window:
+                continue
+            # A label whose TextSize is re-assigned later (e.g. Hud applyChips) is sized at runtime.
+            var = None
+            for j in range(i, max(-1, i - 6), -1):
+                mv = re.search(r"(?:local\s+)?([A-Za-z_][\w.]*)\s*=\s*Ui\.(?:label|button|pill)\(", lines[j])
+                if mv:
+                    var = mv.group(1).split(".")[-1]
+                    break
+            if var and any(re.search(rf"\b{re.escape(var)}\.TextSize\s*=", ln) for ln in lines):
+                continue
+            if v * L.s < min_text - 1e-6:
+                out.append((f"{f}:{i + 1}", v, line.strip()[:70]))
+    return out
+
+
+# ============================================================================================
 # Checks
 # ============================================================================================
 
@@ -551,8 +892,12 @@ def check_device(L: Layout, c: dict[str, float], min_text: float, min_tap: float
         elif old is not None and f.scenario and f.scenario not in old.scenario:
             old.scenario += "; " + f.scenario
 
+    v2 = is_v2()
     for sc in scenarios(L):
-        els, info = elements(L, c, sc)
+        els, info = v2_elements(L, c, sc) if v2 else elements(L, c, sc)
+        for name, sp in info.get("scaled", []):
+            real = ts(L, 13, True) * L.s * sp
+            add(Finding("HIGH" if real < min_text else "MEDIUM", dev, f"{name} scaled down to fit", f"UIScale x{sp:.2f}: smallest text ~{real:.1f} real px (scale {L.s:.3f})", sc["name"], "Hud.panelArea / place()"))
         info_all[sc["name"]] = (els, info)
         # top bar fit
         bi = info["bar"]
@@ -592,15 +937,22 @@ def check_device(L: Layout, c: dict[str, float], min_text: float, min_tap: float
         for e in els:
             if e.name.startswith("dock shop"):
                 rowh = c["SHOP_ROW_C"] if L.compact else c["SHOP_ROW"]
-                chip_h = c["TAP"] if L.touch else 40
-                y = (0 if L.compact else 28) + (0 if (L.compact or L.touch) else 18) + 18 + chip_h + 10
-                footer = (0 if L.compact else 20) + 22 + 4 + c["TAP"]
+                if v2:
+                    chip_h = c["TAP"] if tap_flag(L) else max(40, ts(L, 15) + 16)
+                    cap_h = ts(L, 12, True) + 4
+                    y = (0 if L.compact else ts(L, 20) + 8) + (0 if (L.compact or L.touch) else cap_h + 2)
+                    y += ts(L, 13, True) + 6 + chip_h + 10
+                    footer = (0 if L.compact else ts(L, 12, True) + 6) + ts(L, 15) + 6 + 4 + c["TAP"]
+                else:
+                    chip_h = c["TAP"] if L.touch else 40
+                    y = (0 if L.compact else 28) + (0 if (L.compact or L.touch) else 18) + 18 + chip_h + 10
+                    footer = (0 if L.compact else 20) + 22 + 4 + c["TAP"]
                 list_h = e.h - 20 - (y + footer + 6)
                 rows = list_h / (rowh + 6)
                 if rows < 1:
-                    add(Finding("CRITICAL", dev, "attack panel list has no room for one monster row", f"list {list_h:.0f} design px (row {rowh:.0f}); panel {e.h:.0f} tall", sc["name"], "MonsterShop.luau:419-470, Hud.luau:102-107"))
+                    add(Finding("CRITICAL", dev, "attack panel list has no room for one monster row", f"list {list_h:.0f} design px (row {rowh:.0f}); panel {e.h:.0f} tall", sc["name"], "MonsterShop.luau layout(); dock height from Hud"))
                 elif rows < 2:
-                    add(Finding("HIGH", dev, "attack panel list shows under 2 monster rows", f"list {list_h:.0f} design px = {rows:.1f} rows; panel {e.h:.0f} tall", sc["name"], "MonsterShop.luau:419-470"))
+                    add(Finding("HIGH", dev, "attack panel list shows under 2 monster rows", f"list {list_h:.0f} design px = {rows:.1f} rows; panel {e.h:.0f} tall", sc["name"], "MonsterShop.luau layout(); dock height from Hud"))
             if e.name.startswith("dock next wave") or e.name.startswith("dock wave"):
                 list_h = e.h - 20 - 50
                 if list_h < 76:
@@ -611,7 +963,10 @@ def check_device(L: Layout, c: dict[str, float], min_text: float, min_tap: float
                 if list_h < 2 * c["OPP_ROW"]:
                     add(Finding("MEDIUM", dev, "players panel shows under 2 rows", f"list {list_h:.0f} design px (row {c['OPP_ROW']:.0f})", sc["name"], "OpponentPanel.luau:560-568"))
     # text sizes
-    for name, size_design, cond, src, important in text_sources(L):
+    if v2:
+        for src, v, line in scan_small_text(L, min_text):
+            add(Finding("MEDIUM", dev, f"text below {min_text:g} px: {src}", f"TextSize {v:g} x scale {L.s:.3f} = {v * L.s:.1f} real px: {line}", "", src))
+    for name, size_design, cond, src, important in ([] if v2 else text_sources(L)):
         if not cond:
             continue
         real = size_design * L.s
@@ -619,7 +974,7 @@ def check_device(L: Layout, c: dict[str, float], min_text: float, min_tap: float
             add(Finding("HIGH" if important else "MEDIUM", dev, f"text below {min_text:g} px: {name}", f"TextSize {size_design:g} x scale {L.s:.3f} = {real:.1f} real px", "", src))
     # tap targets
     if L.touch:
-        for name, w, h, src in tap_sources(L, c):
+        for name, w, h, src in (tap_sources_v2(L, c) if v2 else tap_sources(L, c)):
             real = min(w, h) * L.s
             if real < min_tap - 1e-6:
                 add(Finding("HIGH" if real < 40 else "MEDIUM", dev, f"tap target below {min_tap:g} px: {name}", f"{w:g}x{h:g} design px x {L.s:.3f} = {w * L.s:.0f}x{h * L.s:.0f} real px", "", src))
@@ -642,6 +997,22 @@ def text_sources(L: Layout):
         ("Monster card weak/resist lines", 13, True, "MonsterCard.luau:197,242", False),
         ("Results tile captions", 12, True, "Results.luau:304", False),
         ("PC key badges", 11, not L.touch, "Ui.luau:434", False),
+    ]
+
+
+def tap_sources_v2(L: Layout, c: dict[str, float]):
+    tap = c["TAP"]
+    top = (64 if (tap_flag(L) and 48 * L.s < 44) else 56) - 8
+    size, _ = v2_bar(L)
+    return [
+        ("HUD bar buttons (Players / Next wave / Attack / My maze / Settings)", top, top, "Hud.luau:558,922,933"),
+        ("Settings close X", tap, tap if tap_flag(L) else 44, "Audio.luau layoutSettings"),
+        ("Tower panel close X", tap, tap if tap_flag(L) else tap - 4, "TowerMenu.luau:562"),
+        ("Monster card close X", tap, (tap + 2 if tap_flag(L) else 52) - 2, "MonsterCard.luau arrange"),
+        ("'Watch' button in attack toast", 110, tap if tap_flag(L) else tap - 8, "Hud.luau:662"),
+        ("Attack panel quick-send", 84, tap, "MonsterShop.luau"),
+        ("Build bar element buttons", size, size, "Hud.buildBar"),
+        ("Tutorial Got it / Skip", 100, tap, "Tutorial.luau"),
     ]
 
 
