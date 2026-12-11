@@ -654,6 +654,40 @@ function ElementFx.levelUp(element: string, level: number, base: Vector3, top: n
 	end
 end
 
+-- [JUICE] Kill pop: a squash-pop puff in the monster colour where a monster died (`at` = body
+-- centre, `d` = body diameter in studs): a ball that pops from 0.5x to 1.6x and fades, a flat
+-- ring on the ground, and (tier "high" only, via doEmit) a few sparkles. Decorative: it only
+-- takes parts while more than SPARE are free, so attack bolts always win. Not in low quality.
+function ElementFx.puff(color: Color3, at: Vector3, d: number, sparkle: boolean)
+	if low or not folder then
+		return
+	end
+	local now = os.clock()
+	d = math.clamp(d, 1, 6)
+	local p = take(SPARE, PT.Ball, color:Lerp(COL.boltHot, 0.25), MAT.Neon)
+	if p then
+		local i = fx(p, now, 0.24, at)
+		eSize[i] = Vector3.one * d
+		eS0[i], eS1[i] = 0.5, 1.6
+		eT0[i], eT1[i] = 0.1, 1
+	end
+	groundDisc(SPARE, color, MAT.Neon, at - UP * (d * 0.45), d * 2.2, now, 0.3, 0.35)
+	if sparkle then
+		emitLater(EM_SPARK, now, at, 6)
+	end
+end
+
+-- [JUICE] Milestone celebration (levels 5 and 10, own towers): an extra gold + spark burst on top
+-- of levelUp's double ring. Particles only (tier "high"; doEmit's token bucket caps it).
+function ElementFx.burst(at: Vector3, big: boolean)
+	if low or not folder then
+		return
+	end
+	local now = os.clock()
+	emitLater(EM_GOLD, now + 0.12, at, if big then 22 else 14)
+	emitLater(EM_SPARK, now + 0.2, at, if big then 12 else 8)
+end
+
 -- ===== lifecycle =========================================================================
 
 function ElementFx.freeCount(): number

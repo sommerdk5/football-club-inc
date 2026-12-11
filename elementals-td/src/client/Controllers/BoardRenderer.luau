@@ -367,9 +367,11 @@ type MRec = {
 	t0: number,
 	dur: number,
 	flags: number,
-	hp: number,
+	hp: number?, -- nil until the first snapshot record ([JUICE] damage hook)
 	hpCode: number,
 	stamp: number,
+	gx: number?, -- [JUICE] last grid position
+	gy: number?,
 	settled: boolean,
 	frost: ParticleEmitter?,
 	burn: ParticleEmitter?,
@@ -381,6 +383,14 @@ local boards: { [number]: Board } = {}
 local freeAuras: { Part } = {}
 local recPool: { MRec } = {}
 local createdThisSnapshot = 0
+-- [JUICE] Presentation hooks (client-only; never change what is rendered or simulated):
+--   goneListeners(slot, pos, look, gx, gy, hp) - a monster vanished from a complete snapshot of a
+--     live board (killed or leaked; the listener decides from the grid position). pos = body
+--     centre (world), gx / gy = last grid position, hp = last hp fraction.
+--   damageHook(slot, rec, drop) - optional (nil = no cost): hp fraction dropped on a monster of
+--     the focused board between two snapshots. rec is the live record (read-only for the hook).
+local goneListeners: { (number, Vector3, any, number, number, number) -> () } = {}
+local damageHook: ((number, any, number) -> ())? = nil
 local surplusSince = 0
 local activeMonsters = 0
 local pickedRec: MRec? = nil -- monster with the open info card (gets a disc + a bar at any zoom)
@@ -612,6 +622,8 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 						nr.to = target
 						nr.rot = look.rotDefault
 						nr.flags = -1
+						nr.hp = nil -- [JUICE] no damage number for the first record
+						nr.gx = nil
 						nr.aura = if look.boss then acquireAura(look.auraSize, look.auraColor) else nil
 						b.active[id] = nr
 						b.count += 1
@@ -626,18 +638,33 @@ local function onSnapshot(decoded: { [number]: { any } }, at: number, live: { [n
 					end
 				end
 				if rec then
+					local dh = damageHook
+					if dh and slot == focusSlotNow and rec.hp and m.hp < rec.hp - 0.004 then
+						dh(slot, rec, rec.hp - m.hp) -- [JUICE] optional damage numbers
+					end
 					rec.t0 = now
 					rec.dur = dur
 					rec.settled = false
 					rec.hp = m.hp
+					rec.gx = m.x -- [JUICE] last grid position (kill vs leak)
+					rec.gy = m.y
 					rec.hpCode = m.hpCode or 0
 					rec.stamp = stamp
 					styleMonster(rec, m.flags or 0)
 				end
 			end
 		end
+		local nGone = #goneListeners
 		for id, rec in b.active do
 			if rec.stamp ~= stamp then
+				if nGone > 0 and rec.gx then
+					-- [JUICE] vanished from a complete frame: killed or leaked (listeners decide).
+					local look = rec.look
+					local pos = rec.to - look.lift + look.centre
+					for i = 1, nGone do
+						goneListeners[i](slot, pos, look, rec.gx, rec.gy, rec.hp or 0)
+					end
+				end
 				release(b, id)
 			end
 		end
@@ -1163,6 +1190,17 @@ function BoardRenderer.animAllowed(): boolean
 	return animOn
 end
 
+-- [JUICE] fn(slot, pos, look, gx, gy, hp) runs for every monster that vanished from a complete
+-- snapshot of a live board (see goneListeners). Not called when a board stops streaming.
+function BoardRenderer.onMonsterGone(fn: (number, Vector3, any, number, number, number) -> ())
+	table.insert(goneListeners, fn)
+end
+
+-- [JUICE] Optional damage hook for the focused board (nil turns it off; see damageHook).
+function BoardRenderer.setDamageHook(fn: ((number, any, number) -> ())?)
+	damageHook = fn
+end
+
 local function step()
 	local now = os.clock()
 	local State = ctx.State
@@ -1172,6 +1210,7 @@ local function step()
 	updateCulling(now)
 	renderMonsters(now)
 	local cues = AttackCues.step(now)
+	TowerModels.stepPops(now) -- [JUICE] build pop / upgrade punch (no-op when none)
 	processQueue()
 	checkGrace(now)
 	trimPools(now)
