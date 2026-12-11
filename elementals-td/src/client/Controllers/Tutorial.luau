@@ -63,6 +63,7 @@ local ctx: any
 local gui: ScreenGui
 local card: Frame
 local cardW = 0
+local wideTip = false -- phones: this tip did not fit below the alert pills at the normal width
 local titleLabel: TextLabel
 local bodyLabel: TextLabel
 local cardScale: UIScale
@@ -364,6 +365,7 @@ local function placeCard()
 			left, top, right, bottom = l, t, r, b
 		end
 	end
+	local freeTop = top
 	-- Responsive pass: also stay below the alert pills (boss countdown, incoming attack).
 	if Hud and type(Hud.panelArea) == "function" then
 		local ok, _, t = pcall(Hud.panelArea, false)
@@ -396,7 +398,13 @@ local function placeCard()
 	if L.compact then
 		-- Phone: the HUD drawers open on the right, so the card stays left. Wider on landscape
 		-- phones (fewer lines, so it fits the short free height).
-		w = math.min(math.max(CARD_W_COMPACT, math.floor(freeW * 0.45)), 420, freeW - 16)
+		-- A tip that is too tall for the room below the alert pills (boss next) gets a wider
+		-- card (fewer lines) for as long as it shows; latched so the width cannot oscillate.
+		local h0 = cardHeight()
+		if not wideTip and h0 > 0 and h0 > bottom - top - 8 then
+			wideTip = true
+		end
+		w = math.min(math.max(CARD_W_COMPACT, math.floor(freeW * 0.45)), if wideTip then 560 else 420, freeW - 16)
 		x = math.max(8, left + 8)
 		anchorX = 0
 	else
@@ -410,10 +418,21 @@ local function placeCard()
 		card.Size = UDim2.fromOffset(w, 0)
 	end
 	-- Vertically around 42 % of the free height, clamped so the card never reaches the status
-	-- bar / alerts above (it may cover the board bottom on very short screens).
+	-- bar / alerts above (it may cover the board bottom on very short screens). If it does not
+	-- fit below the alert pills, it may rise beside / under them (the pills draw on top) rather
+	-- than cover the build bar; never above the status bar / boss banner.
 	local h = cardHeight()
 	local midY = top + (bottom - top) * 0.42
 	local y = math.floor(math.max(top + 4, math.min(midY - h / 2, bottom - h)))
+	if y + h > bottom then
+		y = math.floor(math.max(freeTop + 4, bottom - h))
+	end
+	-- Phones with the boss banner and alerts up: still no room above the build bar. Wait hidden
+	-- (the tip's clock pauses, see step) instead of covering the bar.
+	if L.compact and current and h > 0 and y + h > bottom + 2 then
+		card.Visible = false
+		return
+	end
 	local pos = Vector2.new(x, y)
 	local anchor = Vector2.new(anchorX, 0)
 	if pos ~= lastPos or anchor ~= lastAnchor then
@@ -457,6 +476,7 @@ local function showTip(tip: Tip)
 	titleLabel.Text = "💡 " .. Ui.t("TIP_TITLE", nil, "Tip")
 	bodyLabel.Text = tipText(tip)
 	lastPos = nil
+	wideTip = false
 	card.Visible = true
 	placeCard() -- may keep it hidden while a bottom panel needs the space (short phones)
 	cardScale.Scale = 0.9
@@ -514,6 +534,9 @@ local function step()
 	local t = now()
 	local tip = current
 	if tip then
+		if not card.Visible then
+			shownAt += TICK -- waiting hidden for room: does not count towards maxShow
+		end
 		local elapsed = t - shownAt
 		local didIt = tip.done ~= nil and tip.done()
 		if (didIt and elapsed >= tip.minShow) or elapsed >= tip.maxShow then

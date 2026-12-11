@@ -33,7 +33,7 @@ local QUANTITIES = { 1, 5, 10, "MAX" }
 local SEND_COOLDOWN = 0.6
 local QUICK_W = 84 -- quick-send button width (design px)
 local ROW_H = 84
-local ROW_H_COMPACT = 68
+local ROW_H_COMPACT = 56 -- phones: name + price only, one finger-high (Ui.TAP) row
 local ROW_GAP = 6
 local TEXT_X = 56 -- left edge of the row texts (after the 44 px icon)
 
@@ -60,6 +60,7 @@ local footer: Frame
 local summaryLabel: TextLabel
 local totalLabel: TextLabel
 local qtyHolder: Frame
+local qtyCycle: TextButton -- phones: one button that cycles the quantity (replaces the four)
 local sendButton: TextButton
 local rows: { [string]: Row } = {}
 local rowOrder: { string } = {}
@@ -206,6 +207,9 @@ local function refresh(force: boolean?)
 
 	for q, b in qtyButtons do
 		Ui.setSelected(b, q == quantity)
+	end
+	if qtyCycle then
+		setText(qtyCycle, if quantity == "MAX" then "MAX" else "×" .. tostring(quantity))
 	end
 
 	local def = selectedMonster and Config.monsterById[selectedMonster]
@@ -428,14 +432,22 @@ local function layout(L: any)
 	local compact = L.compact
 	local chipH = if L.tap then Ui.TAP else math.max(40, Ui.textSize(Ui.Type.body + 1) + 16)
 	local capH = Ui.textSize(Ui.Type.caption, true) + 4
+	local pad = if compact then 6 else 10
+	local padding = panel:FindFirstChildOfClass("UIPadding")
+	if padding then
+		local u = UDim.new(0, pad)
+		padding.PaddingLeft, padding.PaddingRight, padding.PaddingTop, padding.PaddingBottom = u, u, u, u
+	end
 	local y = 0
 	titleLabel.Visible = not compact
+	-- Phones (drawer about 290 design px tall): no title, "Send to" or HP captions; the target
+	-- chips share the bottom row with a quantity cycle button and Send, so the list keeps room
+	-- for about three monster rows (rows show name + price only).
+	hpCaption.Visible = not compact
+	sendToLabel.Visible = not compact
 	hpCaption.Size = UDim2.new(0.6, 0, 0, capH)
-	if compact then
-		-- Phone drawer: the HUD button already says "Attack"; caption row only.
-		hpCaption.Position = UDim2.new(1, 0, 0, 0)
-	else
-		local titleH = Ui.textSize(Ui.Type.title) + 6
+	local titleH = Ui.textSize(Ui.Type.title) + 6
+	if not compact then
 		titleLabel.Size = UDim2.new(0.45, 0, 0, titleH)
 		hpCaption.Position = UDim2.new(1, 0, 0, math.max(0, titleH - capH))
 		y = titleH + 2
@@ -446,16 +458,12 @@ local function layout(L: any)
 		keysLabel.Size = UDim2.new(1, 0, 0, capH)
 		y += capH + 2
 	end
-	local sendH = Ui.textSize(Ui.Type.small, true) + 4
-	sendToLabel.Position = UDim2.fromOffset(0, y)
-	sendToLabel.Size = UDim2.new(0.5, 0, 0, sendH)
-	if compact then
-		-- No title row on phones: the caption shares the "Send to" row.
-		hpCaption.Position = UDim2.new(1, 0, 0, y)
+	if not compact then
+		local sendH = Ui.textSize(Ui.Type.small, true) + 4
+		sendToLabel.Position = UDim2.fromOffset(0, y)
+		sendToLabel.Size = UDim2.new(0.5, 0, 0, sendH)
+		y += sendH + 2
 	end
-	y += sendH + 2
-	targetRow.Position = UDim2.fromOffset(0, y)
-	targetRow.Size = UDim2.new(1, 0, 0, chipH + 6)
 	for _, b in targetChips do
 		b.Size = UDim2.fromOffset(0, chipH)
 		local c = b:FindFirstChildOfClass("UISizeConstraint")
@@ -463,7 +471,6 @@ local function layout(L: any)
 			c.MinSize = Vector2.new(chipH, chipH)
 		end
 	end
-	y += chipH + 10
 
 	local summaryH = if compact then 0 else Ui.textSize(Ui.Type.caption, true) + 6
 	local totalH = Ui.textSize(Ui.Type.body + 1) + 6
@@ -477,16 +484,47 @@ local function layout(L: any)
 	for _, b in qtyButtons do
 		b.Size = UDim2.fromOffset(qw, Ui.TAP)
 	end
-	local qtyW = #QUANTITIES * (qw + 6)
-	qtyHolder.Size = UDim2.fromOffset(qtyW, Ui.TAP)
-	sendButton.Size = UDim2.new(1, -qtyW, 0, Ui.TAP)
+	qtyHolder.Visible = not compact
+	qtyCycle.Visible = compact
+	if compact then
+		-- Bottom row: [target chips (scroll)] [quantity] [Send].
+		local sendW = 96
+		sendButton.Size = UDim2.fromOffset(sendW, Ui.TAP)
+		qtyCycle.Size = UDim2.fromOffset(qw, Ui.TAP)
+		qtyCycle.Position = UDim2.new(1, -(sendW + 6), 1, 0)
+		targetRow.ScrollBarThickness = 0 -- swipe; no bar under the chips
+		targetRow.Position = UDim2.new(0, 0, 1, -chipH)
+		targetRow.Size = UDim2.new(1, -(sendW + qw + 18), 0, chipH)
+	else
+		local qtyW = #QUANTITIES * (qw + 6)
+		qtyHolder.Size = UDim2.fromOffset(qtyW, Ui.TAP)
+		sendButton.Size = UDim2.new(1, -qtyW, 0, Ui.TAP)
+		targetRow.ScrollBarThickness = 4
+		targetRow.Position = UDim2.fromOffset(0, y)
+		targetRow.Size = UDim2.new(1, 0, 0, chipH + 6)
+		y += chipH + 10
+	end
 	list.Position = UDim2.fromOffset(0, y)
 	list.Size = UDim2.new(1, 0, 1, -(y + footerH + 6))
 
-	rowH = if compact then ROW_H_COMPACT else ROW_H
+	-- Rows: name / price / HP / relations; phones keep name + price in a finger-high row.
+	local nameH = Ui.textSize(Ui.Type.label) + 4
+	local lineH = Ui.textSize(Ui.Type.small, true) + 4
+	local capLineH = Ui.textSize(Ui.Type.caption, true) + 3
+	rowH = if compact then math.max(ROW_H_COMPACT, nameH + lineH + 8) else math.max(ROW_H, 8 + nameH + 2 * lineH + capLineH)
+	local ty = if compact then math.floor((rowH - nameH - lineH) / 2) else 4
 	for _, r in rows do
 		r.frame.Size = UDim2.new(1, -8, 0, rowH)
+		r.name.Position = UDim2.fromOffset(TEXT_X, ty)
+		r.name.Size = UDim2.new(1, -(TEXT_X + QUICK_W + 12), 0, nameH)
+		r.price.Position = UDim2.fromOffset(TEXT_X, ty + nameH)
+		r.price.Size = UDim2.new(1, -(TEXT_X + QUICK_W + 12), 0, lineH)
+		r.hp.Visible = not compact
+		r.hp.Position = UDim2.fromOffset(TEXT_X, ty + nameH + lineH)
+		r.hp.Size = UDim2.new(1, -(TEXT_X + QUICK_W + 12), 0, lineH)
 		r.rel.Visible = not compact
+		r.rel.Position = UDim2.fromOffset(TEXT_X, ty + nameH + 2 * lineH)
+		r.rel.Size = UDim2.new(1, -(TEXT_X + QUICK_W + 12), 0, capLineH)
 	end
 end
 
@@ -570,6 +608,14 @@ function MonsterShop.start(c)
 		end)
 	end
 	Ui.keyHint(qtyButtons.MAX, "C")
+	qtyCycle = Ui.fitText(Ui.button(footer, "×1", {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -102, 1, 0),
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
+		TextSize = Ui.Type.button,
+		Variant = "secondary",
+		Visible = false,
+	}, cycleQuantity))
 	sendButton = Ui.button(footer, Ui.t("SEND", nil, "Send"), {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.fromScale(1, 1),

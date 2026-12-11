@@ -165,6 +165,8 @@ New:
 | `Hud.bottomInUse()` | Height used at the bottom by the bar and open panels |
 | `Hud.buildBar()` | Build-bar button size and bar width (shared with TowerMenu) |
 | `Hud.relayout()` | Re-runs the whole layout |
+| `Hud.barHidden()` | True while an open phone drawer runs over the build-bar band (TowerMenu hides the bar) |
+| `Hud.closeDrawer()` | Phones only: closes the open drawer / sheet (called when a bottom panel opens) |
 
 Other new functions:
 
@@ -176,7 +178,8 @@ Other new functions:
 - left: right edge of the left dock, when it is open;
 - right: left edge of the shop dock or the open drawer;
 - top: `Hud.TOP` + boss banner height;
-- bottom: `H - Hud.BOTTOM`, or the top of an open sheet.
+- bottom: `H - Hud.BOTTOM`, or the top of an open sheet, or `H - 8` while an open phone drawer
+  hides the build bar.
 
 ## 4. Region map per class
 
@@ -380,3 +383,83 @@ Report back any device where (a)-(i) fails, with a screenshot.
   a smaller panel.
 - **Text on 1280x720 PC** (scale 0.947) is about 1 px larger than before, because of the 16 px
   minimum.
+
+## 9. Phone pass after the device audit (follow-up)
+
+These fixes answer `UI_DEVICE_AUDIT.md`, "Results after the pass". Worst first:
+
+1. **CRITICAL, iPhone SE Attack drawer (list 9 px).** On phones an open drawer now always runs
+   full height (`Hud.TOP` to `H - 8`). If the build bar does not fit left of it, `Hud.barHidden()`
+   is true and TowerMenu hides the bar (`coverBar("drawer")`). The bar returns when the drawer
+   closes. `freeRect` bottom becomes `H - 8` meanwhile, so the camera fit stays right.
+2. **HIGH, Attack list 1.3-1.4 rows (iPhone 14/15, Android 800x360).** Phone layout of
+   MonsterShop:
+   - no title, "Send to" or HP caption;
+   - the target chips share the bottom row with a quantity cycle button (`×1` / `×5` /
+     `×10` / `MAX`, same as the C key) and Send;
+   - rows are one finger high (56 design px = 45 real px) and show name and price only;
+   - panel padding is 6 instead of 10.
+
+   Modelled list: SE 3.4 rows, iPhone 14 3.2, Android 800 3.1, Pro Max / Android 915 4.0+.
+   Tablet and PC rows are unchanged (84 px; text positions now follow the text minimum).
+3. **HIGH, tower panel ×0.68 / monster card ×0.76 (iPhone SE).**
+   - `Hud.panelArea` reserves the alert row only while a pill shows. Stacked pills take one or
+     two rows, as many as are visible.
+   - Pill visibility changes (`setPill`) re-run the info stack and the region listeners.
+   - Opening the tower panel or the monster card on a phone calls `Hud.closeDrawer()`.
+
+   Modelled: no scaling left except a ×0.97 tower panel on Android 800 while the boss banner and
+   both pills show.
+4. **MEDIUM, tutorial tip over the build bar (phones, boss next).** `Tutorial.placeCard`:
+   - A tip too tall for the room below the pills gets a wider card (up to 560 px, latched per tip
+     so it cannot oscillate).
+   - If it still does not fit, it may rise beside / under the pills (they draw on top), never
+     above the status bar or boss banner.
+   - As a last resort (phone, boss banner and pills all up), the tip waits hidden. Its clock
+     pauses meanwhile, so it is not lost.
+5. **MEDIUM, Results caption without `Ui.fitText`.** Fitted and set to one line with truncation:
+   - `chartCaption` (the reported line);
+   - `waitingNote`, `summary` and the placement medal;
+   - the eliminated card title and hint. The hint wraps to two lines, so the card is now 200
+     tall instead of 180, which also removes an 8 px overlap with its buttons.
+6. **MEDIUM, PC 1366/1280 players dock one row.**
+   - In docks mode the left column runs to `H - 8` whenever it clears the centred build bar
+     (true on every PC size).
+   - Players get at least two rows (`PLAYERS_MIN_H` 212) while the next-wave dock keeps one
+     wave row (`WAVE_MIN_H` 146).
+   - Modelled 1366: players 210, next wave 203.
+7. **LOW (optional), toasts over a tall tower panel.** Not changed. The toasts already stay above
+   the reported panel height. They only overlap when there is no room at all above the panel,
+   for about 3 s.
+
+**Also fixed.** `MonsterCard.refresh` called `layout()` before it was declared, so the first
+open raised a nil-call error. `layout` is now forward-declared.
+
+### Audit model
+
+`tools/ui/layout_audit.py` (mobile track) still uses the old formulas, so `--summary` keeps
+reporting the old phone numbers. To match the code it needs these updates:
+
+- **Drawer.** Bar size uses the drawer-mode width. The drawer is tall on phones, with
+  `bar_hidden` when the bar does not fit beside it.
+- **Alert row.** `alert_h` counts only the visible pills.
+- **Phones.** No drawer while the tower panel or monster card is open.
+- **Shop compact model.** Padding 6, y 0, footer = total line + 4 + TAP, row
+  max(56, name + price + 8).
+- **Left docks.** They reach `H - 8` when they clear the bar.
+- **Tip.** Model the fallback.
+
+With these changes applied to a scratch copy, the result is:
+
+| Devices | Findings |
+|---|---|
+| Tablets and PC | 0 CRITICAL / HIGH / MEDIUM |
+| iPhone SE, iPhone 14 | 1 MEDIUM each: the tip fallback, which the model does not hide |
+| Android 800 | 2 MEDIUM |
+| Pro Max, Android 915 | 0 MEDIUM |
+
+Owner checks on a device:
+
+- iPhone SE: open Attack (the bar hides, about 3 rows show), close it (the bar returns).
+- Tap a tower with Attack open (the drawer closes, the panel is full size).
+- Boss-next tip on a phone.

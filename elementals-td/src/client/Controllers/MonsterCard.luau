@@ -141,6 +141,8 @@ local function update(m: any)
 	statusLine.Text = table.concat(st, "  ·  ")
 end
 
+local layout: (_L: any?) -> () -- defined below (placement); refresh re-places on show / hide
+
 local function refresh()
 	local S = ctx.State
 	local pick = S.pickedMonster
@@ -173,6 +175,9 @@ local function refresh()
 	update(m)
 	if not card.Visible then
 		card.Visible = true
+		if type(ctx.Hud.closeDrawer) == "function" then
+			ctx.Hud.closeDrawer() -- phones: the card gets the whole centre column
+		end
 		layout()
 	end
 end
@@ -236,7 +241,7 @@ end
 
 -- Placement inside Hud.panelArea: tall above the build bar, wide above it, then the same over
 -- the bar band (bar hidden while the card is open), scaled down only as the last resort.
-local function layout(_L: any?)
+function layout(_L: any?)
 	local L = Ui.layout
 	local Hud = ctx.Hud
 	local l, t, r, b = 8, Hud.TOP, L.width - 8, L.height - Hud.BOTTOM - 8

@@ -248,6 +248,9 @@ local function refreshPanel()
 	local show = t ~= nil and S.inMatch() and not S.eliminated and S.results == nil
 	if panel.Visible ~= show then
 		panel.Visible = show
+		if show and type(ctx.Hud.closeDrawer) == "function" then
+			ctx.Hud.closeDrawer() -- phones: the panel gets the whole centre column
+		end
 		place() -- may hide / restore the build bar and moves the toasts
 	end
 	if not show then
@@ -458,6 +461,8 @@ function place()
 	panel.Position = UDim2.fromOffset(pcx, b)
 	lastArea.b, lastArea.h, lastArea.s = b, h, s
 	setCover("tower", cover and panel.Visible)
+	-- Phones: an open full-height drawer runs over the bar band; the bar returns when it closes.
+	setCover("drawer", type(Hud.barHidden) == "function" and Hud.barHidden())
 	-- Toasts stay above whatever is open at the bottom.
 	reportReserve()
 end

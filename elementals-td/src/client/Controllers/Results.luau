@@ -119,14 +119,14 @@ local function medal(parent: Instance, placement: any)
 		BorderSizePixel = 0,
 	}, parent)
 	Ui.round(m)
-	Ui.label(m, tostring(placement or "-"), {
+	Ui.fitText(Ui.label(m, tostring(placement or "-"), {
 		Size = UDim2.fromScale(1, 1),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.label,
 		TextColor3 = Ui.onColor(color),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
-	})
+	}))
 end
 
 local function statRow(p: any, order: number, me: boolean)
@@ -278,13 +278,15 @@ function Results.start(c)
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	summary = Ui.label(card, "", {
+	summary = Ui.fitText(Ui.label(card, "", {
 		Position = UDim2.fromOffset(0, 42),
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 24),
 		TextSize = Ui.Type.label,
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
-	})
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}))
 	rankedBadge = Ui.pill(card, "", Ui.Theme.neutral, {
 		Position = UDim2.fromOffset(0, 4),
 		Size = UDim2.fromOffset(130, 30),
@@ -325,27 +327,31 @@ function Results.start(c)
 		}), Ui.Type.caption, true)
 	end
 
-	waitingNote = Ui.label(card, "", {
+	waitingNote = Ui.fitText(Ui.label(card, "", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -(Ui.TAP + 4)),
-		Size = UDim2.new(1, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 22),
 		TextSize = Ui.Type.body,
 		TextColor3 = Ui.Theme.accent,
 		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		Visible = false,
 		ZIndex = 2,
-	})
+	}))
 	table_ = Ui.scrollList(card, {
 		Position = UDim2.fromOffset(0, 70 + TILE_H + 8),
 		Size = UDim2.new(1, 0, 1, -(70 + TILE_H + 8 + CHART_H + 24 + Ui.TAP + 12)),
 	}, Ui.Space.xs)
-	chartCaption = Ui.label(card, "", {
+	chartCaption = Ui.fitText(Ui.label(card, "", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -(Ui.TAP + 12 + CHART_H + 4)),
 		Size = UDim2.new(1, 0, 0, 20),
 		TextSize = Ui.Type.small,
 		TextColor3 = Ui.Theme.textDim,
-	})
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}), Ui.Type.small, true)
 	chart = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, -(Ui.TAP + 12)),
@@ -380,23 +386,27 @@ function Results.start(c)
 	elimCard = Ui.panel(shade, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(440, 180),
+		Size = UDim2.fromOffset(440, 200),
 		Visible = false,
 	})
 	Ui.padding(elimCard, Ui.Space.xl)
-	elimTitle = Ui.label(elimCard, "", {
+	elimTitle = Ui.fitText(Ui.label(elimCard, "", {
 		Size = UDim2.new(1, 0, 0, 40),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.heading,
 		TextXAlignment = Enum.TextXAlignment.Center,
-	})
-	Ui.label(elimCard, Ui.t("ELIM_HINT", nil, "Watch the others play or go back to the lobby."), {
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}))
+	-- Two wrapped lines at the readable minimum; longer translations end in "...".
+	Ui.fitText(Ui.label(elimCard, Ui.t("ELIM_HINT", nil, "Watch the others play or go back to the lobby."), {
 		Position = UDim2.fromOffset(0, 44),
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.new(1, 0, 0, 46),
 		TextSize = Ui.Type.body,
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
-	})
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}))
 	local eb = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
@@ -417,7 +427,7 @@ function Results.start(c)
 
 	Ui.onLayout(function(L)
 		layoutCard(L)
-		elimCard.Size = UDim2.fromOffset(math.min(440, L.width - 16), 180)
+		elimCard.Size = UDim2.fromOffset(math.min(440, L.width - 16), 200)
 	end)
 
 	local S = ctx.State

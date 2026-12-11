@@ -84,7 +84,8 @@ local regions: { [string]: Rect } = {}
 local leftW, rightW = 290, 340
 local colL, colR = 8, 1272 -- centre column (between visible docks / drawer)
 local panelL = 8 -- left edge of the centre column without the chat-window offset (bottom panels)
-local alertRowsH = PILL_H + 6 -- height reserved below the boss banner for the alert pills
+local alertRowsH = 0 -- height used below the boss banner by the visible alert pills (0 = none)
+local barHidden = false -- phone: an open drawer covers the build-bar band (bar hidden meanwhile)
 local sheetTop: number? = nil -- y of an open bottom sheet
 local bottomCentre = -1 -- design-px x the build bar centres on (-1 = not laid out yet)
 local bottomListeners: { (number) -> () } = {}
@@ -98,6 +99,8 @@ local function rect(x: number, y: number, w: number, h: number): Rect
 end
 
 local DRAWER_MAX_W = 340
+local PLAYERS_MIN_H = 212 -- players dock: padding 20 + header 52 + two 66 px rows + gap
+local WAVE_MIN_H = 146 -- next-wave dock: padding 20 + header 50 + one 76 px wave row
 
 -- Width of the phone drawer (design px).
 local function drawerWidth(): number
@@ -185,6 +188,9 @@ function Hud.freeRect(): (number, number, number, number)
 		elseif mode == "sheet" and sheetTop then
 			bottom = sheetTop
 		end
+		if barHidden then
+			bottom = L.height - 8
+		end
 	end
 	return left, Hud.TOP + topStackOffset, right, bottom
 end
@@ -229,14 +235,32 @@ function Hud.infoColumn(): (number, number)
 	return colL, colR
 end
 
+-- True while an open phone drawer runs over the build-bar band; TowerMenu hides the bar until the
+-- drawer closes.
+function Hud.barHidden(): boolean
+	return barHidden
+end
+
+-- Phones: a bottom panel (tower panel, monster card) opening closes the drawer so the panel gets
+-- the full centre column instead of a scaled-down sliver. No-op on tablets / PC.
+function Hud.closeDrawer()
+	if not (Ui.layout.phone and mode ~= "docks" and anyOpen()) then
+		return
+	end
+	for name in visible do
+		visible[name] = false
+	end
+	Hud.relayout()
+end
+
 -- Area (l, t, r, b) for bottom-centre panels (tower panel, build info, monster card): the centre
--- column below the info stack (boss banner + alert rows), above the build bar. On desktop the
+-- column below the info stack (boss banner + visible alert pills), above the build bar. On desktop the
 -- column ignores the top-left chat window (the panels are bottom-anchored below it). With `coverBar`
 -- the area reaches the screen bottom (the caller hides the build bar while its panel is open).
 function Hud.panelArea(coverBar: boolean?): (number, number, number, number)
 	local L = Ui.layout
 	local t = Hud.TOP + topStackOffset + alertRowsH
-	local b = if coverBar then L.height - 8 else L.height - Hud.BOTTOM - 8
+	local b = if coverBar or barHidden then L.height - 8 else L.height - Hud.BOTTOM - 8
 	if mode == "sheet" and sheetTop and anyOpen() then
 		b = math.min(b, sheetTop - 8)
 	end
@@ -394,6 +418,7 @@ local function layoutDocks()
 	local inMatch = ctx.State.inMatch()
 	regions.left, regions.right, regions.drawer = nil, nil, nil
 	sheetTop = nil
+	barHidden = false
 	local centre = W / 2
 	colL, colR = 8, W - 8 - pl
 	if mode == "docks" then
@@ -401,8 +426,14 @@ local function layoutDocks()
 		if L.chatRight > 0 and L.chatBottom > top then
 			lt = L.chatBottom + 8
 		end
-		local leftAvail = math.max(160, H - lt - Hud.BOTTOM)
+		-- The left docks run to the screen bottom when they clear the centred build bar (PC with
+		-- the chat window above them: 1366x768 / 1280x720 gain the bar band).
+		local _, barW = Hud.buildBar()
+		local lb = if 8 + leftW + 16 <= W / 2 - barW / 2 then H - 8 else H - Hud.BOTTOM
+		local leftAvail = math.max(160, lb - lt)
+		-- Players get two rows when the next-wave dock still keeps one full wave row.
 		local playersH = math.floor(leftAvail * 0.45)
+		playersH = math.max(playersH, math.min(PLAYERS_MIN_H, leftAvail - 8 - WAVE_MIN_H))
 		regions.left = rect(8, lt, leftW, leftAvail)
 		if docked.players then
 			docked.players.Position = UDim2.fromOffset(8, lt)
@@ -427,13 +458,17 @@ local function layoutDocks()
 		end
 	elseif mode == "drawer" then
 		-- One right-hand drawer at a time. When the build bar fits left of it, the drawer runs to
-		-- the screen bottom and the bottom-centre UI centres in the area left of it.
+		-- the screen bottom and the bottom-centre UI centres in the area left of it. On phones an
+		-- open drawer always runs full height (a short drawer leaves no room for its list); if the
+		-- bar does not fit beside it, the bar hides until the drawer closes (Hud.barHidden).
 		local w = drawerWidth()
 		local right = W - 8 - pl
 		local left = right - w
 		local open = anyOpen()
 		local _, barW = Hud.buildBar()
-		local tall = open and left - 16 >= barW
+		local fits = left - 16 >= barW
+		local tall = open and (fits or L.phone)
+		barHidden = open and L.phone and not fits
 		local h = if tall then H - top - 8 else H - top - Hud.BOTTOM
 		regions.drawer = rect(left, top, w, h)
 		for _, f in docked do
@@ -443,7 +478,7 @@ local function layoutDocks()
 		if open then
 			colR = left - 8
 		end
-		if tall then
+		if tall and fits then
 			centre = left / 2
 		end
 	else
@@ -491,21 +526,23 @@ local function layoutInfo()
 	local y = Hud.TOP + topStackOffset
 	local pw = math.min(PILL_W, colW)
 	local side = colW >= 2 * pw + 8
+	local bossOn, attackOn = bossPill.Visible, attackPill.Visible
 	bossPill.Size = UDim2.fromOffset(pw, PILL_H)
 	attackPill.Size = UDim2.fromOffset(pw, PILL_H)
+	-- Only visible pills take room (phones: the bottom panels get the alert row back).
 	if side then
 		-- One row: boss countdown left of centre, incoming attack right of it.
 		bossPill.AnchorPoint = Vector2.new(1, 0)
 		bossPill.Position = UDim2.fromOffset(cx - 4, y)
 		attackPill.AnchorPoint = Vector2.new(0, 0)
 		attackPill.Position = UDim2.fromOffset(cx + 4, y)
-		alertRowsH = PILL_H + 6
+		alertRowsH = if bossOn or attackOn then PILL_H + 6 else 0
 	else
 		bossPill.AnchorPoint = Vector2.new(0.5, 0)
 		bossPill.Position = UDim2.fromOffset(cx, y)
 		attackPill.AnchorPoint = Vector2.new(0.5, 0)
-		attackPill.Position = UDim2.fromOffset(cx, y + PILL_H + 6)
-		alertRowsH = 2 * (PILL_H + 6)
+		attackPill.Position = UDim2.fromOffset(cx, if bossOn then y + PILL_H + 6 else y)
+		alertRowsH = ((if bossOn then 1 else 0) + (if attackOn then 1 else 0)) * (PILL_H + 6)
 	end
 	noticeList.Position = UDim2.fromOffset(cx, y + alertRowsH)
 	noticeList.Size = UDim2.fromOffset(math.min(360, colW), 120)
@@ -725,6 +762,22 @@ local function setText(l: TextLabel, text: string)
 	end
 end
 
+-- Alert pill shown / hidden: the alert row only takes room while a pill shows, so the info stack
+-- and the bottom panels (region listeners) re-place.
+local function setPill(pill: TextLabel, on: boolean)
+	if pill.Visible == on then
+		return
+	end
+	pill.Visible = on
+	if not (toastList and noticeList and banner) then
+		return
+	end
+	layoutInfo()
+	for _, fn in regionListeners do
+		task.spawn(fn)
+	end
+end
+
 local function updateTimer()
 	local S = ctx.State
 	local s = math.ceil(S.timeToNextWave())
@@ -737,10 +790,7 @@ local function updateTimer()
 	if bossNext then
 		setText(bossPill, Ui.t("HUD_BOSS_IN", { t = t }, "BOSS WAVE in {t}"))
 	end
-	local attackOn = os.clock() < attackUntil
-	if attackPill.Visible ~= attackOn then
-		attackPill.Visible = attackOn
-	end
+	setPill(attackPill, os.clock() < attackUntil)
 	for id, d in disconnected do
 		local left = math.max(0, math.ceil(d.deadline - os.clock()))
 		setText(d.label, Ui.t("RECONNECTING", { name = d.name, s = left }))
@@ -767,7 +817,7 @@ local function updateStats()
 		end
 	end
 	bossNext = boss
-	bossPill.Visible = boss
+	setPill(bossPill, boss)
 	ctx.Audio.setLowLives(lives > 0 and lives <= 10)
 end
 
@@ -788,7 +838,7 @@ local function onEvent(ev: any)
 	elseif ev.t == "incomingAttack" then
 		-- Decision 40: discreet warning only, never type or count.
 		attackUntil = os.clock() + 6
-		attackPill.Visible = true
+		setPill(attackPill, true)
 		if attackPulse then
 			attackPulse:Cancel()
 			attackPill.BackgroundColor3 = Ui.Theme.alertBg
