@@ -746,8 +746,26 @@ local PHONE_SHORT = 500 -- real px: a safe area whose shorter side is below this
 local TEXT_MIN = { phone = { 14, 12 }, tablet = { 16, 13 }, desktop = { 16, 13 } }
 
 -- Real px kept free at the right edge for the Roblox player list on wide screens (list about
--- 200-230 px wide incl. its edge offset, plus margin; this game has no leaderstats columns).
+-- 200-230 px wide incl. its edge offset, plus margin), plus one column per leaderstats value
+-- (D-LB-ALPHA: lobby servers show a "Wins" column; match servers have none).
 local PLAYER_LIST_RESERVE = 250
+local PLAYER_LIST_STAT_RESERVE = 80
+
+-- Number of leaderstats columns the Roblox player list shows for this game (0-4).
+local function statColumns(): number
+	local lp = Players.LocalPlayer
+	local ls = if lp then lp:FindFirstChild("leaderstats") else nil
+	if not ls then
+		return 0
+	end
+	local n = 0
+	for _, v in ls:GetChildren() do
+		if v:IsA("ValueBase") then
+			n += 1
+		end
+	end
+	return math.min(n, 4)
+end
 
 -- Default TextChatService window plus margin, in real px, when its size cannot be read.
 local CHAT_FALLBACK = Vector2.new(430, 260)
@@ -862,7 +880,9 @@ local function computeLayout()
 	local chatRight = math.ceil(chat.X / s)
 	local chatBottom = math.ceil(chat.Y / s)
 	local width, height = area.X / s, area.Y / s
-	local playerListW = if desktop and playerListShown() then math.ceil(PLAYER_LIST_RESERVE / s) else 0
+	local playerListW = if desktop and playerListShown()
+		then math.ceil((PLAYER_LIST_RESERVE + statColumns() * PLAYER_LIST_STAT_RESERVE) / s)
+		else 0
 	local mins = TEXT_MIN[class]
 	local textMin = math.ceil(mins[1] / s)
 	local captionMin = math.ceil(mins[2] / s)
@@ -991,6 +1011,15 @@ function Ui.start(_ctx)
 		end
 	end)
 	UserInputService.LastInputTypeChanged:Connect(computeLayout)
+	-- D-LB-ALPHA: the lobby adds a leaderstats column to the player list (wider reserve).
+	local lp = Players.LocalPlayer
+	local function onPlayerChild(child: Instance)
+		if child.Name == "leaderstats" then
+			computeLayout()
+		end
+	end
+	lp.ChildAdded:Connect(onPlayerChild)
+	lp.ChildRemoved:Connect(onPlayerChild)
 	-- Re-layout when the chat window is resized, moved, enabled or disabled.
 	pcall(function()
 		local cfg = TextChatService.ChatWindowConfiguration
