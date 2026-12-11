@@ -1,12 +1,13 @@
 --!nonstrict
 -- WorldBuilder: builds the static world from plain Parts (no external assets, built once).
---   * Bright green landscape with a light stone terrace under the board field.
+--   * Bright green landscape with a warm sandstone terrace under the board field.
 --   * One build plate per board slot (Layout), 21 + 21 thin grid lines, entrance/exit markers,
---     framed on a slate plinth: marble frame with gold corners, an entrance arch behind the
+--     framed on a slate plinth: honey-wood frame with gold corners, an entrance arch behind the
 --     entrance cell (north, away from the camera) and low exit posts + goal strip (south).
---   * Lobby mode: an open, bright arena: ring track with ten numbered match-box pads (each with
---     a billboard - box number, players/max, host, status - and an invisible touch trigger),
---     paths to a central medallion with four element pillars, and a title sign.
+--   * Lobby mode: an open, bright garden arena: lawn plaza, cobblestone ring track with ten
+--     numbered match-box pads (each with a billboard - box number, players/max, host, status -
+--     and an invisible touch trigger), sandstone paths to a central medallion with an element
+--     compass and four element pillars, a mossy hedge-topped wall and a title sign.
 --   * The World folder carries attributes Mode ("lobby"/"match") and LobbyCenter (lobby only)
 --     so the client Environment controller can add quality-dependent scenery around it.
 --
@@ -18,9 +19,10 @@
 --   per board: plate 1 + grid 42 + markers 2 (original 45) + plinth 1 + frame 4 + corners 4
 --              + entrance arch 4 + exit posts 4 + goal strip 1 (frame 18) = 63; ten boards 630.
 --   field: ground 1 + terrace 1 + curb 4 = 6.
---   lobby: plaza 1 + rim 8 + spawn 1 + rings/medallion 4 + paths 10 + pillars 4 x 5
---          + title sign 7 + per pad (pad, trigger, base, post, cap, 2 lanterns x 2) 9 x 10 = 141.
---   total: match server ~637, lobby server (Studio: with boards) ~778.
+--   lobby: plaza 1 + rim 8 + spawn 1 + rings/medallion 4 + compass tiles 4 + paths 10
+--          + pillars 4 x 5 + title sign 7 + per pad (pad, trigger, base, post, cap,
+--          2 lanterns x 2) 9 x 10 = 145 (rc4: +4 compass tiles).
+--   total: match server ~637, lobby server (Studio: with boards) ~782.
 -- Client scenery (trees, shrines, hills, banners) is built by Controllers/Environment.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,23 +44,40 @@ local PLATE = Color3.fromRGB(238, 232, 214)
 local LINE = Color3.fromRGB(196, 188, 166)
 local ENTRANCE = Color3.fromRGB(80, 200, 120)
 local EXIT = Color3.fromRGB(235, 90, 80)
--- [Track 1] world palette (bright, warm stone + white marble + gold, element accents).
-local TERRACE = Color3.fromRGB(230, 224, 208)
-local CURB = Color3.fromRGB(196, 186, 164)
+-- [Track 1] world palette (bright, warm stone + gold, element accents).
+-- Alpha rc4 colour pass (docs/alpha/13_lobby_colour.md): the near-white surfaces (plaza, terrace,
+-- marble rails/pillars, pale-blue ring) washed out under the bright sky. They are now mid-tone,
+-- warm and varied (sandstone, cobblestone, wood, lawn, mossy stone); white is kept for Air only.
+local TERRACE = Color3.fromRGB(204, 178, 138) -- warm sandstone paving (was 230,224,208 concrete)
+local CURB = Color3.fromRGB(150, 128, 104) -- cobblestone kerb (was 196,186,164)
 local PLINTH = Color3.fromRGB(122, 134, 156)
-local MARBLE = Color3.fromRGB(248, 246, 240)
+local FRAME = Color3.fromRGB(168, 116, 72) -- honey wood board frame (was white marble)
+local SANDSTONE = Color3.fromRGB(222, 192, 146) -- gate pillars, exit posts, sign pillars
 local GOLD = Color3.fromRGB(240, 186, 64)
 local LANTERN = Color3.fromRGB(255, 228, 160)
 local IRON = Color3.fromRGB(64, 70, 86)
-local PLAZA = Color3.fromRGB(244, 241, 232)
-local RING = Color3.fromRGB(206, 224, 240)
-local PATH = Color3.fromRGB(236, 226, 200)
+local WOOD = Color3.fromRGB(132, 92, 60) -- pad sign posts
+local LAWN = Color3.fromRGB(98, 178, 76) -- plaza lawn (was 244,241,232 concrete)
+local INNER_LAWN = Color3.fromRGB(122, 196, 92) -- lighter "bowling green" inside the ring
+local RING = Color3.fromRGB(152, 136, 118) -- cobblestone ring track (was pale blue 206,224,240)
+local PATH = Color3.fromRGB(214, 176, 124) -- sandstone paths (was 236,226,200)
+local MEDALLION = Color3.fromRGB(58, 92, 156) -- deep blue slate under the spawn (was marble)
+local RIM = Color3.fromRGB(128, 126, 108) -- mossy stone wall (was concrete)
+local MOSS = Color3.fromRGB(78, 150, 66) -- hedge cap on the wall (was a sky-blue cap)
 local SIGN_BG = Color3.fromRGB(40, 86, 164)
 -- Element colours as in Towers.json / VISUAL_IDENTITY.
 local FIRE = Color3.fromRGB(255, 112, 48)
 local WATER = Color3.fromRGB(52, 152, 255)
 local EARTH = Color3.fromRGB(118, 168, 72)
 local AIR = Color3.fromRGB(214, 240, 255)
+-- Element pillar columns (element-tinted stone; Air keeps the pale marble of its identity).
+local PILLAR_STONE = {
+	Fire = { Color3.fromRGB(184, 86, 56), Enum.Material.Brick },
+	Water = { Color3.fromRGB(70, 118, 170), Enum.Material.Slate },
+	Earth = { Color3.fromRGB(120, 96, 70), Enum.Material.Cobblestone },
+	Air = { Color3.fromRGB(206, 232, 244), Enum.Material.Marble },
+}
+local PILLAR_BASE = Color3.fromRGB(120, 118, 102) -- mossy stone
 local PAD_COLORS = {
 	Color3.fromRGB(255, 120, 110),
 	Color3.fromRGB(255, 175, 80),
@@ -69,7 +88,7 @@ local PAD_COLORS = {
 	Color3.fromRGB(120, 150, 255),
 	Color3.fromRGB(175, 130, 245),
 	Color3.fromRGB(240, 130, 210),
-	Color3.fromRGB(160, 170, 185),
+	Color3.fromRGB(214, 224, 238), -- silver (was 160,170,185: too close to the cobble ring)
 }
 
 local root: Folder? = nil
@@ -140,7 +159,7 @@ local function buildTerrace(parent: Instance)
 		Size = Vector3.new(sx, 0.4, sz),
 		Position = Vector3.new(cx, -0.1, cz),
 		Color = TERRACE,
-		Material = Enum.Material.Concrete,
+		Material = Enum.Material.Sandstone,
 	}, folder))
 	local h = 0.6
 	for _, e in { { cx, z0, sx + 2, 2 }, { cx, z1, sx + 2, 2 }, { x0, cz, 2, sz }, { x1, cz, 2, sz } } do
@@ -149,7 +168,7 @@ local function buildTerrace(parent: Instance)
 			Size = Vector3.new(e[3], h, e[4]),
 			Position = Vector3.new(e[1], h / 2, e[2]),
 			Color = CURB,
-			Material = Enum.Material.Concrete,
+			Material = Enum.Material.Cobblestone,
 		}, folder))
 	end
 end
@@ -184,8 +203,8 @@ local function buildBoardFrame(slot: number, folder: Instance)
 			Name = "Rail",
 			Size = Vector3.new(e[3], fh, e[4]),
 			Position = mid + Vector3.new(e[1], fh / 2, e[2]),
-			Color = MARBLE,
-			Material = Enum.Material.Marble,
+			Color = FRAME,
+			Material = Enum.Material.WoodPlanks,
 		}, f))
 	end
 	for _, sx in { -1, 1 } do
@@ -209,8 +228,8 @@ local function buildBoardFrame(slot: number, folder: Instance)
 			Name = "GatePillar",
 			Size = Vector3.new(1.2, 7, 1.2),
 			Position = Vector3.new(ePos.X + sx * (Layout.CELL / 2 + 1.2), 3.5, archZ),
-			Color = MARBLE,
-			Material = Enum.Material.Marble,
+			Color = SANDSTONE,
+			Material = Enum.Material.Sandstone,
 		}, f))
 	end
 	decor(part({
@@ -239,8 +258,8 @@ local function buildBoardFrame(slot: number, folder: Instance)
 			Name = "ExitPost",
 			Size = Vector3.new(1, 1.8, 1),
 			Position = Vector3.new(px, 0.9, postZ),
-			Color = MARBLE,
-			Material = Enum.Material.Marble,
+			Color = SANDSTONE,
+			Material = Enum.Material.Sandstone,
 		}, f))
 		decor(part({
 			Name = "ExitCap",
@@ -371,8 +390,8 @@ local function buildPad(i: number, center: Vector3, out: Vector3, parent: Instan
 		Name = "Sign",
 		Size = Vector3.new(1, 8, 1),
 		Position = postAt + Vector3.new(0, 5, 0),
-		Color = Color3.fromRGB(255, 255, 255),
-		Material = Enum.Material.Marble,
+		Color = WOOD,
+		Material = Enum.Material.Wood,
 	}, folder)
 	decor(part({
 		Name = "SignCap",
@@ -430,14 +449,16 @@ local function buildPad(i: number, center: Vector3, out: Vector3, parent: Instan
 	pads[i] = { trigger = trigger, labels = labels }
 end
 
--- [Track 1] Element pillar: marble base + column, gold capital, element topper in the element's
+-- [Track 1] Element pillar: mossy stone base, element-tinted column (Fire brick, Water blue
+-- slate, Earth brown cobble, Air pale marble), gold capital, element topper in the element's
 -- silhouette family (Fire diamond, Water ball, Earth block + crystal, Air upright ring).
 local function buildPillar(element: string, at: Vector3, parent: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "Pillar" .. element
 	f.Parent = parent
-	part({ Name = "Base", Size = Vector3.new(5, 2, 5), Position = at + Vector3.new(0, 1, 0), Color = MARBLE, Material = Enum.Material.Marble }, f)
-	part({ Name = "Column", Size = Vector3.new(2.4, 9, 2.4), Position = at + Vector3.new(0, 6.5, 0), Color = MARBLE, Material = Enum.Material.Marble }, f)
+	local stone = PILLAR_STONE[element]
+	part({ Name = "Base", Size = Vector3.new(5, 2, 5), Position = at + Vector3.new(0, 1, 0), Color = PILLAR_BASE, Material = Enum.Material.Cobblestone }, f)
+	part({ Name = "Column", Size = Vector3.new(2.4, 9, 2.4), Position = at + Vector3.new(0, 6.5, 0), Color = stone[1], Material = stone[2] }, f)
 	decor(part({ Name = "Capital", Size = Vector3.new(3.4, 0.8, 3.4), Position = at + Vector3.new(0, 11.4, 0), Color = GOLD, Material = Enum.Material.Metal }, f))
 	local top = at + Vector3.new(0, 14, 0)
 	if element == "Fire" then
@@ -463,7 +484,7 @@ local function buildTitleSign(c: Vector3, parent: Instance)
 	local at = c + Vector3.new(0, 0, -ARENA_SIZE / 2 - 8)
 	local W, H, bottom = 66, 14, 21
 	for _, s in { -1, 1 } do
-		part({ Name = "SignPillar", Size = Vector3.new(3, bottom + H + 2, 3), Position = at + Vector3.new(s * (W / 2 + 1.5), (bottom + H + 2) / 2, 0), Color = MARBLE, Material = Enum.Material.Marble }, f)
+		part({ Name = "SignPillar", Size = Vector3.new(3, bottom + H + 2, 3), Position = at + Vector3.new(s * (W / 2 + 1.5), (bottom + H + 2) / 2, 0), Color = SANDSTONE, Material = Enum.Material.Sandstone }, f)
 		decor(part({ Name = "SignFinial", Size = Vector3.new(3.6, 1, 3.6), Position = at + Vector3.new(s * (W / 2 + 1.5), bottom + H + 2.5, 0), Color = GOLD, Material = Enum.Material.Metal }, f))
 	end
 	local panel = decor(part({
@@ -520,15 +541,27 @@ local function buildLobby(parent: Instance)
 		Name = "Plaza",
 		Size = Vector3.new(ARENA_SIZE, 1, ARENA_SIZE),
 		Position = c + Vector3.new(0, 0.5, 0),
-		Color = PLAZA,
-		Material = Enum.Material.Concrete,
+		Color = LAWN,
+		Material = Enum.Material.Grass,
 	}, folder)
-	-- [Track 1] ring track under the pads, inner plaza and central medallion around the spawn.
-	disc("Ring", c, 1.04, (PAD_RADIUS + 18) * 2, 0.1, RING, folder)
-	disc("Inner", c, 1.08, (PAD_RADIUS - 14) * 2, 0.1, PLAZA, folder, Enum.Material.Concrete)
+	-- [Track 1] cobblestone ring track under the pads, an inner lawn and a central medallion
+	-- around the spawn (rc4 colour pass: lawn + cobble + sandstone instead of white concrete).
+	disc("Ring", c, 1.04, (PAD_RADIUS + 18) * 2, 0.1, RING, folder, Enum.Material.Cobblestone)
+	disc("Inner", c, 1.08, (PAD_RADIUS - 14) * 2, 0.1, INNER_LAWN, folder, Enum.Material.Grass)
 	disc("MedallionRim", c, 1.2, 36, 0.1, GOLD, folder, Enum.Material.Metal)
-	disc("Medallion", c, 1.24, 31, 0.1, MARBLE, folder, Enum.Material.Marble)
-	-- Low stone rim with a sky-blue cap so the arena reads as a place without walling it in.
+	disc("Medallion", c, 1.24, 31, 0.1, MEDALLION, folder, Enum.Material.Slate)
+	-- Element compass on the medallion: one tile per element, pointing at its pillar and garden.
+	for _, e in { { FIRE, 54 }, { WATER, 126 }, { EARTH, 234 }, { AIR, 306 } } do
+		local a = math.rad(e[2])
+		local at = c + Vector3.new(math.sin(a) * 11.5, 1.27, -math.cos(a) * 11.5)
+		decor(part({
+			Name = "CompassTile",
+			Size = Vector3.new(3.2, 0.1, 3.2),
+			CFrame = CFrame.new(at) * CFrame.Angles(0, -a + math.rad(45), 0),
+			Color = e[1],
+		}, folder))
+	end
+	-- Low mossy stone wall with a hedge cap: the arena reads as a garden without walling it in.
 	local half = ARENA_SIZE / 2
 	for _, d in { Vector3.new(0, 0, half), Vector3.new(0, 0, -half), Vector3.new(half, 0, 0), Vector3.new(-half, 0, 0) } do
 		local alongX = d.X == 0
@@ -536,14 +569,15 @@ local function buildLobby(parent: Instance)
 			Name = "Rim",
 			Size = if alongX then Vector3.new(ARENA_SIZE + 4, 2, 4) else Vector3.new(4, 2, ARENA_SIZE + 4),
 			Position = c + d + Vector3.new(0, 1, 0),
-			Color = CURB,
-			Material = Enum.Material.Concrete,
+			Color = RIM,
+			Material = Enum.Material.Cobblestone,
 		}, folder)
 		decor(part({
 			Name = "RimCap",
-			Size = if alongX then Vector3.new(ARENA_SIZE + 5, 0.4, 5) else Vector3.new(5, 0.4, ARENA_SIZE + 5),
-			Position = c + d + Vector3.new(0, 2.2, 0),
-			Color = Color3.fromRGB(90, 190, 240),
+			Size = if alongX then Vector3.new(ARENA_SIZE + 5, 1.2, 5) else Vector3.new(5, 1.2, ARENA_SIZE + 5),
+			Position = c + d + Vector3.new(0, 2.6, 0),
+			Color = MOSS,
+			Material = Enum.Material.Grass,
 		}, folder))
 	end
 	local spawn = Instance.new("SpawnLocation")
@@ -574,6 +608,7 @@ local function buildLobby(parent: Instance)
 			Size = Vector3.new(6, 0.1, r1 - r0),
 			CFrame = CFrame.lookAt(mid, mid + out) + Vector3.new(0, 1.12, 0),
 			Color = PATH,
+			Material = Enum.Material.Sandstone,
 		}, paths))
 	end
 	-- Element pillars between pads (angles midway between pads 2/3, 4/5, 7/8, 9/10).

@@ -4,9 +4,12 @@
 --
 --   * Far hills ring (hides the edge of the ground plate; softened by the Atmosphere haze).
 --   * Board field: four element shrines behind the first row (north, away from the camera),
---     low planters in the gap between the two board rows, trees around the terrace.
---   * Lobby (World attribute LobbyCenter): four element gardens in the plaza corners, element
---     banners on the rim, a ring of trees outside it.
+--     flat lawn strips between neighbouring boards, low wooden planters in the gap between the
+--     two board rows, trees around the terrace.
+--   * Lobby (World attribute LobbyCenter): four element gardens in the plaza corners (element
+--     stone border, bed, flowers, tree colour and a signature prop: Fire torches, Water pond,
+--     Earth rocks + crystal, Air wind banners), shrubs between the pads, element banners on the
+--     rim (each corner in its garden's colour), a ring of trees outside it.
 --   * Lighting: Sky / Atmosphere / ColorCorrection / Bloom / SunRays live in Lighting
 --     (default.project.json); here only the quality toggles: low quality disables Bloom and
 --     SunRays and builds no clouds.
@@ -22,9 +25,10 @@
 --
 -- Readability rules: nothing on or over a board; nothing taller than 2 studs within 6 studs
 -- south of a board (camera side); trees start >= 14 studs outside the terrace.
--- Part budget (estimates; the real count is the ETD_Env attribute Parts): high ~ 460 on a lobby
--- server (field ~ 320, lobby ~ 140), ~ 360 on a match server; low ~ 165 / ~ 130.
--- See docs/alpha/01_visual_world.md.
+-- Part budget (estimates; the real count is the ETD_Env attribute Parts): high ~ 535 on a lobby
+-- server (field ~ 328, lobby ~ 207), ~ 368 on a match server; low ~ 196 / ~ 138
+-- (rc4: +8 field lawn strips, lobby +67 high / +23 low; was ~ 460 / ~ 360, low ~ 165 / ~ 130).
+-- See docs/alpha/01_visual_world.md and docs/alpha/13_lobby_colour.md (rc4 colour pass).
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -39,13 +43,19 @@ local FIRE = Color3.fromRGB(255, 112, 48)
 local WATER = Color3.fromRGB(52, 152, 255)
 local EARTH = Color3.fromRGB(118, 168, 72)
 local AIR = Color3.fromRGB(214, 240, 255)
-local MARBLE = Color3.fromRGB(248, 246, 240)
+-- rc4 colour pass (docs/alpha/13_lobby_colour.md): no more white marble outside the Air theme;
+-- each element zone gets its own stone, soil, flowers and tree colour.
+local WATER_STONE = Color3.fromRGB(78, 122, 168) -- blue slate (Water rims; was white marble)
+local WATER_PALE = Color3.fromRGB(196, 224, 244) -- pale blue marble (Water column)
+local AIR_STONE = Color3.fromRGB(212, 236, 246) -- pale-cyan marble (Air keeps the pale look)
 local STONE = Color3.fromRGB(150, 146, 140)
 local BASALT = Color3.fromRGB(72, 64, 62)
 local TRUNK = Color3.fromRGB(122, 86, 58)
 local HILL = Color3.fromRGB(98, 178, 86)
 local HEDGE = Color3.fromRGB(78, 158, 72)
-local PLANTER = Color3.fromRGB(196, 186, 164)
+local PLANTER = Color3.fromRGB(150, 104, 66) -- wooden planter boxes (was pale concrete)
+local FIELD_LAWN = Color3.fromRGB(104, 184, 80) -- lawn strips between neighbouring boards
+local GOLD = Color3.fromRGB(240, 186, 64)
 local LEAVES = {
 	Color3.fromRGB(86, 172, 78),
 	Color3.fromRGB(104, 190, 84),
@@ -57,6 +67,49 @@ local FLOWERS = {
 	Color3.fromRGB(255, 220, 90),
 	Color3.fromRGB(240, 130, 210),
 	Color3.fromRGB(255, 255, 255),
+}
+-- Element garden themes (lobby): border stone, bed, flowers, tree leaves.
+type Theme = {
+	border: Color3,
+	borderMat: Enum.Material,
+	bed: Color3,
+	bedMat: Enum.Material,
+	flowers: { Color3 },
+	leaves: Color3,
+}
+local THEMES: { [string]: Theme } = {
+	Fire = {
+		border = Color3.fromRGB(178, 84, 58),
+		borderMat = Enum.Material.Brick,
+		bed = Color3.fromRGB(176, 104, 66), -- warm red sand
+		bedMat = Enum.Material.Sand,
+		flowers = { Color3.fromRGB(255, 84, 56), Color3.fromRGB(255, 150, 40), Color3.fromRGB(255, 206, 70) },
+		leaves = Color3.fromRGB(226, 112, 52), -- autumn maple
+	},
+	Water = {
+		border = WATER_STONE,
+		borderMat = Enum.Material.Slate,
+		bed = Color3.fromRGB(88, 176, 108),
+		bedMat = Enum.Material.Grass,
+		flowers = { Color3.fromRGB(52, 132, 255), Color3.fromRGB(120, 190, 255), Color3.fromRGB(150, 120, 240), Color3.fromRGB(230, 244, 255) },
+		leaves = Color3.fromRGB(70, 160, 110), -- blue-green willow
+	},
+	Earth = {
+		border = Color3.fromRGB(118, 110, 86), -- mossy cobble
+		borderMat = Enum.Material.Cobblestone,
+		bed = Color3.fromRGB(116, 86, 58), -- dark soil
+		bedMat = Enum.Material.Sand,
+		flowers = { Color3.fromRGB(214, 190, 64), Color3.fromRGB(170, 210, 90), Color3.fromRGB(226, 150, 70) },
+		leaves = Color3.fromRGB(64, 136, 58), -- deep oak green
+	},
+	Air = {
+		border = AIR_STONE,
+		borderMat = Enum.Material.Pebble,
+		bed = Color3.fromRGB(146, 212, 132), -- fresh light lawn
+		bedMat = Enum.Material.Grass,
+		flowers = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 236, 255), Color3.fromRGB(214, 200, 255) },
+		leaves = Color3.fromRGB(222, 240, 248), -- frost blossom
+	},
 }
 
 local folder: Folder? = nil
@@ -124,10 +177,13 @@ end
 
 -- ===== props =============================================================================
 
-local function tree(at: Vector3, rng: Random, parent: Instance)
+local function tree(at: Vector3, rng: Random, parent: Instance, leafColor: Color3?)
 	local h = rng:NextNumber(5.5, 9)
 	local d = rng:NextNumber(6.5, 10)
 	local leaves = if rng:NextNumber() < 0.12 then LEAVES[4] else LEAVES[rng:NextInteger(1, 3)]
+	if leafColor then
+		leaves = leafColor
+	end
 	make({
 		Name = "Trunk",
 		Shape = Enum.PartType.Cylinder,
@@ -170,7 +226,8 @@ local function rock(at: Vector3, size: number, rng: Random, parent: Instance)
 	}, parent))
 end
 
-local function flowers(at: Vector3, radius: number, count: number, rng: Random, parent: Instance)
+local function flowers(at: Vector3, radius: number, count: number, rng: Random, parent: Instance, palette: { Color3 }?)
+	local colors = palette or FLOWERS
 	if low then
 		return
 	end
@@ -182,7 +239,7 @@ local function flowers(at: Vector3, radius: number, count: number, rng: Random, 
 			Shape = Enum.PartType.Ball,
 			Size = Vector3.new(0.9, 0.9, 0.9),
 			Position = at + Vector3.new(math.cos(a) * r, 0.5, math.sin(a) * r),
-			Color = FLOWERS[rng:NextInteger(1, #FLOWERS)],
+			Color = colors[rng:NextInteger(1, #colors)],
 		}, parent)
 	end
 end
@@ -222,9 +279,9 @@ local function shrine(element: string, at: Vector3, s: number, collide: boolean,
 			rock(at + Vector3.new(math.cos(a) * 6 * s, 0, math.sin(a) * 6 * s), 1.6 * s, rng, f)
 		end
 	elseif element == "Water" then
-		body(make({ Name = "Rim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2 * s, 12 * s, 12 * s), CFrame = discCF(at, 1.2 * s, 1.2 * s), Color = MARBLE, Material = Enum.Material.Marble }, f))
+		body(make({ Name = "Rim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2 * s, 12 * s, 12 * s), CFrame = discCF(at, 1.2 * s, 1.2 * s), Color = WATER_STONE, Material = Enum.Material.Slate }, f))
 		make({ Name = "Pool", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 10.4 * s, 10.4 * s), CFrame = discCF(at, 1.25 * s, 0.2), Color = WATER, Material = Enum.Material.Glass, Transparency = 0.2 }, f)
-		body(make({ Name = "Column", Size = Vector3.new(1.4 * s, 4 * s, 1.4 * s), Position = at + Vector3.new(0, 3 * s, 0), Color = MARBLE, Material = Enum.Material.Marble }, f))
+		body(make({ Name = "Column", Size = Vector3.new(1.4 * s, 4 * s, 1.4 * s), Position = at + Vector3.new(0, 3 * s, 0), Color = WATER_PALE, Material = Enum.Material.Marble }, f))
 		local orb = body(make({ Name = "Orb", Shape = Enum.PartType.Ball, Size = Vector3.new(3.2 * s, 3.2 * s, 3.2 * s), Position = at + Vector3.new(0, 6.4 * s, 0), Color = WATER, Material = Enum.Material.Glass, Transparency = 0.15 }, f))
 		sparkle(orb, Color3.fromRGB(200, 236, 255))
 	elseif element == "Earth" then
@@ -237,8 +294,8 @@ local function shrine(element: string, at: Vector3, s: number, collide: boolean,
 		sparkle(crystal, Color3.fromRGB(190, 240, 150))
 		rock(at + Vector3.new(-4.5 * s, 0, 3 * s), 2 * s, rng, f)
 	else -- Air
-		body(make({ Name = "Base", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1 * s, 8 * s, 8 * s), CFrame = discCF(at, 1 * s, 1 * s), Color = MARBLE, Material = Enum.Material.Marble }, f))
-		body(make({ Name = "Pylon", Size = Vector3.new(0.8 * s, 5 * s, 0.8 * s), Position = at + Vector3.new(0, 3.5 * s, 0), Color = MARBLE, Material = Enum.Material.Marble }, f))
+		body(make({ Name = "Base", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1 * s, 8 * s, 8 * s), CFrame = discCF(at, 1 * s, 1 * s), Color = AIR_STONE, Material = Enum.Material.Marble }, f))
+		body(make({ Name = "Pylon", Size = Vector3.new(0.8 * s, 5 * s, 0.8 * s), Position = at + Vector3.new(0, 3.5 * s, 0), Color = AIR_STONE, Material = Enum.Material.Marble }, f))
 		make({ Name = "Ring", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5 * s, 6 * s, 6 * s), CFrame = CFrame.new(at + Vector3.new(0, 8.6 * s, 0)) * CFrame.Angles(0, math.rad(90), 0), Color = AIR, Material = Enum.Material.Glass, Transparency = 0.45 }, f)
 		local core = make({ Name = "Core", Shape = Enum.PartType.Ball, Size = Vector3.new(1.4 * s, 1.4 * s, 1.4 * s), Position = at + Vector3.new(0, 8.6 * s, 0), Color = Color3.fromRGB(170, 220, 255), Material = Enum.Material.Neon }, f)
 		sparkle(core, Color3.fromRGB(230, 245, 255))
@@ -300,6 +357,25 @@ local function buildField(parent: Instance, mode: string, lobbyCenter: Vector3?,
 		end
 	end
 
+	-- Flat lawn strips in the gaps between neighbouring boards (between the slate plinths, which
+	-- reach 5 studs past each plate): green between the boards instead of bare paving. Flat
+	-- (top 0.16), so nothing is hidden; same on every tier.
+	for r = 1, rows do
+		for col = 1, math.min(slots, Layout.COLUMNS) - 1 do
+			local slot = (r - 1) * Layout.COLUMNS + col
+			if slot + 1 <= slots then
+				local corner = Layout.boardCorner(slot)
+				make({
+					Name = "Lawn",
+					Size = Vector3.new(Layout.GAP - 14, 0.08, bh),
+					Position = Vector3.new(corner.X + bw + Layout.GAP / 2, 0.12, corner.Z + bh / 2),
+					Color = FIELD_LAWN,
+					Material = Enum.Material.Grass,
+				}, f)
+			end
+		end
+	end
+
 	-- Low planters in the gap between board rows (south of row r's exit, north of row r+1's
 	-- entrance arch). Hedge top at 1.6 studs, >= 12 studs from the boards.
 	for r = 1, rows - 1 do
@@ -309,7 +385,7 @@ local function buildField(parent: Instance, mode: string, lobbyCenter: Vector3?,
 		for col = 1, math.min(slots, Layout.COLUMNS) do
 			local cx = Layout.boardCorner(col).X + bw / 2
 			local pf = sub(f, "Planter")
-			make({ Name = "Box", Size = Vector3.new(bw - 24, 0.8, 3), Position = Vector3.new(cx, 0.4, zm), Color = PLANTER, Material = Enum.Material.Concrete }, pf)
+			make({ Name = "Box", Size = Vector3.new(bw - 24, 0.8, 3), Position = Vector3.new(cx, 0.4, zm), Color = PLANTER, Material = Enum.Material.WoodPlanks }, pf)
 			make({ Name = "Hedge", Size = Vector3.new(bw - 25, 0.8, 2.2), Position = Vector3.new(cx, 1.2, zm), Color = HEDGE, Material = Enum.Material.Grass }, pf)
 			if not low then
 				for k = -2, 2 do
@@ -388,40 +464,115 @@ local function buildLobby(parent: Instance, c: Vector3, rng: Random)
 	local f = sub(parent, "Lobby")
 	local half = 110 -- WorldBuilder ARENA_SIZE / 2
 	local top = 1 -- plaza top
-	-- Element gardens in the four plaza corners (same compass as the central pillars).
+	-- Element gardens in the four plaza corners (same compass as the central pillars and the
+	-- medallion compass tiles). The plaza itself is lawn now, so each garden is marked by its
+	-- element's stone border, bed, flowers, tree colour and one signature prop.
 	for _, g in { { "Fire", 1, -1 }, { "Water", 1, 1 }, { "Earth", -1, 1 }, { "Air", -1, -1 } } do
+		local element = tostring(g[1])
+		local theme = THEMES[element]
 		local at = c + Vector3.new(g[2] * 86, top, g[3] * 86)
-		local gf = sub(f, "Garden" .. g[1])
+		local toC = Vector3.new(-g[2], 0, -g[3]).Unit -- towards the plaza centre
+		local side = Vector3.new(-toC.Z, 0, toC.X)
+		local gf = sub(f, "Garden" .. element)
 		make({
-			Name = "Lawn",
+			Name = "Border",
 			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.2, 30, 30),
+			Size = Vector3.new(0.2, 32, 32),
 			CFrame = discCF(at, 0.12, 0.2),
-			Color = Color3.fromRGB(120, 204, 96),
-			Material = Enum.Material.Grass,
+			Color = theme.border,
+			Material = theme.borderMat,
 		}, gf)
-		shrine(g[1], at + Vector3.new(0, 0.1, 0), 1, true, rng, gf)
-		flowers(at, 13, 10, rng, gf)
-		tree(at + Vector3.new(g[2] * 9, 0.1, g[3] * 9), rng, gf)
+		make({
+			Name = "Bed",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.2, 28, 28),
+			CFrame = discCF(at, 0.16, 0.2),
+			Color = theme.bed,
+			Material = theme.bedMat,
+		}, gf)
+		shrine(element, at + Vector3.new(0, 0.1, 0), 1, true, rng, gf)
+		flowers(at, 13, 12, rng, gf, theme.flowers)
+		tree(at + Vector3.new(g[2] * 9, 0.1, g[3] * 9), rng, gf, theme.leaves)
+		-- Signature prop on the plaza side of the garden.
+		if element == "Fire" then
+			for _, k in { -1, 1 } do
+				local p = at + toC * 11 + side * k * 6
+				make({ Name = "TorchPost", Size = Vector3.new(0.7, 4, 0.7), Position = p + Vector3.new(0, 2, 0), Color = BASALT, Material = Enum.Material.Slate }, gf)
+				make({ Name = "TorchFlame", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(p + Vector3.new(0, 4.5, 0)) * CFrame.Angles(0, math.rad(45), math.rad(45)), Color = FIRE, Material = Enum.Material.Neon }, gf)
+			end
+		elseif element == "Water" then
+			local p = at + side * 10.5 -- clear of the fountain rim (r 6)
+			make({ Name = "PondRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 8, 8), CFrame = discCF(p, 0.4, 0.3), Color = WATER_STONE, Material = Enum.Material.Slate }, gf)
+			make({ Name = "Pond", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, 6.8, 6.8), CFrame = discCF(p, 0.44, 0.1), Color = WATER, Material = Enum.Material.Glass, Transparency = 0.2 }, gf)
+		elseif element == "Earth" then
+			rock(at + side * 9, 2.4, rng, gf)
+			rock(at + side * -8 + toC * 4, 1.8, rng, gf)
+			shadow(make({ Name = "Crystal", Size = Vector3.new(1, 3.4, 1), CFrame = CFrame.new(at + side * 9 + Vector3.new(0.8, 2.4, 0.6)) * CFrame.Angles(0, math.rad(30), math.rad(-14)), Color = EARTH, Material = Enum.Material.Glass, Transparency = 0.1 }, gf))
+		elseif not low then -- Air: pale-cyan and white wind banners (high/medium only, like all banners)
+			for k = -1, 1 do
+				local p = at + toC * 12 + side * k * 6
+				make({ Name = "WindPole", Size = Vector3.new(0.4, 9, 0.4), Position = p + Vector3.new(0, 4.5, 0), Color = AIR_STONE, Material = Enum.Material.Metal }, gf)
+				make({
+					Name = "WindFlag",
+					Size = Vector3.new(0.15, 1.6, 4),
+					CFrame = CFrame.lookAt(p + Vector3.new(0, 8, 0), p + Vector3.new(0, 8, 0) + side) * CFrame.new(0, 0, -2.1),
+					Color = if k == 0 then Color3.new(1, 1, 1) else AIR,
+					Material = Enum.Material.Fabric,
+				}, gf)
+			end
+		end
 	end
 
-	-- Element banners on the rim (high only): three per side, skipping the north middle (sign).
+	-- Shrubs between the pads, just outside the ring track (r 99): green in the gaps of the pad
+	-- ring, flowers in the colour of the nearest element garden. Solid for the local avatar.
+	local sf = sub(f, "Shrubs")
+	local shrubs = 10
+	local compass = { { "Fire", 54 }, { "Water", 126 }, { "Earth", 234 }, { "Air", 306 } }
+	for i = 1, shrubs do
+		local deg = (i - 0.5) * 360 / shrubs
+		local a = math.rad(deg)
+		local p = c + Vector3.new(math.sin(a) * 99, top, -math.cos(a) * 99)
+		local d = rng:NextNumber(4, 5)
+		solid(shadow(make({
+			Name = "Shrub",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(d, d * 0.8, d),
+			Position = p + Vector3.new(0, d * 0.3, 0),
+			Color = HEDGE:Lerp(LEAVES[2], rng:NextNumber(0, 0.5)),
+			Material = Enum.Material.Grass,
+		}, sf)))
+		local best, bestD = FLOWERS, 1e9
+		for _, e in compass do
+			local diff = math.abs((deg - e[2] + 180) % 360 - 180)
+			if diff < bestD - 1 then
+				best, bestD = THEMES[tostring(e[1])].flowers, diff
+			elseif math.abs(diff - bestD) <= 1 then
+				best = FLOWERS -- halfway between two gardens: mixed colours
+			end
+		end
+		flowers(p + Vector3.new(0, d * 0.62, 0), d * 0.3, 3, rng, sf, best)
+	end
+
+	-- Element banners on the rim (high/medium): three per side, skipping the north middle (title
+	-- sign). Each corner flies its garden's element colour; the side middles fly gold.
 	if not low then
 		local bf = sub(f, "Banners")
-		local cols = { FIRE, WATER, EARTH, AIR }
-		local k = 0
+		local byCorner = { ["1,-1"] = FIRE, ["1,1"] = WATER, ["-1,1"] = EARTH, ["-1,-1"] = AIR }
 		for _, side in { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } do
 			for _, t in { -60, 0, 60 } do
 				if not (side[2] == -1 and t == 0) then
-					k += 1
 					local along = Vector3.new(side[2] ~= 0 and 1 or 0, 0, side[1] ~= 0 and 1 or 0)
-					local at = c + Vector3.new(side[1] * half, 0, side[2] * half) + along * t
+					local off = Vector3.new(side[1] * half, 0, side[2] * half) + along * t
+					local at = c + off
+					local sx = if math.abs(off.X) > 1 then math.sign(off.X) else 0
+					local sz = if math.abs(off.Z) > 1 then math.sign(off.Z) else 0
+					local color = byCorner[string.format("%d,%d", sx, sz)] or GOLD
 					make({ Name = "Pole", Size = Vector3.new(0.5, 14, 0.5), Position = at + Vector3.new(0, 9, 0), Color = Color3.fromRGB(64, 70, 86), Material = Enum.Material.Metal }, bf)
 					make({
 						Name = "Flag",
 						Size = Vector3.new(0.2, 5, 3.4),
 						CFrame = CFrame.new(at + Vector3.new(0, 13, 0)) * CFrame.Angles(0, if side[1] ~= 0 then 0 else math.pi / 2, 0) * CFrame.new(0, 0, 1.95),
-						Color = cols[(k - 1) % #cols + 1],
+						Color = color,
 						Material = Enum.Material.Fabric,
 					}, bf)
 				end
