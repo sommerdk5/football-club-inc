@@ -38,3 +38,30 @@ Jeg svarer med **GO** eller **NO-GO** pr. punkt. Ved NO-GO nævner jeg præcis, 
 - **Afvisning:** læs beskeden i Resolution Center, og send den til mig. Svar ikke Apple, før vi har talt sammen.
 - **Godkendt:** C3 (aktivering af live-køb) med den rettede vejledning, senest 19.12. Den kræver jeres særskilte godkendelse.
 - **20.12:** manuel udgivelse, efter jeres særskilte godkendelse. Derefter AdMob D3.
+
+## G7-resultat 11.12 aften – **GO til H** (med 2 minutters selvkontrol lige før tryk)
+Grundlag: ejerens G7-rapport (8 punkter) og ChatGPTs visuelle gennemgang, holdt op mod fil 43, 48, 49 og BESLUTNINGSLOG.
+
+| # | Punkt | Resultat |
+|---|---|---|
+| 1 | Screenshots: 8 nye i rækkefølge 1–8; gamle 6 fjernet; versionen lagt i kladden igen | ✔ Billederne er godkendte originaler fra build 10-koden (QA fil 49) |
+| 2 | App Information: navn/undertitel, Games · Simulation/Strategy, 4+ | ✔ som beslutningen. Content Rights "No": accepteret (ingen tredjepartsindhold som video/musik/nyheder; grafikken er appens egen eller CC0-licenseret) |
+| 3 | 6 IAP Ready for Review, i kladden | ✔ |
+| 4 | App Privacy publiceret, 9 typer, ingen "Data Used to Track You", Linked og Not Linked vises | ✔ svarer til tabel v3 (1–6 linked, 7–9 not linked). Formålene pr. række er ikke set af Claude, men App Privacy kan rettes når som helst uden ny version → **ikke blocker** |
+| 5 | Free, DK basis, 174 lande, China mainland fra, Apple Silicon Mac fra | ✔ |
+| 6 | 2.0.0 (10), tekster, URL'er, copyright, sign-in fra, kontakt + Notes, Manual release | ✔. Description og Notes er ikke set i fuld længde → selvkontrol S1 |
+| 7 | Agreements, bank, skat Active; **DSA In Review (27 EU-lande)** | ✔ for indsendelse. ⚠ DSA skal være godkendt før udgivelsen 20.12, ellers er appen ikke tilgængelig i EU, herunder Danmark → opfølgning |
+| 8 | Kladde: 7 elementer, ikke indsendt | ✔ |
+
+**Selvkontrol lige før "Submit for Review" (ikke blockers, 2 min):**
+- S1 ☐ Åbn **Review Notes**. Teksten er fil 43 §12, og Contact Support-sætningen er den rettede ("If the device cannot open a mail app …"). Ingen telefon/e-mail i Notes. Åbn **Description**, og rul til bunden: teksten er fil 43 §3, uden afkortning.
+- S2 ☐ Kladden viser stadig **7 elementer** og **2.0.0 (10)**.
+
+Er S1 eller S2 ikke opfyldt: ret det (muligt så længe intet er indsendt) eller STOP og skriv til mig.
+
+**Ingen reelle blockers.** H udføres efter del 3 ovenfor.
+
+**Opfølgning efter indsendelse:**
+- DSA-status: tjek dagligt. Skal være godkendt før 20.12.
+- C3 senest 19.12, efter Apples godkendelse og ejerens særskilte ja.
+- Release 20.12 kun efter ejerens særskilte ja.
