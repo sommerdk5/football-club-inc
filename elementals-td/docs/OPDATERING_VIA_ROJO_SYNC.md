@@ -33,7 +33,7 @@ Alt andet i spillet røres ikke. Strukturen er den samme som i den udgivne versi
 ## Trin
 
 1. **Hent den nye version.** Pak ZIP-filen ud til en ny mappe, fx `C:\ElementalsTD\repo4` (alpha rc1), og kopiér `rojo.exe` ind i `repo4\elementals-td`. Kør først testene og Studio-testen i `docs/alpha/TESTGUIDE_DA.md` del 1–2.
-2. **Installer Rojo-pluginet i Studio** (kun første gang). Luk Studio, åbn PowerShell i `repo3\elementals-td`, og kør:
+2. **Installer Rojo-pluginet i Studio** (kun første gang). Luk Studio, åbn PowerShell i `repo4\elementals-td`, og kør:
    `.\rojo.exe plugin install`
    Forventet: en besked om, at pluginet er installeret.
 3. **Start Rojo-serveren.** Kør i samme PowerShell-vindue:
