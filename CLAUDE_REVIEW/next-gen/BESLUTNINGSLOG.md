@@ -595,3 +595,7 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 ## 2026-12-11 – Screenshot-pakke leveret
 - 8 × 2 størrelser lavet af ejerens originaler efter fil 49 (kun skalering, intet UI ændret). QA bestået. Original 1 og 2 er lavopløst (707×1536), så de anbefales erstattet. Status: **AFVENTER EJER**.
 - ASC-status ifølge ejeren: build 10 tilknyttet, 6 IAP Ready for Review, udkastet har 7 elementer, intet indsendt.
+
+## 2026-12-11 – Screenshots godkendt; G7 klargjort
+- Ejer godkendte billedpakken som leveret (inkl. FC Sommer og lavere opløsning på 1 og 2). Status: **GODKENDT**.
+- Fil 50: G7-tjekliste med 11 skærmbilleder og H-vejledning. H kræver Claude-GO og ejerens særskilte ja. Status: **AFVENTER EJER**.
