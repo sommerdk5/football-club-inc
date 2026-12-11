@@ -577,10 +577,30 @@ def v2_status(L: Layout, c: dict[str, float]) -> tuple[list[El], dict]:
     return els, info
 
 
+def v2_mode(L: Layout) -> tuple[str, int, int]:
+    """Hud.chooseMode: (mode, leftW, rightW)."""
+    W, pl = L.width, L.playerListW
+    leftW = min(max(math.floor(W * 0.24), 240), 290)
+    rightW = min(max(math.floor(W * 0.28), 300), 340)
+    centreW = W - 16 - pl - (leftW + 8) - (rightW + 8)
+    if L.klass != "phone" and centreW >= 400:
+        return "docks", leftW, rightW
+    return ("drawer" if W >= 640 else "sheet"), leftW, rightW
+
+
+def drawer_w(L: Layout) -> float:
+    """Hud.drawerWidth (DRAWER_MAX_W 340)."""
+    return min(340, math.floor((L.width - L.playerListW) * 0.48))
+
+
 def v2_bar(L: Layout) -> tuple[float, float]:
+    """Hud.buildBar: in drawer mode the bar is sized to fit left of an (open) drawer."""
     base = 88 if L.klass == "phone" else 104
     extras = 16 + 5 * 8 + 72 + 64
-    size = min(max(math.floor((L.width - 16 - extras) / 4), 60), base)
+    avail = L.width - 16
+    if v2_mode(L)[0] == "drawer":
+        avail = L.width - 8 - L.playerListW - drawer_w(L) - 16
+    size = min(max(math.floor((avail - extras) / 4), 60), base)
     return size, 4 * size + extras
 
 
@@ -592,10 +612,9 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
     size, bar_w = v2_bar(L)
     BOTTOM = size + 24
     vis = dict(sc["docks"])
-    leftW = min(max(math.floor(W * 0.24), 240), 290)
-    rightW = min(max(math.floor(W * 0.28), 300), 340)
-    centreW = W - 16 - pl - (leftW + 8) - (rightW + 8)
-    mode = "docks" if (L.klass != "phone" and centreW >= 400) else ("drawer" if W >= 640 else "sheet")
+    mode, leftW, rightW = v2_mode(L)
+    if L.klass == "phone" and mode != "docks" and (sc.get("tower") or sc.get("monster")):
+        vis = {}  # Hud.closeDrawer (TowerMenu / MonsterCard open on phones)
     if mode != "docks":
         # one panel at a time (the scenario's first open dock)
         keep = next((n for n in ("shop", "wave", "players") if vis.get(n)), None)
@@ -606,13 +625,17 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
     centre = W / 2
     colL, colR = 8.0, W - 8 - pl
     sheet_top = None
+    bar_hidden = False
     open_ = any(vis.values())
     if mode == "docks":
         lt = TOP
         if L.chatRight > 0 and L.chatBottom > TOP:
             lt = L.chatBottom + 8
-        la = max(160, H - lt - BOTTOM)
+        # left docks run to H - 8 when they clear the centred build bar (Hud.layoutDocks)
+        lb = H - 8 if 8 + leftW + 16 <= W / 2 - bar_w / 2 else H - BOTTOM
+        la = max(160, lb - lt)
         ph = math.floor(la * 0.45)
+        ph = max(ph, min(212, la - 8 - 146))  # PLAYERS_MIN_H / WAVE_MIN_H
         if vis.get("players"):
             els.append(El("dock players", "ETD_Hud", c["HUD_DO"], seqs["players"], "panel", 8, lt, leftW, ph if vis.get("wave") else la, "Hud.luau layoutDocks"))
         if vis.get("wave"):
@@ -625,17 +648,19 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
         if vis.get("players") or vis.get("wave"):
             colL = 8 + leftW + 8
     elif mode == "drawer":
-        w = min(340, math.floor((W - pl) * 0.48))
+        w = drawer_w(L)
         right = W - 8 - pl
         left = right - w
-        tall = open_ and left - 16 >= bar_w
+        fits = left - 16 >= bar_w
+        tall = open_ and (fits or L.klass == "phone")
+        bar_hidden = open_ and L.klass == "phone" and not fits  # Hud.barHidden
         h = H - TOP - 8 if tall else H - TOP - BOTTOM
         for n in vis:
             nm = {"shop": "dock shop (drawer)", "wave": "dock next wave (drawer)", "players": "dock players (drawer)"}[n]
             els.append(El(nm, "ETD_Hud", c["HUD_DO"], seqs[n], "panel", left, TOP, w, h, "Hud.luau layoutDocks drawer"))
         if open_:
             colR = left - 8
-        if tall:
+        if tall and fits:
             centre = left / 2
     else:
         h = math.floor(min((H - TOP - BOTTOM) * 0.55, 560))
@@ -644,29 +669,35 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
             els.append(El(f"dock {n} (sheet)", "ETD_Hud", c["HUD_DO"], seqs[n], "panel", 8, y, W - 16, h, "Hud.luau layoutDocks sheet"))
         if open_:
             sheet_top = y - 8
+    panelL = colL
     if L.chatRight > 0 and TOP < L.chatBottom:
         colL = max(colL, L.chatRight + 8)
     if colR - colL < 240:
         colL, colR = 8.0, W - 8 - pl
+        panelL = 8.0
     colW = colR - colL
     cx = (colL + colR) / 2
     off = c["BOSS_H"] if sc.get("boss") else 0
     pw = min(240, colW)
     side = colW >= 2 * pw + 8
-    alert_h = 36 if side else 72
+    boss_on, attack_on = bool(sc.get("boss")), bool(sc.get("attack"))
+    # only visible pills take room (Hud.layoutInfo)
+    alert_h = (36 if (boss_on or attack_on) else 0) if side else 36 * (int(boss_on) + int(attack_on))
     yinfo = TOP + off
     if sc.get("boss"):
         bw = min(c["BOSS_W"], colW)
         els.append(El("boss HP banner", "ETD_BossBar", c["BOSS_DO"], 0, "info", math.floor(cx - bw / 2), TOP, bw, c["BOSS_H"], "BossBar.luau layout"))
         els.append(El("boss pill (BOSS WAVE in t)", "ETD_Hud", c["HUD_DO"], 20, "info", (cx - 4 - pw) if side else cx - pw / 2, yinfo, pw, 30, "Hud.luau layoutInfo"))
     if sc.get("attack"):
-        els.append(El("incoming-attack pill", "ETD_Hud", c["HUD_DO"], 20, "info", (cx + 4) if side else cx - pw / 2, yinfo if side else yinfo + 36, pw, 30, "Hud.luau layoutInfo"))
+        els.append(El("incoming-attack pill", "ETD_Hud", c["HUD_DO"], 20, "info", (cx + 4) if side else cx - pw / 2, yinfo if side else (yinfo + 36 if boss_on else yinfo), pw, 30, "Hud.luau layoutInfo"))
     if sc.get("notice"):
         nw = min(360, colW)
         els.append(El("reconnect notice", "ETD_Hud", c["HUD_DO"], 20, "info", cx - nw / 2, yinfo + alert_h, nw, 22, "Hud.luau layoutInfo"))
     # bottom panels (TowerMenu.place / MonsterCard.layout inside Hud.panelArea)
     pa_t = TOP + off + alert_h
-    pa_b = H - BOTTOM - 8
+    pa_b = H - 8 if bar_hidden else H - BOTTOM - 8
+    pcolW = colR - panelL
+    pcx = (panelL + colR) / 2
     if sheet_top is not None:
         pa_b = min(pa_b, sheet_top - 8)
     reserve = BOTTOM
@@ -677,7 +708,7 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
     def place(name, gui, do, tall_h, wide_h, w_tall, w_wide):
         nonlocal reserve, cover_any
         t, b = pa_t, pa_b
-        can_wide = colW >= 540
+        can_wide = pcolW >= 540
         cover = False
         if tall_h <= b - t:
             wide, h = False, tall_h
@@ -688,11 +719,11 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
             b = H - 8 if sheet_top is None else min(H - 8, sheet_top - 8)
             wide = can_wide
             h = wide_h if wide else tall_h
-        w = min(w_wide if wide else w_tall, colW)
+        w = min(w_wide if wide else w_tall, pcolW)
         sp = min(1.0, (b - t) / h) if h > 0 else 1.0
         if sp < 1:
             scaled.append((name, sp))
-        els.append(El(name, gui, do, 0, "control", cx - w * sp / 2, b - h * sp, w * sp, h * sp, f"{gui} place (panelArea)"))
+        els.append(El(name, gui, do, 0, "control", pcx - w * sp / 2, b - h * sp, w * sp, h * sp, f"{gui} place (panelArea)"))
         reserve = max(reserve, H - b + h * sp)
         cover_any = cover_any or cover
 
@@ -706,10 +737,10 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
         hd = c["TAP"] + 2 if tap else 52
         place("monster card", "ETD_MonsterCard", c["CARD_DO"], 20 + hd + 30 + 3 * lp + 2 * ls + 6, 20 + hd + max(24 + 6 + 2 * lp, lp + 2 * ls + 4), c["CARD_W"], 680)
     if sc.get("build"):
-        iw = min(c["PANEL_W"], colW)
-        els.append(El("build info panel", "ETD_TowerMenu", c["TOWER_DO"], 1, "panel", cx - iw / 2, pa_b - 78, iw, 78, "TowerMenu.luau place"))
+        iw = min(c["PANEL_W"], pcolW)
+        els.append(El("build info panel", "ETD_TowerMenu", c["TOWER_DO"], 1, "panel", pcx - iw / 2, pa_b - 78, iw, 78, "TowerMenu.luau place"))
         reserve = max(reserve, H - pa_b + 78)
-    if not cover_any:
+    if not cover_any and not bar_hidden:
         n_btn = 4 + (1 if L.touch else 0) + (1 if sc.get("build") else 0)
         bw = 4 * size + (72 if L.touch else 0) + (64 if sc.get("build") else 0) + 8 * (n_btn - 1) + 16
         els.append(El("build bar", "ETD_TowerMenu", c["TOWER_DO"], 0, "control", centre - bw / 2, H - 8 - size - 16, bw, size + 16, "TowerMenu.luau place"))
@@ -732,31 +763,47 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
             fr = W - 8 - pl - min(340, math.floor((W - pl) * 0.48))
         elif sheet_top is not None:
             fb = sheet_top
+        if bar_hidden:
+            fb = H - 8  # Hud.freeRect: bar hidden -> free area reaches the screen bottom
     free = (fl, TOP + off, fr, fb)
+    tip_hidden = False
     if sc.get("tip"):
         l, t, r, b = free
+        free_top = t
         t = max(t, pa_t)
         r = min(r, W - pl)
         hidden = False
-        tip_h = 176
+
+        def tip_height(w: float) -> float:
+            # padding 12+12, title 20, gaps 8+8, body ~110 chars at Ui.textSize(17), buttons TAP
+            size = ts(L, 17)
+            per_line = max(1, math.floor((w - 24) / (size * 0.5)))
+            return 24 + 20 + 16 + math.ceil(110 / per_line) * size * 1.2 + c["TAP"]
+
         if reserve > BOTTOM + 1:
-            if H - reserve - t >= tip_h + 8:
+            if H - reserve - t >= tip_height(c["TIP_W"]) + 8:
                 b = min(b, H - reserve - 8)
             else:
                 hidden = True
+        fw = r - l
+        if L.compact:
+            w = min(max(c["TIP_W_COMPACT"], math.floor(fw * 0.45)), 420, fw - 16)
+            if tip_height(max(200, w)) > b - t - 8:  # wideTip latch
+                w = min(max(c["TIP_W_COMPACT"], math.floor(fw * 0.45)), 560, fw - 16)
+            x = max(8, l + 8)
+        else:
+            w = min(c["TIP_W"], fw - 16)
+            x = max(l + w + 16, r - 8) - w
+        w = max(200, w)
+        tip_h = tip_height(w)
+        mid = t + (b - t) * 0.42
+        y = math.floor(max(t + 4, min(mid - tip_h / 2, b - tip_h)))
+        if y + tip_h > b:
+            y = math.floor(max(free_top + 4, b - tip_h))
+        if L.compact and y + tip_h > b + 2:
+            hidden = True  # waits hidden instead of covering the build bar
+        tip_hidden = hidden
         if not hidden:
-            fw = r - l
-            if L.compact:
-                w = min(max(c["TIP_W_COMPACT"], math.floor(fw * 0.45)), 420, fw - 16)
-                x = max(8, l + 8)
-            else:
-                w = min(c["TIP_W"], fw - 16)
-                x = max(l + w + 16, r - 8) - w
-            w = max(200, w)
-            if L.compact and fw * 0.45 > 300:
-                tip_h = 150  # wider card, fewer lines
-            mid = t + (b - t) * 0.42
-            y = math.floor(max(t + 4, min(mid - tip_h / 2, b - tip_h)))
             els.append(El("tutorial tip card", "ETD_Tips", c["TIPS_DO"], 0, "tip", x, y, w, tip_h, "Tutorial.luau placeCard"))
     if sc.get("settings"):
         head = c["TAP"] + 4 if tap else 52
@@ -778,7 +825,7 @@ def v2_elements(L: Layout, c: dict[str, float], sc: dict) -> tuple[list[El], dic
             ph = (40 + 8 * 34) / L.s
             plw = 230 / L.s
             els.append(El("Roblox player list (8 players)", "CoreGui", 1e9, 0, "core", W - plw, 0, plw, ph, "Ui.luau PLAYER_LIST_RESERVE"))
-    info = {"bar": st, "dock": {"mode": mode, "centre": centre}, "free": free, "scaled": scaled, "mode": mode, "TOP": TOP, "BOTTOM": BOTTOM}
+    info = {"bar": st, "dock": {"mode": mode, "centre": centre}, "free": free, "scaled": scaled, "tip_hidden": sc.get("tip") and tip_hidden, "mode": mode, "TOP": TOP, "BOTTOM": BOTTOM}
     return els, info
 
 
@@ -893,8 +940,11 @@ def check_device(L: Layout, c: dict[str, float], min_text: float, min_tap: float
             old.scenario += "; " + f.scenario
 
     v2 = is_v2()
+    shop_rows: dict[str, float] = {}
     for sc in scenarios(L):
         els, info = v2_elements(L, c, sc) if v2 else elements(L, c, sc)
+        if info.get("tip_hidden"):
+            add(Finding("MEDIUM", dev, "tutorial tip waits hidden (no room above the build bar / bottom panel)", "the tip is not shown in this state (its clock pauses); tip height estimated", sc["name"], "Tutorial.luau placeCard"))
         for name, sp in info.get("scaled", []):
             real = ts(L, 13, True) * L.s * sp
             add(Finding("HIGH" if real < min_text else "MEDIUM", dev, f"{name} scaled down to fit", f"UIScale x{sp:.2f}: smallest text ~{real:.1f} real px (scale {L.s:.3f})", sc["name"], "Hud.panelArea / place()"))
@@ -937,6 +987,19 @@ def check_device(L: Layout, c: dict[str, float], min_text: float, min_tap: float
         for e in els:
             if e.name.startswith("dock shop"):
                 rowh = c["SHOP_ROW_C"] if L.compact else c["SHOP_ROW"]
+                if v2 and L.compact:
+                    # phones: no title / Send-to / HP caption; targets + quantity + Send share the
+                    # footer row; rows name + price only (MonsterShop layout, ROW_H_COMPACT 56)
+                    rowh = max(c["SHOP_ROW_C"], ts(L, 16) + 4 + ts(L, 13, True) + 4 + 8)
+                    footer = ts(L, 15) + 6 + 4 + c["TAP"]
+                    list_h = e.h - 12 - (footer + 6)
+                    rows = list_h / (rowh + 6)
+                    if rows < 1:
+                        add(Finding("CRITICAL", dev, "attack panel list has no room for one monster row", f"list {list_h:.0f} design px (row {rowh:.0f}); panel {e.h:.0f} tall", sc["name"], "MonsterShop.luau layout(); dock height from Hud"))
+                    elif rows < 2:
+                        add(Finding("HIGH", dev, "attack panel list shows under 2 monster rows", f"list {list_h:.0f} design px = {rows:.1f} rows; panel {e.h:.0f} tall", sc["name"], "MonsterShop.luau layout(); dock height from Hud"))
+                    shop_rows[sc["name"]] = rows
+                    continue
                 if v2:
                     chip_h = c["TAP"] if tap_flag(L) else max(40, ts(L, 15) + 16)
                     cap_h = ts(L, 12, True) + 4

@@ -69,6 +69,34 @@ Byg spillet: `.\rojo.exe build default.project.json -o ElementalsTD_alpha.rbxl`.
 **Ydelse**
 - [ ] Spil til bølge 15–20. Tryk **Ctrl+Shift+F5**, så FPS vises. Notér FPS ved mange monstre.
 
+## Del 2b – Skærmstørrelser og lobby (rc4, 30 min)
+
+**Lobbyen:** den skal nu være varmere og mere farverig. Den skal have græs, sandsten, brosten, træ og fire farvede elementhaver, og den må stadig ikke være mørk.
+- [ ] Lobbyen er ikke længere "for hvid", men stadig lys og indbydende.
+- [ ] Neon-lysene (fakler, krystaller) gløder stadig. Hvis de ikke gør, så sæt **Lighting → Bloom → Threshold** til 1.8 og sig det til Claude.
+- [ ] Plade 10 er nu sølv i stedet for grå. Er det i orden?
+
+**Device Emulator:** brug Test → Device. Start en Solo-kamp på hver enhed, og tjek punkterne a–i nedenfor.
+- [ ] **iPad** (vigtigst): bølge og nedtælling kan altid læses, også med menuerne åbne.
+- [ ] Android-tablet (1280×800)
+- [ ] iPhone SE: angrebsmenuen fylder hele højden og viser cirka 3 monstre.
+- [ ] iPhone 14: intet ligger under notchen.
+- [ ] Android-telefon (800×360)
+- [ ] PC 1366×768 og 1920×1080
+
+Punkterne a–i for hver enhed:
+- a. **Toplinjen:** guld, indkomst, liv, bølge og nedtælling kan læses, og ingen knap dækker dem.
+- b. **Paneler:** åbn Players, Next wave og Attack. Toplinjen og advarslerne skal stadig kunne ses.
+- c. **Tårnpanel:** vælg et tårn. Panelet skal vises helt, og man skal kunne trykke på Upgrade og Sell.
+- d. **Monsterkort:** tryk på et monster. Kortet skal vises helt og må ikke dække toplinjen.
+- e. **Boss:** HP-linjen skal ligge under toplinjen og ikke under et panel.
+- f. **Angrebsadvarsel:** den skal kunne ses, selvom angrebsmenuen er åben.
+- g. **Tips:** de må aldrig dække toplinjen. På telefon må de godt vente lidt med at blive vist.
+- h. **Indstillinger:** hele panellet og dets X skal være på skærmen.
+- i. **Resultater:** alle tre knapper skal kunne ses.
+
+Hvis et punkt fejler, så tag et skærmbillede og skriv, hvilken enhed det var. Den fulde engelske liste står i `docs/alpha/14_responsive_ui.md` afsnit 7.
+
 ## Del 3 – Læg den ind i det rigtige spil (kun når del 1 og 2 er godkendt)
 
 Følg `docs/OPDATERING_VIA_ROJO_SYNC.md` med mappen `repo4`. Kort fortalt:

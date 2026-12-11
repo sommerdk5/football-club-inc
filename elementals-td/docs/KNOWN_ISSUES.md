@@ -25,9 +25,14 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 | ID | Issue | Status |
 |---|---|---|
 | ASSET-203785492 | Studio output: `ContentId rbxassetid://203785492 failed due to: Asset type does not match requested type`, also in the test place. The id appears nowhere in the repo, the project files or git history; our code only uses rbxasset:// particle textures and the 3 uploaded sound ids. Most likely from Studio itself, a plugin, or an object saved in the place. Harmless warning (no game logic depends on it). | Owner check: run the command-bar scan in TESTGUIDE_DA (Del 1) to see if an object in the place uses it; else disable plugins except Rojo and rerun. |
+| UI-AUDIT M1 | Phones: tutorial tips wait hidden in build mode / with boss banner + pills (nothing covered, timer paused). | Accept for alpha; fix idea in UI_DEVICE_AUDIT.md. |
+| UI-AUDIT M2 | Android 800x360: tower panel shrunk to 0.97 with banner + pills up. | Accept. |
+| UI-AUDIT L | Toasts can overlap a tall tower panel/build bar on phones; settings window covers the boss banner while open. | Accept. |
+| UI-TABLET-CHAT | On tablets an opened Roblox chat can overlap the left of the status bar until closed; iPad with mouse/keyboard counts as desktop. | Device test. |
+| UI-MODEL | All UI layout results are modelled from code (58 px top bar, chat 430x260, estimated text widths), not seen on devices. | Owner Device Emulator pass (TESTGUIDE_DA Del 2b). |
 | QA MN-D | Settings (incl. `matchTipsSeen`) are saved by autosave / on leave only; a server crash can lose them. | Accepted for alpha (settings only, never results). |
 | QA MN-E | Safe-area inset may be counted twice on notched phones (tap offset). | Needs a device test; one-line fix (drop `+ inset` in `guiOrigin`). |
-| QA MN-F | Camera does not re-fit when the phone drawer opens/closes. | Minor; post-test. |
+| QA MN-F | Camera does not re-fit when the phone drawer opens/closes. | Fixed in rc4 (re-fit on Hud.onFreeRectChanged unless the player moved the camera). |
 | QA MN-G | Welded monster rigs may jitter when posed (old MN-2). | Check in Studio. |
 | QA MN-H | Attack effects still drawn while the own board is off screen. | Minor perf. |
 | QA MN-I | Reconnect recheck can bounce a player once into a dead solo match. | Minor; post-test. |
