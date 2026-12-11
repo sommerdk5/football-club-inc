@@ -345,6 +345,12 @@ end
 
 -- ===== card ================================================================================
 
+-- Card height in design px (AutomaticSize Y; 0 before the first render).
+local function cardHeight(): number
+	local s = math.max(0.01, Ui.layout.scale)
+	return if card then card.AbsoluteSize.Y / s else 0
+end
+
 local function placeCard()
 	if not card then
 		return
@@ -358,26 +364,58 @@ local function placeCard()
 			left, top, right, bottom = l, t, r, b
 		end
 	end
-	local midY = math.floor(top + (bottom - top) * 0.42)
-	local pos: Vector2
-	local anchor: Vector2
-	if L.compact then
-		-- Phone: the HUD drawers open on the right, so the card stays left.
-		pos = Vector2.new(math.max(8, left + 8), midY)
-		anchor = Vector2.new(0, 0.5)
-		local w = math.min(CARD_W_COMPACT, math.floor(L.width * 0.42))
-		if w ~= cardW then
-			cardW = w
-			card.Size = UDim2.fromOffset(w, 0)
-		end
-	else
-		pos = Vector2.new(math.max(left + CARD_W + 16, right - 8), midY)
-		anchor = Vector2.new(1, 0.5)
-		if cardW ~= CARD_W then
-			cardW = CARD_W
-			card.Size = UDim2.fromOffset(CARD_W, 0)
+	-- Responsive pass: also stay below the alert pills (boss countdown, incoming attack).
+	if Hud and type(Hud.panelArea) == "function" then
+		local ok, _, t = pcall(Hud.panelArea, false)
+		if ok and type(t) == "number" then
+			top = math.max(top, t)
 		end
 	end
+	-- PC: never under the Roblox player list (top right).
+	right = math.min(right, L.width - (L.playerListW or 0))
+	-- ... and above an open tower panel / monster card. If there is no room for that (short
+	-- phones), the card waits hidden until the panel closes instead of covering its buttons.
+	local hidden = false
+	if Hud and type(Hud.bottomInUse) == "function" then
+		local ok, used = pcall(Hud.bottomInUse)
+		if ok and type(used) == "number" and used > (Hud.BOTTOM or 128) + 1 then
+			if L.height - used - top >= cardHeight() + 8 then
+				bottom = math.min(bottom, L.height - used - 8)
+			else
+				hidden = true
+			end
+		end
+	end
+	if current and card.Visible == hidden then
+		card.Visible = not hidden
+	end
+	local freeW = right - left
+	local w: number
+	local x: number
+	local anchorX: number
+	if L.compact then
+		-- Phone: the HUD drawers open on the right, so the card stays left. Wider on landscape
+		-- phones (fewer lines, so it fits the short free height).
+		w = math.min(math.max(CARD_W_COMPACT, math.floor(freeW * 0.45)), 420, freeW - 16)
+		x = math.max(8, left + 8)
+		anchorX = 0
+	else
+		w = math.min(CARD_W, freeW - 16)
+		x = math.max(left + w + 16, right - 8)
+		anchorX = 1
+	end
+	w = math.max(200, w)
+	if w ~= cardW then
+		cardW = w
+		card.Size = UDim2.fromOffset(w, 0)
+	end
+	-- Vertically around 42 % of the free height, clamped so the card never reaches the status
+	-- bar / alerts above (it may cover the board bottom on very short screens).
+	local h = cardHeight()
+	local midY = top + (bottom - top) * 0.42
+	local y = math.floor(math.max(top + 4, math.min(midY - h / 2, bottom - h)))
+	local pos = Vector2.new(x, y)
+	local anchor = Vector2.new(anchorX, 0)
 	if pos ~= lastPos or anchor ~= lastAnchor then
 		lastPos = pos
 		lastAnchor = anchor
@@ -419,8 +457,8 @@ local function showTip(tip: Tip)
 	titleLabel.Text = "💡 " .. Ui.t("TIP_TITLE", nil, "Tip")
 	bodyLabel.Text = tipText(tip)
 	lastPos = nil
-	placeCard()
 	card.Visible = true
+	placeCard() -- may keep it hidden while a bottom panel needs the space (short phones)
 	cardScale.Scale = 0.9
 	TweenService:Create(cardScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
@@ -591,7 +629,7 @@ end
 function Tutorial.start(c)
 	ctx = c
 	local root: Frame
-	gui, root = Ui.screen("ETD_Tips", 4)
+	gui, root = Ui.screen("ETD_Tips", Ui.Layer.tips)
 	gui.Enabled = false
 
 	card = Ui.panel(root, {
@@ -610,44 +648,60 @@ function Tutorial.start(c)
 	end
 	Ui.padding(card, 12)
 	Ui.list(card, false, 8)
-	titleLabel = Ui.label(card, "", {
+	titleLabel = Ui.fitText(Ui.label(card, "", {
 		Size = UDim2.new(1, 0, 0, 20),
 		Font = Ui.FONT_BOLD,
 		TextSize = 15,
 		TextColor3 = Ui.Theme.accent,
+		TextWrapped = false,
 		LayoutOrder = 1,
-	})
-	bodyLabel = Ui.label(card, "", {
+	}))
+	bodyLabel = Ui.fitText(Ui.label(card, "", {
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		TextSize = 17,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		LayoutOrder = 2,
-	})
+	}))
 	local buttons = Ui.make("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, Ui.TAP),
 		LayoutOrder = 3,
 	}, card)
-	Ui.button(buttons, Ui.t("TIP_SKIP_ALL", nil, "Skip tips"), {
+	Ui.fitText(Ui.button(buttons, Ui.t("TIP_SKIP_ALL", nil, "Skip tips"), {
 		Size = UDim2.new(0.45, -4, 1, 0),
 		BackgroundColor3 = Ui.Theme.panelAlt,
 		TextColor3 = Ui.Theme.textDim,
 		TextSize = 15,
-	}, skipAll)
-	Ui.button(buttons, Ui.t("TIP_GOT_IT", nil, "Got it"), {
+	}, skipAll))
+	Ui.fitText(Ui.button(buttons, Ui.t("TIP_GOT_IT", nil, "Got it"), {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0.55, -4, 1, 0),
 		TextSize = 17,
-	}, finishCurrent)
+	}, finishCurrent))
 
 	Ui.onLayout(function()
 		lastPos = nil
+		titleLabel.Size = UDim2.new(1, 0, 0, Ui.textSize(15) + 4)
 		if current then
 			placeCard()
 		end
 	end)
+	-- The card's height is only known after it rendered (AutomaticSize): re-clamp then, and
+	-- whenever the HUD regions move (drawer, boss banner).
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if current then
+			placeCard()
+		end
+	end)
+	if ctx.Hud and type(ctx.Hud.onRegionsChanged) == "function" then
+		ctx.Hud.onRegionsChanged(function()
+			if current then
+				placeCard()
+			end
+		end)
+	end
 
 	local st = S()
 	st.on("settings", onSettings)

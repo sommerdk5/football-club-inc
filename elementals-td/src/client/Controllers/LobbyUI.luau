@@ -997,7 +997,7 @@ end
 
 function LobbyUI.start(c)
 	ctx = c
-	gui, root = Ui.screen("ETD_Lobby", 1)
+	gui, root = Ui.screen("ETD_Lobby", Ui.Layer.lobby)
 	gui.Enabled = false
 
 	-- Toolbar, top right (left of the Roblox player list, see relayout), always visible:

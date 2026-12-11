@@ -12,6 +12,9 @@
 -- Alpha style pass (Track 4): shared tokens; every next-wave row has a stripe in the monster's
 -- element colour and "Weak to" names the counter element with its symbol (what to build); the
 -- header shows the total monster count; the upcoming-waves toggle is a Ui.TAP target on touch.
+-- Responsive pass: every line keeps the readable text minimum (Ui.fitText; next-wave lines are
+-- primary, the upcoming rows secondary) and row heights are derived from it; a layout change
+-- rebuilds the rows. Long names and match-up lines end in "..." instead of overflowing.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -60,38 +63,43 @@ local function previewOf(n: number, seed: number?): Waves.Preview
 end
 
 local function upcomingRow(p: Waves.Preview, order: number)
+	local l1 = Ui.textSize(Ui.Type.body, true) + 4 -- line 1 height
+	local l2 = math.max(22, Ui.textSize(12, true) + 6) -- line 2 height
 	local row = Ui.make("Frame", {
-		Size = UDim2.new(1, 0, 0, 52),
+		Size = UDim2.new(1, 0, 0, 4 + l1 + 4 + l2 + 4),
 		BackgroundColor3 = if p.isBoss then Ui.Theme.bossBg else Ui.Theme.panelAlt,
 		LayoutOrder = order,
 	}, upHolder)
 	Ui.corner(row, Ui.Radius.sm + 2)
 	-- Line 1: wave number, boss marker, main elements (right).
-	Ui.label(row, Ui.t("WAVE") .. " " .. tostring(p.index), {
+	local waveText = Ui.t("WAVE") .. " " .. tostring(p.index)
+	local waveW = math.max(70, math.ceil(#waveText * Ui.textSize(Ui.Type.body, true) * 0.62) + 6)
+	Ui.fitText(Ui.label(row, waveText, {
 		Position = UDim2.fromOffset(8, 4),
-		Size = UDim2.fromOffset(70, 18),
+		Size = UDim2.fromOffset(waveW, l1),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.body,
 		TextWrapped = false,
-	})
-	local elLeft = 78
+	}), Ui.Type.body, true)
+	local elLeft = 8 + waveW
 	if p.isBoss then
+		local pillH = Ui.textSize(11, true) + 4
 		local pill = Ui.make("Frame", {
-			Position = UDim2.fromOffset(74, 5),
-			Size = UDim2.fromOffset(46, 16),
+			Position = UDim2.fromOffset(elLeft, 4 + math.floor((l1 - pillH) / 2)),
+			Size = UDim2.fromOffset(math.max(46, pillH * 3), pillH),
 			BackgroundColor3 = Ui.Theme.bad,
 			BorderSizePixel = 0,
 		}, row)
 		Ui.corner(pill, 8)
-		Ui.label(pill, Ui.t("BOSS", nil, "BOSS"), {
+		Ui.fitText(Ui.label(pill, Ui.t("BOSS", nil, "BOSS"), {
 			Size = UDim2.fromScale(1, 1),
 			Font = Ui.FONT_BOLD,
 			TextSize = 11,
 			TextColor3 = Color3.new(1, 1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextWrapped = false,
-		})
-		elLeft = 126
+		}), 11, true)
+		elLeft += math.max(46, pillH * 3) + 6
 	end
 	local tags = {}
 	for i, el in p.elements do
@@ -100,22 +108,22 @@ local function upcomingRow(p: Waves.Preview, order: number)
 		end
 		table.insert(tags, Ui.elementTag(el))
 	end
-	Ui.label(row, table.concat(tags, " + "), {
+	Ui.fitText(Ui.label(row, table.concat(tags, " + "), {
 		Position = UDim2.fromOffset(elLeft, 4),
-		Size = UDim2.new(1, -elLeft - 8, 0, 18),
+		Size = UDim2.new(1, -elLeft - 8, 0, l1),
 		TextSize = 13,
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}), 13, true)
 	-- Line 2: one slot per monster group (icon, count, name), or "not known yet".
 	local slots = #p.groups + (if p.known then 0 else 1)
 	local x = 0
 	local function slotFrame(): Frame
 		local f = Ui.make("Frame", {
-			Position = UDim2.new(x / slots, 6, 0, 26),
-			Size = UDim2.new(1 / slots, -8, 0, 22),
+			Position = UDim2.new(x / slots, 6, 0, 4 + l1 + 4),
+			Size = UDim2.new(1 / slots, -8, 0, l2),
 			BackgroundTransparency = 1,
 		}, row)
 		x += 1
@@ -125,32 +133,34 @@ local function upcomingRow(p: Waves.Preview, order: number)
 		local def = Config.monsterById[g.id]
 		local f = slotFrame()
 		Ui.monsterIcon(f, def or { id = g.id, element = g.element }, 22)
-		Ui.label(f, "×" .. tostring(g.count), {
+		local countSize = Ui.textSize(13, true)
+		local countW = math.ceil((#tostring(g.count) + 1) * countSize * 0.62) + 4
+		Ui.fitText(Ui.label(f, "×" .. tostring(g.count), {
 			Position = UDim2.fromOffset(25, 0),
-			Size = UDim2.fromOffset(28, 22),
+			Size = UDim2.new(0, countW, 1, 0),
 			Font = Ui.FONT_BOLD,
 			TextSize = 13,
 			TextWrapped = false,
-		})
-		Ui.label(f, (def and def.name) or g.id, {
-			Position = UDim2.fromOffset(53, 0),
-			Size = UDim2.new(1, -53, 0, 22),
+		}), 13, true)
+		Ui.fitText(Ui.label(f, (def and def.name) or g.id, {
+			Position = UDim2.fromOffset(25 + countW, 0),
+			Size = UDim2.new(1, -(25 + countW), 1, 0),
 			TextSize = 12,
 			TextColor3 = Ui.Theme.textDim,
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
+		}), 12, true)
 	end
 	if not p.known then
 		local f = slotFrame()
 		local text = if p.isBoss then Ui.t("UPCOMING_ESCORT", nil, "+ escort") else Ui.t("UPCOMING_UNKNOWN", nil, "Monsters not known yet")
-		Ui.label(f, text, {
+		Ui.fitText(Ui.label(f, text, {
 			Size = UDim2.fromScale(1, 1),
 			TextSize = 12,
 			TextColor3 = Ui.Theme.textDim,
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
+		}), 12, true)
 	end
 end
 
@@ -210,10 +220,13 @@ local function refresh()
 			ch:Destroy()
 		end
 	end
+	local nameH = Ui.textSize(Ui.Type.label) + 6
+	local lineH = Ui.textSize(Ui.Type.small, true) + 5
+	local rowH = math.max(76, 4 + nameH + 2 * lineH + 6)
 	for i, g in groups do
 		local def = Config.monsterById[g.id]
 		local row = Ui.make("Frame", {
-			Size = UDim2.new(1, 0, 0, 76),
+			Size = UDim2.new(1, 0, 0, rowH),
 			BackgroundColor3 = if g.isBoss then Ui.Theme.bossBg else Ui.Theme.panelAlt,
 			LayoutOrder = i,
 		}, nextHolder)
@@ -233,23 +246,25 @@ local function refresh()
 		if g.isBoss then
 			name ..= "  ·  " .. Ui.t("BOSS", nil, "BOSS")
 		end
-		Ui.label(row, name, {
+		Ui.fitText(Ui.label(row, name, {
 			Position = UDim2.fromOffset(56, 4),
-			Size = UDim2.new(1, -64, 0, 22),
+			Size = UDim2.new(1, -64, 0, nameH),
 			Font = Ui.FONT_BOLD,
 			TextSize = Ui.Type.label,
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		Ui.label(row, Ui.t("WAVE_LINE", {
+		}))
+		Ui.fitText(Ui.label(row, Ui.t("WAVE_LINE", {
 			hp = Ui.formatNumber(g.hp or 0),
 			spd = string.format("%.1f", g.speed or 0),
 			armor = g.armor or 0,
 		}, "HP {hp} · Speed {spd} · Armor {armor}"), {
-			Position = UDim2.fromOffset(56, 26),
-			Size = UDim2.new(1, -64, 0, 20),
+			Position = UDim2.fromOffset(56, 4 + nameH),
+			Size = UDim2.new(1, -64, 0, lineH),
 			TextSize = Ui.Type.small,
-		})
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		}), Ui.Type.small, true)
 		local rel = {}
 		table.insert(rel, Ui.elementName(g.element or "Neutral"))
 		if g.weakTo then
@@ -258,14 +273,14 @@ local function refresh()
 		if g.resists then
 			table.insert(rel, Ui.t("RESISTS", { el = elName(g.resists) }, "Resists {el}"))
 		end
-		Ui.label(row, table.concat(rel, " · "), {
-			Position = UDim2.fromOffset(56, 46),
-			Size = UDim2.new(1, -64, 0, 20),
+		Ui.fitText(Ui.label(row, table.concat(rel, " · "), {
+			Position = UDim2.fromOffset(56, 4 + nameH + lineH),
+			Size = UDim2.new(1, -64, 0, lineH),
 			TextSize = Ui.Type.small,
 			TextColor3 = Ui.Theme.textDim,
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
+		}), Ui.Type.small, true)
 	end
 end
 
@@ -291,15 +306,19 @@ function NextWavePanel.start(c)
 	ctx = c
 	panel = Ui.panel(nil, { Name = "NextWave" })
 	Ui.padding(panel, 10)
-	Ui.label(panel, Ui.t("NEXT_WAVE", nil, "Next wave"), { Size = UDim2.new(1, 0, 0, 18), TextSize = Ui.Type.small, TextColor3 = Ui.Theme.textDim })
-	title = Ui.label(panel, "", {
+	local header = Ui.fitText(Ui.label(panel, Ui.t("NEXT_WAVE", nil, "Next wave"), {
+		Size = UDim2.new(1, 0, 0, 18),
+		TextSize = Ui.Type.small,
+		TextColor3 = Ui.Theme.textDim,
+	}), Ui.Type.small, true)
+	title = Ui.fitText(Ui.label(panel, "", {
 		Position = UDim2.fromOffset(0, 18),
 		Size = UDim2.new(1, 0, 0, 26),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.title - 2,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}))
 	-- One scrolling list: next wave (expanded), the upcoming-waves toggle, the compact rows.
 	list = Ui.make("ScrollingFrame", {
 		Position = UDim2.fromOffset(0, 50),
@@ -323,23 +342,33 @@ function NextWavePanel.start(c)
 	chevron, setChevron = Ui.chevron(upToggle, Ui.Theme.text)
 	chevron.AnchorPoint = Vector2.new(0, 0.5)
 	chevron.Position = UDim2.new(0, 10, 0.5, 0)
-	upLabel = Ui.label(upToggle, "", {
+	upLabel = Ui.fitText(Ui.label(upToggle, "", {
 		Position = UDim2.fromOffset(34, 0),
 		Size = UDim2.new(1, -42, 1, 0),
 		Font = Ui.FONT_BOLD,
 		TextSize = 14,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}))
 	upHolder = stack(3, 4)
 	setUpcomingOpen(upOpen)
 	ctx.Hud.dock("wave", panel)
 
 	-- Touch: the toggle is a full Ui.TAP target (>= 44 real px); phones also show fewer rows.
 	Ui.onLayout(function(L)
-		upToggle.Size = UDim2.new(1, -8, 0, if L.touch then Ui.TAP else 32)
+		upToggle.Size = UDim2.new(1, -8, 0, if L.tap then Ui.TAP else math.max(32, Ui.textSize(14) + 12))
+		-- Header lines and list start follow the text minimum; rows are rebuilt at the new sizes.
+		local headH = Ui.textSize(Ui.Type.small, true) + 4
+		local titleH = Ui.textSize(Ui.Type.title - 2) + 6
+		header.Size = UDim2.new(1, 0, 0, headH)
+		title.Position = UDim2.fromOffset(0, headH)
+		title.Size = UDim2.new(1, 0, 0, titleH)
+		list.Position = UDim2.fromOffset(0, headH + titleH + 4)
+		list.Size = UDim2.new(1, 0, 1, -(headH + titleH + 4))
+		lastKey = ""
+		upKey = ""
 		if ctx.State.inMatch() then
-			refreshUpcoming()
+			refresh()
 		end
 	end)
 	ctx.State.on("state", refresh)

@@ -66,6 +66,7 @@ local saveToken = 0
 local localEdits: { [string]: boolean } = {}
 local refreshers: { () -> () } = {}
 local settingsFrame: Frame?
+local settingsLayout: (() -> ())? = nil -- re-places the settings panel (responsive pass)
 
 -- match flags (reset on every match init)
 local lowLives = false
@@ -996,7 +997,13 @@ end
 -- ===== settings panel ======================================================================
 
 local function volumeRow(parent: Instance, y: number, labelKey: string, labelFallback: string, volKey: string, muteKey: string)
-	local label = Ui.label(parent, "", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, -(Ui.TAP + 12), 0, 22), Font = Ui.FONT_BOLD })
+	local label = Ui.fitText(Ui.label(parent, "", {
+		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.new(1, -(Ui.TAP + 12), 0, 22),
+		Font = Ui.FONT_BOLD,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}))
 	local track = Ui.make("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
@@ -1028,6 +1035,7 @@ local function volumeRow(parent: Instance, y: number, labelKey: string, labelFal
 		Position = UDim2.new(1, 0, 0, y + 24),
 		Size = UDim2.fromOffset(Ui.TAP + 8, Ui.TAP),
 		TextSize = 14,
+		TextWrapped = false,
 	}, function()
 		setSetting(muteKey, not settings[muteKey])
 		playSfx("ui_toggle")
@@ -1114,7 +1122,13 @@ local MODE_LABEL: { [string]: { string } } = {
 
 -- A labelled button that cycles through `modes`; `apply(mode)` performs the change.
 local function cycleSelector(parent: Instance, x: UDim, y: number, width: UDim, labelKey: string, labelFallback: string, modes: { string }, current: string, apply: (string) -> ())
-	Ui.label(parent, Ui.t(labelKey, nil, labelFallback), { Position = UDim2.new(x, UDim.new(0, y)), Size = UDim2.new(width, UDim.new(0, 22)), Font = Ui.FONT_BOLD })
+	Ui.fitText(Ui.label(parent, Ui.t(labelKey, nil, labelFallback), {
+		Position = UDim2.new(x, UDim.new(0, y)),
+		Size = UDim2.new(width, UDim.new(0, 22)),
+		Font = Ui.FONT_BOLD,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}))
 	local index = table.find(modes, current) or 1
 	local button: TextButton? = nil
 	local function refresh()
@@ -1123,7 +1137,7 @@ local function cycleSelector(parent: Instance, x: UDim, y: number, width: UDim, 
 			button.Text = Ui.t(l[1], nil, l[2])
 		end
 	end
-	button = Ui.button(parent, "", {
+	button = Ui.fitText(Ui.button(parent, "", {
 		Position = UDim2.new(x, UDim.new(0, y + 24)),
 		Size = UDim2.new(width, UDim.new(0, Ui.TAP)),
 		BackgroundColor3 = Ui.Theme.panelAlt,
@@ -1136,7 +1150,7 @@ local function cycleSelector(parent: Instance, x: UDim, y: number, width: UDim, 
 		end
 		refresh()
 		playSfx("ui_toggle")
-	end)
+	end))
 	refresh()
 end
 
@@ -1175,6 +1189,9 @@ function Audio.toggleSettings()
 		return
 	end
 	f.Visible = not f.Visible
+	if f.Visible and settingsLayout then
+		settingsLayout() -- the HUD status rows may have changed since the last layout pass
+	end
 	playSfx(if f.Visible then "ui_open" else "ui_close")
 end
 
@@ -1264,34 +1281,87 @@ function Audio.start(c)
 	task.spawn(preload)
 
 	-- Settings panel (large touch targets: slider rows and mute buttons are Ui.TAP tall).
-	local _, root = Ui.screen("ETD_Settings", 20)
+	-- Responsive pass: modal layer (Ui.Layer.settings). The rows live in three boxes (music,
+	-- sound effects, gameplay selectors) that stack in one 360 px column, or - when that column
+	-- is taller than the screen (landscape phones) - sit in two columns side by side. Top-right
+	-- below the status bar when it fits, otherwise moved up / centred so the X stays on screen.
+	local _, root = Ui.screen("ETD_Settings", Ui.Layer.settings)
 	local frame = Ui.panel(root, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, 72),
 		Size = UDim2.fromOffset(360, 262),
 		Visible = false,
+		Active = true, -- taps on the panel never reach the board
 	})
 	settingsFrame = frame
-	-- Below the lobby toolbar / HUD bar and left of the Roblox player list (playtest 2).
-	Ui.onLayout(function(L)
-		frame.Position = UDim2.new(1, -(16 + (L.playerListW or 0)), 0, 72)
-	end)
 	Ui.padding(frame, 14)
-	Ui.label(frame, Ui.t("SETTINGS", nil, "Settings"), { Size = UDim2.new(0.7, 0, 0, 28), Font = Ui.FONT_BOLD, TextSize = 20 })
-	Ui.button(frame, "X", {
+	Ui.fitText(Ui.label(frame, Ui.t("SETTINGS", nil, "Settings"), {
+		Size = UDim2.new(0.7, 0, 0, 28),
+		Font = Ui.FONT_BOLD,
+		TextSize = 20,
+		TextWrapped = false,
+	}))
+	local closeX = Ui.button(frame, "X", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(Ui.TAP, 44),
 		BackgroundColor3 = Ui.Theme.panelAlt,
 		TextColor3 = Ui.Theme.text,
 	}, Audio.toggleSettings)
-	volumeRow(frame, 52, "MUSIC_VOLUME", "Music", "musicVolume", "musicMuted")
-	volumeRow(frame, 140, "SFX_VOLUME", "Sound effects", "sfxVolume", "sfxMuted")
-	-- [Track 8 for Track 10] Graphics + "Tap twice to build" selectors (session only, not saved).
-	local extra = addGameplaySelectors(frame, 228)
-	if extra > 0 then
-		frame.Size = UDim2.fromOffset(360, 262 + extra)
+	local ROW_H = 24 + Ui.TAP -- one slider / selector row
+	local function box(): Frame
+		return Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, ROW_H) }, frame)
 	end
+	local musicBox, sfxBox, selBox = box(), box(), box()
+	volumeRow(musicBox, 0, "MUSIC_VOLUME", "Music", "musicVolume", "musicMuted")
+	volumeRow(sfxBox, 0, "SFX_VOLUME", "Sound effects", "sfxVolume", "sfxMuted")
+	-- [Track 8 for Track 10] Graphics + "Tap twice to build" selectors (session only, not saved).
+	local extra = addGameplaySelectors(selBox, 0)
+	selBox.Visible = extra > 0
+	local function layoutSettings()
+		local L = Ui.layout
+		-- Finger devices: the close X is a full Ui.TAP square; the rows start below it.
+		closeX.Size = UDim2.fromOffset(Ui.TAP, if L.tap then Ui.TAP else 44)
+		local headH = if L.tap then Ui.TAP + 4 else 52
+		local oneColH = 28 + headH + 2 * (ROW_H + 8) + (if extra > 0 then extra else 0)
+		local top = 72
+		local hud = ctx and ctx.Hud
+		if hud and type(hud.TOP) == "number" and hud.TOP > top and ctx.State and ctx.State.inMatch() then
+			top = hud.TOP -- below a two-row status bar
+		end
+		local right = 16 + (L.playerListW or 0)
+		local twoCols = extra > 0 and oneColH > L.height - top - 8 and L.width - right >= 760
+		local w, h
+		if twoCols then
+			-- Left column: music + sound effects; right column: gameplay selectors.
+			w = 720
+			h = 28 + headH + 2 * (ROW_H + 8)
+			musicBox.Position = UDim2.fromOffset(0, headH)
+			musicBox.Size = UDim2.new(0.5, -10, 0, ROW_H)
+			sfxBox.Position = UDim2.fromOffset(0, headH + ROW_H + 8)
+			sfxBox.Size = UDim2.new(0.5, -10, 0, ROW_H)
+			selBox.Position = UDim2.new(0.5, 10, 0, headH)
+			selBox.Size = UDim2.new(0.5, -10, 0, ROW_H)
+		else
+			w = 360
+			h = oneColH
+			musicBox.Position = UDim2.fromOffset(0, headH)
+			musicBox.Size = UDim2.new(1, 0, 0, ROW_H)
+			sfxBox.Position = UDim2.fromOffset(0, headH + ROW_H + 8)
+			sfxBox.Size = UDim2.new(1, 0, 0, ROW_H)
+			selBox.Position = UDim2.fromOffset(0, headH + 2 * (ROW_H + 8))
+			selBox.Size = UDim2.new(1, 0, 0, ROW_H)
+		end
+		w = math.min(w, L.width - 16)
+		frame.Size = UDim2.fromOffset(w, h)
+		-- Modal: may cover the HUD while open, but always fully on screen.
+		local y = math.max(8, math.min(top, L.height - h - 8))
+		frame.Position = UDim2.new(1, -math.min(right, L.width - w - 8), 0, y)
+	end
+	settingsLayout = layoutSettings
+	Ui.onLayout(function()
+		layoutSettings()
+	end)
 
 	-- Saved settings from the profile (remote may not exist on an older server: never block start).
 	task.spawn(function()

@@ -7,7 +7,12 @@
 -- being sent, on ✕, Esc, a tap elsewhere, entering build mode or selecting a tower.
 -- Same spot as the tower panel (bottom centre, above the build bar): only one is open at a time.
 -- Alpha style pass (Track 4): shared tokens, full Ui.TAP close button with an Esc badge, and the
--- card centres on Hud.onBottomCentre like the tower panel (left of an open phone drawer).
+-- card centred left of an open phone drawer (now via Hud.panelArea, see below).
+-- Responsive pass: the card lives in Hud.panelArea() (centre column, below the boss banner and
+-- alert pills); "tall" arrangement (420 wide, one column) or "wide" (header row, then HP + stats
+-- left, match-ups + specials right, ~70 px shorter) for short landscape phones. If neither fits
+-- above the build bar, the bar hides while the card is open (TowerMenu.coverBar). Line heights
+-- follow the readable text minimum (Ui.fitText); the card reports its height to Hud.reserveBottom.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -18,7 +23,7 @@ local Ui = require(script.Parent.Ui)
 
 local MonsterCard = {}
 
-local W, H = 420, 214
+local W = 420
 
 local ctx: any
 local gui: ScreenGui
@@ -32,8 +37,10 @@ local statsLine: TextLabel
 local matchLine: TextLabel
 local statusLine: TextLabel
 local specialsLine: TextLabel
+local cardScale: UIScale
 local shownKey = ""
-local centreX = -1
+local barBg: Frame
+local closeButton: TextButton
 
 local function fmtNum(n: number): string
 	if math.abs(n - math.floor(n)) < 0.05 then
@@ -138,13 +145,19 @@ local function refresh()
 	local S = ctx.State
 	local pick = S.pickedMonster
 	if not pick or not S.inMatch() or S.results ~= nil then
-		card.Visible = false
+		if card.Visible then
+			card.Visible = false
+			layout()
+		end
 		shownKey = ""
 		return
 	end
 	local m = S.monsterRecord(pick.slot, pick.id)
 	if not m then
-		card.Visible = false
+		if card.Visible then
+			card.Visible = false
+			layout()
+		end
 		if shownKey ~= "" then
 			ctx.Hud.toast(Ui.t("MONSTER_GONE"))
 		end
@@ -158,48 +171,137 @@ local function refresh()
 		build(pick.slot, m)
 	end
 	update(m)
-	card.Visible = true
+	if not card.Visible then
+		card.Visible = true
+		layout()
+	end
 end
 
-local function layout(L: any)
-	local size = if L.compact then 88 else 104 -- TowerMenu build-bar height
-	local w = math.min(W, L.width - 16)
-	local cx = if centreX >= 0 then centreX else L.width / 2
-	cx = math.clamp(cx, 8 + w / 2, L.width - 8 - w / 2)
-	card.Size = UDim2.fromOffset(w, H)
-	card.Position = UDim2.new(0, cx, 1, -(size + 32))
+-- Line heights for the current text minimum.
+local function lines(): (number, number)
+	return Ui.textSize(14) + 6, Ui.textSize(13, true) + 5
+end
+
+-- Header height: icon / title / sub line beside the close button (a full Ui.TAP square on
+-- finger devices).
+local function headH(): number
+	return if Ui.layout.tap then Ui.TAP + 2 else 52
+end
+
+local function cardHeight(wide: boolean): number
+	local lp, ls = lines()
+	local hd = headH()
+	if wide then
+		return 20 + hd + math.max(24 + 6 + 2 * lp, lp + 2 * ls + 4)
+	end
+	return 20 + hd + 30 + 3 * lp + 2 * ls + 6
+end
+
+local function arrange(wide: boolean)
+	local lp, ls = lines()
+	local hd = headH()
+	closeButton.Size = UDim2.fromOffset(Ui.TAP, hd - 2)
+	if wide then
+		-- Header (icon, title, sub line, close) full width; then two columns.
+		barBg.Position = UDim2.fromOffset(0, hd)
+		barBg.Size = UDim2.new(0.5, -6, 0, 24)
+		statsLine.Position = UDim2.fromOffset(0, hd + 30)
+		statsLine.Size = UDim2.new(0.5, -6, 0, lp)
+		statusLine.Position = UDim2.fromOffset(0, hd + 30 + lp)
+		statusLine.Size = UDim2.new(0.5, -6, 0, lp)
+		matchLine.Position = UDim2.new(0.5, 6, 0, hd)
+		matchLine.Size = UDim2.new(0.5, -6, 0, lp)
+		specialsLine.Position = UDim2.new(0.5, 6, 0, hd + lp)
+		specialsLine.Size = UDim2.new(0.5, -6, 0, 2 * ls + 4)
+	else
+		barBg.Position = UDim2.fromOffset(0, hd)
+		barBg.Size = UDim2.new(1, 0, 0, 24)
+		statsLine.Position = UDim2.fromOffset(0, hd + 30)
+		statsLine.Size = UDim2.new(1, 0, 0, lp)
+		matchLine.Position = UDim2.fromOffset(0, hd + 30 + lp)
+		matchLine.Size = UDim2.new(1, 0, 0, lp)
+		statusLine.Position = UDim2.fromOffset(0, hd + 30 + 2 * lp)
+		statusLine.Size = UDim2.new(1, 0, 0, lp)
+		specialsLine.Position = UDim2.fromOffset(0, hd + 30 + 3 * lp)
+		specialsLine.Size = UDim2.new(1, 0, 0, 2 * ls + 4)
+	end
+end
+
+local function coverBar(on: boolean)
+	local TM = ctx.TowerMenu
+	if TM and type(TM.coverBar) == "function" then
+		TM.coverBar("card", on)
+	end
+end
+
+-- Placement inside Hud.panelArea: tall above the build bar, wide above it, then the same over
+-- the bar band (bar hidden while the card is open), scaled down only as the last resort.
+local function layout(_L: any?)
+	local L = Ui.layout
+	local Hud = ctx.Hud
+	local l, t, r, b = 8, Hud.TOP, L.width - 8, L.height - Hud.BOTTOM - 8
+	local hasArea = type(Hud.panelArea) == "function"
+	if hasArea then
+		l, t, r, b = Hud.panelArea(false)
+	end
+	local colW = r - l
+	local tallH, wideH = cardHeight(false), cardHeight(true)
+	local canWide = colW >= 540
+	local wide, h, cover = false, tallH, false
+	if tallH <= b - t then
+		wide, h = false, tallH
+	elseif canWide and wideH <= b - t then
+		wide, h = true, wideH
+	else
+		cover = true
+		if hasArea then
+			l, t, r, b = Hud.panelArea(true)
+		end
+		wide = canWide
+		h = if wide then wideH else tallH
+	end
+	arrange(wide)
+	local w = math.min(if wide then 680 else W, colW)
+	cardScale.Scale = if h > b - t then math.max(0.1, (b - t) / h) else 1
+	card.Size = UDim2.fromOffset(w, h)
+	card.Position = UDim2.fromOffset((l + r) / 2, b)
+	coverBar(cover and card.Visible)
+	if type(Hud.reserveBottom) == "function" then
+		Hud.reserveBottom("card", if card.Visible then L.height - b + h * cardScale.Scale else 0)
+	end
 end
 
 function MonsterCard.start(c)
 	ctx = c
 	local root
-	gui, root = Ui.screen("ETD_MonsterCard", 3)
+	gui, root = Ui.screen("ETD_MonsterCard", Ui.Layer.bottomPanels)
 	card = Ui.panel(root, {
 		Name = "MonsterCard",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(W, H),
+		Size = UDim2.fromOffset(W, 214),
 		Visible = false,
 		Active = true, -- clicks on the card do not fall through to the board
 	})
 	Ui.padding(card, 10)
+	cardScale = Ui.make("UIScale", { Scale = 1 }, card)
 	iconHolder = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44) }, card)
-	title = Ui.label(card, "", {
+	title = Ui.fitText(Ui.label(card, "", {
 		Position = UDim2.fromOffset(52, 0),
 		Size = UDim2.new(1, -(52 + Ui.TAP + 4), 0, 24),
 		Font = Ui.FONT_BOLD,
 		TextSize = 19,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	subLine = Ui.label(card, "", {
+	}))
+	subLine = Ui.fitText(Ui.label(card, "", {
 		Position = UDim2.fromOffset(52, 24),
 		Size = UDim2.new(1, -(52 + Ui.TAP + 4), 0, 20),
 		TextSize = 13,
 		TextColor3 = Ui.Theme.textDim,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	local closeButton = Ui.button(card, "X", {
+	}), 13, true)
+	closeButton = Ui.button(card, "X", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -208,7 +310,7 @@ function MonsterCard.start(c)
 		TextSize = Ui.Type.title,
 	}, close)
 	Ui.keyHint(closeButton, "Esc")
-	local barBg = Ui.make("Frame", {
+	barBg = Ui.make("Frame", {
 		Position = UDim2.fromOffset(0, 52),
 		Size = UDim2.new(1, 0, 0, 24),
 		BackgroundColor3 = Ui.Theme.barBg,
@@ -217,7 +319,7 @@ function MonsterCard.start(c)
 	Ui.corner(barBg, 6)
 	barFill = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.Theme.good, BorderSizePixel = 0 }, barBg)
 	Ui.corner(barFill, 6)
-	hpText = Ui.label(barBg, "", {
+	hpText = Ui.fitText(Ui.label(barBg, "", {
 		Size = UDim2.fromScale(1, 1),
 		Font = Ui.FONT_BOLD,
 		TextSize = 15,
@@ -225,30 +327,28 @@ function MonsterCard.start(c)
 		TextStrokeTransparency = 0.45,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 2,
-	})
-	statsLine = Ui.label(card, "", { Position = UDim2.fromOffset(0, 82), Size = UDim2.new(1, 0, 0, 20), TextSize = 14 })
-	matchLine = Ui.label(card, "", { Position = UDim2.fromOffset(0, 102), Size = UDim2.new(1, 0, 0, 20), TextSize = 14 })
-	statusLine = Ui.label(card, "", {
-		Position = UDim2.fromOffset(0, 122),
-		Size = UDim2.new(1, 0, 0, 20),
-		TextSize = 14,
-		Font = Ui.FONT_BOLD,
-		TextColor3 = Ui.Theme.accent,
-	})
-	specialsLine = Ui.label(card, "", {
-		Position = UDim2.fromOffset(0, 144),
-		Size = UDim2.new(1, 0, 0, 50),
+	}))
+	local oneLine = { TextSize = 14, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }
+	statsLine = Ui.fitText(Ui.label(card, "", oneLine))
+	matchLine = Ui.fitText(Ui.label(card, "", oneLine))
+	statusLine = Ui.fitText(Ui.label(card, "", oneLine))
+	statusLine.Font = Ui.FONT_BOLD
+	statusLine.TextColor3 = Ui.Theme.accent
+	-- Specials: up to two wrapped lines; longer texts end in "..." instead of spilling out.
+	specialsLine = Ui.fitText(Ui.label(card, "", {
 		TextSize = 13,
 		TextColor3 = Ui.Theme.textDim,
 		TextYAlignment = Enum.TextYAlignment.Top,
-	})
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}), 13, true)
+	arrange(false)
 
 	Ui.onLayout(layout)
-	ctx.Hud.onBottomCentre(function(x)
-		centreX = x
-		layout(Ui.layout)
-	end)
+	if type(ctx.Hud.onRegionsChanged) == "function" then
+		ctx.Hud.onRegionsChanged(layout)
+	end
 	local S = ctx.State
 	S.on("monsterPick", refresh)
 	S.on("snapshot", refresh)

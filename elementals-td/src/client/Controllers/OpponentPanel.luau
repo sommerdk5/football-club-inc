@@ -7,6 +7,8 @@
 -- a status pill on the right (Watching / Target / Offline / Out #n), a coloured edge for the
 -- watched (blue) and targeted (red) board, and dimmed eliminated players; the "My maze" button
 -- is a full Ui.TAP target on touch. Texts and colours are only written when they change.
+-- Responsive pass: names, details and status pills keep the readable text minimum (Ui.fitText);
+-- the row height grows with it so the lines never overlap the lives bar.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -60,6 +62,18 @@ local function setText(l: TextLabel, text: string)
 	end
 end
 
+-- Row geometry for the current text minimum (name line, detail line, lives bar).
+local function sizeRow(r: Row)
+	local nameH = Ui.textSize(Ui.Type.label) + 6
+	local detailH = Ui.textSize(Ui.Type.small + 1, true) + 4
+	local pillH = Ui.textSize(11, true) + 6
+	r.name.Size = UDim2.new(1, -(12 + 108), 0, nameH)
+	r.detail.Position = UDim2.fromOffset(12, 5 + nameH)
+	r.detail.Size = UDim2.new(1, -24, 0, detailH)
+	r.pill.Size = UDim2.fromOffset(100, pillH)
+	r.button.Size = UDim2.new(1, -8, 0, math.max(ROW_H, 5 + nameH + detailH + 18))
+end
+
 local function ensureRow(id: string, order: number): Row
 	local r = rows[id]
 	if r then
@@ -82,29 +96,30 @@ local function ensureRow(id: string, order: number): Row
 		Visible = false,
 	}, b)
 	Ui.corner(edge, 2)
-	local name = Ui.label(b, "", {
+	local name = Ui.fitText(Ui.label(b, "", {
 		Position = UDim2.fromOffset(12, 5),
 		Size = UDim2.new(1, -(12 + 108), 0, 22),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.label,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	local detail = Ui.label(b, "", {
+	}))
+	local detail = Ui.fitText(Ui.label(b, "", {
 		Position = UDim2.fromOffset(12, 27),
 		Size = UDim2.new(1, -24, 0, 18),
 		TextSize = Ui.Type.small + 1,
 		TextColor3 = Ui.Theme.textDim,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	local pill = Ui.pill(b, "", Ui.Theme.accent, {
+	}), Ui.Type.small + 1, true)
+	local pill = Ui.fitText(Ui.pill(b, "", Ui.Theme.accent, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 0, 6),
 		Size = UDim2.fromOffset(96, 20),
 		TextSize = 11,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		Visible = false,
-	})
+	}), 11, true)
 	local barBg = Ui.make("Frame", {
 		Position = UDim2.new(0, 12, 1, -14),
 		Size = UDim2.new(1, -24, 0, 6),
@@ -120,6 +135,7 @@ local function ensureRow(id: string, order: number): Row
 	Ui.corner(barFill, 3)
 	r = { button = b, stroke = stroke, edge = edge, name = name, detail = detail, pill = pill, barFill = barFill }
 	rows[id] = r
+	sizeRow(r)
 	return r
 end
 
@@ -189,30 +205,35 @@ function OpponentPanel.start(c)
 	ctx = c
 	panel = Ui.panel(nil, { Name = "Players" })
 	Ui.padding(panel, 10)
-	title = Ui.label(panel, Ui.t("PLAYERS", nil, "Players"), {
+	title = Ui.fitText(Ui.label(panel, Ui.t("PLAYERS", nil, "Players"), {
 		Size = UDim2.new(1, -128, 0, 26),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.title - 2,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	mazeButton = Ui.button(panel, Ui.t("MY_MAZE"), {
+	}))
+	mazeButton = Ui.fitText(Ui.button(panel, Ui.t("MY_MAZE"), {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(120, 44),
 		TextSize = Ui.Type.body + 1,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 	}, function()
 		inspect(ctx.State.you)
-	end)
+	end))
 	list = Ui.scrollList(panel, { Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52) }, Ui.Space.sm)
 	ctx.Hud.dock("players", panel)
 
 	-- Touch: the header button is a full tap target; the list starts below it.
 	Ui.onLayout(function(L)
-		local h = if L.touch then Ui.TAP else 44
+		local h = if L.tap then Ui.TAP else 44
 		mazeButton.Size = UDim2.fromOffset(120, h)
 		list.Position = UDim2.fromOffset(0, h + 8)
 		list.Size = UDim2.new(1, 0, 1, -(h + 8))
+		for _, r in rows do
+			sizeRow(r)
+		end
 	end)
 
 	local S = ctx.State

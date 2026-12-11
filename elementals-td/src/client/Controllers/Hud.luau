@@ -36,7 +36,7 @@ local Ui = require(script.Parent.Ui)
 
 local Hud = {}
 
-Hud.TOP_H = 56
+Hud.TOP_H = 56 -- status bar height; 64 where 48 design px buttons would be < 44 real px (phones)
 Hud.TOP = 6 + 56 + 8 -- first free y below the status bar (and action row); updated by the layout
 Hud.BOTTOM = 128 -- reserved at the bottom for the build bar; updated by the layout
 
@@ -83,6 +83,7 @@ local mode = "docks" -- "docks" | "drawer" | "sheet"
 local regions: { [string]: Rect } = {}
 local leftW, rightW = 290, 340
 local colL, colR = 8, 1272 -- centre column (between visible docks / drawer)
+local panelL = 8 -- left edge of the centre column without the chat-window offset (bottom panels)
 local alertRowsH = PILL_H + 6 -- height reserved below the boss banner for the alert pills
 local sheetTop: number? = nil -- y of an open bottom sheet
 local bottomCentre = -1 -- design-px x the build bar centres on (-1 = not laid out yet)
@@ -96,13 +97,42 @@ local function rect(x: number, y: number, w: number, h: number): Rect
 	return { x = x, y = y, w = w, h = h }
 end
 
+local DRAWER_MAX_W = 340
+
+-- Width of the phone drawer (design px).
+local function drawerWidth(): number
+	local L = Ui.layout
+	return math.min(DRAWER_MAX_W, math.floor((L.width - (L.playerListW or 0)) * 0.48))
+end
+
+-- Dock mode for the current layout: side docks when both fit beside a usable centre column,
+-- else one right-hand drawer, else (narrow portrait) a bottom sheet.
+local function chooseMode(): string
+	local L = Ui.layout
+	local W = L.width
+	local pl = L.playerListW or 0
+	leftW = math.clamp(math.floor(W * 0.24), 240, 290)
+	rightW = math.clamp(math.floor(W * 0.28), 300, 340)
+	local centreW = W - 16 - pl - (leftW + 8) - (rightW + 8)
+	if not L.phone and centreW >= MIN_CENTRE then
+		return "docks"
+	end
+	return if W >= SHEET_MAX_W then "drawer" else "sheet"
+end
+
 -- Build bar metrics shared with TowerMenu: element button size and total bar width (4 element
--- buttons + Row + X + gaps + padding). The buttons shrink on narrow portrait screens.
+-- buttons + Row + X + gaps + padding). The buttons shrink on narrow portrait screens, and in
+-- drawer mode so the bar fits left of an open drawer (the drawer can then run full height:
+-- iPhone SE gets 69 px buttons = 55 real px instead of a 6 px monster list).
 function Hud.buildBar(): (number, number)
 	local L = Ui.layout
 	local base = if L.phone then 88 else 104
 	local extras = 16 + 5 * 8 + 72 + 64
-	local size = math.clamp(math.floor((L.width - 16 - extras) / 4), 60, base)
+	local avail = L.width - 16
+	if mode == "drawer" then
+		avail = L.width - 8 - (L.playerListW or 0) - drawerWidth() - 16
+	end
+	local size = math.clamp(math.floor((avail - extras) / 4), 60, base)
 	return size, 4 * size + extras
 end
 
@@ -161,7 +191,7 @@ end
 
 local function fireFreeRect()
 	local l, t, r, b = Hud.freeRect()
-	local key = string.format("%d|%d|%d|%d", l, t, r, b)
+	local key = string.format("%.1f|%.1f|%.1f|%.1f", l, t, r, b)
 	if key == lastFree then
 		return
 	end
@@ -200,7 +230,8 @@ function Hud.infoColumn(): (number, number)
 end
 
 -- Area (l, t, r, b) for bottom-centre panels (tower panel, build info, monster card): the centre
--- column below the info stack (boss banner + alert rows), above the build bar. With `coverBar`
+-- column below the info stack (boss banner + alert rows), above the build bar. On desktop the
+-- column ignores the top-left chat window (the panels are bottom-anchored below it). With `coverBar`
 -- the area reaches the screen bottom (the caller hides the build bar while its panel is open).
 function Hud.panelArea(coverBar: boolean?): (number, number, number, number)
 	local L = Ui.layout
@@ -209,7 +240,7 @@ function Hud.panelArea(coverBar: boolean?): (number, number, number, number)
 	if mode == "sheet" and sheetTop and anyOpen() then
 		b = math.min(b, sheetTop - 8)
 	end
-	return colL, t, colR, b
+	return panelL, t, colR, b
 end
 
 -- ===== status bar fitting ================================================================
@@ -290,9 +321,15 @@ end
 
 local function applyButtons(short: boolean)
 	local size = Ui.textSize(Ui.Type.body + 1)
+	local h = Hud.TOP_H - 8
 	for _, bl in barLabels do
 		bl.button.Text = if short then bl.short else bl.full
 		bl.button.TextSize = if short then SHORT_TEXT else size
+		bl.button.Size = UDim2.fromOffset(0, h)
+		local c = bl.button:FindFirstChildOfClass("UISizeConstraint")
+		if c then
+			c.MinSize = Vector2.new(h, h)
+		end
 	end
 end
 
@@ -355,20 +392,6 @@ local function layoutDocks()
 	local pl = L.playerListW or 0
 	local top = Hud.TOP
 	local inMatch = ctx.State.inMatch()
-	leftW = math.clamp(math.floor(W * 0.24), 240, 290)
-	rightW = math.clamp(math.floor(W * 0.28), 300, 340)
-	local centreW = W - 16 - pl - (leftW + 8) - (rightW + 8)
-	local newMode = if not L.phone and centreW >= MIN_CENTRE then "docks" elseif W >= SHEET_MAX_W then "drawer" else "sheet"
-	if newMode ~= mode then
-		mode = newMode
-		if mode ~= "docks" then
-			-- One panel at a time: keep the most recently opened one.
-			local keep = if visible[lastOpened] then lastOpened else nil
-			for name in visible do
-				visible[name] = name == keep
-			end
-		end
-	end
 	regions.left, regions.right, regions.drawer = nil, nil, nil
 	sheetTop = nil
 	local centre = W / 2
@@ -405,7 +428,7 @@ local function layoutDocks()
 	elseif mode == "drawer" then
 		-- One right-hand drawer at a time. When the build bar fits left of it, the drawer runs to
 		-- the screen bottom and the bottom-centre UI centres in the area left of it.
-		local w = math.min(340, math.floor((W - pl) * 0.48))
+		local w = drawerWidth()
 		local right = W - 8 - pl
 		local left = right - w
 		local open = anyOpen()
@@ -437,12 +460,15 @@ local function layoutDocks()
 		end
 	end
 	-- Desktop: the info column also keeps clear of the chat window when it reaches down here.
+	-- Bottom panels (Hud.panelArea) sit below the chat window and use the column without it.
+	panelL = colL
 	if L.chatRight > 0 and top < L.chatBottom then
 		colL = math.max(colL, L.chatRight + 8)
 	end
 	if colR - colL < PILL_W then
 		-- Degenerate (tiny window): use the whole width rather than an unusable sliver.
 		colL, colR = 8, W - 8 - pl
+		panelL = 8
 	end
 	regions.centre = rect(colL, top, colR - colL, H - top - Hud.BOTTOM)
 	regions.bottom = rect(0, H - Hud.BOTTOM, W, Hud.BOTTOM)
@@ -513,15 +539,38 @@ function Hud.reserveBottom(source: string, h: number)
 	end
 end
 
+-- Height (design px, from the screen bottom) used by the build bar and open bottom panels.
+function Hud.bottomInUse(): number
+	local h = Hud.BOTTOM
+	for _, v in bottomReserve do
+		h = math.max(h, v)
+	end
+	return h
+end
+
 -- Full relayout: status rows, docks, info stack; then listeners.
 function Hud.relayout()
 	if not (ctx and topBar) then
 		return
 	end
+	local L = Ui.layout
+	-- Finger-sized bar buttons: 48 design px is only 38 real px at the phone scale (0.8).
+	Hud.TOP_H = if L.tap and 48 * L.scale < 44 then 64 else 56
+	-- Order matters: the dock mode decides the build bar size (Hud.BOTTOM), the status rows decide
+	-- Hud.TOP, the docks start below it, the info stack uses the centre column the docks leave.
+	local m = chooseMode()
+	if m ~= mode then
+		mode = m
+		if mode ~= "docks" then
+			-- One panel at a time: keep the most recently opened one.
+			local keep = if visible[lastOpened] then lastOpened else nil
+			for name in visible do
+				visible[name] = name == keep
+			end
+		end
+	end
 	local size = Hud.buildBar()
 	Hud.BOTTOM = size + 24
-	-- Order matters: the status rows decide Hud.TOP, the docks start below it, the info stack
-	-- uses the centre column the docks leave.
 	Hud.TOP = layoutStatus()
 	layoutDocks()
 	layoutInfo()
@@ -610,7 +659,7 @@ function Hud.actionToast(text: string, buttonText: string, onClick: () -> (), se
 		LayoutOrder = 1,
 	}))
 	Ui.fitText(Ui.button(row, buttonText, {
-		Size = UDim2.fromOffset(110, Ui.TAP - 8),
+		Size = UDim2.fromOffset(110, if Ui.layout.tap then Ui.TAP else Ui.TAP - 8),
 		TextSize = Ui.Type.label,
 		LayoutOrder = 2,
 	}, function()

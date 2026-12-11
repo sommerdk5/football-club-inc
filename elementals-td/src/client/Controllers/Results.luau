@@ -9,6 +9,9 @@
 -- of stat tiles shows your key numbers (waves, kills, sent, towers, upgrades, gold earned), the
 -- table rows carry gold / silver / bronze placement medals (Frame-built) and your row is
 -- highlighted; the income chart is hidden on short (phone) screens so the table stays readable.
+-- Responsive pass: modal layer (Ui.Layer.results). Narrow cards (portrait phones) put the
+-- RANKED badge above the headline and the six stat tiles in two rows of three; names, lines and
+-- tile captions keep the readable text minimum (Ui.fitText) and truncate with "..."
 local Ui = require(script.Parent.Ui)
 
 local Results = {}
@@ -33,6 +36,8 @@ local rankedBadge: TextLabel
 local rematchButton: TextButton
 local waitingNote: TextLabel
 local showChart = true
+local tileGrid: UIGridLayout
+local tilesH = TILE_H
 
 local TILE_KEYS = {
 	{ key = "waves", label = "RES_WAVES", fallback = "Waves" },
@@ -139,16 +144,16 @@ local function statRow(p: any, order: number, me: boolean)
 	if p.isBot then
 		name ..= "  (" .. Ui.t("BOT", nil, "Bot") .. ")"
 	end
-	Ui.label(row, name, {
+	Ui.fitText(Ui.label(row, name, {
 		Position = UDim2.fromOffset(54, 5),
 		Size = UDim2.new(1, -62, 0, 22),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.label,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}))
 	local st = p.stats or {}
-	Ui.label(row, Ui.t("RESULT_LINE", {
+	Ui.fitText(Ui.label(row, Ui.t("RESULT_LINE", {
 		waves = p.wavesSurvived or 0,
 		lives = p.livesLeft or 0,
 		kills = st.kills or 0,
@@ -162,7 +167,7 @@ local function statRow(p: any, order: number, me: boolean)
 		TextColor3 = Ui.Theme.textDim,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}), Ui.Type.small, true)
 end
 
 local function setTiles(p: any?)
@@ -184,12 +189,22 @@ local function layoutCard(L: any)
 	local w = math.min(760, L.width - 16)
 	local h = math.min(580, L.height - 16)
 	card.Size = UDim2.fromOffset(w, h)
+	-- Narrow (portrait phone): badge row above the headline, tiles in two rows of three.
+	local narrow = w < 560
+	local hy = if narrow then 34 else 0
+	title.Position = UDim2.fromOffset(0, hy)
+	summary.Position = UDim2.fromOffset(0, hy + 42)
+	tilesH = if narrow then 2 * TILE_H + 6 else TILE_H
+	tileGrid.CellSize = if narrow then UDim2.new(1 / 3, -6, 0, TILE_H) else UDim2.new(1 / #TILE_KEYS, -6, 1, 0)
+	tileGrid.CellPadding = UDim2.fromOffset(6, 6)
+	tiles.Position = UDim2.fromOffset(0, hy + 70)
+	tiles.Size = UDim2.new(1, 0, 0, tilesH)
 	-- Short screens (phones): no chart, the table gets the room.
-	showChart = h >= 470
+	showChart = h >= 470 + hy + (tilesH - TILE_H)
 	chart.Visible = showChart
 	chartCaption.Visible = showChart
 	local bottom = Ui.TAP + 12 + (if showChart then CHART_H + 24 else 0)
-	local top = 70 + TILE_H + 8
+	local top = hy + 70 + tilesH + 8
 	table_.Position = UDim2.fromOffset(0, top)
 	table_.Size = UDim2.new(1, 0, 1, -(top + bottom))
 end
@@ -239,7 +254,7 @@ end
 
 function Results.start(c)
 	ctx = c
-	gui, root = Ui.screen("ETD_Results", 10)
+	gui, root = Ui.screen("ETD_Results", Ui.Layer.results)
 	gui.Enabled = false
 	local shade = Ui.make("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -261,6 +276,7 @@ function Results.start(c)
 		TextSize = Ui.Type.display,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
 	summary = Ui.label(card, "", {
 		Position = UDim2.fromOffset(0, 42),
@@ -282,7 +298,7 @@ function Results.start(c)
 		Size = UDim2.new(1, 0, 0, TILE_H),
 		BackgroundTransparency = 1,
 	}, card)
-	Ui.make("UIGridLayout", {
+	tileGrid = Ui.make("UIGridLayout", {
 		CellSize = UDim2.new(1 / #TILE_KEYS, -6, 1, 0),
 		CellPadding = UDim2.fromOffset(6, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -298,15 +314,15 @@ function Results.start(c)
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextWrapped = false,
 		})
-		Ui.label(tile, Ui.t(t.label, nil, t.fallback), {
+		Ui.fitText(Ui.label(tile, Ui.t(t.label, nil, t.fallback), {
 			Position = UDim2.fromOffset(2, 34),
-			Size = UDim2.new(1, -4, 0, 16),
+			Size = UDim2.new(1, -4, 0, 18),
 			TextSize = Ui.Type.caption,
 			TextColor3 = Ui.Theme.textDim,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
+		}), Ui.Type.caption, true)
 	end
 
 	waitingNote = Ui.label(card, "", {

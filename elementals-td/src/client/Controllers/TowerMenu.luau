@@ -10,6 +10,14 @@
 --     close stay in InputController); key badges on the buttons, hidden on touch devices;
 --   * all buttons use the shared variants; the close button is a full Ui.TAP target;
 --   * the bar and both panels centre on Hud.onBottomCentre (left of an open phone drawer).
+-- Responsive pass: the build bar takes its button size from Hud.buildBar() (smaller buttons on
+-- narrow portrait screens); the tower panel and build info live in Hud.panelArea() (centre
+-- column, below the boss banner and alert pills, never over the status bar). The tower panel
+-- has two arrangements: "tall" (420 wide, stats above the buttons) and "wide" (stats left,
+-- Upgrade / Sell stacked right, ~60 px shorter) for short landscape phones; if neither fits
+-- above the build bar, the bar hides while the panel is open (it comes back on close).
+-- TowerMenu.coverBar(source, on) lets the monster card do the same. Primary texts keep the
+-- readable minimum (Ui.fitText); the panel reports its height to Hud.reserveBottom (toasts).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -48,8 +56,13 @@ local pending = false
 local shownTouchHint = false
 local shownPanelKey = "" -- element:level of the icon / pips currently built
 local shownInfoEl = ""
-local barSize = 104
 local centreX = -1
+local statRows: { Frame } = {}
+local panelScale: UIScale
+local barCovers: { [string]: boolean } = {} -- sources whose panel currently covers the bar band
+local lastArea = { b = 0, h = 0, s = 1 } -- last panel placement (for the toast reserve)
+local place: () -> () -- forward declaration (layout section)
+local infoShown = false
 
 -- ===== stat text (shared with other panels) =============================================
 
@@ -150,9 +163,17 @@ local function refreshBar()
 	exitButton.Visible = el ~= nil
 	rowButton.Visible = Ui.layout.touch
 	Ui.setSelected(rowButton, S.rowMode == true)
-	bar.Visible = S.inMatch() and not S.eliminated and S.results == nil
+	local covered = false
+	for _, on in barCovers do
+		covered = covered or on
+	end
+	bar.Visible = S.inMatch() and not S.eliminated and S.results == nil and not covered
 	if not bar.Visible then
 		info.Visible = false
+	end
+	if info.Visible ~= infoShown then
+		infoShown = info.Visible
+		place()
 	end
 end
 
@@ -183,22 +204,26 @@ local function elementButton(el: string, order: number)
 	local icon = Ui.elementIcon(b, el, 44)
 	icon.AnchorPoint = Vector2.new(0.5, 0)
 	icon.Position = UDim2.new(0.5, 0, 0, 6)
-	Ui.label(b, Ui.t("ELEMENT_" .. string.upper(el), nil, def and def.name or el), {
+	icon.Name = "Icon"
+	Ui.fitText(Ui.label(b, Ui.t("ELEMENT_" .. string.upper(el), nil, def and def.name or el), {
 		Name = "ElementName",
 		Position = UDim2.fromOffset(0, 52),
 		Size = UDim2.new(1, 0, 0, 22),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.button,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Center,
-	})
-	Ui.label(b, Ui.t("TOWER_COST", { cost = TowerStats.buildCost() }, "{cost} gold"), {
+	}))
+	Ui.fitText(Ui.label(b, Ui.t("TOWER_COST", { cost = TowerStats.buildCost() }, "{cost} gold"), {
 		Name = "Cost",
 		Position = UDim2.fromOffset(0, 74),
 		Size = UDim2.new(1, 0, 0, 20),
 		TextSize = Ui.Type.body,
 		TextColor3 = Ui.Theme.goldText,
+		TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Center,
-	})
+	}), Ui.Type.body, true)
 	Ui.keyHint(b, tostring(order), true)
 	elementButtons[el] = { button = b, stroke = stroke }
 end
@@ -220,8 +245,12 @@ end
 local function refreshPanel()
 	local S = ctx.State
 	local t = selectedTower()
-	panel.Visible = t ~= nil and S.inMatch() and not S.eliminated and S.results == nil
-	if not panel.Visible then
+	local show = t ~= nil and S.inMatch() and not S.eliminated and S.results == nil
+	if panel.Visible ~= show then
+		panel.Visible = show
+		place() -- may hide / restore the build bar and moves the toasts
+	end
+	if not show then
 		return
 	end
 	local maxLevel = #Config.Towers.towers[t.element].levels
@@ -314,24 +343,130 @@ end
 
 -- ===== layout ============================================================================
 
-local function place()
+-- Height of the tower panel in an arrangement (design px, incl. padding).
+local function panelHeight(wide: boolean): number
+	local rowH = math.max(20, Ui.textSize(Ui.Type.small) + 4)
+	local noteH = Ui.textSize(Ui.Type.small, true) + 5
+	local stats = 58 + 4 * (rowH + 1) + 2 + noteH
+	if wide then
+		return 20 + math.max(stats, 58 + 2 * Ui.TAP + 6)
+	end
+	return 20 + stats + 6 + Ui.TAP
+end
+
+-- Positions the stat rows, note and buttons for the "tall" or "wide" arrangement.
+local function arrangePanel(wide: boolean)
+	local rowH = math.max(20, Ui.textSize(Ui.Type.small) + 4)
+	local noteH = Ui.textSize(Ui.Type.small, true) + 5
+	local statW = if wide then UDim.new(0.62, -6) else UDim.new(1, 0)
+	for i, row in statRows do
+		row.Position = UDim2.fromOffset(0, 58 + (i - 1) * (rowH + 1))
+		row.Size = UDim2.new(statW, UDim.new(0, rowH))
+	end
+	noteLabel.Position = UDim2.fromOffset(0, 58 + 4 * (rowH + 1) + 2)
+	noteLabel.Size = UDim2.new(statW, UDim.new(0, noteH))
+	if wide then
+		upgradeButton.AnchorPoint = Vector2.new(1, 0)
+		upgradeButton.Position = UDim2.new(1, 0, 0, 58)
+		upgradeButton.Size = UDim2.new(0.38, -6, 0, Ui.TAP)
+		sellButton.AnchorPoint = Vector2.new(1, 0)
+		sellButton.Position = UDim2.new(1, 0, 0, 58 + Ui.TAP + 6)
+		sellButton.Size = UDim2.new(0.38, -6, 0, Ui.TAP)
+	else
+		upgradeButton.AnchorPoint = Vector2.new(0, 1)
+		upgradeButton.Position = UDim2.fromScale(0, 1)
+		upgradeButton.Size = UDim2.new(0.58, -4, 0, Ui.TAP)
+		sellButton.AnchorPoint = Vector2.new(1, 1)
+		sellButton.Position = UDim2.fromScale(1, 1)
+		sellButton.Size = UDim2.new(0.42, -4, 0, Ui.TAP)
+	end
+end
+
+local function setCover(source: string, on: boolean)
+	if (barCovers[source] == true) ~= on then
+		barCovers[source] = on
+		refreshBar()
+	end
+end
+
+-- Another bottom panel (monster card) covers the build-bar band while it is open.
+function TowerMenu.coverBar(source: string, on: boolean)
+	if bar then
+		setCover(source, on)
+	end
+end
+
+local function reportReserve()
+	local Hud = ctx.Hud
+	if type(Hud.reserveBottom) ~= "function" then
+		return
+	end
 	local L = Ui.layout
+	local used = 0
+	if panel.Visible then
+		used = L.height - lastArea.b + lastArea.h * lastArea.s
+	elseif info.Visible then
+		used = L.height - lastArea.b + 78
+	end
+	Hud.reserveBottom("tower", used)
+end
+
+-- Bottom-centre layout inside Hud.panelArea (centre column below the info stack). The tower
+-- panel tries: tall above the bar, wide above the bar, wide / tall over the bar band (bar
+-- hidden), and as a last resort a scaled-down panel that still never reaches the info stack.
+function place()
+	local L = Ui.layout
+	local Hud = ctx.Hud
 	local cx = if centreX >= 0 then centreX else L.width / 2
-	local w = math.min(PANEL_W, L.width - 16)
-	-- Keep the panels on screen when the centre moved left of an open phone drawer.
-	local pcx = math.clamp(cx, 8 + w / 2, L.width - 8 - w / 2)
 	bar.Position = UDim2.new(0, cx, 1, -8)
-	info.Position = UDim2.new(0, pcx, 1, -(barSize + 32))
-	info.Size = UDim2.fromOffset(w, 78)
-	panel.Position = UDim2.new(0, pcx, 1, -(barSize + 32))
-	panel.Size = UDim2.fromOffset(w, 250)
+	local l, t, r, b = 8, Hud.TOP, L.width - 8, L.height - Hud.BOTTOM - 8
+	local hasArea = type(Hud.panelArea) == "function"
+	if hasArea then
+		l, t, r, b = Hud.panelArea(false)
+	end
+	local colW = r - l
+	local pcx = (l + r) / 2
+
+	-- Build info (78 tall) above the bar.
+	local iw = math.min(PANEL_W, colW)
+	info.Position = UDim2.fromOffset(pcx, b)
+	info.Size = UDim2.fromOffset(iw, 78)
+
+	local tallH, wideH = panelHeight(false), panelHeight(true)
+	local canWide = colW >= 540
+	local wide, h, cover = false, tallH, false
+	if tallH <= b - t then
+		wide, h = false, tallH
+	elseif canWide and wideH <= b - t then
+		wide, h = true, wideH
+	else
+		cover = true
+		if hasArea then
+			l, t, r, b = Hud.panelArea(true)
+		end
+		if canWide then
+			wide, h = true, wideH
+		else
+			wide, h = false, tallH
+		end
+	end
+	arrangePanel(wide)
+	local w = math.min(if wide then 640 else PANEL_W, colW)
+	local s = if h > b - t then math.max(0.1, (b - t) / h) else 1
+	panelScale.Scale = s
+	panel.Size = UDim2.fromOffset(w, h)
+	panel.Position = UDim2.fromOffset(pcx, b)
+	lastArea.b, lastArea.h, lastArea.s = b, h, s
+	setCover("tower", cover and panel.Visible)
+	-- Toasts stay above whatever is open at the bottom.
+	reportReserve()
 end
 
 -- ===== start =============================================================================
 
 function TowerMenu.start(c)
 	ctx = c
-	gui, root = Ui.screen("ETD_TowerMenu", 3)
+	gui, root = Ui.screen("ETD_TowerMenu", Ui.Layer.bottomPanels)
 
 	bar = Ui.panel(root, {
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -372,14 +507,24 @@ function TowerMenu.start(c)
 	})
 	Ui.padding(info, Ui.Space.md)
 	infoIcon = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(0, 2) }, info)
-	infoTitle = Ui.label(info, "", { Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -44, 0, 22), Font = Ui.FONT_BOLD, TextSize = Ui.Type.button })
+	infoTitle = Ui.fitText(Ui.label(info, "", {
+		Position = UDim2.fromOffset(44, 0),
+		Size = UDim2.new(1, -44, 0, 22),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.button,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}))
+	-- Two lines (stats, special) that shrink to fit the 40 px box rather than spill out of it.
 	infoStats = Ui.label(info, "", {
 		Position = UDim2.fromOffset(44, 22),
-		Size = UDim2.new(1, -44, 0, 38),
+		Size = UDim2.new(1, -44, 0, 40),
 		TextSize = Ui.Type.body,
+		TextScaled = true,
 		TextColor3 = Ui.Theme.textDim,
 		TextYAlignment = Enum.TextYAlignment.Top,
 	})
+	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.Type.label, MinTextSize = 14 }, infoStats)
 
 	-- Tower panel.
 	panel = Ui.panel(root, {
@@ -390,17 +535,19 @@ function TowerMenu.start(c)
 		Active = true, -- clicks on the panel do not fall through to the board
 	})
 	Ui.padding(panel, 10)
+	panelScale = Ui.make("UIScale", { Scale = 1 }, panel)
 	panelIcon = Ui.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(0, 4) }, panel)
-	panelTitle = Ui.label(panel, "", {
+	panelTitle = Ui.fitText(Ui.label(panel, "", {
 		Position = UDim2.fromOffset(48, 2),
 		Size = UDim2.new(1, -(48 + Ui.TAP + 4), 0, 24),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.title - 1,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}))
 	pipsHolder = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(48, 32), Size = UDim2.fromOffset(130, 10) }, panel)
 	local close = Ui.button(panel, "X", {
+		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP - 4),
@@ -410,6 +557,10 @@ function TowerMenu.start(c)
 		ctx.State.setSelection(nil)
 	end)
 	Ui.keyHint(close, "Esc")
+	-- Finger devices: a full Ui.TAP square (the stat table starts at y 58, below it).
+	Ui.onLayout(function(L)
+		close.Size = UDim2.fromOffset(Ui.TAP, if L.tap then Ui.TAP else Ui.TAP - 4)
+	end)
 	-- Stat table: label | now | next (delta).
 	local labels = {
 		damage = Ui.t("TM_DAMAGE", nil, "Damage"),
@@ -427,9 +578,10 @@ function TowerMenu.start(c)
 			BorderSizePixel = 0,
 		}, panel)
 		Ui.corner(row, 4)
+		statRows[i] = row
 		local common = { TextSize = Ui.Type.small, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }
 		local function cell(x: number, w: number, props: { [string]: any }): TextLabel
-			local l = Ui.label(row, "", common)
+			local l = Ui.fitText(Ui.label(row, "", common))
 			l.Position = UDim2.new(x, 6, 0, 0)
 			l.Size = UDim2.new(w, -6, 1, 0)
 			local target: any = l
@@ -444,19 +596,21 @@ function TowerMenu.start(c)
 			nxt = cell(0.6, 0.4, { Font = Ui.FONT_BOLD, TextColor3 = Ui.Theme.good }),
 		}
 	end
-	noteLabel = Ui.label(panel, "", {
+	noteLabel = Ui.fitText(Ui.label(panel, "", {
 		Position = UDim2.fromOffset(0, 58 + 4 * 21 + 2),
 		Size = UDim2.new(1, 0, 0, 18),
 		TextSize = Ui.Type.small,
 		TextColor3 = Ui.Theme.textDim,
 		TextWrapped = false,
-	})
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}), Ui.Type.small, true)
 	upgradeButton = Ui.button(panel, "", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(0.58, -4, 0, Ui.TAP),
 		Variant = "success",
 		TextSize = Ui.Type.button,
+		TextWrapped = true,
 	}, function()
 		if upgradeButton.Active then
 			runOnSelected("upgrade")
@@ -504,14 +658,23 @@ function TowerMenu.start(c)
 	Ui.bindKey(Enum.KeyCode.Backspace, towerKey("sell"))
 
 	Ui.onLayout(function(L)
-		local size = if L.compact then 88 else 104
-		barSize = size
+		local size = if type(ctx.Hud.buildBar) == "function" then ctx.Hud.buildBar() else (if L.compact then 88 else 104)
+		local iconSize = math.min(44, math.floor(size * 0.5))
 		for _, eb in elementButtons do
 			eb.button.Size = UDim2.fromOffset(size, size)
+			local icon = eb.button:FindFirstChild("Icon")
+			if icon and icon:IsA("Frame") then
+				icon.Size = UDim2.fromOffset(iconSize, iconSize)
+				icon.Position = UDim2.new(0.5, 0, 0, math.max(4, math.floor(size * 0.06)))
+			end
+			local name = eb.button:FindFirstChild("ElementName")
+			if name and name:IsA("TextLabel") then
+				name.Position = UDim2.fromOffset(0, iconSize + 8)
+			end
 			-- Compact: icon + name only (the price is the same for all and shown in the info panel).
 			local cost = eb.button:FindFirstChild("Cost")
 			if cost and cost:IsA("TextLabel") then
-				cost.Visible = not L.compact
+				cost.Visible = not L.compact and size >= 100
 			end
 		end
 		rowButton.Size = UDim2.fromOffset(72, size)
@@ -524,6 +687,10 @@ function TowerMenu.start(c)
 		centreX = x
 		place()
 	end)
+	-- Boss banner / alert rows / docks changed: the panel area moved.
+	if type(ctx.Hud.onRegionsChanged) == "function" then
+		ctx.Hud.onRegionsChanged(place)
+	end
 
 	local S = ctx.State
 	S.on("build", refreshBar)

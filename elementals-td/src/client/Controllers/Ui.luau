@@ -445,8 +445,12 @@ end
 
 local function refreshKeyHints()
 	local show = not Ui.layout.touch
+	-- Badges stay >= 11 real px (11 design px is 10.4 px at 1280x720).
+	local size = math.max(11, math.ceil(11 / math.max(0.01, Ui.layout.scale)))
 	for l in keyHints do
 		l.Visible = show
+		l.TextSize = size
+		l.Size = UDim2.fromOffset(0, size + 5)
 	end
 end
 
@@ -708,7 +712,9 @@ end
 --   phone   - shorter side < PHONE_SHORT (phones in landscape and portrait, tiny windows);
 --   tablet  - not a phone, touch device (TouchEnabled without a mouse, or without a keyboard);
 --   desktop - everything else (PC, laptop, iPad with mouse + keyboard).
--- Ui.layout.touch stays the input flag (touch only, no mouse). Ui.layout.compact = phone (kept
+-- Ui.layout.touch stays the input flag (touch only, no mouse); Ui.layout.tap is true whenever
+-- controls must be finger-sized (touch input, or any phone / tablet class - an iPad with a mouse
+-- is still a finger device). Ui.layout.compact = phone (kept
 -- for existing callers, e.g. the camera fit). Reserves for the Roblox chat window and player list
 -- exist on desktop only: on phones and tablets both are closed overlays opened from the top bar.
 -- Tablets use their own design reference (1024 x 720) so they are scaled ~1.0 instead of 0.8.
@@ -724,6 +730,7 @@ Ui.layout = {
 	desktop = true,
 	compact = false,
 	touch = false,
+	tap = false,
 	portrait = false,
 	width = 1280,
 	height = 760,
@@ -878,6 +885,7 @@ local function computeLayout()
 	L.desktop = desktop
 	L.compact = class == "phone"
 	L.touch = touch
+	L.tap = touch or class ~= "desktop"
 	L.portrait = height > width
 	L.width = width
 	L.height = height

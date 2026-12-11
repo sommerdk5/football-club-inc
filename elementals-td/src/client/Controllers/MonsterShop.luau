@@ -15,6 +15,10 @@
 --   * compact (phone) drawer: no title row, 68 px rows, quantity + Send in one row; every touch
 --     target is >= Ui.TAP;
 --   * texts are only rewritten when gold, wave, target, quantity or selection changed.
+-- Responsive pass: Hud docks this panel on the right (wide screens), in the right-hand drawer
+-- (phones, narrow windows, portrait tablets) or in a full-width bottom sheet (narrow portrait).
+-- Names, prices and totals keep the primary text minimum, the other lines the caption minimum
+-- (Ui.fitText); the header rows are re-measured on every layout change.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -320,9 +324,9 @@ local function rebuildTargets()
 		b:Destroy()
 	end
 	table.clear(targetChips)
-	local h = if Ui.layout.touch then Ui.TAP else 40
+	local h = if Ui.layout.tap then Ui.TAP else 40
 	local function chip(id: string, order: number)
-		local b = Ui.button(targetRow, "", {
+		local b = Ui.fitText(Ui.button(targetRow, "", {
 			Size = UDim2.fromOffset(0, h),
 			AutomaticSize = Enum.AutomaticSize.X,
 			TextSize = Ui.Type.body + 1,
@@ -331,7 +335,7 @@ local function rebuildTargets()
 			Variant = "secondary",
 		}, function()
 			S.setTarget(id)
-		end)
+		end))
 		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, b)
 		Ui.make("UISizeConstraint", { MinSize = Vector2.new(h, h) }, b)
 		targetChips[id] = b
@@ -360,15 +364,15 @@ local function monsterRow(def: any, order: number)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
 	icon.Position = UDim2.new(0, 6, 0.5, 0)
 	local textW = -(TEXT_X + QUICK_W + 12)
-	local name = Ui.label(frame, def.name, {
+	local name = Ui.fitText(Ui.label(frame, def.name, {
 		Position = UDim2.fromOffset(TEXT_X, 6),
 		Size = UDim2.new(1, textW, 0, 20),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.label,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	local price = Ui.label(frame, Ui.t("SHOP_PRICE_LINE", { cost = def.cost, inc = def.income }, "{cost} gold · +{inc} income"), {
+	}))
+	local price = Ui.fitText(Ui.label(frame, Ui.t("SHOP_PRICE_LINE", { cost = def.cost, inc = def.income }, "{cost} gold · +{inc} income"), {
 		Position = UDim2.fromOffset(TEXT_X, 27),
 		Size = UDim2.new(1, textW, 0, 18),
 		Font = Ui.FONT_BOLD,
@@ -376,27 +380,27 @@ local function monsterRow(def: any, order: number)
 		TextColor3 = Ui.Theme.goldText,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	local hp = Ui.label(frame, "", {
+	}), Ui.Type.small, true)
+	local hp = Ui.fitText(Ui.label(frame, "", {
 		Position = UDim2.fromOffset(TEXT_X, 46),
 		Size = UDim2.new(1, textW, 0, 18),
 		TextSize = Ui.Type.small,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}), Ui.Type.small, true)
 	local relText = MonsterShop.relationText(def.element)
 	local group = type(def.specials) == "table" and def.specials.groupSize or 1
 	if group > 1 then
 		relText = Ui.t("MON_SPECIAL_GROUP", { n = group }) .. " · " .. relText
 	end
-	local rel = Ui.label(frame, relText, {
+	local rel = Ui.fitText(Ui.label(frame, relText, {
 		Position = UDim2.fromOffset(TEXT_X, 64),
 		Size = UDim2.new(1, textW, 0, 16),
 		TextSize = Ui.Type.caption,
 		TextColor3 = Ui.Theme.textDim,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}), Ui.Type.caption, true)
 	local quick: TextButton
 	quick = Ui.button(frame, "", {
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -404,6 +408,7 @@ local function monsterRow(def: any, order: number)
 		Size = UDim2.fromOffset(QUICK_W, Ui.TAP),
 		Variant = "danger",
 		TextSize = Ui.Type.body,
+		TextScaled = true, -- "Send" + total on two lines; shrinks for 5-digit totals
 		ZIndex = 2,
 	}, function()
 		-- Activated can fire on a disabled button: a disabled quick-send only selects.
@@ -413,29 +418,42 @@ local function monsterRow(def: any, order: number)
 			selectMonster(def.id)
 		end
 	end)
+	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.Type.label, MinTextSize = 14 }, quick)
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, quick)
 	rows[def.id] = { def = def, frame = frame, stroke = stroke, name = name, price = price, hp = hp, rel = rel, quick = quick }
 	table.insert(rowOrder, def.id)
 end
 
 local function layout(L: any)
 	local compact = L.compact
-	local chipH = if L.touch then Ui.TAP else 40
+	local chipH = if L.tap then Ui.TAP else math.max(40, Ui.textSize(Ui.Type.body + 1) + 16)
+	local capH = Ui.textSize(Ui.Type.caption, true) + 4
 	local y = 0
 	titleLabel.Visible = not compact
+	hpCaption.Size = UDim2.new(0.6, 0, 0, capH)
 	if compact then
 		-- Phone drawer: the HUD button already says "Attack"; caption row only.
 		hpCaption.Position = UDim2.new(1, 0, 0, 0)
 	else
-		hpCaption.Position = UDim2.new(1, 0, 0, 6)
-		y = 28
+		local titleH = Ui.textSize(Ui.Type.title) + 6
+		titleLabel.Size = UDim2.new(0.45, 0, 0, titleH)
+		hpCaption.Position = UDim2.new(1, 0, 0, math.max(0, titleH - capH))
+		y = titleH + 2
 	end
 	keysLabel.Visible = not compact and not L.touch
 	if keysLabel.Visible then
 		keysLabel.Position = UDim2.fromOffset(0, y)
-		y += 18
+		keysLabel.Size = UDim2.new(1, 0, 0, capH)
+		y += capH + 2
 	end
+	local sendH = Ui.textSize(Ui.Type.small, true) + 4
 	sendToLabel.Position = UDim2.fromOffset(0, y)
-	y += 18
+	sendToLabel.Size = UDim2.new(0.5, 0, 0, sendH)
+	if compact then
+		-- No title row on phones: the caption shares the "Send to" row.
+		hpCaption.Position = UDim2.new(1, 0, 0, y)
+	end
+	y += sendH + 2
 	targetRow.Position = UDim2.fromOffset(0, y)
 	targetRow.Size = UDim2.new(1, 0, 0, chipH + 6)
 	for _, b in targetChips do
@@ -447,12 +465,15 @@ local function layout(L: any)
 	end
 	y += chipH + 10
 
-	local summaryH = if compact then 0 else 20
-	local footerH = summaryH + 22 + 4 + Ui.TAP
+	local summaryH = if compact then 0 else Ui.textSize(Ui.Type.caption, true) + 6
+	local totalH = Ui.textSize(Ui.Type.body + 1) + 6
+	local footerH = summaryH + totalH + 4 + Ui.TAP
 	footer.Size = UDim2.new(1, 0, 0, footerH)
 	summaryLabel.Visible = not compact
+	summaryLabel.Size = UDim2.new(1, 0, 0, summaryH)
 	totalLabel.Position = UDim2.fromOffset(0, summaryH)
-	local qw = if L.touch then Ui.TAP else 52
+	totalLabel.Size = UDim2.new(1, 0, 0, totalH)
+	local qw = if L.tap then Ui.TAP else 52
 	for _, b in qtyButtons do
 		b.Size = UDim2.fromOffset(qw, Ui.TAP)
 	end
@@ -473,23 +494,36 @@ function MonsterShop.start(c)
 	ctx = c
 	panel = Ui.panel(nil, { Name = "Shop" })
 	Ui.padding(panel, 10)
-	titleLabel = Ui.label(panel, Ui.t("ATTACK", nil, "Attack"), { Size = UDim2.new(0.45, 0, 0, 26), Font = Ui.FONT_BOLD, TextSize = Ui.Type.title })
-	hpCaption = Ui.label(panel, "", {
+	titleLabel = Ui.fitText(Ui.label(panel, Ui.t("ATTACK", nil, "Attack"), {
+		Size = UDim2.new(0.45, 0, 0, 26),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.title,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}))
+	hpCaption = Ui.fitText(Ui.label(panel, "", {
 		AnchorPoint = Vector2.new(1, 0),
 		Size = UDim2.new(0.6, 0, 0, 16),
 		TextSize = Ui.Type.caption,
 		TextColor3 = Ui.Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextWrapped = false,
-	})
-	keysLabel = Ui.label(panel, Ui.t("SHOP_KEYS", nil, "Q/E monster · C amount · R target · F send"), {
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}), Ui.Type.caption, true)
+	keysLabel = Ui.fitText(Ui.label(panel, Ui.t("SHOP_KEYS", nil, "Q/E monster · C amount · R target · F send"), {
 		Size = UDim2.new(1, 0, 0, 16),
 		TextSize = Ui.Type.caption,
 		TextColor3 = Ui.Theme.textDim,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	sendToLabel = Ui.label(panel, Ui.t("SEND_TO"), { Size = UDim2.new(0.5, 0, 0, 16), TextSize = Ui.Type.small, TextColor3 = Ui.Theme.textDim })
+	}), Ui.Type.caption, true)
+	sendToLabel = Ui.fitText(Ui.label(panel, Ui.t("SEND_TO"), {
+		Size = UDim2.new(0.5, 0, 0, 16),
+		TextSize = Ui.Type.small,
+		TextColor3 = Ui.Theme.textDim,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}), Ui.Type.small, true)
 	targetRow = Ui.scrollList(panel, { Size = UDim2.new(1, 0, 0, 52) }, 6, true)
 
 	list = Ui.scrollList(panel, nil, ROW_GAP)
@@ -503,20 +537,20 @@ function MonsterShop.start(c)
 		Size = UDim2.new(1, 0, 0, 100),
 		BackgroundTransparency = 1,
 	}, panel)
-	summaryLabel = Ui.label(footer, "", {
+	summaryLabel = Ui.fitText(Ui.label(footer, "", {
 		Size = UDim2.new(1, 0, 0, 18),
 		TextSize = Ui.Type.caption,
 		TextColor3 = Ui.Theme.textDim,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	totalLabel = Ui.label(footer, "", {
+	}), Ui.Type.caption, true)
+	totalLabel = Ui.fitText(Ui.label(footer, "", {
 		Size = UDim2.new(1, 0, 0, 22),
 		Font = Ui.FONT_BOLD,
 		TextSize = Ui.Type.body + 1,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}))
 	qtyHolder = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
