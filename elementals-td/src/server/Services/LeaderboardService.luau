@@ -269,7 +269,7 @@ updateSign = function()
 		return
 	end
 	local board = Leaderboard.SIGN_BOARD
-	sign.title.Text = string.upper(Locale.t("LB_SIGN_TITLE", { n = #sign.names, board = Locale.t("LB_TAB_" .. string.upper(board)) }))
+	sign.title.Text = Locale.t("LB_SIGN_TITLE", { n = #sign.names, board = Locale.t("LB_TAB_" .. string.upper(board)) })
 	local rows = cache.boards[board] or {}
 	for i = 1, #sign.names do
 		local r = rows[i]

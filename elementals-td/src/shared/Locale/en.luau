@@ -279,4 +279,23 @@ return {
 	PROFILE_AGO_MIN = "{n} min ago",
 	PROFILE_AGO_H = "{n} h ago",
 	PROFILE_AGO_D = "{n} d ago",
+	-- [D-LB-ALPHA] Leaderboards (LobbyUI panel, lobby sign, player-list column). ASCII, Latin-1 (·)
+	-- only; the trophy / medal emoji live in LobbyUI.
+	LB_TITLE = "Leaderboards",
+	LB_TAB_WINS = "Wins",
+	LB_TAB_WAVE = "Best wave",
+	LB_TAB_MATCHES = "Matches",
+	LB_DESC_WINS = "Ranked wins: all-human matches that reached wave 5. Wins against AI never count.",
+	LB_DESC_WAVE = "Best wave reached in Survival.",
+	LB_DESC_MATCHES = "Finished matches in any mode that reached wave 5.",
+	LB_PLAYER = "Player",
+	LB_YOU_NAME = "{name} (you)",
+	LB_YOUR_RANK = "You: #{rank} · {value}",
+	LB_YOU_OUTSIDE = "You: {value} · not in the top {n} yet",
+	LB_LOADING = "Loading leaderboards...",
+	LB_EMPTY = "No entries yet",
+	LB_UNAVAILABLE = "Leaderboards are not available on this server right now.",
+	LB_UNAVAILABLE_SHORT = "Not available",
+	LB_SIGN_TITLE = "Top {n} · {board}",
+	LB_STAT_WINS = "Wins",
 }

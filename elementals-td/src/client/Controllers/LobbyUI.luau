@@ -668,7 +668,10 @@ local function relayout(L: any)
 	header.Size = UDim2.new(1, -(hx + right + tw + 8), 0, 70)
 	-- The toolbar grew by one button (D-LB-ALPHA): shrink the title on narrow headers instead of
 	-- truncating it ("ELEMENTALS TD" in GothamBold is about 9 x TextSize design px wide).
+	-- Below 180 px (PC 1280 with the chat window, or a leaderstats column) the title cannot be read
+	-- at all: the header is hidden; the 3D title sign and the toolbar carry the screen.
 	titleLabel.TextSize = math.clamp(math.floor((headerW - 24) / 9), 20, 34)
+	header.Visible = view == "full" and headerW >= 180
 	local boxTop = if L.chatRight > 0 then math.max(90, L.chatBottom + 8) else 90
 	boxesPanel.Position = UDim2.fromOffset(16, boxTop)
 	soloPanel.Position = UDim2.new(1, -right, 0, 90)
