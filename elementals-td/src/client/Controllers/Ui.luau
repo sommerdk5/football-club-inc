@@ -703,8 +703,40 @@ function Ui.crown(parent: Instance, size: number): Frame
 end
 
 -- ===== Responsive layout ==================================================================
+-- Responsive pass (owner bug: wave info behind a menu on iPad). Ui.layout.class is the size
+-- class of the safe area (below the Roblox top bar, inside the notch insets), measured in real px:
+--   phone   - shorter side < PHONE_SHORT (phones in landscape and portrait, tiny windows);
+--   tablet  - not a phone, touch device (TouchEnabled without a mouse, or without a keyboard);
+--   desktop - everything else (PC, laptop, iPad with mouse + keyboard).
+-- Ui.layout.touch stays the input flag (touch only, no mouse). Ui.layout.compact = phone (kept
+-- for existing callers, e.g. the camera fit). Reserves for the Roblox chat window and player list
+-- exist on desktop only: on phones and tablets both are closed overlays opened from the top bar.
+-- Tablets use their own design reference (1024 x 720) so they are scaled ~1.0 instead of 0.8.
+-- Ui.layout.textMin / captionMin are the design-px font sizes that give the readable minimum in
+-- real px (primary 14 phone / 16 tablet+PC; captions 12 / 13); Ui.fitText keeps a label at or
+-- above them across layout changes.
 
-Ui.layout = { scale = 1, compact = false, touch = false, width = 1280, height = 760, chatRight = 0, chatBottom = 0, playerListW = 0 }
+Ui.layout = {
+	scale = 1,
+	class = "desktop",
+	phone = false,
+	tablet = false,
+	desktop = true,
+	compact = false,
+	touch = false,
+	portrait = false,
+	width = 1280,
+	height = 760,
+	chatRight = 0,
+	chatBottom = 0,
+	playerListW = 0,
+	textMin = 16,
+	captionMin = 13,
+}
+
+local PHONE_SHORT = 500 -- real px: a safe area whose shorter side is below this is a phone
+-- Readable minimum text sizes in real px per class: { primary, secondary (captions) }.
+local TEXT_MIN = { phone = { 14, 12 }, tablet = { 16, 13 }, desktop = { 16, 13 } }
 
 -- Real px kept free at the right edge for the Roblox player list on wide screens (list about
 -- 200-230 px wide incl. its edge offset, plus margin; this game has no leaderstats columns).
@@ -752,6 +784,35 @@ local function playerListShown(): boolean
 	return not ok or enabled ~= false
 end
 
+-- Labels registered with Ui.fitText: base design size + role; re-applied on every layout change.
+local fitted: { [Instance]: { base: number, secondary: boolean } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Design-px text size for `base` that is never below the class minimum (real px / scale).
+-- `secondary` = captions, key badges and other metadata (lower minimum).
+function Ui.textSize(base: number, secondary: boolean?): number
+	local L = Ui.layout
+	return math.max(base, if secondary then L.captionMin else L.textMin)
+end
+
+-- Applies Ui.textSize to a TextLabel / TextButton now and after every layout change.
+function Ui.fitText<T>(obj: T, base: number?, secondary: boolean?): T
+	local o: any = obj
+	local b = base or o.TextSize
+	fitted[o] = { base = b, secondary = secondary == true }
+	o.TextSize = Ui.textSize(b, secondary)
+	return obj
+end
+
+local function refreshFitted()
+	for o, f in fitted do
+		local size = Ui.textSize(f.base, f.secondary)
+		local inst: any = o
+		if inst.Parent and inst.TextSize ~= size then
+			inst.TextSize = size
+		end
+	end
+end
+
 local roots: { { root: Frame, scale: UIScale } } = {}
 local layoutListeners: { (any) -> () } = {}
 local probe: ScreenGui? = nil -- empty ScreenGui with the same insets as Ui.screen()
@@ -769,23 +830,39 @@ local function safeArea(vp: Vector2): Vector2
 	return Vector2.new(vp.X, math.max(1, vp.Y - top))
 end
 
+local function classify(area: Vector2): string
+	if math.min(area.X, area.Y) < PHONE_SHORT then
+		return "phone"
+	end
+	local tablet = UserInputService.TouchEnabled
+		and (not UserInputService.MouseEnabled or not UserInputService.KeyboardEnabled)
+	return if tablet then "tablet" else "desktop"
+end
+
 local function computeLayout()
 	local cam = workspace.CurrentCamera
 	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 760)
-	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 760), Ui.MIN_SCALE, Ui.MAX_SCALE)
+	local area = safeArea(vp)
+	local class = classify(area)
+	local s = if class == "tablet"
+		then math.clamp(math.min(area.X / 1024, area.Y / 720), Ui.MIN_SCALE, Ui.MAX_SCALE)
+		else math.clamp(math.min(vp.X / 1280, vp.Y / 760), Ui.MIN_SCALE, Ui.MAX_SCALE)
 	local L = Ui.layout
 	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
-	local compact = vp.Y < 560 or vp.X < 900
-	local chat = if compact then Vector2.zero else chatCorner()
+	local desktop = class == "desktop"
+	-- Chat window / player list reserves: desktop only (overlays on demand on touch devices).
+	local chat = if desktop then chatCorner() else Vector2.zero
 	local chatRight = math.ceil(chat.X / s)
 	local chatBottom = math.ceil(chat.Y / s)
-	local area = safeArea(vp)
 	local width, height = area.X / s, area.Y / s
-	local playerListW = if compact or not playerListShown() then 0 else math.ceil(PLAYER_LIST_RESERVE / s)
+	local playerListW = if desktop and playerListShown() then math.ceil(PLAYER_LIST_RESERVE / s) else 0
+	local mins = TEXT_MIN[class]
+	local textMin = math.ceil(mins[1] / s)
+	local captionMin = math.ceil(mins[2] / s)
 	if
 		L.scale == s
+		and L.class == class
 		and L.touch == touch
-		and L.compact == compact
 		and L.width == width
 		and L.height == height
 		and L.chatRight == chatRight
@@ -795,18 +872,26 @@ local function computeLayout()
 		return
 	end
 	L.scale = s
+	L.class = class
+	L.phone = class == "phone"
+	L.tablet = class == "tablet"
+	L.desktop = desktop
+	L.compact = class == "phone"
 	L.touch = touch
-	L.compact = compact
+	L.portrait = height > width
 	L.width = width
 	L.height = height
 	L.chatRight = chatRight
 	L.chatBottom = chatBottom
 	L.playerListW = playerListW
+	L.textMin = textMin
+	L.captionMin = captionMin
 	for _, r in roots do
 		r.scale.Scale = s
 		r.root.Size = UDim2.fromScale(1 / s, 1 / s)
 	end
 	refreshKeyHints()
+	refreshFitted()
 	for _, fn in layoutListeners do
 		task.spawn(fn, L)
 	end
@@ -816,6 +901,22 @@ function Ui.onLayout(fn: (any) -> ())
 	table.insert(layoutListeners, fn)
 	fn(Ui.layout)
 end
+
+-- DisplayOrder of every ScreenGui (one table; see docs/alpha/14_responsive_ui.md). Critical
+-- match info (status bar, boss banner, alerts) is above every non-modal panel; modal dialogs
+-- (results, settings) are on top. All use ScreenInsets = CoreUISafeInsets (Ui.screen).
+Ui.Layer = {
+	lobby = 1, -- ETD_Lobby
+	bottomPanels = 3, -- ETD_TowerMenu (build bar, tower panel), ETD_MonsterCard
+	tips = 4, -- ETD_Tips (first-match tip card)
+	pointer = 5, -- ETD_Pointer (InputController tooltip)
+	hud = 6, -- ETD_Hud (status bar, action buttons, docks / drawer, alerts, toasts)
+	info = 7, -- ETD_BossBar (boss HP banner)
+	results = 10, -- ETD_Results (modal)
+	settings = 20, -- ETD_Settings (modal)
+}
+-- ZIndex inside ETD_Hud's root (ZIndexBehavior.Sibling): docks below toasts below info.
+Ui.HudZ = { dock = 1, toast = 3, banner = 4, info = 6 }
 
 -- Returns (screenGui, root). Build everything inside `root` in design pixels.
 function Ui.screen(name: string, displayOrder: number?): (ScreenGui, Frame)
