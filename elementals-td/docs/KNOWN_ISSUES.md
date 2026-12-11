@@ -1,4 +1,4 @@
-# Known issues and limitations (9 Dec 2026)
+# Known issues and limitations (11 Dec 2026)
 
 Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixed items are listed at the bottom.
 
@@ -18,6 +18,22 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 | QA F-M2 | Heal aura / chain / splash now use spatial buckets, but the worst case (hundreds of monsters inside one 5×5 area) is still quadratic. Not profiled. | Studio stress test with the MicroProfiler. |
 | QA F-M1 | A rostered player who reaches the match server after the start (after the 30 s roster wait) is sent back to a lobby; they got an `aborted` result. | Accepted trade-off for a correct ranked flag. |
 | — | 12 minor review items (edge panning dead code, juggle limit vs. legitimate mid-wave rebuilding, farmable solo wins, client-relayed teleport fallback, …). | See REVIEW.md "Minor". |
+
+## Alpha update rc1 (11 Dec, static QA – see docs/alpha/QA_ALPHA.md)
+0 Blocker, 0 Major. Nothing run in Studio. Fixed by the lead after QA: MN-A, MN-B, MN-C.
+
+| ID | Issue | Status |
+|---|---|---|
+| QA MN-D | Settings (incl. `matchTipsSeen`) are saved by autosave / on leave only; a server crash can lose them. | Accepted for alpha (settings only, never results). |
+| QA MN-E | Safe-area inset may be counted twice on notched phones (tap offset). | Needs a device test; one-line fix (drop `+ inset` in `guiOrigin`). |
+| QA MN-F | Camera does not re-fit when the phone drawer opens/closes. | Minor; post-test. |
+| QA MN-G | Welded monster rigs may jitter when posed (old MN-2). | Check in Studio. |
+| QA MN-H | Attack effects still drawn while the own board is off screen. | Minor perf. |
+| QA MN-I | Reconnect recheck can bounce a player once into a dead solo match. | Minor; post-test. |
+| T5 | Balance still outside 45–55 %: all-four mix 73 %, Air 37 % vs all builds; Water 28 % in offence mirrors; offence weak in 4–10 FFA. | Values only this round; logic proposals await the owner. |
+| T7 | Adjacent AI levels win 94–100 % against each other; Normal→Hard may feel steep. | Playtest. |
+| T8 | 20 audio files not uploaded: those slots are silent. Mix not heard by anyone. | Owner upload + listening pass. |
+| T9 | After v3 has written prod data, prod must not be rolled back to a v2 build (it would load read-only). | Rollout rule. |
 
 ## Playtest 2 (10 Dec, owner, Studio, version 0af5cb3)
 91/91 tests passed. Walkable lobby, pad join toast and new in-match visuals confirmed working by the owner.

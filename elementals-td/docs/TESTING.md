@@ -57,6 +57,9 @@ A playtester asked to see several upcoming waves instead of only the next one. F
 * After a wave starts every row shifts by one and the new next wave matches the row that was shown for it (once the seed is sent: same monsters and counts as the spawned wave).
 * No box glyphs in the rows (only ASCII/Latin-1 text, emoji, Frame icons).
 
+## Alpha update rc1 (11 Dec) – what was actually run
+Run here (no Luau/Roblox runtime available): block lint 71 files 0 problems; `gen_golden.py` no diff; JSON validity; glyph scan 0 forbidden chars in user strings; Locale coverage; cross-module API resolution; Remotes validator check; snapshot codec hand-trace; audio file validation; Python balance sim (T5, 3 209 + 1 152 matches) and AI ladder sim (T7). **Not run:** the 141 Luau spec cases (15 files) – first run must be in Studio (expected `[tests] 15 spec files, 141 passed, 0 failed`); everything visual, multiplayer, live DataStore and device behaviour. Prioritised Studio/device list: `docs/alpha/QA_ALPHA.md` and `docs/alpha/TESTGUIDE_DA.md`.
+
 ## Studio run log
 
 | Date | Version | Result | By |
