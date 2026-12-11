@@ -599,3 +599,6 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 ## 2026-12-11 – Screenshots godkendt; G7 klargjort
 - Ejer godkendte billedpakken som leveret (inkl. FC Sommer og lavere opløsning på 1 og 2). Status: **GODKENDT**.
 - Fil 50: G7-tjekliste med 11 skærmbilleder og H-vejledning. H kræver Claude-GO og ejerens særskilte ja. Status: **AFVENTER EJER**.
+
+## 2026-12-11 aften – Gamle 6 screenshots i kladden
+- Ejer spurgte, om de eksisterende 6 billeder kan bruges, fordi ASC ikke tillader ændringer, mens versionen ligger i kladden. Claude har ikke set de 6 billeder. Ejeren betegnede tidligere ét billede som et misvisende stadionbillede, og det er en reel afvisningsrisiko efter 2.3.3/2.3.7. Afgørelse udskudt til billederne og G7-skærmbillederne er set. Status: **AFVENTER EJER**.
