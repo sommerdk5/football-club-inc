@@ -30,3 +30,18 @@ Nr. 1 erstatter "From one pitch to a packed stadium", fordi billedet skal vise d
 3. **Ejeren:** godkender eller beder om rettelser. Først derefter uploades der i G6.
 
 ☐ ejeren: godkender plan, farver og overskrifter / ønsker ændringer.
+
+## Leverance 11.12 – status: AFVENTER EJERENS GODKENDELSE
+- Kilde: ejerens zip med 8 originaler i den ønskede rækkefølge. De blev kun skaleret, uden beskæring eller retouchering af spillets UI.
+- Overskrifter (ejerens valg, erstatter tabellen ovenfor): BUILD YOUR FOOTBALL EMPIRE · GROW YOUR CLUB · DEVELOP YOUR OWN TALENT · BUILD YOUR DREAM SQUAD · CLIMB 20 DIVISIONS · EXPAND YOUR STADIUM · COMPETE FOR GLORY · CREATE YOUR LEGACY. Sidste ord står i guld. Over hver overskrift står "FOOTBALL CLUB INC.".
+- Output: 8 × 1320 × 2868 og 8 × 1206 × 2622, PNG, RGB uden alfakanal, alle under 3 MB. Renderet med `screenshots/render.js` (Playwright, Inter Display).
+- QA bestået for alle 16 filer:
+  - mål og farvetilstand er korrekte;
+  - intet "Test Ad", "Apple Sandbox", "Confirm test purchase", "Load test save" eller Settings-skærm er synligt;
+  - der vises ingen App Store-priser, kun spillets egen valuta.
+- **Afvigelse:** original 1 og 2 er kun 707 × 1536 JPEG (komprimeret ved overførsel). I rammen er de opskaleret ca. 1,35× og fremstår lidt blødere end 3–8, men er læsbare. Anbefaling: send de originale 1320 × 2868-filer af 1 og 2, så laves de om på 1 minut.
+- Bemærkninger til ejerens vurdering:
+  - klubnavnet "FC Sommer" er synligt på 1, 3, 4, 6 og 8;
+  - spillernavnene er genereret af spillet;
+  - statuslinjen viser 21.27–21.32, lydløs og 49 % batteri;
+  - billede 3 viser en "up to $175"-mærkat ved tab-baren, og billede 4 har en halvt skjult nederste række. Begge dele er ægte UI.
