@@ -163,7 +163,7 @@ local function showTooltip(p: any)
 	local L = Ui.layout
 	local s = L.scale
 	-- Touch: above the finger (a finger covers ~45 real px below and around the contact point).
-	local lift = if L.touch then 46 + math.ceil(30 / s) else 46
+	local lift = if L.tap or L.touch then 46 + math.ceil(30 / s) else 46
 	local w = tooltip.AbsoluteSize.X / s
 	local x = math.clamp(gui.X / s + 18, 8, math.max(8, L.width - 8 - w))
 	local y = math.max(8, gui.Y / s - lift)
@@ -303,6 +303,12 @@ function InputController.touchConfirm(): boolean
 		return true
 	elseif v == "off" then
 		return false
+	end
+	-- Auto: on for phones. The UI's layout class (safe area, Ui.layout.phone) when it exists,
+	-- else Quality's viewport rule (both agree on every device in the UI device audit).
+	local L = Ui.layout
+	if L and L.class ~= nil then
+		return L.phone == true
 	end
 	return Quality.isPhone()
 end

@@ -250,7 +250,7 @@ local function fillLayout(): boolean
 	if L.class ~= nil then
 		return L.class == "phone" or L.class == "tablet"
 	end
-	return L.compact == true or L.touch == true
+	return L.compact == true or L.tap == true or L.touch == true
 end
 
 -- Camera distance for focusing board `slot` (see header): phone and tablet layouts get the
@@ -521,7 +521,7 @@ function CameraController.start(c)
 	if Ui and type(Ui.onLayout) == "function" then
 		local lastKey: string? = nil
 		Ui.onLayout(function(L)
-			local key = string.format("%s|%d|%d|%s", tostring(L.class), math.floor(L.width), math.floor(L.height), tostring(L.compact))
+			local key = string.format("%s|%d|%d", tostring(L.class), math.floor(L.width), math.floor(L.height))
 			local changed = lastKey ~= nil and key ~= lastKey
 			lastKey = key
 			if changed then
