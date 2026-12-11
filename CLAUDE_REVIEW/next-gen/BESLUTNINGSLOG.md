@@ -591,3 +591,7 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Tabel v3 med Tracking = No: **GODKENDT** af ejeren, med accepteret restusikkerhed om Googles interne databehandling.
 - Build 10 bevares uden ATT og kun med ikke-personaliserede annoncer. Ingen ny build.
 - Publisher first-party ID: **UDSKUDT** til vurdering i 2.0.1.
+
+## 2026-12-11 – Screenshot-pakke leveret
+- 8 × 2 størrelser lavet af ejerens originaler efter fil 49 (kun skalering, intet UI ændret). QA bestået. Original 1 og 2 er lavopløst (707×1536), så de anbefales erstattet. Status: **AFVENTER EJER**.
+- ASC-status ifølge ejeren: build 10 tilknyttet, 6 IAP Ready for Review, udkastet har 7 elementer, intet indsendt.
