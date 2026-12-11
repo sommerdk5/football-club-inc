@@ -204,7 +204,7 @@ return {
 	TIP_GOT_IT = "Got it",
 	TIP_SKIP_ALL = "Skip tips",
 	TIP_BUILD = "Pick an element at the bottom (or press 1-4), then click a cell on your board to build a tower. You start with gold for 10 towers.",
-	TIP_BUILD_TOUCH = "Tap an element at the bottom, then tap a cell on your board to build a tower. You start with gold for 10 towers.",
+	TIP_BUILD_TOUCH = "Tap an element at the bottom, then tap a cell on your board to build a tower (tap it again to confirm if asked). You start with gold for 10 towers.",
 	TIP_MAZE = "Towers ARE the maze. Monsters walk the shortest path from the top gap to the bottom gap - make it long! You can never block it completely.",
 	TIP_ROW = "Faster: hold the mouse button and drag to build a whole row of towers at once.",
 	TIP_ROW_TOUCH = "Faster: turn on Row, then drag one finger to build a whole row. Two fingers move the camera.",

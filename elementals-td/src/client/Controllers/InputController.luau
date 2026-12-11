@@ -385,7 +385,7 @@ local function onLongPress(rec: TouchRec)
 		return
 	end
 	if building and x and y then
-		-- Hold on an empty cell in build mode: aim there (release = place or arm).
+		-- Hold on an empty cell in build mode: aim there (release = arm; a tap then builds).
 		gesture = if S.rowMode then "row" else "aim"
 		gestureStart = { x, y }
 		rowEnd = { x, y }
@@ -516,6 +516,7 @@ local function onTouchEnded(input: InputObject)
 						arm({ x, y })
 					end
 				else
+					armed = nil -- a long press may have armed a cell; a plain tap builds where tapped
 					place(x, y)
 				end
 			elseif armed then
@@ -525,14 +526,13 @@ local function onTouchEnded(input: InputObject)
 			tapWorld(pos + GuiService:GetGuiInset(), x, y, true)
 		end
 	elseif g == "aim" then
+		-- A long press never builds (QA MN-C): releasing it always arms the cell, even with
+		-- confirm-to-place off; a following tap on the same cell builds.
 		if current and current.okCount > 0 and x and y then
-			if confirm then
-				arm({ x, y })
-				gestureStart = nil
-				rowEnd = nil
-				return
-			end
-			place(x, y)
+			arm({ x, y })
+			gestureStart = nil
+			rowEnd = nil
+			return
 		end
 	elseif g == "row" then
 		local finish = if x and y then { x, y } else rowEnd

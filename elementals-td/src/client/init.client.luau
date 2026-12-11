@@ -46,6 +46,12 @@ end
 ctx.State.on("notify", function(n)
 	if type(n) == "table" and n.key == "RETURNED_TO_LOBBY" and ctx.State.mode == "match" then
 		ctx.State.leaveMatch()
+		-- The HUD hides with the match screen, so repeat the notice in the lobby (QA MN-A).
+		task.defer(function()
+			if ctx.LobbyUI and ctx.LobbyUI.toast then
+				ctx.LobbyUI.toast(ctx.Ui.t(n.key, n.params))
+			end
+		end)
 	end
 end)
 
