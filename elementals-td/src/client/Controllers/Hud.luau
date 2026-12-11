@@ -667,10 +667,9 @@ end
 
 -- ===== toasts / banners ==================================================================
 
-function Hud.toast(text: string, kind: string?): TextLabel
+function Hud.toast(text: string, kind: string?)
 	local t = Ui.toast(toastList, text, kind)
 	Ui.fitText(t, Ui.Type.button)
-	return t -- [JUICE] callers may animate it (existing callers ignore the result)
 end
 
 -- Toast with one action button (e.g. "Watch" after sending an attack). Stays `seconds` (6).
@@ -713,30 +712,17 @@ function Hud.actionToast(text: string, buttonText: string, onClick: () -> (), se
 	end)
 end
 
--- `style` ([JUICE], optional): "wave" or "boss" plays the animated wave banner (Juice.banner):
--- bounce in, hold, fade out within `seconds`; nil = plain banner as before.
-function Hud.banner(text: string, color: Color3?, seconds: number?, style: string?)
+function Hud.banner(text: string, color: Color3?, seconds: number?)
 	banner.Text = text
 	banner.TextColor3 = color or Ui.Theme.text
-	banner.TextTransparency = 0
 	banner.Visible = true
 	local token = os.clock()
 	banner:SetAttribute("Token", token)
-	local juice = ctx and ctx.Juice
-	if juice and type(juice.banner) == "function" then
-		juice.banner(banner, style, seconds or 2.5)
-	end
 	task.delay(seconds or 2.5, function()
 		if banner:GetAttribute("Token") == token then
 			banner.Visible = false
 		end
 	end)
-end
-
--- [JUICE] Value label of a status chip ("gold", "income", "lives", "wave", "timer") for feedback
--- animations (number bump, flash); nil before the HUD started. Callers must not move or resize it.
-function Hud.statChip(key: string): TextLabel?
-	return chips[key]
 end
 
 -- ===== top bar ===========================================================================
@@ -843,11 +829,10 @@ end
 local function onEvent(ev: any)
 	local S = ctx.State
 	if ev.t == "waveStarted" then
-		-- [JUICE] animated banner: "WAVE 12" (~1.3 s) / red "BOSS WAVE!" (~1.5 s, gentle shake).
 		if ev.isBoss then
-			Hud.banner(Ui.t("JUICE_BOSS_WAVE", nil, Ui.t("BOSS_WAVE")), Ui.Theme.bad, 1.5, "boss")
+			Hud.banner(Ui.t("BOSS_WAVE"), Ui.Theme.bad, 3)
 		else
-			Hud.banner(Ui.t("JUICE_WAVE", { n = ev.wave }, Ui.t("WAVE") .. " " .. tostring(ev.wave)), Ui.Theme.text, 1.3, "wave")
+			Hud.banner(Ui.t("WAVE") .. " " .. tostring(ev.wave), Ui.Theme.text, 1.6)
 		end
 		ctx.Audio.onWaveStarted(ev.isBoss == true)
 	elseif ev.t == "incomingAttack" then
@@ -858,9 +843,6 @@ local function onEvent(ev: any)
 			attackPulse:Cancel()
 			attackPill.BackgroundColor3 = Ui.Theme.alertBg
 			attackPulse:Play()
-		end
-		if ctx.Juice and type(ctx.Juice.whoosh) == "function" then
-			ctx.Juice.whoosh(attackPill, true) -- [JUICE] small wind icon sweeping across the pill
 		end
 		ctx.Audio.play("attack_incoming")
 	elseif ev.t == "attackSent" then

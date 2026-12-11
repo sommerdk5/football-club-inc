@@ -332,36 +332,13 @@ function CameraController.focusMine(instant: boolean?)
 	CameraController.focusSlot(State.mySlot(), instant)
 end
 
--- [JUICE] Gentle camera shake (boss wave): a decaying sideways / vertical wobble added to the
--- camera position only (focus, framing and picking state are untouched). Callers respect the
--- "Reduce motion" setting (Juice); duration and amplitude are clamped small.
-local shakeAt = 0
-local shakeDur = 0
-local shakeAmp = 0
-
-function CameraController.shake(duration: number, amplitude: number)
-	shakeAt = os.clock()
-	shakeDur = math.clamp(duration, 0.05, 0.5)
-	shakeAmp = math.clamp(amplitude, 0, 0.012) -- fraction of the camera distance
-end
-
 local function apply()
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
 	end
 	local offset = Vector3.new(0, math.sin(PITCH), math.cos(PITCH)) * dist
-	local cf = CFrame.lookAt(focus + offset, focus)
-	if shakeDur > 0 then
-		local t = os.clock() - shakeAt
-		if t >= shakeDur then
-			shakeDur = 0
-		else
-			local a = shakeAmp * dist * (1 - t / shakeDur)
-			cf += cf.RightVector * (math.sin(t * 61) * a) + cf.UpVector * (math.sin(t * 47 + 1.3) * a * 0.7)
-		end
-	end
-	cam.CFrame = cf
+	cam.CFrame = CFrame.lookAt(focus + offset, focus)
 end
 
 -- REVIEW m1: GetGuiObjectsAtPosition also returns the full-screen transparent "Root" frames of

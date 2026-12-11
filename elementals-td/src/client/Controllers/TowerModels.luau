@@ -40,8 +40,6 @@
 -- rotate in the ring plane, Fire core flickers (Transparency only), Water drop / halo / flowing
 -- ring bob, Earth L10 gem floats and turns. Each tower has its own phase.
 -- Level-up: a rising ring (ElementFx.levelUp; gold double ring at the milestones 5 and 10).
--- [JUICE] TowerModels.pop(key, "grow" | "punch"): build pop 0 -> 1.15 -> 1 and upgrade punch,
--- stepped by TowerModels.stepPops (BoardRenderer frame loop); at most 8 at once, never on low.
 -- Low quality: a reduced variant of at most 6 parts (core silhouette only, no head, no
 -- transparency, plain materials except the Neon accent, no idle animation, tier plinth colours
 -- kept).
@@ -102,17 +100,6 @@ local bulkParts: { BasePart } = {}
 local bulkCFs: { CFrame } = {}
 local bulkCount = 0
 local lastIdle = 0
-
--- [JUICE] Build pop (0 -> 1.15 -> 1) and upgrade punch (1 -> 1.12 -> 1) of full models. The pose
--- is written absolutely from the handle's piece list (h.list) scaled about the cell centre, so
--- nothing accumulates: the last frame writes exactly the applyLevel pose. Capped at POP_MAX
--- models; a popping model is skipped by the idle animation and the recoil.
-local POP_GROW, POP_PUNCH = 1, 2
-local POP_DUR = { 0.38, 0.28 }
-local POP_MAX = 8
-local popList: { any } = {}
-local popCount = 0
-local PLINTH_SIZE = Vector3.new(PLINTH_W, PLINTH_H, PLINTH_W)
 
 local function part(parent: Instance?, shape: Enum.PartType, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -499,9 +486,7 @@ local function build(element: string): any
 		head = nil, headOffset = CFrame.identity, headTip = 0, muzzleY = 0, aimRot = AIM_DEFAULT,
 		-- idle animation (parallel arrays reused across level changes) and recoil
 		slot = 0, phase = 0, iN = 0, iMoves = 0, iPart = {}, iKind = {}, iY = {}, iRel = {}, iAmp = {}, iPh = {},
-		kickAt = 0, kicking = false, tier = 0,
-		-- [JUICE] pop / punch: current piece list + head size, pop state
-		list = nil, headSize = nil, popping = false, popKind = 0, popAt = 0 }
+		kickAt = 0, kicking = false, tier = 0 }
 
 	local plinth = part(model, PT.Block, V(PLINTH_W, PLINTH_H, PLINTH_W), PARK * PIVOT, color:Lerp(WHITE, 0.7))
 	model.PrimaryPart = plinth
@@ -672,7 +657,6 @@ function TowerModels.releaseFull(h: any)
 	h.key = nil
 	h.model.Parent = nil
 	h.level = nil
-	h.popAt = -1e9 -- [JUICE] a running pop ends at the next step (a reused handle is not popped)
 	if pool and #pool < FULL_POOL_MAX then
 		table.insert(pool, h)
 	else
@@ -691,7 +675,6 @@ function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 		local list, top, muzzle, head = geometry(h.element, level, lowQuality)
 		applyPieces(h, list)
 		collectIdle(h, list)
-		h.list = list -- [JUICE] pop / punch scale this pose
 		h.muzzleY = muzzle
 		if head then
 			local hp = h.head
@@ -702,7 +685,6 @@ function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 				hp.Shape = head.shape
 			end
 			hp.Size = head.size
-			h.headSize = head.size -- [JUICE]
 			hp.Color = head.color
 			hp.Material = head.material
 			h.headOffset = head.cf
@@ -784,7 +766,7 @@ function TowerModels.animate(now: number, focusSlot: number?, idleOn: boolean?)
 		local h = kickList[i]
 		local hp = h.head
 		local u = (now - h.kickAt) / KICK_T
-		local live = h.level ~= nil and hp ~= nil and hp.Parent ~= nil and not lowQuality and not h.popping
+		local live = h.level ~= nil and hp ~= nil and hp.Parent ~= nil and not lowQuality
 		if live then
 			local pivot = h.cf * CFrame.new(0, h.muzzleY, 0)
 			if u >= 1 then
@@ -810,7 +792,7 @@ function TowerModels.animate(now: number, focusSlot: number?, idleOn: boolean?)
 	local n = 0
 	for _, h in active do
 		local k = h.iN
-		if k > 0 and h.slot == focusSlot and h.level ~= nil and not h.low and not h.popping and n + h.iMoves <= IDLE_MAX then
+		if k > 0 and h.slot == focusSlot and h.level ~= nil and not h.low and n + h.iMoves <= IDLE_MAX then
 			local ph = h.phase
 			local spinBase: CFrame? = nil
 			for j = 1, k do
@@ -846,106 +828,6 @@ function TowerModels.animate(now: number, focusSlot: number?, idleOn: boolean?)
 	bulkCount = n
 	if n > 0 then
 		workspace:BulkMoveTo(bulkParts, bulkCFs, Enum.BulkMoveMode.FireCFrameChanged)
-	end
-end
-
--- ===== [JUICE] build pop / upgrade punch ===================================================
-
--- Scale factor of a pop at progress u (0..1).
-local function popScale(kind: number, u: number): number
-	if kind == POP_GROW then
-		if u < 0.55 then
-			local t = u / 0.55
-			return 0.05 + 1.1 * (1 - (1 - t) * (1 - t)) -- 0.05 -> 1.15, ease out
-		end
-		local t = (u - 0.55) / 0.45
-		return 1.15 - 0.15 * (t * t * (3 - 2 * t)) -- settle 1.15 -> 1
-	end
-	return 1 + 0.12 * math.sin(math.pi * math.min(1, u * 1.25)) * (1 - u * 0.3)
-end
-
--- Writes the model's pose scaled by k about the cell centre (k = 1 is exactly applyLevel's pose).
--- No tables; only the CFrame / Vector3 values of the written parts.
-local function poseScaled(h: any, k: number)
-	local cf = h.cf
-	h.plinth.Size = PLINTH_SIZE * k
-	h.plinth.CFrame = cf * CFrame.new(0, PLINTH_H * 0.5 * k, 0)
-	local list = h.list
-	if list then
-		local parts = h.parts
-		for i, s in list do
-			local p = parts[i]
-			if p then
-				local c = s.cf
-				p.Size = s.size * k
-				p.CFrame = if k == 1 then cf * c else cf * (CFrame.new(c.Position * k) * c.Rotation)
-			end
-		end
-	end
-	local hp = h.head
-	if hp and hp.Parent ~= nil and h.headSize then
-		local o = h.headOffset
-		hp.Size = h.headSize * k
-		if k == 1 then
-			hp.CFrame = cf * CFrame.new(0, h.muzzleY, 0) * h.aimRot * o
-		else
-			hp.CFrame = cf * CFrame.new(0, h.muzzleY * k, 0) * h.aimRot * (CFrame.new(o.Position * k) * o.Rotation)
-		end
-	end
-end
-
-local function stopPop(i: number, restore: boolean)
-	local h = popList[i]
-	h.popping = false
-	if restore then
-		poseScaled(h, 1)
-	else
-		h.plinth.Size = PLINTH_SIZE -- released mid-pop: acquireFull / applyLevel rewrite the rest
-	end
-	popList[i] = popList[popCount]
-	popList[popCount] = nil
-	popCount -= 1
-end
-
--- Starts a build pop ("grow") or upgrade punch ("punch") on the full model of a cell
--- (TowerModels.cellKey). No-op in low quality, for proxies and beyond POP_MAX concurrent pops.
--- Returns true if it started. Cosmetic only.
-function TowerModels.pop(key: number, kind: string): boolean
-	local h = active[key]
-	if lowQuality or not h or h.level == nil or h.low then
-		return false
-	end
-	local k = if kind == "grow" then POP_GROW else POP_PUNCH
-	if not h.popping then
-		if popCount >= POP_MAX then
-			return false
-		end
-		popCount += 1
-		popList[popCount] = h
-		h.popping = true
-	end
-	h.popKind = k
-	h.popAt = os.clock()
-	poseScaled(h, popScale(k, 0)) -- no full-size frame before the first step
-	return true
-end
-
--- Per-frame pop step (BoardRenderer's frame loop). Cheap when nothing pops.
-function TowerModels.stepPops(now: number)
-	local i = 1
-	while i <= popCount do
-		local h = popList[i]
-		if h.level == nil or h.key == nil or lowQuality or h.low then
-			stopPop(i, h.level ~= nil and not lowQuality and not h.low)
-		else
-			local u = (now - h.popAt) / POP_DUR[h.popKind]
-			if u >= 1 then
-				stopPop(i, true)
-			else
-				poseScaled(h, popScale(h.popKind, u))
-				i += 1
-			end
-		end
 	end
 end
 

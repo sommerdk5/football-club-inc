@@ -935,7 +935,6 @@ end
 -- (results, settings) are on top. All use ScreenInsets = CoreUISafeInsets (Ui.screen).
 Ui.Layer = {
 	lobby = 1, -- ETD_Lobby
-	juice = 2, -- [JUICE] ETD_Juice (coins, life-lost vignette, damage numbers): below every panel / HUD
 	bottomPanels = 3, -- ETD_TowerMenu (build bar, tower panel), ETD_MonsterCard
 	tips = 4, -- ETD_Tips (first-match tip card)
 	pointer = 5, -- ETD_Pointer (InputController tooltip)
