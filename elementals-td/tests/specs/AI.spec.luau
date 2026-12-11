@@ -93,20 +93,11 @@ return function(T)
 					m.waveIndex = w
 					local id = AI._test.pickMonster(ai, m, "p1", "p2")
 					local def = H.Config.monsterById[id]
-					if ai.p.monsterPolicy == "counter" or ai.p.monsterPolicy == "smart" then
+					if ai.p.monsterPolicy == "counter" then
 						expect(def.specials.regenPerSec == nil or def.specials.burnImmune == true).toBeTruthy()
 					end
 				end
 			end
-		end)
-
-		it("smart sends pick the monster that the target's towers hurt least", function()
-			-- vs a pure Water maze: Water towers are strong vs Fire and weak vs Earth monsters
-			local f = AI._test.towerFactor
-			expect(f("Water", H.Config.monsterById.earth_elemental)).toBeLessThan(f("Water", H.Config.monsterById.fire_elemental))
-			-- regenerators are worse than neutral vs Fire towers; burn-immune ones are better
-			expect(f("Fire", H.Config.monsterById.regenerator)).toBeGreaterThan(1)
-			expect(f("Fire", H.Config.monsterById.fire_elemental)).toBeLessThan(f("Fire", H.Config.monsterById.grunt))
 		end)
 
 		it("lower difficulties act less often than higher ones (decision speed, not stats)", function()

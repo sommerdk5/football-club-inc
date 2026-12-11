@@ -3,8 +3,8 @@
   * solo survival per difficulty,
   * a 1v1 round robin between all six difficulties (both seats, several seeds),
   * 1v1 matches of every difficulty against two human stand-ins:
-      - "NOVICE": a new player (loose maze built row by row, two elements, random upgrades,
-        rare random sends, slow and sometimes distracted) - Beginner should lose to it;
+      - "NOVICE": a new player (a loose maze that follows the monster route, two elements, random
+        upgrades to L4, rare random sends, slow and sometimes distracted) - Beginner should lose to it;
       - "STRONG": a strong human (the "balanced" strategy: tight maze, all four elements,
         focused upgrades, 30 % of income on timed pushes at the weakest) - Legendary should beat it,
   * a 1+9 "solo vs AI" match (a human stand-in + 9 AIs; ends when the human falls), and
@@ -42,7 +42,7 @@ def novice_profile():
     """Stand-in for a new player (hypothesis, not measured on real players)."""
     return profiles.make(
         thinkInterval=1.0, actionsPerThink=1, lookahead=2, hesitate=0.2,
-        templates=["loose_rows"], elementMode="cycle", elements=["Fire", "Water"],
+        templates=["loose_wallwise"], elementMode="cycle", elements=["Fire", "Water"],
         upgradeMode="random", maxUpgradeLevel=4, upgradeShare=0.15, upgradeStartWave=6,
         sendShare=0.05, sendStartWave=8, sendChunk=1, sendTiming="stream", burstPerWave=0,
         monsterPolicy="random", targetPolicy="random",

@@ -23,6 +23,7 @@ CMD_BURST = 30
 DEFAULTS = dict(
     hesitate=0.0,         # chance per think to do nothing at all (slow / distracted player)
     upgradeElementAware=False,  # "focus" upgrades weigh the tower's element vs the coming threat
+    maxTowers=0,          # stop building after this many towers (0 = whole template)
 )
 
 
@@ -91,17 +92,14 @@ class AI:
         if mode == "single":
             return self.element
         els = p["elements"]
-        if mode == "counter" or mode == "adaptive":
-            # counter: the public next wave only. adaptive: next wave + sent monsters on our board.
-            if mode == "adaptive":
-                weight = self._threat(match, board)
-            else:
-                wave = match.next_wave()
-                weight = {}
-                for g in wave["groups"]:
-                    d = CFG.monsterById[g["id"]]
-                    if d["element"] != "Neutral":
-                        weight[d["element"]] = weight.get(d["element"], 0) + d["hp"] * g["count"]
+        if mode == "counter":
+            # Next wave is public (Decision 64): build the element that is strong vs its main element.
+            wave = match.next_wave()
+            weight = {}
+            for g in wave["groups"]:
+                d = CFG.monsterById[g["id"]]
+                if d["element"] != "Neutral":
+                    weight[d["element"]] = weight.get(d["element"], 0) + d["hp"] * g["count"]
             bestEl, bestW = None, 0
             for el in CFG.Elements["elements"]:
                 w = weight.get(el, 0)
@@ -204,7 +202,8 @@ class AI:
         return False
 
     def _templateDone(self, board):
-        return self.firstFree > len(self.cells)
+        cap = _opt(self.p, "maxTowers")
+        return self.firstFree > len(self.cells) or (cap > 0 and len(board.towers) >= cap)
 
     def _pickTarget(self, match, pid):
         pol = self.p["targetPolicy"]
@@ -215,7 +214,9 @@ class AI:
             return "ALL"
         if pol == "random":
             return opp[self.rng.range(1, len(opp)) - 1]
-        best, bestKey = None, None
+        # Exact ties (e.g. everyone at full lives and start income) are broken by the seeded rng,
+        # not by seat order, so bots do not all pick the first seat (usually the host).
+        tied, bestKey = [], None
         for q in opp:
             b = match.players[q].board
             if pol == "weakest":
@@ -223,8 +224,12 @@ class AI:
             else:  # leader
                 key = (b.income, b.lives)
             if bestKey is None or key > bestKey:
-                best, bestKey = q, key
-        return best
+                tied, bestKey = [q], key
+            elif key == bestKey:
+                tied.append(q)
+        if len(tied) > 1:
+            return tied[self.rng.range(1, len(tied)) - 1]
+        return tied[0]
 
     def _pool(self, match):
         # sendPlan: list of {fromWave, pool}; the last entry whose fromWave <= current wave applies.
@@ -238,27 +243,6 @@ class AI:
     def _regenWasted(d):
         # Fire towers burn, and a burning monster does not regenerate (Board status step).
         return bool(d["specials"].get("regenPerSec")) and not d["specials"].get("burnImmune")
-
-    @staticmethod
-    def _towerFactor(t_el, d):
-        """How hard a tower of element t_el hits monster d, relative to a plain neutral hit
-        (element multiplier adjusted for the specials that matter against that tower)."""
-        f = element_mult(t_el, d["element"])
-        sp = d["specials"]
-        if t_el == "Fire":
-            if sp.get("burnImmune"):
-                f *= 0.9
-            elif sp.get("regenPerSec"):
-                f *= 1.15  # its regeneration is switched off while it burns
-        elif t_el == "Water":
-            if sp.get("slowImmune"):
-                f *= 0.85
-            elif sp.get("slowResist"):
-                f *= 1 - 0.3 * sp["slowResist"]
-        elif t_el == "Earth":
-            if d["armor"] >= 3:
-                f *= 1.1  # armour pierce makes heavy armour less useful
-        return f
 
     def _pickMonster(self, match, pid, target):
         p = self.p
@@ -286,29 +270,6 @@ class AI:
                     if CFG.Elements["beats"].get(d["element"]) == top and not (
                             top == "Fire" and self._regenWasted(d)):
                         return mid
-        if pol == "smart":
-            # Score every pool monster against the target's towers, weighted by tower level
-            # (placements and levels are public); lowest expected damage taken wins, pool order
-            # breaks ties. "ALL" scores against every opponent's towers together.
-            lv = {}
-            targets = [q for q in match.alive_players() if q != pid] if target == "ALL" else [target]
-            for q in targets:
-                for t in match.players[q].board.towers:
-                    lv[t.element] = lv.get(t.element, 0) + t.level
-            tot = sum(lv.values())
-            if tot > 0:
-                best, bestF = None, None
-                for mid in pool:
-                    d = CFG.monsterById[mid]
-                    f = 0
-                    for el in CFG.Elements["elements"]:
-                        n = lv.get(el, 0)
-                        if n > 0:
-                            f += n * self._towerFactor(el, d)
-                    f = f / tot
-                    if bestF is None or f < bestF - 1e-9:
-                        best, bestF = mid, f
-                return best
         return pool[0]
 
     # --------------------------------------------------------------------- main loop

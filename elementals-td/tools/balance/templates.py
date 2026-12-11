@@ -173,42 +173,53 @@ ALL_EL = ["Fire", "Water", "Earth", "Air"]
 
 
 def difficulties():
+    # Alpha (Track 7) ladder. Every level is the next one up with a few decisions made worse:
+    #   Legendary: tight wall-wise maze, all four elements, focused upgrades that weigh the tower's
+    #              element against the coming threat (next wave + sends on its board), counter sends
+    #              (never Regenerators at a Fire maze) at the weakest, 40 % of income on attack.
+    #   Expert:    same maze, upgrades capped at L8, 30 % on attack, a bit slower.
+    #   Hard:      same maze, upgrades blind to the threat, 25 % on attack, slower again.
+    #   Normal:    medium maze, two elements, spread upgrades, rotating sends, rarely hesitates.
+    #   Easy:      loose maze, one element, spread upgrades to L5, random sends, hesitates 10 %.
+    #   Beginner:  no maze (lines), stops building at 40 towers, one element, random upgrades to
+    #              L3, rare random sends, hesitates 30 % (beatable by a new player).
+    # optional fields: hesitate (chance per think to do nothing), upgradeElementAware, maxTowers.
     common = dict(lookahead=12, sendWindow=3, maxUpgradeLevel=10, panicSeconds=0, burstPerWave=0,
-                  sendTiming="wave", upgradeStartWave=3)
+                  sendTiming="wave", upgradeStartWave=3, hesitate=0, upgradeElementAware=False, maxTowers=0)
     d = {
-        "Beginner": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=2, templates=["lines"],
+        "Beginner": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=2, templates=["lines"], hesitate=0.3, maxTowers=40,
                          elementMode="single", elements=ALL_EL,
                          upgradeMode="random", maxUpgradeLevel=3, upgradeShare=0.1, upgradeStartWave=8,
                          sendShare=0.05, sendStartWave=10, sendChunk=1, sendTiming="stream",
                          sendPlan=[dict(fromWave=1, pool=CHEAP)], monsterPolicy="random", targetPolicy="random"),
-        "Easy": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=4, templates=["loose_wallwise"],
+        "Easy": dict(thinkInterval=1.0, actionsPerThink=1, lookahead=4, templates=["loose_wallwise"], hesitate=0.1,
                      elementMode="single", elements=ALL_EL,
-                     upgradeMode="random", maxUpgradeLevel=5, upgradeShare=0.15, upgradeStartWave=6,
+                     upgradeMode="spread", maxUpgradeLevel=5, upgradeShare=0.15, upgradeStartWave=6,
                      sendShare=0.1, sendStartWave=6, sendChunk=5, sendTiming="stream",
                      sendPlan=[dict(fromWave=1, pool=CHEAP + ["armored", "tank"])], monsterPolicy="random",
                      targetPolicy="random"),
-        "Normal": dict(thinkInterval=0.8, actionsPerThink=2, lookahead=6, templates=["medium_wallwise"],
+        "Normal": dict(thinkInterval=0.8, actionsPerThink=2, lookahead=6, templates=["medium_wallwise"], hesitate=0.05,
                        elementMode="cycle", elements=["Fire", "Earth"],
                        upgradeMode="spread", maxUpgradeLevel=7, upgradeShare=0.25, upgradeStartWave=4,
-                       sendShare=0.15, sendStartWave=4, sendChunk=5,
+                       sendShare=0.2, sendStartWave=4, sendChunk=5,
                        sendPlan=[dict(fromWave=1, pool=["grunt", "armored"]),
                                  dict(fromWave=10, pool=["tank", "armored", "fire_elemental", "earth_elemental"]),
                                  dict(fromWave=20, pool=["tank", "crystal_beast", "storm_beast"])],
                        monsterPolicy="rotate", targetPolicy="weakest"),
-        "Hard": dict(thinkInterval=0.7, actionsPerThink=3, templates=["medium_wallwise", "tight_rows"],
+        "Hard": dict(thinkInterval=0.7, actionsPerThink=3, templates=["tight_wallwise"],
                      elementMode="cycle", elements=["Fire", "Water", "Earth", "Air"],
                      upgradeMode="focus", maxUpgradeLevel=8, upgradeShare=0.3,
-                     sendShare=0.2, sendStartWave=3, sendChunk=10, burstPerWave=10,
+                     sendShare=0.25, sendStartWave=3, sendChunk=10,
                      sendPlan=SMART_PLAN, monsterPolicy="counter", targetPolicy="weakest", panicSeconds=15),
-        "Expert": dict(thinkInterval=0.6, actionsPerThink=5, templates=["tight_wallwise", "tight_rows"],
+        "Expert": dict(thinkInterval=0.6, actionsPerThink=5, templates=["tight_wallwise"],
                        elementMode="cycle", elements=["Fire", "Water", "Earth", "Air"],
-                       upgradeMode="focus", upgradeShare=0.35,
-                       sendShare=0.25, sendStartWave=2, sendChunk=10, burstPerWave=15,
+                       upgradeMode="focus", maxUpgradeLevel=8, upgradeShare=0.35, upgradeElementAware=True,
+                       sendShare=0.3, sendStartWave=2, sendChunk=10,
                        sendPlan=SMART_PLAN, monsterPolicy="counter", targetPolicy="weakest", panicSeconds=20),
         "Legendary": dict(thinkInterval=0.5, actionsPerThink=8, templates=["tight_wallwise"],
-                          elementMode="counter", elements=["Fire", "Water", "Earth", "Air"],
-                          upgradeMode="focus", upgradeShare=0.35,
-                          sendShare=0.3, sendStartWave=1, sendChunk=10, burstPerWave=15,
+                          elementMode="cycle", elements=["Fire", "Water", "Earth", "Air"],
+                          upgradeMode="focus", maxUpgradeLevel=9, upgradeShare=0.35, upgradeElementAware=True,
+                          sendShare=0.4, sendStartWave=1, sendChunk=10,
                           sendPlan=SMART_PLAN, monsterPolicy="counter", targetPolicy="weakest", panicSeconds=20),
     }
     out = {}

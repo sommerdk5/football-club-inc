@@ -46,6 +46,7 @@ local CMD_BURST: number = Remotes.RATE.MatchCommand.burst
 local DEFAULTS: { [string]: any } = {
 	hesitate = 0, -- chance per think to do nothing at all (slow / distracted player)
 	upgradeElementAware = false, -- "focus" upgrades weigh the tower's element vs the coming threat
+	maxTowers = 0, -- stop building after this many towers (0 = whole template)
 }
 
 local function opt(p: any, k: string): any
@@ -138,19 +139,13 @@ local function elementForNewTower(self: any, match: any, board: any): string
 		return self.element
 	end
 	local els = p.elements
-	if mode == "counter" or mode == "adaptive" then
-		-- counter: the public next wave only (Decision 64). adaptive: next wave + the sent monsters
-		-- on our board. Build the element that is strong vs the main threat element.
-		local weight: { [string]: number }
-		if mode == "adaptive" then
-			weight = threatOf(self, match, board)
-		else
-			weight = {}
-			for _, g in match:nextWave().groups do
-				local def = Config.monsterById[g.id]
-				if def.element ~= "Neutral" then
-					weight[def.element] = (weight[def.element] or 0) + def.hp * g.count
-				end
+	if mode == "counter" then
+		-- The next wave is public (Decision 64): build the element that is strong vs its main element.
+		local weight: { [string]: number } = {}
+		for _, g in match:nextWave().groups do
+			local def = Config.monsterById[g.id]
+			if def.element ~= "Neutral" then
+				weight[def.element] = (weight[def.element] or 0) + def.hp * g.count
 			end
 		end
 		local bestEl: string? = nil
@@ -279,8 +274,9 @@ local function pickUpgrade(self: any, match: any, board: any): any?
 	return best
 end
 
-local function templateDone(self: any): boolean
-	return self.firstFree > #self.cells
+local function templateDone(self: any, board: any): boolean
+	local cap: number = opt(self.p, "maxTowers")
+	return self.firstFree > #self.cells or (cap > 0 and #board.towers >= cap)
 end
 
 local function tryBuild(self: any, match: any, playerId: string, board: any): boolean
@@ -331,7 +327,9 @@ local function pickTarget(self: any, match: any, playerId: string): string?
 	if pol == "random" then
 		return opp[self.rng:range(1, #opp)]
 	end
-	local best: string? = nil
+	-- Exact ties (e.g. everyone at full lives and start income) are broken by the seeded rng, not
+	-- by seat order, so bots do not all pick the first seat (usually the host).
+	local tied: { string } = {}
 	local bestA, bestB = 0, 0
 	for _, id in opp do
 		local b = match.players[id].board
@@ -341,11 +339,18 @@ local function pickTarget(self: any, match: any, playerId: string): string?
 		else -- "leader"
 			a1, a2 = b.income, b.lives
 		end
-		if not best or a1 > bestA or (a1 == bestA and a2 > bestB) then
-			best, bestA, bestB = id, a1, a2
+		if #tied == 0 or a1 > bestA or (a1 == bestA and a2 > bestB) then
+			table.clear(tied)
+			table.insert(tied, id)
+			bestA, bestB = a1, a2
+		elseif a1 == bestA and a2 == bestB then
+			table.insert(tied, id)
 		end
 	end
-	return best
+	if #tied > 1 then
+		return tied[self.rng:range(1, #tied)]
+	end
+	return tied[1]
 end
 
 -- sendPlan: list of { fromWave, pool }; the last entry whose fromWave <= current wave applies.
@@ -362,31 +367,6 @@ end
 -- Fire towers burn, and a burning monster does not regenerate (Board status step).
 local function regenWasted(def: any): boolean
 	return def.specials.regenPerSec ~= nil and not def.specials.burnImmune
-end
-
--- How hard a tower of element towerEl hits monster def, relative to a plain neutral hit (element
--- multiplier adjusted for the specials that matter against that tower).
-local function towerFactor(towerEl: string, def: any): number
-	local f = Combat.elementMult(towerEl, def.element)
-	local sp = def.specials
-	if towerEl == "Fire" then
-		if sp.burnImmune then
-			f *= 0.9
-		elseif sp.regenPerSec then
-			f *= 1.15 -- its regeneration is switched off while it burns
-		end
-	elseif towerEl == "Water" then
-		if sp.slowImmune then
-			f *= 0.85
-		elseif sp.slowResist then
-			f *= 1 - 0.3 * sp.slowResist
-		end
-	elseif towerEl == "Earth" then
-		if def.armor >= 3 then
-			f *= 1.1 -- armour pierce makes heavy armour less useful
-		end
-	end
-	return f
 end
 
 local function pickMonster(self: any, match: any, playerId: string, target: string): string
@@ -425,42 +405,6 @@ local function pickMonster(self: any, match: any, playerId: string, target: stri
 			end
 		end
 	end
-	if pol == "smart" then
-		-- Score every pool monster against the target's towers, weighted by tower level
-		-- (placements and levels are public); lowest expected damage taken wins, pool order
-		-- breaks ties. "ALL" scores against every opponent's towers together.
-		local lv: { [string]: number } = {}
-		local tot = 0
-		for _, id in match:alivePlayers() do
-			if (target == "ALL" and id ~= playerId) or id == target then
-				for _, t in match.players[id].board.towers do
-					lv[t.element] = (lv[t.element] or 0) + t.level
-					tot += t.level
-				end
-			end
-		end
-		if tot > 0 then
-			local best: string? = nil
-			local bestF = math.huge
-			for _, id in pool do
-				local def = Config.monsterById[id]
-				local f = 0
-				for _, el in Config.Elements.elements do
-					local n = lv[el] or 0
-					if n > 0 then
-						f += n * towerFactor(el, def)
-					end
-				end
-				f /= tot
-				if f < bestF - 1e-9 then
-					best, bestF = id, f
-				end
-			end
-			if best then
-				return best
-			end
-		end
-	end
 	return pool[1]
 end
 
@@ -484,7 +428,7 @@ end
 local function defend(self: any, match: any, playerId: string, board: any, reserve: number): boolean
 	local p = self.p
 	local spendable = board.gold - reserve
-	local done = templateDone(self)
+	local done = templateDone(self, board)
 	local wantUpgrade = done
 		or (
 			match.waveIndex >= p.upgradeStartWave
@@ -583,7 +527,6 @@ end
 -- Pure helpers exposed for tests/specs/AI.spec.luau only.
 AI._test = {
 	pickMonster = pickMonster,
-	towerFactor = towerFactor,
 }
 
 return AI
