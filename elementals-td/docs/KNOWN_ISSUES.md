@@ -30,6 +30,7 @@ Source: independent review (`REVIEW.md`) plus the workstreams' own reports. Fixe
 | UI-AUDIT L | Toasts can overlap a tall tower panel/build bar on phones; settings window covers the boss banner while open. | Accept. |
 | UI-TABLET-CHAT | On tablets an opened Roblox chat can overlap the left of the status bar until closed; iPad with mouse/keyboard counts as desktop. | Device test. |
 | UI-MODEL | All UI layout results are modelled from code (58 px top bar, chat 430x260, estimated text widths), not seen on devices. | Owner Device Emulator pass (TESTGUIDE_DA Del 2b). |
+| LB-ERASURE | Right-to-erasure must also `RemoveAsync(userId)` on the three ETD_LB_* stores (test and prod). | Add to the erasure procedure before public release. |
 | QA MN-D | Settings (incl. `matchTipsSeen`) are saved by autosave / on leave only; a server crash can lose them. | Accepted for alpha (settings only, never results). |
 | QA MN-E | Safe-area inset may be counted twice on notched phones (tap offset). | Needs a device test; one-line fix (drop `+ inset` in `guiOrigin`). |
 | QA MN-F | Camera does not re-fit when the phone drawer opens/closes. | Fixed in rc4 (re-fit on Hud.onFreeRectChanged unless the player moved the camera). |

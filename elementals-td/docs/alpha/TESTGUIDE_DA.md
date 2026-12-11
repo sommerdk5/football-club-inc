@@ -23,9 +23,9 @@ Afkryds hvert punkt. Skriv det ned eller tag et skærmbillede, hvis noget ser fo
 2. Kør: `.\rojo.exe build test.project.json -o Tests.rbxl`
 3. Dobbeltklik på `Tests.rbxl`, så den åbner i Studio.
 4. Tryk **Run (F8)**. Kig i **Output**.
-5. Forventet: `[tests] 15 spec files, 142 passed, 0 failed`.
+5. Forventet: `[tests] 16 spec files, 161 passed, 0 failed`.
 
-- [ ] 142 passed, 0 failed.
+- [ ] 161 passed, 0 failed.
 
 Hvis noget fejler, skal du kopiere de røde linjer og sende dem til Claude. Fortsæt ikke til del 3.
 
@@ -96,6 +96,11 @@ Punkterne a–i for hver enhed:
 - i. **Resultater:** alle tre knapper skal kunne ses.
 
 Hvis et punkt fejler, så tag et skærmbillede og skriv, hvilken enhed det var. Den fulde engelske liste står i `docs/alpha/14_responsive_ui.md` afsnit 7.
+
+**Ranglister (rc5):**
+- [ ] 🏆-knappen i lobbyen åbner panelet med tre faner: Wins, Best wave og Matches. I Studio kan listerne være tomme, og de virker kun, hvis "Enable Studio Access to API Services" er slået til.
+- [ ] Skiltet ved titlen viser top 5 i sejre, eller "ingen endnu".
+- [ ] Roblox' spillerliste viser en Wins-kolonne i lobbyen.
 
 ## Del 3 – Læg den ind i det rigtige spil (kun når del 1 og 2 er godkendt)
 
