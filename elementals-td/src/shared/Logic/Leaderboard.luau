@@ -56,14 +56,17 @@ function Leaderboard.valueFor(board: string, stats: any): number
 	return whole(stats[field])
 end
 
--- Boards that need a write: value > 0 and different from what this server last wrote for the
--- player (`written[board]`, nil = nothing written this session). Returns { { board, value } }
--- in BOARDS order; at most #BOARDS entries.
+-- Boards that need a write: value > 0 and above what this server last wrote for the player
+-- (`written[board]`, nil = nothing written this session, so the first save of a session also
+-- backfills). All three stats only ever grow, so "changed" = "grew"; a smaller value can only be
+-- a stale copy (e.g. a delayed retry) and is never written over a newer one.
+-- Returns { { board, value } } in BOARDS order; at most #BOARDS entries.
 function Leaderboard.changed(stats: any, written: { [string]: number }?): { { board: string, value: number } }
 	local out = {}
 	for _, board in Leaderboard.BOARDS do
 		local v = Leaderboard.valueFor(board, stats)
-		if v > 0 and (written == nil or written[board] ~= v) then
+		local last = if written then written[board] else nil
+		if v > 0 and (last == nil or v > last) then
 			table.insert(out, { board = board, value = v })
 		end
 	end

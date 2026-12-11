@@ -13,6 +13,7 @@ local ReconnectService = require(Services.ReconnectService)
 local WorldBuilder = require(Services.WorldBuilder)
 local MatchService = require(Services.MatchService)
 local LobbyService = require(Services.LobbyService)
+local LeaderboardService = require(Services.LeaderboardService)
 
 local isReserved = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 local mode = if isReserved and not RunService:IsStudio() then "match" else "lobby"
@@ -26,6 +27,7 @@ SecurityService.start()
 ProfileService.start()
 WorldBuilder.build(mode)
 ReconnectService.start(mode)
+LeaderboardService.start(mode) -- D-LB-ALPHA: after ProfileService (stats hook) and WorldBuilder (sign)
 
 -- 3. Game services.
 if mode == "match" then

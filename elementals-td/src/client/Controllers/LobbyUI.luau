@@ -28,12 +28,17 @@
 --     separately plus the last 10 matches from the server's ProfileSummary (Track 9 / 6); new
 --     players choose their own first match (D-FIRST-MATCH: no preselection);
 --     the "?" panel can replay the first-match tips (Track 11, ctx.Tutorial.replayNextMatch).
+--   * D-LB-ALPHA (docs/alpha/15_leaderboards.md): a Leaderboards panel (toolbar trophy button,
+--     U+1F3C6) with three tabs (Wins / Best wave / Matches) from the server's Leaderboards
+--     payload; the own row is highlighted and a footer always shows the own value and rank.
+--     Same responsive rules as the rest (Ui.layout classes, Ui.fitText, Ui.TAP controls).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Leaderboard = require(Shared.Logic.Leaderboard)
 
 local Ui = require(script.Parent.Ui)
 
@@ -48,6 +53,8 @@ local SOLO_H = 360 -- height the solo controls need; shorter areas scroll
 local MENU_W = 150 -- Menu/Hide button width
 local BOT_DEBOUNCE = 0.35 -- seconds of quiet before merged bot edits are sent (QA F-m22)
 local HISTORY_ROWS = 10 -- matches listed in the Profile panel
+local MENU_W_PHONE = 120 -- Menu/Hide button width on phones (the toolbar has six buttons)
+local LB_REQUEST_GAP = 15 -- seconds between leaderboard requests from this client (server: 60 s cache)
 
 local ctx: any
 local gui: ScreenGui
@@ -106,6 +113,21 @@ local profileBody: ScrollingFrame
 local profileSummary: any = nil
 local buildProfile: () -> ()
 local onProfileSummary: (any) -> ()
+-- Leaderboards panel (D-LB-ALPHA). Functions are assigned in the leaderboards section below.
+local lbPanel: Frame
+local lbTabs: { [string]: TextButton } = {}
+local lbDesc: TextLabel
+local lbBody: ScrollingFrame
+local lbYouText: TextLabel
+local lbBoard = "wins"
+local lbData: any = nil
+local lbAskedAt = -math.huge
+local myUserId = Players.LocalPlayer.UserId
+local buildLeaderboards: () -> ()
+local layoutLeaderboards: (any) -> ()
+local onLeaderboards: (any) -> ()
+local menuW = MENU_W -- MENU_W, or MENU_W_PHONE on phones (relayout)
+local titleLabel: TextLabel
 
 -- ===== boxes =============================================================================
 
@@ -533,6 +555,9 @@ function LobbyUI.openTutorial()
 	tutPage = 1
 	showTutorialPage()
 	tutorial.Visible = true
+	if lbPanel then
+		lbPanel.Visible = false -- drawn above the tutorial card
+	end
 end
 
 -- ===== toasts ============================================================================
@@ -620,12 +645,14 @@ end
 -- ===== views =============================================================================
 
 local function toolbarWidth(): number
-	local n = if view == "hidden" then 3 else 4 -- the size button is hidden with the menu (+ Profile, ?, gear)
-	return MENU_W + n * (Ui.TAP + 6)
+	local n = if view == "hidden" then 4 else 5 -- the size button is hidden with the menu (+ Profile, Leaderboards, ?, gear)
+	return menuW + n * (Ui.TAP + 6)
 end
 
 local function relayout(L: any)
 	local W, H = L.width, L.height
+	menuW = if L.phone then MENU_W_PHONE else MENU_W
+	menuBtn.Size = UDim2.fromOffset(menuW, Ui.TAP)
 	local tw = toolbarWidth()
 	-- Right edge of everything on the right: left of the Roblox player list column (playtest 2).
 	local pl = L.playerListW or 0
@@ -637,7 +664,11 @@ local function relayout(L: any)
 	-- match list below it; the header ends left of the toolbar.
 	local hx = if L.chatRight > 0 then L.chatRight + 8 else 16
 	header.Position = UDim2.fromOffset(hx, 10)
+	local headerW = W - (hx + right + tw + 8)
 	header.Size = UDim2.new(1, -(hx + right + tw + 8), 0, 70)
+	-- The toolbar grew by one button (D-LB-ALPHA): shrink the title on narrow headers instead of
+	-- truncating it ("ELEMENTALS TD" in GothamBold is about 9 x TextSize design px wide).
+	titleLabel.TextSize = math.clamp(math.floor((headerW - 24) / 9), 20, 34)
 	local boxTop = if L.chatRight > 0 then math.max(90, L.chatBottom + 8) else 90
 	boxesPanel.Position = UDim2.fromOffset(16, boxTop)
 	soloPanel.Position = UDim2.new(1, -right, 0, 90)
@@ -697,8 +728,16 @@ local function relayout(L: any)
 	if view == "compact" then
 		freeR -= sideW + 8
 	end
+	-- Phones / touch: beside the toolbar when there is room for the bar, else below the toolbar
+	-- row (narrow portrait screens, where the six-button toolbar takes most of the width).
+	local topY = 10
 	if atTop then
-		freeR = math.min(freeR, W - right - tw - 8)
+		local besideR = math.min(freeR, W - right - tw - 8)
+		if besideR - freeL >= 260 then
+			freeR = besideR
+		else
+			topY = 10 + Ui.TAP + 8
+		end
 	end
 	local freeW = math.max(200, freeR - freeL)
 	local cx = freeL + (freeR - freeL) / 2
@@ -707,11 +746,11 @@ local function relayout(L: any)
 	toastList.Size = UDim2.fromOffset(math.min(600, freeW), 130)
 	if atTop then
 		statusBar.AnchorPoint = Vector2.new(0.5, 0)
-		statusBar.Position = UDim2.fromOffset(cx, 10)
+		statusBar.Position = UDim2.fromOffset(cx, topY)
 		hintLabel.AnchorPoint = Vector2.new(0.5, 0)
-		hintLabel.Position = UDim2.fromOffset(cx, 18)
+		hintLabel.Position = UDim2.fromOffset(cx, topY + 8)
 		toastList.AnchorPoint = Vector2.new(0.5, 0)
-		toastList.Position = UDim2.fromOffset(cx, 10 + barH + 8)
+		toastList.Position = UDim2.fromOffset(cx, topY + barH + 8)
 		toastLayout.VerticalAlignment = Enum.VerticalAlignment.Top
 	else
 		statusBar.AnchorPoint = Vector2.new(0.5, 1)
@@ -725,6 +764,7 @@ local function relayout(L: any)
 
 	tutorial.Size = UDim2.fromOffset(math.min(560, W - 24), math.min(260, H - 24))
 	profilePanel.Size = UDim2.fromOffset(math.min(600, W - 24), math.min(480, H - 24))
+	layoutLeaderboards(L)
 end
 
 -- Texts and visibility that depend on the view, the open section and the own box.
@@ -937,6 +977,9 @@ function LobbyUI.toggleProfile()
 	profilePanel.Visible = not profilePanel.Visible
 	if profilePanel.Visible then
 		tutorial.Visible = false
+		if lbPanel then
+			lbPanel.Visible = false
+		end
 		renderProfile()
 	end
 	ctx.Audio.play("ui_click")
@@ -987,6 +1030,254 @@ onProfileSummary = function(sum: any)
 	end
 end
 
+-- ===== leaderboards (D-LB-ALPHA) ========================================================
+-- Three tabs from the server's Leaderboards payload (top Leaderboard.TOP per board, 60 s server
+-- cache). The own row is highlighted (selectedBg + accent outline, "(you)"); the footer always
+-- shows the own value and rank, or that the player is not in the top list yet. Requests are
+-- throttled here (LB_REQUEST_GAP) and rate-limited on the server (Remotes.RATE).
+
+local LB_TAB_KEYS = { wins = "LB_TAB_WINS", wave = "LB_TAB_WAVE", matches = "LB_TAB_MATCHES" }
+local LB_DESC_KEYS = { wins = "LB_DESC_WINS", wave = "LB_DESC_WAVE", matches = "LB_DESC_MATCHES" }
+local MEDALS = { "🥇", "🥈", "🥉" } -- U+1F947..U+1F949, colour emoji fallback
+
+-- Row height that fits one line of primary text at the class minimum (phones: 18 design px).
+local function lbRowHeight(): number
+	return math.max(40, Ui.layout.textMin + 22)
+end
+
+local function requestLeaderboards()
+	if os.clock() - lbAskedAt < LB_REQUEST_GAP then
+		return
+	end
+	lbAskedAt = os.clock()
+	local name = ctx.Net.Remotes.C2S.LeaderboardRequest
+	if name then
+		ctx.Net.send(name)
+	end
+end
+
+local function lbNote(key: string, order: number)
+	Ui.fitText(Ui.label(lbBody, Ui.t(key), {
+		Size = UDim2.new(1, -8, 0, lbRowHeight()),
+		TextSize = Ui.Type.body,
+		TextColor3 = Ui.Theme.textDim,
+		LayoutOrder = order,
+	}), Ui.Type.body)
+end
+
+local function renderLeaderboards()
+	for _, ch in lbBody:GetChildren() do
+		if ch:IsA("GuiObject") then
+			ch:Destroy()
+		end
+	end
+	for board, btn in lbTabs do
+		Ui.setSelected(btn, board == lbBoard)
+	end
+	lbDesc.Text = Ui.t(LB_DESC_KEYS[lbBoard])
+	local data = lbData
+	if type(data) ~= "table" then
+		lbNote("LB_LOADING", 1)
+		lbYouText.Text = ""
+		return
+	end
+	local boards = if type(data.boards) == "table" then data.boards else {}
+	local rows = if type(boards[lbBoard]) == "table" then boards[lbBoard] else {}
+	if data.available ~= true then
+		lbNote("LB_UNAVAILABLE", 1)
+	elseif #rows == 0 then
+		lbNote("LB_EMPTY", 1)
+	end
+	local h = lbRowHeight()
+	for i, r in rows do
+		if type(r) == "table" then
+			local mine = r.userId == myUserId
+			local row = Ui.make("Frame", {
+				Size = UDim2.new(1, -8, 0, h),
+				BackgroundColor3 = if mine then Ui.Theme.selectedBg else Ui.Theme.panelAlt,
+				BorderSizePixel = 0,
+				LayoutOrder = 10 + i,
+			}, lbBody)
+			Ui.corner(row, Ui.Radius.sm + 2)
+			if mine then
+				Ui.stroke(row, Ui.Theme.accent, 2)
+			end
+			local rank = num(r.rank)
+			Ui.fitText(Ui.label(row, MEDALS[rank] or ("#" .. tostring(rank)), {
+				Position = UDim2.fromOffset(6, 0),
+				Size = UDim2.new(0, 56, 1, 0),
+				Font = Ui.FONT_BOLD,
+				TextSize = Ui.Type.label,
+				TextWrapped = false,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}), Ui.Type.label)
+			local name = if type(r.name) == "string" then r.name else Ui.t("LB_PLAYER")
+			if mine then
+				name = Ui.t("LB_YOU_NAME", { name = name })
+			end
+			Ui.fitText(Ui.label(row, name, {
+				Position = UDim2.fromOffset(66, 0),
+				Size = UDim2.new(1, -(66 + 96), 1, 0),
+				Font = if mine then Ui.FONT_BOLD else Ui.FONT,
+				TextSize = Ui.Type.label,
+				TextWrapped = false,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}), Ui.Type.label)
+			Ui.fitText(Ui.label(row, Ui.formatNumber(num(r.value)), {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -10, 0, 0),
+				Size = UDim2.new(0, 86, 1, 0),
+				Font = Ui.FONT_BOLD,
+				TextSize = Ui.Type.label,
+				TextWrapped = false,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			}), Ui.Type.label)
+		end
+	end
+	-- Footer: own value from the profile (fresher than the 60 s board cache) and own rank.
+	local you = if type(data.you) == "table" then data.you[lbBoard] else nil
+	local rank = Leaderboard.rankOf(rows, myUserId)
+	if type(you) ~= "number" then
+		lbYouText.Text = Ui.t("PROFILE_LOADING")
+	elseif rank then
+		lbYouText.Text = Ui.t("LB_YOUR_RANK", { rank = rank, value = Ui.formatNumber(you) })
+	else
+		lbYouText.Text = Ui.t("LB_YOU_OUTSIDE", { value = Ui.formatNumber(you), n = num(data.top) })
+	end
+end
+
+function LobbyUI.toggleLeaderboards()
+	if not lbPanel then
+		return
+	end
+	lbPanel.Visible = not lbPanel.Visible
+	if lbPanel.Visible then
+		tutorial.Visible = false
+		profilePanel.Visible = false
+		renderLeaderboards()
+		requestLeaderboards()
+	end
+	ctx.Audio.play("ui_click")
+end
+
+local LB_TABS_Y = Ui.TAP + 4 -- below the title row
+
+-- Panel size and inner layout per class: phones in landscape drop the description line and use
+-- less padding so at least three rows stay visible (iPhone SE: about 4 rows).
+layoutLeaderboards = function(L: any)
+	if not lbPanel then
+		return
+	end
+	local W, H = L.width, L.height
+	lbPanel.Size = UDim2.fromOffset(math.min(560, W - 24), math.min(560, H - 24))
+	local short = L.phone and not L.portrait
+	local pad = if short then Ui.Space.lg else Ui.Space.xl
+	local p = lbPanel:FindFirstChildOfClass("UIPadding")
+	if p then
+		p.PaddingTop = UDim.new(0, pad)
+		p.PaddingBottom = UDim.new(0, pad)
+		p.PaddingLeft = UDim.new(0, pad)
+		p.PaddingRight = UDim.new(0, pad)
+	end
+	lbDesc.Visible = not short
+	local descH = if short then 0 else 2 * Ui.textSize(Ui.Type.small, true) + 8
+	lbDesc.Size = UDim2.new(1, 0, 0, descH)
+	lbDesc.Position = UDim2.fromOffset(0, LB_TABS_Y + Ui.TAP + 6)
+	local listY = LB_TABS_Y + Ui.TAP + 6 + descH + (if short then 0 else 4)
+	lbBody.Position = UDim2.fromOffset(0, listY)
+	lbBody.Size = UDim2.new(1, 0, 1, -(listY + Ui.TAP + 8))
+	if lbPanel.Visible then
+		renderLeaderboards() -- row heights follow the text minimum
+	end
+end
+
+buildLeaderboards = function()
+	lbPanel = Ui.panel(root, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(560, 520),
+		ZIndex = 6,
+		Visible = false,
+		Active = true,
+	})
+	Ui.padding(lbPanel, Ui.Space.xl)
+	Ui.fitText(Ui.label(lbPanel, "🏆 " .. Ui.t("LB_TITLE"), {
+		Size = UDim2.new(1, -(Ui.TAP + 8), 0, Ui.TAP),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.heading - 2,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}), Ui.Type.heading - 2)
+	Ui.button(lbPanel, "X", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
+		Variant = "secondary",
+		TextSize = Ui.Type.title,
+	}, function()
+		lbPanel.Visible = false
+	end)
+	local tabs = Ui.make("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, LB_TABS_Y),
+		Size = UDim2.new(1, 0, 0, Ui.TAP),
+	}, lbPanel)
+	Ui.list(tabs, true, 6)
+	for i, board in Leaderboard.BOARDS do
+		lbTabs[board] = Ui.fitText(Ui.button(tabs, Ui.t(LB_TAB_KEYS[board]), {
+			Size = UDim2.new(1 / 3, -4, 1, 0),
+			LayoutOrder = i,
+			Variant = "secondary",
+			TextSize = Ui.Type.label,
+			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		}, function()
+			lbBoard = board
+			renderLeaderboards()
+			ctx.Audio.play("ui_click")
+		end), Ui.Type.label)
+	end
+	lbDesc = Ui.fitText(Ui.label(lbPanel, "", {
+		Position = UDim2.fromOffset(0, LB_TABS_Y + Ui.TAP + 6),
+		Size = UDim2.new(1, 0, 0, 36),
+		TextSize = Ui.Type.small,
+		TextColor3 = Ui.Theme.textDim,
+		TextYAlignment = Enum.TextYAlignment.Top,
+	}), Ui.Type.small, true)
+	lbBody = Ui.scrollList(lbPanel, {
+		Position = UDim2.fromOffset(0, LB_TABS_Y + Ui.TAP + 46),
+		Size = UDim2.new(1, 0, 1, -(LB_TABS_Y + Ui.TAP + 46 + Ui.TAP + 8)),
+	}, Ui.Space.sm)
+	-- Footer: always visible, outlined like the own row.
+	local you = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, Ui.TAP),
+		BackgroundColor3 = Ui.Theme.selectedBg,
+		BorderSizePixel = 0,
+	}, lbPanel)
+	Ui.corner(you, Ui.Radius.md)
+	Ui.stroke(you, Ui.Theme.accent, 2)
+	lbYouText = Ui.fitText(Ui.label(you, "", {
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(1, -24, 1, 0),
+		Font = Ui.FONT_BOLD,
+		TextSize = Ui.Type.label,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}), Ui.Type.label)
+end
+
+onLeaderboards = function(data: any)
+	if type(data) ~= "table" then
+		return
+	end
+	lbData = data
+	if lbPanel and lbPanel.Visible then
+		renderLeaderboards()
+	end
+end
+
 -- ===== start =============================================================================
 
 local function refreshVisible()
@@ -1006,7 +1297,7 @@ function LobbyUI.start(c)
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, 10),
-		Size = UDim2.fromOffset(MENU_W + 3 * (Ui.TAP + 6), Ui.TAP),
+		Size = UDim2.fromOffset(MENU_W + 5 * (Ui.TAP + 6), Ui.TAP),
 		ZIndex = 3,
 	}, root)
 	Ui.list(toolbar, true, 6, Enum.HorizontalAlignment.Right)
@@ -1051,11 +1342,18 @@ function LobbyUI.start(c)
 		LayoutOrder = 2,
 		Variant = "secondary",
 	}, LobbyUI.toggleProfile)
-	Ui.button(toolbar, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 3 }, LobbyUI.openTutorial)
+	-- Leaderboards (D-LB-ALPHA): trophy emoji (U+1F3C6, colour emoji fallback).
+	Ui.button(toolbar, "🏆", {
+		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
+		TextSize = 22,
+		LayoutOrder = 3,
+		Variant = "secondary",
+	}, LobbyUI.toggleLeaderboards)
+	Ui.button(toolbar, "?", { Size = UDim2.fromOffset(Ui.TAP, Ui.TAP), TextSize = 22, LayoutOrder = 4 }, LobbyUI.openTutorial)
 	local settingsBtn = Ui.button(toolbar, "", {
 		Size = UDim2.fromOffset(Ui.TAP, Ui.TAP),
 		TextSize = 22,
-		LayoutOrder = 4,
+		LayoutOrder = 5,
 		Variant = "secondary",
 	}, function()
 		ctx.Audio.toggleSettings()
@@ -1066,7 +1364,7 @@ function LobbyUI.start(c)
 	header = Ui.make("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 70) }, root)
 	local titleBack = Ui.panel(header, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.12 })
 	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingTop = UDim.new(0, 2) }, titleBack)
-	Ui.label(titleBack, Ui.t("GAME_TITLE"), { Size = UDim2.new(1, 0, 0, 40), Font = Ui.FONT_BOLD, TextSize = 34, TextColor3 = Ui.Theme.accent, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	titleLabel = Ui.label(titleBack, Ui.t("GAME_TITLE"), { Size = UDim2.new(1, 0, 0, 40), Font = Ui.FONT_BOLD, TextSize = 34, TextColor3 = Ui.Theme.accent, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	Ui.label(titleBack, Ui.t("SLOGAN"), { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 24), Font = Ui.FONT_BOLD, TextSize = 17, TextColor3 = Ui.Theme.textDim, TextTruncate = Enum.TextTruncate.AtEnd })
 
 	boxesPanel = Ui.panel(root, { Position = UDim2.fromOffset(16, 90), Size = UDim2.new(0.6, -24, 1, -106) })
@@ -1265,6 +1563,7 @@ function LobbyUI.start(c)
 	end
 
 	buildProfile()
+	buildLeaderboards()
 	refreshSolo()
 	applyView()
 	Ui.onLayout(function(L)
@@ -1305,6 +1604,13 @@ function LobbyUI.start(c)
 	if summaryRemote then
 		task.spawn(function()
 			ctx.Net.on(summaryRemote, onProfileSummary)
+		end)
+	end
+	-- Leaderboards (D-LB-ALPHA): reply to LeaderboardRequest; absent remote = panel stays "Loading".
+	local lbRemote = ctx.Net.Remotes.S2C.Leaderboards
+	if lbRemote then
+		task.spawn(function()
+			ctx.Net.on(lbRemote, onLeaderboards)
 		end)
 	end
 	-- The profile may arrive after the first LobbyState: close the tutorial for returning players.

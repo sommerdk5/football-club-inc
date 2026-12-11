@@ -8,6 +8,8 @@
 --     numbered match-box pads (each with a billboard - box number, players/max, host, status -
 --     and an invisible touch trigger), sandstone paths to a central medallion with an element
 --     compass and four element pillars, a mossy hedge-topped wall and a title sign.
+--   * D-LB-ALPHA: a small leaderboard sign right of the title sign (top 5 of one board; the
+--     text is filled in by LeaderboardService through WorldBuilder.leaderboardSign()).
 --   * The World folder carries attributes Mode ("lobby"/"match") and LobbyCenter (lobby only)
 --     so the client Environment controller can add quality-dependent scenery around it.
 --
@@ -20,9 +22,9 @@
 --              + entrance arch 4 + exit posts 4 + goal strip 1 (frame 18) = 63; ten boards 630.
 --   field: ground 1 + terrace 1 + curb 4 = 6.
 --   lobby: plaza 1 + rim 8 + spawn 1 + rings/medallion 4 + compass tiles 4 + paths 10
---          + pillars 4 x 5 + title sign 7 + per pad (pad, trigger, base, post, cap,
---          2 lanterns x 2) 9 x 10 = 145 (rc4: +4 compass tiles).
---   total: match server ~637, lobby server (Studio: with boards) ~782.
+--          + pillars 4 x 5 + title sign 7 + leaderboard sign 4 + per pad (pad, trigger, base,
+--          post, cap, 2 lanterns x 2) 9 x 10 = 149 (rc4: +4 compass tiles; D-LB-ALPHA: +4 sign).
+--   total: match server ~637, lobby server (Studio: with boards) ~786.
 -- Client scenery (trees, shrines, hills, banners) is built by Controllers/Environment.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -93,6 +95,9 @@ local PAD_COLORS = {
 
 local root: Folder? = nil
 local pads: { [number]: { trigger: BasePart, labels: { [string]: TextLabel } } } = {}
+-- D-LB-ALPHA lobby leaderboard sign (nil on match servers).
+local lbSign: { title: TextLabel, names: { TextLabel }, values: { TextLabel } }? = nil
+local LB_SIGN_ROWS = 5 -- Leaderboard.SIGN_ROWS
 
 local function part(props: { [string]: any }, parent: Instance): Part
 	local p = Instance.new("Part")
@@ -532,6 +537,88 @@ local function buildTitleSign(c: Vector3, parent: Instance)
 	sg.Parent = panel
 end
 
+-- D-LB-ALPHA: leaderboard sign right of the title sign, between it and the north banner pole
+-- (x 40..57 from the lobby centre; the pole at x 60 stands 8 studs in front and does not hide
+-- it from the plaza). 4 parts: panel, two posts, top trim. Faces the plaza like the title.
+local function buildLeaderboardSign(c: Vector3, parent: Instance)
+	local f = Instance.new("Folder")
+	f.Name = "LeaderboardSign"
+	f.Parent = parent
+	local W, H, bottom = 16, 17, 5
+	local at = c + Vector3.new(48, 0, -ARENA_SIZE / 2 - 8)
+	for _, s in { -1, 1 } do
+		part({ Name = "LbPost", Size = Vector3.new(1.6, bottom + H, 1.6), Position = at + Vector3.new(s * (W / 2 + 0.8), (bottom + H) / 2, 0), Color = SANDSTONE, Material = Enum.Material.Sandstone }, f)
+	end
+	local panel = decor(part({
+		Name = "LbPanel",
+		Size = Vector3.new(W, H, 1),
+		Position = at + Vector3.new(0, bottom + H / 2, 0),
+		Color = SIGN_BG,
+	}, f))
+	decor(part({ Name = "LbTrim", Size = Vector3.new(W + 3.2, 0.8, 1.6), Position = at + Vector3.new(0, bottom + H + 0.4, 0), Color = GOLD, Material = Enum.Material.Metal }, f))
+
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "Leaderboard"
+	sg.Face = Enum.NormalId.Back -- +Z, towards the plaza
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 20
+	sg.LightInfluence = 0
+	sg.Adornee = panel
+	-- Padding needs a GuiObject parent: everything sits in one transparent body frame.
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.Size = UDim2.fromScale(1, 1)
+	body.Parent = sg
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.03, 0)
+	pad.PaddingBottom = UDim.new(0.03, 0)
+	pad.PaddingLeft = UDim.new(0.05, 0)
+	pad.PaddingRight = UDim.new(0.05, 0)
+	pad.Parent = body
+	local title = Instance.new("TextLabel")
+	title.Name = "Title"
+	title.BackgroundTransparency = 1
+	title.Size = UDim2.fromScale(1, 0.17)
+	title.Font = Enum.Font.GothamBlack
+	title.TextScaled = true
+	title.TextColor3 = Color3.fromRGB(255, 214, 90)
+	title.Text = ""
+	title.Parent = body
+	local names, values = {}, {}
+	local rowH = 0.8 / LB_SIGN_ROWS
+	for i = 1, LB_SIGN_ROWS do
+		local y = 0.2 + (i - 1) * rowH
+		local n = Instance.new("TextLabel")
+		n.Name = "Name" .. i
+		n.BackgroundTransparency = 1
+		n.Position = UDim2.fromScale(0, y)
+		n.Size = UDim2.fromScale(0.74, rowH * 0.86)
+		n.Font = Enum.Font.GothamBold
+		n.TextScaled = true
+		n.TextXAlignment = Enum.TextXAlignment.Left
+		n.TextTruncate = Enum.TextTruncate.AtEnd
+		n.TextColor3 = Color3.new(1, 1, 1)
+		n.Text = ""
+		n.Parent = body
+		local v = Instance.new("TextLabel")
+		v.Name = "Value" .. i
+		v.BackgroundTransparency = 1
+		v.Position = UDim2.fromScale(0.76, y)
+		v.Size = UDim2.fromScale(0.24, rowH * 0.86)
+		v.Font = Enum.Font.GothamBlack
+		v.TextScaled = true
+		v.TextXAlignment = Enum.TextXAlignment.Right
+		v.TextColor3 = Color3.fromRGB(255, 214, 90)
+		v.Text = ""
+		v.Parent = body
+		names[i] = n
+		values[i] = v
+	end
+	sg.Parent = panel
+	lbSign = { title = title, names = names, values = values }
+end
+
 local function buildLobby(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "Lobby"
@@ -617,6 +704,7 @@ local function buildLobby(parent: Instance)
 		buildPillar(e[1], c + Vector3.new(math.sin(a) * 32, 1, -math.cos(a) * 32), folder)
 	end
 	buildTitleSign(c, folder)
+	buildLeaderboardSign(c, folder)
 end
 
 local function buildMatchSpawn(parent: Instance)
@@ -657,6 +745,12 @@ function WorldBuilder.build(serverMode: string)
 	end
 	folder.Parent = workspace
 	root = folder
+end
+
+-- D-LB-ALPHA: the lobby leaderboard sign's labels (nil on match servers / before build).
+-- title: TextLabel; names[i] / values[i]: row i (1..5).
+function WorldBuilder.leaderboardSign(): any
+	return lbSign
 end
 
 -- Pad triggers for LobbyService: { [boxId] = BasePart }.
