@@ -35,6 +35,10 @@ local Config = require(Shared:WaitForChild("Config"))
 local MatchLogic = require(Shared:WaitForChild("Logic"):WaitForChild("Match"))
 local Net = require(script.Parent.Net)
 local Util = require(script.Parent.Util)
+
+-- Owner decision D-PRIVATE-UNRANKED (11 Dec): matches started from a private (VIP) server are never
+-- ranked. A reserved match server has PrivateServerOwnerId 0; a lobby with an owner is a private server.
+local IS_PRIVATE_SERVER = game.PrivateServerId ~= "" and game.PrivateServerOwnerId ~= 0
 local SecurityService = require(script.Parent.SecurityService)
 local MatchService = require(script.Parent.MatchService)
 local ReconnectService = require(script.Parent.ReconnectService)
@@ -85,7 +89,7 @@ local function boxState(box: Box): any
 		count = #box.players + #box.bots, -- seats taken
 		max = box.max,
 		status = box.status,
-		ranked = MatchLogic.isRankedLineup(#box.players, #box.bots),
+		ranked = MatchLogic.isRankedLineup(#box.players, #box.bots) and not IS_PRIVATE_SERVER,
 	}
 end
 
@@ -278,6 +282,9 @@ end
 
 -- players: who goes; opts = { bots = { difficulty... }, kind }; box: the box they came from (or nil).
 local function launch(box: Box?, players: { Player }, opts: any)
+	if IS_PRIVATE_SERVER then
+		opts.unranked = true -- D-PRIVATE-UNRANKED
+	end
 	if Util.isStudio then
 		local ok, reason = MatchService.canStartInProcess()
 		if not ok then

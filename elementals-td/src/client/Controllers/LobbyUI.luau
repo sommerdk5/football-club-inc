@@ -26,7 +26,7 @@
 --     are debounced (QA F-m22: rapid taps are merged locally and sent once, BOT_DEBOUNCE s after
 --     the last tap); a Profile panel (toolbar person button) shows ranked and unranked stats
 --     separately plus the last 10 matches from the server's ProfileSummary (Track 9 / 6); new
---     players (0 matches) get Solo vs 1 Beginner AI preselected with "Play your first match";
+--     players choose their own first match (D-FIRST-MATCH: no preselection);
 --     the "?" panel can replay the first-match tips (Track 11, ctx.Tutorial.replayNextMatch).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -974,23 +974,13 @@ buildProfile = function()
 	}, Ui.Space.sm)
 end
 
--- New players (0 recorded matches): preselect Solo vs 1 Beginner AI until they change it.
+-- Owner decision D-FIRST-MATCH (11 Dec): no preselected first match; every player picks their own
+-- mode and difficulty. `firstMatch` stays false (kept so the solo button code is unchanged).
 onProfileSummary = function(sum: any)
 	if type(sum) ~= "table" then
 		return
 	end
 	profileSummary = sum
-	local played = if type(sum.stats) == "table" then num(sum.stats.matchesPlayed) else -1
-	firstMatch = played == 0
-	if firstMatch and not soloTouched then
-		aiCount = 1
-		difficulty = "Beginner"
-		section = "solo"
-		if gui and gui.Enabled then
-			relayout(Ui.layout)
-			updateChrome()
-		end
-	end
 	refreshSolo()
 	if profilePanel and profilePanel.Visible then
 		renderProfile()

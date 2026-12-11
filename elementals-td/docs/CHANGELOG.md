@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha-rc2 – 11 Dec 2026 (owner decisions 1–7)
+* **D-RANKED-MIN (rule change):** ranked results only once the match reached wave 5 (`Match.RANKED_MIN_WAVE`, `Match:rankedResult()`); new spec case; the 10-player spec sets wave 5.
+* **D-PRIVATE-UNRANKED:** a lobby on a private server marks its boxes unranked and launches with `unranked`; the flag travels in the MemoryStore config and the teleport hint (any hint can only make it unranked) and through rematches.
+* **D-KEYS:** Delete/Backspace sells only on a second press within 2 s ("Press Delete again to sell"); F still sends instantly.
+* **D-FIRST-MATCH:** removed the Solo vs 1 Beginner preselection and "Play your first match" label.
+* D-TOUCH-CONFIRM, D-BAL-R3, D-AUDIO-PACK recorded (no code change).
+* Tests: 15 spec files, 142 cases – not run.
+
 ## 0.2.0-alpha-rc1 – 11 Dec 2026 (the big alpha update, 11 tracks + independent QA)
 Nothing of this has been run in Studio or on a device yet. Static checks only (lint, golden, glyph/Locale/API scans, Python sim). Details per track in `docs/alpha/NN_*.md`; QA in `docs/alpha/QA_ALPHA.md`; combined report in `docs/alpha/TEST_AND_RELEASE_REPORT.md`.
 * **Visual world (T1):** Lighting (afternoon, sky, light haze, colour correction, subtle bloom, sun rays) in `default.project.json`; stone terrace, slate plinths with marble frame, entrance arch (green gem) and exit posts (red) per board – nothing placed on cells; lobby plaza with paths, rotated pads with lanterns, four element pillars, title sign; new client `Environment.luau` (hills, shrines, hedges, trees, lobby gardens) that follows the quality tier.

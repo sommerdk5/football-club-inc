@@ -6,7 +6,7 @@
 --   * tower panel: element icon, level + Frame-built level pips, a small stat table (Damage,
 --     Attack speed, Range, special) with the current value and the next level's value and delta
 --     (green when it improves), a "need N more gold" / max-level note, Upgrade and Sell buttons;
---   * PC shortcuts: U upgrade, Delete / Backspace sell the selected tower (1-4 build and Esc / X
+--   * PC shortcuts: U upgrade, Delete / Backspace (pressed twice within 2 s) sell the selected tower (1-4 build and Esc / X
 --     close stay in InputController); key badges on the buttons, hidden on touch devices;
 --   * all buttons use the shared variants; the close button is a full Ui.TAP target;
 --   * the bar and both panels centre on Hud.onBottomCentre (left of an open phone drawer).
@@ -477,12 +477,23 @@ function TowerMenu.start(c)
 	Ui.keyHint(sellButton, "Del")
 
 	-- PC shortcuts for the selected own tower.
+	local sellArmedAt = -math.huge
 	local function towerKey(kind: string)
 		return function()
 			local S = ctx.State
 			if panel.Visible and S.inMatch() and not S.eliminated then
 				if kind == "upgrade" and not upgradeButton.Active then
 					return
+				end
+				if kind == "sell" then
+					-- Owner decision D-KEYS (11 Dec): selling by key needs a second press within 2 s.
+					local now = os.clock()
+					if now - sellArmedAt > 2 then
+						sellArmedAt = now
+						ctx.Hud.toast(Ui.t("SELL_PRESS_AGAIN", nil, "Press Delete again to sell"))
+						return
+					end
+					sellArmedAt = -math.huge
 				end
 				runOnSelected(kind)
 			end

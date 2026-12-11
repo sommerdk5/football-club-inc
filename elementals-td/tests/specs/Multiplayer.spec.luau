@@ -224,6 +224,7 @@ return function(T)
 
 		it("ten players falling in one tick: ties share, forfeits last, results list everyone once", function()
 			local m = H.newMatch(10)
+			m.waveIndex = H.Match.RANKED_MIN_WAVE -- D-RANKED-MIN: results are ranked from wave 5
 			m.players.p1.board.lives = 0
 			m.players.p2.board.lives = 0
 			m.players.p3.board.lives = -2
@@ -248,6 +249,21 @@ return function(T)
 			end
 			expect(#m.results.players).toBe(10)
 			expect(m.results.ranked).toBe(true)
+		end)
+
+		it("a ranked lineup that ends before wave 5 gives unranked results (D-RANKED-MIN)", function()
+			local m = H.newMatch(2)
+			expect(m.ranked).toBe(true) -- the lineup qualifies
+			expect(m:rankedResult()).toBe(false) -- but no wave has reached the minimum yet
+			m:forfeit("p2")
+			m:step(H.DT)
+			expect(m.phase).toBe("ended")
+			expect(m.results.ranked).toBe(false)
+			local late = H.newMatch(2)
+			late.waveIndex = H.Match.RANKED_MIN_WAVE
+			expect(late:rankedResult()).toBe(true)
+			late.waveIndex = H.Match.RANKED_MIN_WAVE - 1
+			expect(late:rankedResult()).toBe(false)
 		end)
 	end)
 end

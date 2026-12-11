@@ -23,9 +23,9 @@ Afkryds hvert punkt. Skriv det ned eller tag et skærmbillede, hvis noget ser fo
 2. Kør: `.\rojo.exe build test.project.json -o Tests.rbxl`
 3. Dobbeltklik på `Tests.rbxl`, så den åbner i Studio.
 4. Tryk **Run (F8)**. Kig i **Output**.
-5. Forventet: `[tests] 15 spec files, 141 passed, 0 failed`.
+5. Forventet: `[tests] 15 spec files, 142 passed, 0 failed`.
 
-- [ ] 141 passed, 0 failed.
+- [ ] 142 passed, 0 failed.
 
 Hvis noget fejler, skal du kopiere de røde linjer og sende dem til Claude. Fortsæt ikke til del 3.
 
@@ -38,7 +38,7 @@ Byg spillet: `.\rojo.exe build default.project.json -o ElementalsTD_alpha.rbxl`.
 - [ ] Du kan gå hen på en farvet plade og komme med i en boks. Det virker stadig, selvom pladerne nu vender ind mod midten.
 - [ ] Profil-knappen (👤) åbner et panel. Det kan være tomt i Studio.
 
-**Første kamp (Solo mod 1 Beginner)**
+**Første kamp (vælg selv, fx Solo mod 1 Beginner)**
 - [ ] Der kommer tips i højre side ("Tip"). "Got it" og "Skip tips" virker.
 - [ ] Banen står på en stenterrasse. Indgangen har en bue med en grøn sten, og udgangen har røde stolper. Ingen felter er skjult.
 - [ ] Byg alle fire elementer. Skuddene ser forskellige ud: ild er en flammebolt, vand en stråle med frostring, jord en sten i en bue, og luft er lyn, der hopper.
@@ -48,6 +48,7 @@ Byg spillet: `.\rojo.exe build default.project.json -o ElementalsTD_alpha.rbxl`.
 - [ ] Bosspillen tæller ned ("BOSS WAVE in 0:23").
 - [ ] Angrebspanelet (👾): sendeknappen på hver række sender med ét klik. Monstre, du ikke har råd til, er nedtonede.
 - [ ] Resultatskærmen viser "Victory!" eller "Place p of n", mærket UNRANKED og seks tal.
+- [ ] Vælg et tårn og tryk Delete én gang: der står "Press Delete again to sell". Tryk igen inden for 2 sekunder: tårnet sælges.
 
 **Indstillinger (tandhjulet)**
 - [ ] Graphics: Auto, High, Medium og Low skifter tydeligt detaljeniveau.
@@ -77,7 +78,7 @@ Følg `docs/OPDATERING_VIA_ROJO_SYNC.md` med mappen `repo4`. Kort fortalt:
 ## Del 4 – Med en ven på den private server (efter udgivelsen)
 
 1. Tilføj vennen som tester.
-2. Lav 2-spiller-kampen uden bots. Den skal stå som RANKED på resultatskærmen.
+2. Lav en 2-spiller-kamp uden bots, og spil mindst til bølge 5. Den skal stå som RANKED på resultatskærmen. (En kamp, der slutter før bølge 5, er UNRANKED – det er den nye regel.)
 3. Prøv at lukke spillet midt i kampen og gå ind igen inden for 60 sekunder. Du skal komme tilbage i kampen.
 4. Hvis I har tid, så følg den fulde liste B1–B11 i `docs/alpha/06_multiplayer.md`.
 

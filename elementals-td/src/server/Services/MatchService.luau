@@ -360,6 +360,8 @@ local function createMatch(spec: any): any?
 		id = spec.matchId or HttpService:GenerateGUID(false),
 		match = m,
 		bots = normalizeBots(spec.bots, spec.ai, spec.difficulty),
+		-- D-PRIVATE-UNRANKED: launched from a (paid) private server -> never ranked.
+		forceUnranked = spec.unranked == true,
 		accessCode = spec.accessCode,
 		recorded = {}, -- [pid] = true once that human's result went to ProfileService
 		sent = {}, -- [Player] = { [pid] = { sig, at } } last snapshot per board (bandwidth)
@@ -401,7 +403,7 @@ local function createMatch(spec: any): any?
 	end
 	-- What the lobby showed before the start (O-4): used to tell players when the actual lineup
 	-- differs.
-	local promisedRanked = MatchLogic.isRankedLineup(#ctx.humanIds + #noShows, #ctx.bots)
+	local promisedRanked = MatchLogic.isRankedLineup(#ctx.humanIds + #noShows, #ctx.bots) and not ctx.forceUnranked
 	if #ctx.humanIds == 0 then
 		local mode = kindFor(#noShows, #ctx.bots)
 		for _, pid in noShows do
@@ -438,7 +440,7 @@ local function createMatch(spec: any): any?
 	-- A lineup that was shown with AI fillers never becomes ranked because the bots failed to load
 	-- (QA F-m10): the ranked flag must match what the lobby promised or be stricter.
 	local botsMissing = bots < #ctx.bots
-	m:start({ unranked = botsMissing })
+	m:start({ unranked = botsMissing or ctx.forceUnranked })
 	for _, r in spec.roster do
 		if r.player and ctx.slots[r.id] and ctx.humans[r.id] == nil and r.player.Parent == Players then
 			attach(ctx, r.player)
@@ -560,7 +562,7 @@ local function recordFor(ctx: any, pid: string, aborted: boolean?)
 		monstersSent = stats.monstersSent or 0,
 		wavesSurvived = p.wavesSurvived or math.max(0, m.waveIndex - 1),
 		mode = ctx.kind,
-		ranked = m.ranked == true,
+		ranked = m:rankedResult(), -- D-RANKED-MIN: ranked only from wave 5
 		aborted = aborted == true,
 		reason = if aborted then "aborted" else p.eliminatedReason,
 		elements = elements,
@@ -648,7 +650,7 @@ onMatchEnded = function(ctx: any)
 	if results then
 		results.matchId = ctx.id
 		results.mode = ctx.kind
-		results.ranked = m.ranked == true
+		results.ranked = m:rankedResult()
 		for _, player in ctx.humans do
 			local ok, err = pcall(Net.send, "MatchResults", player, results)
 			if not ok then
@@ -686,7 +688,7 @@ local function resolvePost(ctx: any)
 	end
 	destroyContext(ctx)
 	if #rematch > 0 then
-		createMatch({ roster = rematch, bots = ctx.bots, accessCode = ctx.accessCode })
+		createMatch({ roster = rematch, bots = ctx.bots, accessCode = ctx.accessCode, unranked = ctx.forceUnranked })
 	end
 end
 
@@ -961,7 +963,7 @@ function MatchService.startInProcess(players: { Player }, opts: any): (boolean, 
 	if #roster == 0 then
 		return false, "NO_PLAYERS"
 	end
-	createMatch({ roster = roster, bots = opts.bots, ai = opts.ai, difficulty = opts.difficulty })
+	createMatch({ roster = roster, bots = opts.bots, ai = opts.ai, difficulty = opts.difficulty, unranked = opts.unranked == true })
 	return true, nil
 end
 
@@ -1034,6 +1036,7 @@ local function hintFromJoinData(player: Player): any?
 	return {
 		rosterSize = math.clamp(size, 0, Config.Match.maxPlayers),
 		bots = normalizeBots(data.bots, data.ai, data.difficulty),
+		unranked = data.unranked == true,
 	}
 end
 
@@ -1060,10 +1063,14 @@ local function fallbackConfig(arrived: { [number]: Player }, hints: { [number]: 
 	local roster = {}
 	local bots: { string }? = nil
 	local agreed = true
+	local unranked = false -- any player's hint makes it unranked (only ever the safe direction)
 	for userId, player in arrived do
 		table.insert(roster, { userId = userId, name = player.DisplayName })
 		local h = hints[userId]
 		local hb = if h then h.bots else {}
+		if h and h.unranked then
+			unranked = true
+		end
 		if bots == nil then
 			bots = hb
 		elseif not sameBots(bots, hb) then
@@ -1077,6 +1084,7 @@ local function fallbackConfig(arrived: { [number]: Player }, hints: { [number]: 
 		matchId = "ps-" .. (if game.PrivateServerId ~= "" then game.PrivateServerId else HttpService:GenerateGUID(false)),
 		roster = roster,
 		bots = if agreed and bots then bots else {},
+		unranked = unranked,
 		accessCode = nil,
 	}
 end
@@ -1204,6 +1212,7 @@ function MatchService.startMatchServer()
 			bots = active.bots,
 			ai = active.ai, -- configs from an older lobby build
 			difficulty = active.difficulty,
+			unranked = active.unranked == true,
 			accessCode = if type(active.accessCode) == "string" then active.accessCode else nil,
 		})
 		if not ctx then

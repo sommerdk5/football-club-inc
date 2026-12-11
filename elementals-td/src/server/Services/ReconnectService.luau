@@ -274,6 +274,7 @@ function ReconnectService.launchMatch(players: { Player }, opts: any, onFail: ((
 		roster = roster,
 		mode = opts.kind,
 		bots = bots,
+		unranked = opts.unranked == true, -- D-PRIVATE-UNRANKED
 	}
 	if type(privateServerId) == "string" and privateServerId ~= "" then
 		ReconnectService.storeMatchConfig(privateServerId, cfg)
@@ -286,7 +287,7 @@ function ReconnectService.launchMatch(players: { Player }, opts: any, onFail: ((
 	options.ReservedServerAccessCode = accessCode
 	-- Client-relayed copy: the match server uses it only as a hint when MemoryStore fails, and
 	-- never for roster membership (MatchService.fallbackConfig).
-	options:SetTeleportData({ matchId = matchId, roster = ids, mode = opts.kind, bots = bots })
+	options:SetTeleportData({ matchId = matchId, roster = ids, mode = opts.kind, bots = bots, unranked = opts.unranked == true })
 	local function failed(player: Player, reason: string)
 		ReconnectService.clearEntry(player.UserId)
 		if onFail then

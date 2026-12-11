@@ -260,6 +260,7 @@ return {
 	RES_GOLD = "Gold earned",
 	ELIM_HINT = "Watch the others play or go back to the lobby.",
 	LOBBY_FIRST_MATCH = "Play your first match",
+	SELL_PRESS_AGAIN = "Press Delete again to sell",
 	LOBBY_TIPS_AGAIN = "Show tips in my next match",
 	LOBBY_TIPS_ON = "Tips will show in your next match",
 	PROFILE_TITLE = "{name}'s profile",

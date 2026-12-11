@@ -84,6 +84,15 @@ function Match.start(self: any, opts: { unranked: boolean? }?)
 	self:emit("*", { t = "matchStarted", firstWaveAt = self.nextWaveAt, ranked = self.ranked })
 end
 
+-- Owner decision D-RANKED-MIN (11 Dec): a ranked lineup only counts as ranked in results once the
+-- match has reached this wave. Blocks gifting wins by forfeiting at once; results recorded before
+-- that (an early forfeit or elimination) are unranked.
+Match.RANKED_MIN_WAVE = 5
+
+function Match.rankedResult(self: any): boolean
+	return self.ranked == true and self.waveIndex >= Match.RANKED_MIN_WAVE
+end
+
 function Match.emit(self: any, to: string, ev: any)
 	table.insert(self.outbox, { to = to, ev = ev })
 end
@@ -504,7 +513,7 @@ function Match.buildResults(self: any): any
 		end
 		return a.id < b.id
 	end)
-	return { duration = self.time, waves = self.waveIndex, seed = self.seed, ranked = self.ranked == true, players = list }
+	return { duration = self.time, waves = self.waveIndex, seed = self.seed, ranked = self:rankedResult(), players = list }
 end
 
 -- Idempotent hand-off of results to persistence: returns the results only the first time.
