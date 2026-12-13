@@ -608,3 +608,8 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - G7 gennemgået mod fil 43/48/49/50: ingen reelle blockers. Formålene i App Privacy er ikke set enkeltvis, men kan rettes uden ny version. Description og Notes kontrolleres af ejeren (S1) lige før tryk. Status: **GO til H – Submit for Review** (kræver ejerens eget tryk).
 - DSA trader status "In Review" (27 EU-lande): ingen blocker for indsendelse, men skal være godkendt før release 20.12 (ellers ikke i EU/DK). Status: **AFVENTER APPLE**.
 - Fastholdt: C3 ikke aktiveret; ingen offentlig udgivelse; manuel release 20.12 efter særskilt godkendelse.
+
+## 2026-12-13 – Appen er live; første promo-video
+- Ejeren oplyser, at appen ligger i App Store (planlagt release var 20.12. Udgivelsen er ejerens beslutning og ikke set af Claude). Status: **AFSLUTTET** (release).
+- Åbne punkter efter release: C3 (aktivering af produktionskøb, status ukendt for Claude), DSA trader status (EU-tilgængelighed), AdMob D3. Status: **AFVENTER EJER**.
+- Promo-video 15 sek. 9:16 (1080×1920, H.264) til brug via Metricool, lavet af ægte skærmbilleder og ikonet; ingen musik. Status: **AFVENTER EJER** (godkendelse).
