@@ -613,3 +613,7 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Ejeren oplyser, at appen ligger i App Store (planlagt release var 20.12. Udgivelsen er ejerens beslutning og ikke set af Claude). Status: **AFSLUTTET** (release).
 - Åbne punkter efter release: C3 (aktivering af produktionskøb, status ukendt for Claude), DSA trader status (EU-tilgængelighed), AdMob D3. Status: **AFVENTER EJER**.
 - Promo-video 15 sek. 9:16 (1080×1920, H.264) til brug via Metricool, lavet af ægte skærmbilleder og ikonet; ingen musik. Status: **AFVENTER EJER** (godkendelse).
+
+## 2026-12-13 – Lanceringspakke til sociale medier
+- Pakke: 9 feed (4:5), 9 stories (9:16), V30, V15, 8 spørgsmålsklip, engelske captions og en 14-dages plan (14.–27.12., IG/FB/TikTok/Shorts). Kun ægte gameplay. Tekstpåstande kontrolleret mod spillet. Status: **AFVENTER EJER** (godkendelse).
+- Intet udgivet. Ejeren skal bekræfte live-link, DSA og C3 før planlægning. Metricool-CSV-format er **IKKE VERIFICERET**.
