@@ -148,7 +148,8 @@ local function realize(rec: TRec)
 				TowerModels.cellKey(rec.slot, rec.x, rec.y))
 			fullCount += 1
 		end
-		TowerModels.applyLevel(rec.full, rec.level, showBadge)
+		-- L10 sparkles only on the own board and only in the high tier (perf review, D-GFX-V1).
+		TowerModels.applyLevel(rec.full, rec.level, showBadge, rec.slot == ctx.State.mySlot() and Quality.extras())
 		if rec.proxy then
 			TowerModels.releaseProxy(rec.proxy)
 			rec.proxy = nil
@@ -323,6 +324,14 @@ local function onView()
 	viewSlot = newSlot
 	if old then
 		-- Keep the old board detailed a little longer: flipping back and forth costs nothing.
+		-- At most one grace board at a time (perf review, D-GFX-V1): rapid flipping through
+		-- boards must not keep several boards of full models alive.
+		for slot in graceUntil do
+			if slot ~= old then
+				graceUntil[slot] = nil
+				enqueueSlot(slot)
+			end
+		end
 		graceUntil[old] = os.clock() + VIEW_GRACE
 	end
 	if newSlot then
@@ -1189,6 +1198,8 @@ end
 -- Tier change (high <-> medium <-> low): budgets for bars and effects changed. Over-budget
 -- effects are dropped by re-styling; bars are re-chosen; animated rigs settle by themselves.
 local function onTier()
+	-- L10 sparkles depend on the tier (high only): re-apply the own board's full models.
+	enqueueSlot(ctx.State.mySlot())
 	for _, b in boards do
 		for _, rec in b.active do
 			local f = rec.flags

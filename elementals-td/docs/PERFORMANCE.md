@@ -83,3 +83,10 @@ Packets: ≤ 35/s per client (was 55). Largest packet 808 B (limit ~900). Other 
 
 ### Device test scenarios
 See `docs/alpha/10_mobile_performance.md` → "Device test scenarios" (Studio Device Emulator and physical phone/tablet with pass criteria for FPS, memory, ping and readability).
+
+## D-GFX-V1 graphics upgrade (17 Dec, estimates from code; not measured in Studio)
+* Full tower models: 8–19 Parts (was 5–16); a mixed late-game maze averages ~16 Parts per tower (was ~12). Own + inspected board with 120 towers each: ~3,900 Parts high/medium (was ~2,900); low quality unchanged (≤ 6 per tower).
+* L10 sparkles (one ParticleEmitter per L10 tower, Rate 2, life 1–1.6 s): **own board only, high tier only** (`TowerModels.applyLevel(..., sparkle)`, passed by `BoardRenderer.realize`); a tier change re-applies the own board. Worst case 171 L10 towers ≈ 450 live particles.
+* At most **one** grace board keeps full models after switching the inspected board (`BoardRenderer` view change clears older grace entries).
+* Board (server, all devices): 92 Parts per board (was 63), ~931 per match server (was ~637). StreamingEnabled stays off; static anchored parts, well under 1 MB.
+* To watch in Studio: z-fighting of the 0.01-stud layers (row stripes vs grid lines, entrance/exit tile vs Neon inset) at zoom 190 on a phone; Water towers have up to 3 translucent parts each (Glass dome, flowing ring, L10 halo) – if a Water-heavy maze drops frames on a tablet, make the ring and halo opaque.

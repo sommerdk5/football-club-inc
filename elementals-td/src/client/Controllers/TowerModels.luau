@@ -548,7 +548,7 @@ local function build(element: string): any
 		head = nil, headOffset = CFrame.identity, headTip = 0, muzzleY = 0, aimRot = AIM_DEFAULT,
 		-- idle animation (parallel arrays reused across level changes) and recoil
 		slot = 0, phase = 0, iN = 0, iMoves = 0, iPart = {}, iKind = {}, iY = {}, iRel = {}, iAmp = {}, iPh = {},
-		kickAt = 0, kicking = false, tier = 0, fx = nil, fxAtt = nil }
+		kickAt = 0, kicking = false, tier = 0, fx = nil, fxAtt = nil, fxY = 0 }
 
 	local plinth = part(model, PT.Block, V(PLINTH_W, PLINTH_H, PLINTH_W), PARK * PIVOT, color:Lerp(WHITE, 0.7))
 	model.PrimaryPart = plinth
@@ -761,7 +761,9 @@ end
 -- showBadge: whether the level badge may be shown for this tower (own board always; the
 -- inspected board only in high quality). Rebuilds the pieces when the level or the quality
 -- variant changed; otherwise only toggles the badge.
-function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
+-- sparkle: whether the L10 sparkle emitter may run for this tower (perf review: the renderer
+-- passes true only for the own board in the high tier; nil/false = off).
+function TowerModels.applyLevel(h: any, level: number, showBadge: boolean, sparkle: boolean?)
 	if h.level ~= level or h.low ~= lowQuality then
 		local prev = h.level
 		local row = Config.towerLevel(h.element, level)
@@ -795,18 +797,9 @@ function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 		h.badgeLabel.Text = text
 		h.pips.Text = PIP_TEXT[pips] or ""
 		h.badge.StudsOffsetWorldSpace = V(0, top + 0.9 - PIVOT_Y, 0)
-		-- Tier III sparkle (high quality only): a slow emitter at the apex, created once per
-		-- handle and reused; disabled below level 10, in low quality and when released.
-		if level >= 10 and not lowQuality then
-			local fx = h.fx
-			if not fx then
-				fx = newSparkle(h)
-			end
-			h.fxAtt.Position = V(0, top - 0.5 - PIVOT_Y, 0)
-			fx.Enabled = true
-		elseif h.fx and h.fx.Enabled then
-			h.fx.Enabled = false
-			h.fx:Clear()
+		h.fxY = top - 0.5 - PIVOT_Y -- sparkle height (emitter toggled below)
+		if h.fxAtt then
+			h.fxAtt.Position = V(0, h.fxY, 0)
 		end
 		local tier = tierOf(level)
 		-- Gold plinth is Metal in high quality (rebuild also runs on a quality change).
@@ -827,6 +820,23 @@ function TowerModels.applyLevel(h: any, level: number, showBadge: boolean)
 		if prev ~= nil and level > prev and not lowQuality then
 			ElementFx.levelUp(h.element, level, h.cf.Position, top)
 		end
+	end
+	-- Tier III sparkle: a slow emitter at the apex, created once per handle and reused; only at
+	-- level 10, not in low quality, and only where the caller allows it (own board, high tier).
+	-- Disabled when released or switched to low quality.
+	local wantFx = sparkle == true and level >= 10 and not lowQuality
+	local fx = h.fx
+	if wantFx then
+		if not fx then
+			fx = newSparkle(h)
+			h.fxAtt.Position = V(0, h.fxY or 0, 0)
+		end
+		if not fx.Enabled then
+			fx.Enabled = true
+		end
+	elseif fx and fx.Enabled then
+		fx.Enabled = false
+		fx:Clear()
 	end
 	local on = showBadge and level >= 2
 	if h.badgeOn ~= on then
