@@ -10,10 +10,11 @@ Everything here is procedural (primitive Parts, Unicode symbols), defined in cod
 | | Fire | Water | Earth | Air |
 |---|---|---|---|---|
 | Colour (Towers.json) | orange `255,112,48` | blue `52,152,255` | green `118,168,72` on brown | pale sky `214,240,255` |
-| Silhouette family | **spire / diamond** – charred brazier + stepped spire turned 45° | **dome / ball** – basin + translucent dome, ice spire | **block** – heavy stone blocks + upright crystal | **ring** – floating upright hexagonal ring, see-through |
-| Motif | glowing Neon core, embers, flame tongues | ice shards and spires, flowing rings, glass | slate blocks, boulders, crystals | light pylons, electric sparks, gyroscope halo |
+| Silhouette family | **spire / diamond** – stepped red/orange diamond ziggurat (brazier, rim, spire, upper spire) turned 45° | **dome / ball** – white-lipped basin + glass dome around a big blue heart, ice spire | **block** – chocolate stone block + light slab + opaque green crystal | **ring** – floating upright white hexagonal ring with a cyan core on a blue pylon, see-through |
+| Base (foot under the tier plinth) | red-brown Slate | blue | green | blue |
+| Motif | glowing Neon core, golden embers, four-tongue flame crown, gold band | ice shards and thick spires, flowing ring, glass, Neon halo | sandstone boulders, side and outer crystals, gold band | yellow sparks, swept cyan wings, cyan Neon ring at L10 |
 | Symbol | 🔥 flame | 💧 drop | 💎 crystal | 🌀 swirl |
-| Accent / muzzle | Neon flame core (all levels) | pale drop on the spire | upper main crystal | ice-blue core inside the ring |
+| Accent / muzzle | Neon flame core (all levels) | pale drop on the spire | upper main crystal | cyan core inside the ring |
 | Head (turns to the target) | wedge nozzle out of the core | ice lip out of the drop | crystal shard out of the main crystal | spark antenna out of the core |
 | UI icon (`Ui.elementIcon`) | rotated square | circle | rounded square | ring outline |
 | Far-board proxy (1 Part) | tall diamond block, grows with level | ball | low wide block, grows with level | upright disc facing the camera |
@@ -22,22 +23,34 @@ Everything here is procedural (primitive Parts, Unicode symbols), defined in cod
 Element monsters reuse their element's silhouette family (Fire elemental = diamond, Water = ball, Earth golem = block, Air wisp = upright disc), so "orange diamond" means Fire everywhere: tower, monster, icon.
 
 ## Tower models and levels (1–10, `TowerModels.geometry`)
-Every element follows the same growth schedule so levels compare across elements. Each level: height +5 %, width +2 %, body colours lerp towards white by `tint × 0.3` (Towers.json `tint` 0 → 1), small accents (embers, drop, crystal, sparks, head) switch to Neon from tint ≥ 0.5 (level 6). Pieces are added at fixed levels:
+Graphics upgrade D-GFX-V1, round 2 (details, part counts and Studio checklist: `docs/alpha/16_graphics_towers.md`; preview images from `tools/visual/tower_preview.py`). Every model stands on a **two-tone stepped base**: a **foot** (3.7 × 0.3 studs, per-element colour, see the table above) under the **plinth cap** (3.3 × 0.6, PrimaryPart, tier colour, carries the close-up plate and the badge).
 
-| Level | Fire | Water | Earth | Air | Parts (Air) | Low quality |
-|---|---|---|---|---|---|---|
-| 1 | brazier, spire, Neon core, nozzle head | basin, glass dome, drop, ice-lip head | stone base, stone body, main crystal, shard head | 6-segment ring, core, antenna head | 5 (9) | 4 (Air 3: disc ring + core) |
-| 2 | + upper spire step | + ice spire | + leaning side crystal | + light pylon under the ring | 6 (10) | 5 (Air 4) |
-| 3 | + 2 embers on the brazier | + 2 ice shards | + 2 front boulders | + 2 side sparks | 8 (12) | 5 |
-| 4 | + collar | + flowing ring at the dome | + battlement slab | + horizontal halo (gyroscope) | 9 (13) | 6 (Air 5) |
-| 5 | + 2 embers | + 2 ice shards | + 2 rear boulders | + top spark | 11 (14) | 6 |
-| 6 | accents turn Neon (energised) | ← | ← | ← | 11 (14) | 6 |
-| 7 | + 2 flame tongues | + 2 ice spires | + 2 outer crystals | + 2 light pylons (rear) | 13 (16) | 6 |
-| 8 | + 2 flame tongues | + 2 ice spires | + 2 outer crystals | pylons go Neon | 15 (16) | 6 |
-| 9 | bigger head, brighter | ← | ← | thicker, brighter ring | 15 (16) | 6 |
-| 10 | + Neon flame tip | + Neon halo round the drop | + floating Neon gem | ring segments Neon (thin) | 16 (16) | 6 |
+**Colour rule:** full-saturation element hues; colours only brighten slightly with level (`tint × 0.08`, accents `× 0.1`), so a high level is never paler than level 1. Same colours in low quality. Transparency only on Water. SmoothPlastic unless a material reads clearly at the game camera (Air ring Marble, Water Ice/Glass, gold Metal, Fire foot Slate). Small accents (embers, drop, crystal tip, sparks, head) switch to Neon from tint ≥ 0.5 (level 6).
 
-**Part budget** (plinth and head included): ≤ 6 at levels 1–2 (Air 10), ≤ 9 at 3–4 (Air 13), ≤ 16 at any level. Low quality (phones, slow frames): ≤ 6 Parts, no head, no transparency, plain materials except the Neon accent.
+**Growth:** height +4 % per level plus a +10 % jump at L5; width +2 % per level. Three **tiers**: I (L1–4) plinth in the element colour half-way to white (Air: its cyan core colour), II (L5–9) bright cool silver (220,230,245), III (L10) rich gold (255,200,40) Metal + gold badge. L5 adds one big new silhouette; L10 adds a big Neon crown with its own shape. Pieces are added at fixed levels:
+
+| Level | Fire | Water | Earth | Air |
+|---|---|---|---|---|
+| 1 | foot, red brazier, yellow rim, orange spire, amber upper spire, Neon core, nozzle head | foot, basin, white lip, big blue heart, glass dome, drop, ice-lip head | foot, chocolate block, light slab, green crystal + bright tip, side crystal, shard head | foot, white 6-segment ring, cyan core, blue pylon, antenna head |
+| 2 | + red collar | + ice spire | + second side crystal | + blue hub |
+| 3 | + 2 golden embers (left/right) | + 2 ice shards (back) | + 2 boulders (front) | + 2 yellow sparks |
+| 4 | + 2 golden embers (front/back) | + flowing ring at the dome | + 2 boulders (back) | + yellow knob under the ring |
+| **5** | **+ 4 wide flame tongues (crown)**, silver, +10 % height | **+ 3 thick ice spires (ice crown)**, silver, +10 % | **+ 4 big outer crystals (crown)**, silver, +10 % | **+ 2 swept wings behind the ring**, silver, +10 % |
+| 6 | small accents turn Neon (energised) | ← | ← | ← |
+| 7 | + gold band under the tongues | + front shard + ice collar | + gold band at the crystal foot | + top spark |
+| 8–9 | bigger head, brighter | ← | ← | thicker ring at L9 |
+| **10** | **tongues turn Neon + big Neon flame tip**, gold, sparkles | **+ big flat Neon halo above the drop**, gold, sparkles | **+ big floating Neon gem**, gold, sparkles | **ring turns cyan Neon**, gold, sparkles |
+
+Parts (plinth + pieces + head), high quality / low quality:
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Fire | 8 / 6 | 9 / 6 | 11 / 6 | 13 / 6 | 17 / 6 | 17 / 6 | 18 / 6 | 18 / 6 | 18 / 6 | 19 / 6 |
+| Water | 8 / 5 | 9 / 6 | 11 / 6 | 12 / 6 | 15 / 6 | 15 / 6 | 17 / 6 | 17 / 6 | 17 / 6 | 18 / 6 |
+| Earth | 8 / 6 | 9 / 6 | 11 / 6 | 13 / 6 | 17 / 6 | 17 / 6 | 18 / 6 | 18 / 6 | 18 / 6 | 19 / 6 |
+| Air | 11 / 5 | 12 / 5 | 14 / 5 | 15 / 6 | 17 / 6 | 17 / 6 | 18 / 6 | 18 / 6 | 18 / 6 | 18 / 6 |
+
+**Part budget** (`TowerModels.BUDGET`, plinth and head included, checked at load): ≤ 20 in high/medium quality, ≤ 6 in low quality (phones, slow frames: foot + plinth + core silhouette, same colours, no head, no transparency, plain materials except the Neon accent, no particles, no idle animation). **Footprint**: every piece stays inside the 3.7-stud foot (a cell is 4 studs); the turning head reaches at most 1.83 studs from the axis. **Height**: tallest model Fire L10, 7.8 studs (before: 7.9). **Sparkles** (L10, high/medium only): one ParticleEmitter per tower at the apex, built-in default texture, 2 particles/s, ~1.3 s life, pooled with the model and disabled when released or in low quality. **Far-board proxies** keep their element colour (only `tint × 0.1` towards white) plus a gold hint at L10.
 
 * **Muzzle and head**: every full model has a muzzle on its axis (Fire core, Water drop, upper Earth crystal, Air core; `TowerModels.muzzle(element, level)`) and, in high quality, one small **head** piece that pivots around it. When a cue fires, `TowerModels.aim` turns that head towards the target (one CFrame write, focused board only) and the bolt starts at the head's nozzle tip – you see the tower turn and shoot. Heads keep their last aim; fresh towers face the camera.
 * **Level badge** (default zoom, own board; inspected board in high quality): small dark pill with a white number and an element-coloured rim above the model's top, shown **from level 2**. Level 1 has no badge so a fresh maze is not covered in "1"s. Badges stop drawing beyond 175 studs.
