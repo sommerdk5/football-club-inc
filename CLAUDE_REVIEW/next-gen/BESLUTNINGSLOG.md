@@ -630,3 +630,14 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Selve iOS-buildet og Apple-prompten er **IKKE VERIFICERET** (prompten vises aldrig i TestFlight).
 - Fil 51 (build og upload på ejerens PC, som fil 41): ejeren kører den. Status: **AFVENTER EJER** ("2.0.1 (11) synlig i TestFlight").
 - Ikke merget til main. Publisher first-party ID er ikke medtaget, fordi ordren siger, at reklamer skal være uændrede. Status: **UDSKUDT**.
+
+## 2026-12-17 aften – 2.0.1 (11) bygget og uploadet
+- Ejeren byggede på sin PC (C:\Users\Somme\football-club-inc, ikke C:\fci-build) efter fil 51:
+  - local signing: check "alt OK";
+  - introspect: 2.0.1 / 11 / dk.asstudio.footballclubinc;
+  - EAS-build `4c27b15a-1360-4bbc-b078-f662c253084c`: finished, production/store, 2.0.1 (11), commit c7ff72d;
+  - credentials.json slettet efter build.
+  - Status: **AFSLUTTET** (build).
+- EAS submit til ASC 6840331126: "successfully uploaded". Apple-behandling og synlighed i TestFlight er endnu ikke set. Status: **AFVENTER APPLE**.
+- Bemærkning: ejeren delte .p12-adgangskoden i et skærmbillede i chatten. Den er ikke gengivet nogen steder. Anbefalet at skifte den på sigt. Status: **AFVENTER EJER**.
+- Næste skridt (ejerens): vælg build 11 under 2.0.1, Submit for Review, og manuel release efter godkendelse.
