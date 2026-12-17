@@ -39,8 +39,8 @@ local AttackCues = require(script.Parent.AttackCues)
 local BoardRenderer = {}
 
 local MONSTER_CAP = 300 -- per board (= Economy.maxAlivePerBoard)
-local NEW_RIGS_PER_SNAPSHOT = 32 -- new monster rigs (2-8 Parts) built per snapshot (pool reuse is unlimited)
-local FREE_KEEP = { high = 120, low = 80 } -- free monster rigs kept after the grace period
+local NEW_RIGS_PER_SNAPSHOT = 24 -- new monster rigs (3-10 Parts since D-GFX-V1; was 32) built per snapshot (pool reuse is unlimited)
+local FREE_KEEP = { high = 90, low = 80 } -- high was 120; rigs are ~30% bigger since D-GFX-V1 -- free monster rigs kept after the grace period
 local POOL_GRACE = 10 -- s a surplus of free monster rigs is kept (switching back is instant)
 local BOB_SPEED = 2.6 -- rad/s of the idle bob of floating monsters (high quality)
 local TRIM_PER_FRAME = 3 -- rigs destroyed per frame while trimming
