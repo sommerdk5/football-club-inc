@@ -924,7 +924,8 @@ end
 
 local routeParts: { Part } = {}
 local ROUTE_COLOR = Color3.fromRGB(255, 255, 255)
-local ROUTE_OK = Color3.fromRGB(80, 215, 120)
+-- D-GFX-V1: the plate is meadow green, so the candidate route is cyan (green vanished on it).
+local ROUTE_OK = Color3.fromRGB(110, 235, 255)
 local lastRoute: any = nil
 local lastRouteColor: Color3? = nil
 local lastRouteSlot: number? = nil
@@ -1014,7 +1015,7 @@ local function placeRange(slot: number, x: number, y: number, range: number?, co
 	rangeDisc.Size = Vector3.new(0.06, d, d)
 	rangeDisc.CFrame = cellCF(slot, x, y) * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	rangeDisc.Color = color
-	rangeDisc.Transparency = 0.82
+	rangeDisc.Transparency = 0.68 -- D-GFX-V1: was 0.82 (too faint on the green plate)
 end
 
 -- p = nil | { slot, cells = { {x, y, ok} }, ok, route?, range? }
@@ -1036,7 +1037,7 @@ function BoardRenderer.setPreview(p: any)
 		end
 		local first = p.cells[1]
 		if first and #p.cells == 1 then
-			placeRange(p.slot, first.x, first.y, p.range, if first.ok then Color3.fromRGB(80, 215, 120) else Color3.fromRGB(235, 80, 80))
+			placeRange(p.slot, first.x, first.y, p.range, if first.ok then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(235, 80, 80))
 		else
 			placeRange(1, 1, 1, nil, Color3.new())
 		end
@@ -1065,7 +1066,7 @@ local function refreshSelection()
 		selectRing.CFrame = cellCF(slot, t.x, t.y) * CFrame.new(0, 0.06, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		selectRing.Transparency = 0.15
 		local row = Config.towerLevel(t.element, t.level)
-		placeRange(slot, t.x, t.y, row and row.range, Color3.fromRGB(52, 132, 255))
+		placeRange(slot, t.x, t.y, row and row.range, Color3.fromRGB(70, 150, 255))
 	else
 		selectRing.CFrame = PARK
 		selectRing.Transparency = 1
@@ -1090,7 +1091,7 @@ local function drawOutline()
 	for i, s in specs do
 		local p = outline[i]
 		if not p then
-			p = newPart(fxFolder, Enum.PartType.Block, Color3.fromRGB(52, 132, 255), 0.2)
+			p = newPart(fxFolder, Enum.PartType.Block, Color3.fromRGB(255, 210, 60), 0.2)
 			outline[i] = p
 		end
 		if corner then

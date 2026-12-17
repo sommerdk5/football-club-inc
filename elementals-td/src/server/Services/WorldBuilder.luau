@@ -1,9 +1,11 @@
 --!nonstrict
 -- WorldBuilder: builds the static world from plain Parts (no external assets, built once).
---   * Bright green landscape with a warm sandstone terrace under the board field.
---   * One build plate per board slot (Layout), 21 + 21 thin grid lines, entrance/exit markers,
---     framed on a slate plinth: honey-wood frame with gold corners, an entrance arch behind the
---     entrance cell (north, away from the camera) and low exit posts + goal strip (south).
+--   * Bright green landscape with a sunny sand terrace under the board field.
+--   * One spring-meadow build plate per board slot (Layout) with darker "mowed" stripes on every
+--     second row, 21 + 21 thin grid lines (every 5th darker), entrance/exit tiles with Neon
+--     insets, framed on a navy "ink outline" plinth inside a lawn ring: sandstone rail with a
+--     rounded honey-wood log, corner drums in the slot's player colour, an entrance portal
+--     behind the entrance cell (north, away from the camera) and a low exit heart crystal (south).
 --   * Lobby mode: an open, bright garden arena: lawn plaza, cobblestone ring track with ten
 --     numbered match-box pads (each with a billboard - box number, players/max, host, status -
 --     and an invisible touch trigger), sandstone paths to a central medallion with an element
@@ -13,18 +15,21 @@
 --   * The World folder carries attributes Mode ("lobby"/"match") and LobbyCenter (lobby only)
 --     so the client Environment controller can add quality-dependent scenery around it.
 --
--- Readability (VISUAL_IDENTITY): nothing is placed on a board; everything south of a board
+-- Readability (VISUAL_IDENTITY): nothing stands on a board (only flat stripes 0.03, grid lines
+-- 0.04 and the entrance/exit tiles 0.05 + insets 0.06 above the plate); everything south of a board
 -- (camera side) stays below the 58 degree camera ray (height < 1.6 x distance from the edge),
 -- Neon only on small accents. Decorative parts never collide/query/touch.
 --
 -- Part budget (server, static, anchored):
---   per board: plate 1 + grid 42 + markers 2 (original 45) + plinth 1 + frame 4 + corners 4
---              + entrance arch 4 + exit posts 4 + goal strip 1 (frame 18) = 63; ten boards 630.
---   field: ground 1 + terrace 1 + curb 4 = 6.
+--   per board (v1 graphics pass, was 63): plate 1 + row stripes 10 + grid 42 + tiles 2
+--              + Neon insets 2 (57) + plinth 1 + apron 1 + rail bases 4 + rail logs 6
+--              + log knobs 4 + corner drums 4 (20) + entrance portal 11 + exit heart 4
+--              = 92; ten boards 920.
+--   field: ground 1 + terrace 1 + curb 4 + paving band 4 = 10.
 --   lobby: plaza 1 + rim 8 + spawn 1 + rings/medallion 4 + compass tiles 4 + paths 10
 --          + pillars 4 x 5 + title sign 7 + leaderboard sign 4 + per pad (pad, trigger, base,
 --          post, cap, 2 lanterns x 2) 9 x 10 = 149 (rc4: +4 compass tiles; D-LB-ALPHA: +4 sign).
---   total: match server ~637, lobby server (Studio: with boards) ~786.
+--   total: match server ~931 (was ~637), lobby server (Studio: with boards) ~1080 (was ~786).
 -- Client scenery (trees, shrines, hills, banners) is built by Controllers/Environment.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,18 +47,35 @@ local PAD_RADIUS = 72
 local PAD_SIZE = 16
 
 local GRASS = Color3.fromRGB(110, 200, 90)
-local PLATE = Color3.fromRGB(238, 232, 214)
-local LINE = Color3.fromRGB(196, 188, 166)
+-- v1 graphics pass (docs/alpha/17_graphics_board.md): spring-meadow plate with mowed row
+-- stripes, darker 5-lines, navy "ink outline" plinth, rounded frame with the player's slot colour,
+-- entrance portal and exit heart crystal. The plate stays light (luma ~190) and yellow-leaning so
+-- towers, monsters, route line and range disc read on it; never colour the plate per player.
+local PLATE = Color3.fromRGB(160, 214, 100) -- SmoothPlastic, no texture (was cream 238,232,214)
+local STRIPE = Color3.fromRGB(146, 204, 90) -- "mowed" stripe on every second row
+local LINE = Color3.fromRGB(128, 182, 84) -- minor grid lines (was 196,188,166)
+local LINE_MAJOR = Color3.fromRGB(96, 146, 66) -- every 5th grid line and the border
+local ENTRANCE_TILE = Color3.fromRGB(40, 190, 100) -- saturated SmoothPlastic tile (Neon bloomed white)
+local EXIT_TILE = Color3.fromRGB(225, 55, 55)
+local HEART = Color3.fromRGB(255, 80, 110) -- exit heart crystal (Neon)
+local HEART_BED = Color3.fromRGB(255, 214, 222) -- pale pink inside the gold ring
+local APRON = Color3.fromRGB(104, 184, 80) -- lawn ring round each plinth (= client FIELD_LAWN)
+local PAVING_BAND = Color3.fromRGB(214, 180, 130) -- band inside the terrace curb
+local PORTAL_STONE = Color3.fromRGB(92, 104, 150) -- blue-violet slate ring of the portal
+local PORTAL_FACE = Color3.fromRGB(40, 210, 170) -- teal swirl
+local PORTAL_INNER = Color3.fromRGB(156, 236, 200) -- mint inner swirl
+local PORTAL_CORE = Color3.fromRGB(214, 255, 234) -- small Neon core
+local PORTAL_PATH = Color3.fromRGB(176, 152, 122) -- cobblestone path out of the portal
 local ENTRANCE = Color3.fromRGB(80, 200, 120)
 local EXIT = Color3.fromRGB(235, 90, 80)
 -- [Track 1] world palette (bright, warm stone + gold, element accents).
 -- Alpha rc4 colour pass (docs/alpha/13_lobby_colour.md): the near-white surfaces (plaza, terrace,
 -- marble rails/pillars, pale-blue ring) washed out under the bright sky. They are now mid-tone,
 -- warm and varied (sandstone, cobblestone, wood, lawn, mossy stone); white is kept for Air only.
-local TERRACE = Color3.fromRGB(204, 178, 138) -- warm sandstone paving (was 230,224,208 concrete)
+local TERRACE = Color3.fromRGB(236, 210, 160) -- sunny sand paving (v1; rc4 204,178,138)
 local CURB = Color3.fromRGB(150, 128, 104) -- cobblestone kerb (was 196,186,164)
-local PLINTH = Color3.fromRGB(122, 134, 156)
-local FRAME = Color3.fromRGB(168, 116, 72) -- honey wood board frame (was white marble)
+local PLINTH = Color3.fromRGB(52, 72, 120) -- deep navy "ink outline" (v1; was 122,134,156)
+local FRAME = Color3.fromRGB(168, 116, 72) -- honey wood rail logs (was white marble)
 local SANDSTONE = Color3.fromRGB(222, 192, 146) -- gate pillars, exit posts, sign pillars
 local GOLD = Color3.fromRGB(240, 186, 64)
 local LANTERN = Color3.fromRGB(255, 228, 160)
@@ -146,6 +168,7 @@ end
 
 -- [Track 1] Light stone terrace under the whole board field (all slots), with a low curb.
 -- Top at y = 0.1, so plinths (0.3), frames (0.8) and plates (0.5) layer cleanly above it.
+-- v1 graphics pass: a darker paving band runs just inside the curb (frames the field).
 local function buildTerrace(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "Terrace"
@@ -176,10 +199,59 @@ local function buildTerrace(parent: Instance)
 			Material = Enum.Material.Cobblestone,
 		}, folder))
 	end
+	-- Paving band 3 studs wide, 1 stud inside the curb (top 0.14, flat). >= 9 studs from any plinth.
+	local bandW, inset = 3, 1 + 1.5
+	for _, e in {
+		{ cx, z0 + inset, sx - 2 * inset - bandW, bandW },
+		{ cx, z1 - inset, sx - 2 * inset - bandW, bandW },
+		{ x0 + inset, cz, bandW, sz - 2 * inset + bandW },
+		{ x1 - inset, cz, bandW, sz - 2 * inset + bandW },
+	} do
+		decor(part({
+			Name = "PavingBand",
+			Size = Vector3.new(e[3], 0.08, e[4]),
+			Position = Vector3.new(e[1], 0.1, e[2]), -- top 0.14
+			Color = PAVING_BAND,
+			Material = Enum.Material.Sandstone,
+		}, folder))
+	end
 end
 
--- [Track 1] Plinth, frame, corner caps, entrance arch and exit posts around one board. All
--- outside the plate; south pieces (camera side) stay low so no cell is ever hidden.
+-- v1 graphics helpers (all decor). Cylinders: Roblox's cylinder axis is the part's X axis.
+local AXIS_Y = CFrame.Angles(0, 0, math.pi / 2) -- X axis -> vertical
+local AXIS_Z = CFrame.Angles(0, math.pi / 2, 0) -- X axis -> north/south
+-- Gem: a block turned so one edge points up and one corner faces the camera (diamond look).
+local GEM_TURN = CFrame.Angles(0, math.pi / 4, 0) * CFrame.Angles(math.pi / 4, 0, 0)
+
+local function cyl(name: string, cf: CFrame, length: number, diameter: number, color: Color3, material: Enum.Material, parent: Instance): BasePart
+	return decor(part({
+		Name = name,
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(length, diameter, diameter),
+		CFrame = cf,
+		Color = color,
+		Material = material,
+	}, parent))
+end
+
+local function ball(name: string, at: Vector3, diameter: number, color: Color3, material: Enum.Material, parent: Instance): BasePart
+	return decor(part({
+		Name = name,
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(diameter, diameter, diameter),
+		Position = at,
+		Color = color,
+		Material = material,
+	}, parent))
+end
+
+-- [Track 1] Plinth, frame, corner posts, entrance portal and exit heart crystal around one board.
+-- The corner drums and the portal's top beam carry the slot's fixed player colour (PAD_COLORS,
+-- set once at build time; never on the plate or in the outline gap).
+-- All outside the plate and outside the 0.6-stud outline gap. South pieces (camera side) stay
+-- under the 58 degree camera ray: height above the plate < 1.6 x distance from the plate edge
+-- (docs/alpha/17_graphics_board.md lists every piece). Corner posts stand outside the plate's
+-- X range, so no camera ray to a cell passes through them (the camera has no yaw).
 local function buildBoardFrame(slot: number, folder: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "Frame"
@@ -187,6 +259,8 @@ local function buildBoardFrame(slot: number, folder: Instance)
 	local bw, bh = Layout.boardSize()
 	local corner = Layout.boardCorner(slot)
 	local mid = corner + Vector3.new(bw / 2, 0, bh / 2)
+	local topY = Layout.BOARD_Y
+	local slotColor = PAD_COLORS[(slot - 1) % #PAD_COLORS + 1]
 	decor(part({
 		Name = "Plinth",
 		Size = Vector3.new(bw + 10, 0.4, bh + 10),
@@ -194,9 +268,24 @@ local function buildBoardFrame(slot: number, folder: Instance)
 		Color = PLINTH,
 		Material = Enum.Material.Slate,
 	}, f))
-	-- Frame width, frame top (0.2 above the plate) and the gap left free between plate and
-	-- frame: BoardRenderer draws the own-board outline in that 0.5-stud band (Track 10).
-	local w, fh, gap = 1.2, 0.7, 0.6
+	-- Lawn apron: a 2-stud grass ring around the plinth (top 0.2); joins the client's lawn strips.
+	decor(part({
+		Name = "Apron",
+		Size = Vector3.new(bw + 14, 0.1, bh + 14),
+		Position = mid + Vector3.new(0, 0.15, 0),
+		Color = APRON,
+		Material = Enum.Material.Grass,
+	}, f))
+
+	-- The navy plinth shows as a dark "ink outline" in the gap and around the rail, separating
+	-- the green plate from the green lawn.
+	-- Rail: a sandstone base (top 0.05 above the plate) with a rounded wooden log on it. The gap
+	-- left free between plate and frame: BoardRenderer draws the own-board outline in that
+	-- 0.5-stud band (Track 10). Do not build anything inside it.
+	local gap, w = 0.6, 1.6
+	local baseTop = topY + 0.05
+	local logD = 0.8
+	local logY = baseTop + logD / 2 -- log top 0.85 above the plate (south limit at 0.95 studs: 1.5)
 	local ox, oz = bw / 2 + gap + w / 2, bh / 2 + gap + w / 2
 	for _, e in {
 		{ 0, -oz, bw + 2 * (gap + w), w },
@@ -206,79 +295,94 @@ local function buildBoardFrame(slot: number, folder: Instance)
 	} do
 		decor(part({
 			Name = "Rail",
-			Size = Vector3.new(e[3], fh, e[4]),
-			Position = mid + Vector3.new(e[1], fh / 2, e[2]),
-			Color = FRAME,
-			Material = Enum.Material.WoodPlanks,
+			Size = Vector3.new(e[3], baseTop, e[4]),
+			Position = mid + Vector3.new(e[1], baseTop / 2, e[2]),
+			Color = SANDSTONE,
+			Material = Enum.Material.Sandstone,
 		}, f))
 	end
+	local e = Config.Match.entrance
+	local ePos = Layout.cellToWorld(slot, e[1], e[2])
+	local x = Config.Match.exit
+	local xPos = Layout.cellToWorld(slot, x[1], x[2])
+	local half = Layout.CELL / 2
+	-- North and south logs open at the entrance / exit cell (the monsters' way in and out); the
+	-- base below stays as a threshold. Gold knobs round off the log ends.
+	local x0, x1 = mid.X - ox, mid.X + ox
+	for _, side in { { mid.Z - oz, ePos.X }, { mid.Z + oz, xPos.X } } do
+		local z, openX = side[1], side[2]
+		for _, seg in { { x0, openX - half }, { openX + half, x1 } } do
+			cyl("RailLog", CFrame.new((seg[1] + seg[2]) / 2, logY, z), seg[2] - seg[1], logD, FRAME, Enum.Material.Wood, f)
+		end
+		for _, sx in { -1, 1 } do
+			ball("RailKnob", Vector3.new(openX + sx * half, logY, z), logD + 0.15, GOLD, Enum.Material.Metal, f)
+		end
+	end
+	for _, sx in { -1, 1 } do
+		cyl("RailLog", CFrame.new(mid.X + sx * ox, logY, mid.Z) * AXIS_Z, 2 * oz, logD, FRAME, Enum.Material.Wood, f)
+	end
+	-- Corner posts: drum in the slot's player colour (top 0.7 above the plate, seen from above).
+	local drumH = topY + 0.7
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			decor(part({
-				Name = "CornerCap",
-				Size = Vector3.new(2, 0.9, 2), -- top 0.4 above the plate: hides no corner cell
-				Position = mid + Vector3.new(sx * ox, 0.45, sz * oz),
-				Color = GOLD,
-				Material = Enum.Material.Metal,
-			}, f))
+			local at = mid + Vector3.new(sx * ox, 0, sz * oz)
+			cyl("CornerCap", CFrame.new(at.X, drumH / 2, at.Z) * AXIS_Y, drumH, w, slotColor, Enum.Material.SmoothPlastic, f)
 		end
 	end
 
-	-- Entrance arch: north of the entrance cell (behind it as seen from the camera).
-	local e = Config.Match.entrance
-	local ePos = Layout.cellToWorld(slot, e[1], e[2])
-	local archZ = corner.Z - gap - w - 1.4
+	-- Entrance portal: north of the entrance cell (behind it as seen from the camera, so it can
+	-- be tall). Two round pillars, a top beam in the slot's player colour with a green Neon gem,
+	-- and a big stone ring (8 across) holding a swirl of off-centre discs (teal, mint, small Neon
+	-- core) where the monsters come from. Top ~10.3 studs.
+	-- A cobblestone path leads from the portal over the plinth to the rail opening.
+	local pz = corner.Z - gap - w - 1.3
 	for _, sx in { -1, 1 } do
-		decor(part({
-			Name = "GatePillar",
-			Size = Vector3.new(1.2, 7, 1.2),
-			Position = Vector3.new(ePos.X + sx * (Layout.CELL / 2 + 1.2), 3.5, archZ),
-			Color = SANDSTONE,
-			Material = Enum.Material.Sandstone,
-		}, f))
+		local px = ePos.X + sx * (half + 1.3)
+		cyl("GatePillar", CFrame.new(px, 4, pz) * AXIS_Y, 8, 1.3, SANDSTONE, Enum.Material.Sandstone, f)
+		ball("GateKnob", Vector3.new(px, 9.2, pz), 1.1, GOLD, Enum.Material.Metal, f)
 	end
 	decor(part({
 		Name = "GateLintel",
-		Size = Vector3.new(Layout.CELL + 5, 1, 1.6),
-		Position = Vector3.new(ePos.X, 7.5, archZ),
-		Color = ENTRANCE,
+		Size = Vector3.new(Layout.CELL + 4.6, 0.9, 1.6),
+		Position = Vector3.new(ePos.X, 8.45, pz),
+		Color = slotColor,
 	}, f))
 	decor(part({
 		Name = "GateGem",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(1.3, 1.3, 1.3),
-		Position = Vector3.new(ePos.X, 8.6, archZ),
+		Size = Vector3.new(0.8, 1.1, 1.1),
+		CFrame = CFrame.new(ePos.X, 9.55, pz) * GEM_TURN, -- top ~10.3
 		Color = ENTRANCE,
 		Material = Enum.Material.Neon,
 	}, f))
-
-	-- Exit: two short posts and a low goal strip just south of the exit cell (camera side:
-	-- 2.2 studs tall at >= 2.9 studs from the edge is below the camera ray, hides nothing).
-	local x = Config.Match.exit
-	local xPos = Layout.cellToWorld(slot, x[1], x[2])
-	local postZ = corner.Z + bh + gap + w + 1.6
-	for _, sx in { -1, 1 } do
-		local px = xPos.X + sx * (Layout.CELL / 2 + 1.4)
-		decor(part({
-			Name = "ExitPost",
-			Size = Vector3.new(1, 1.8, 1),
-			Position = Vector3.new(px, 0.9, postZ),
-			Color = SANDSTONE,
-			Material = Enum.Material.Sandstone,
-		}, f))
-		decor(part({
-			Name = "ExitCap",
-			Size = Vector3.new(0.7, 0.4, 0.7),
-			Position = Vector3.new(px, 2.0, postZ),
-			Color = EXIT,
-			Material = Enum.Material.Neon,
-		}, f))
-	end
+	local py = 4.3 -- ring 0.3 .. 8.3, behind the pillars and the beam
+	cyl("PortalRing", CFrame.new(ePos.X, py, pz - 0.35) * AXIS_Z, 0.4, 8, PORTAL_STONE, Enum.Material.Slate, f)
+	cyl("PortalSwirl", CFrame.new(ePos.X, py, pz - 0.15) * AXIS_Z, 0.4, 6.3, PORTAL_FACE, Enum.Material.SmoothPlastic, f)
+	cyl("PortalSwirl", CFrame.new(ePos.X + 0.4, py + 0.25, pz - 0.05) * AXIS_Z, 0.4, 4, PORTAL_INNER, Enum.Material.SmoothPlastic, f)
+	ball("PortalCore", Vector3.new(ePos.X + 0.55, py + 0.35, pz + 0.1), 1.5, PORTAL_CORE, Enum.Material.Neon, f)
+	local pathZ0, pathZ1 = corner.Z - gap - w, corner.Z - 5 -- rail's outer edge to the plinth edge
 	decor(part({
-		Name = "ExitGoal",
-		Size = Vector3.new(Layout.CELL + 1.6, 0.1, 2.4),
-		Position = Vector3.new(xPos.X, 0.35, corner.Z + bh + gap + w + 1.4),
-		Color = EXIT,
+		Name = "PortalPath",
+		Size = Vector3.new(Layout.CELL, 0.1, pathZ0 - pathZ1),
+		Position = Vector3.new(ePos.X, 0.33, (pathZ0 + pathZ1) / 2), -- top 0.38
+		Color = PORTAL_PATH,
+		Material = Enum.Material.Cobblestone,
+	}, f))
+
+	-- Exit heart crystal: south of the exit cell (camera side, so everything is low): a round
+	-- sandstone dais (top 0.1 above the plate) carrying a gold ring (5.6 across, pale pink
+	-- inside) and a turned pink-red Neon "heart" crystal (~1.3 tall; top 1.47 above the plate at
+	-- >= 4.3 studs from the edge, limit 6.9). This is what the player defends.
+	local edgeZ = corner.Z + bh
+	local dz = edgeZ + 5.4
+	cyl("ExitDais", CFrame.new(xPos.X, 0.325, dz) * AXIS_Y, 0.55, 6.4, SANDSTONE, Enum.Material.Sandstone, f)
+	cyl("ExitRing", CFrame.new(xPos.X, 0.65, dz) * AXIS_Y, 0.1, 5.6, GOLD, Enum.Material.Metal, f)
+	cyl("ExitRingBed", CFrame.new(xPos.X, 0.72, dz) * AXIS_Y, 0.04, 4.2, HEART_BED, Enum.Material.SmoothPlastic, f)
+	decor(part({
+		Name = "ExitHeart",
+		Size = Vector3.new(1.3, 0.9, 0.9),
+		CFrame = CFrame.new(xPos.X, 1.33, dz) * GEM_TURN, -- 0.7 .. 1.97
+		Color = HEART,
+		Material = Enum.Material.Neon,
 	}, f))
 end
 
@@ -297,45 +401,69 @@ local function buildBoard(slot: number, parent: Instance)
 	}, folder)
 	plate:SetAttribute("Slot", slot)
 
+	-- v1 graphics: every second row gets a flat darker-green stripe (0.03 thick, sitting on the
+	-- plate, below the grid lines' 0.04), like a mowed lawn, so rows are easy to count from the
+	-- tilted camera. 0.03 / 0.01 separations so the layers do not z-fight.
+	local rows = Instance.new("Folder")
+	rows.Name = "Rows"
+	rows.Parent = folder
+	local W, H = Config.Match.gridWidth, Config.Match.gridHeight
+	for j = 2, H, 2 do
+		decor(part({
+			Name = "Stripe",
+			Size = Vector3.new(bw, 0.03, Layout.CELL),
+			Position = corner + Vector3.new(bw / 2, topY + 0.015, (j - 0.5) * Layout.CELL),
+			Color = STRIPE,
+		}, rows))
+	end
+
+	-- Grid lines; every 5th line (and the border) is a little wider and darker so cells can be
+	-- counted in blocks of five. Same 21 + 21 parts, same 0.04 height.
 	local lines = Instance.new("Folder")
 	lines.Name = "Grid"
 	lines.Parent = folder
-	local W, H = Config.Match.gridWidth, Config.Match.gridHeight
 	for i = 0, W do
+		local major = i % 5 == 0
 		local p = part({
 			Name = "V",
-			Size = Vector3.new(0.12, 0.04, bh),
+			Size = Vector3.new(if major then 0.2 else 0.12, 0.04, bh),
 			Position = corner + Vector3.new(i * Layout.CELL, topY + 0.02, bh / 2),
-			Color = LINE,
+			Color = if major then LINE_MAJOR else LINE,
 		}, lines)
 		decor(p)
 	end
 	for j = 0, H do
+		local major = j % 5 == 0
 		local p = part({
 			Name = "H",
-			Size = Vector3.new(bw, 0.04, 0.12),
+			Size = Vector3.new(bw, 0.04, if major then 0.2 else 0.12),
 			Position = corner + Vector3.new(bw / 2, topY + 0.02, j * Layout.CELL),
-			Color = LINE,
+			Color = if major then LINE_MAJOR else LINE,
 		}, lines)
 		decor(p)
 	end
 
+	-- Entrance / exit tiles: saturated SmoothPlastic (top 0.05; a full Neon tile bloomed to
+	-- white) with a smaller Neon inset on top (top 0.06, the old tile height).
 	local e, x = Config.Match.entrance, Config.Match.exit
-	local tile = Vector3.new(Layout.CELL - 0.3, 0.06, Layout.CELL - 0.3)
-	decor(part({
-		Name = "Entrance",
-		Size = tile,
-		Position = Layout.cellToWorld(slot, e[1], e[2]) + Vector3.new(0, 0.03, 0),
-		Color = ENTRANCE,
-		Material = Enum.Material.Neon,
-	}, folder))
-	decor(part({
-		Name = "Exit",
-		Size = tile,
-		Position = Layout.cellToWorld(slot, x[1], x[2]) + Vector3.new(0, 0.03, 0),
-		Color = EXIT,
-		Material = Enum.Material.Neon,
-	}, folder))
+	local tile = Vector3.new(Layout.CELL - 0.3, 0.05, Layout.CELL - 0.3)
+	local inset = Vector3.new(2.4, 0.06, 2.4)
+	for _, m in { { "Entrance", e, ENTRANCE_TILE, ENTRANCE }, { "Exit", x, EXIT_TILE, EXIT } } do
+		local at = Layout.cellToWorld(slot, m[2][1], m[2][2])
+		decor(part({
+			Name = m[1],
+			Size = tile,
+			Position = at + Vector3.new(0, 0.025, 0),
+			Color = m[3],
+		}, folder))
+		decor(part({
+			Name = m[1] .. "Glow",
+			Size = inset,
+			Position = at + Vector3.new(0, 0.03, 0),
+			Color = m[4],
+			Material = Enum.Material.Neon,
+		}, folder))
+	end
 
 	buildBoardFrame(slot, folder)
 end
