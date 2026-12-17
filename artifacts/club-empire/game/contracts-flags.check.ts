@@ -29,12 +29,14 @@ for (const name of FLAG_NAMES) {
   ok(/^[a-z0-9]+\.[a-zA-Z0-9]+$/.test(name), `${name}: name is area.camelCase`);
   ok(d.defaultValue === false, `${name}: compiled default is OFF (A-TEK-21/22)`);
   // Part A: a WP. Round 3 (6.12.2026): the track, "R3-<track>" (R3-A1, R3-B, R3-C2, R3-E, ...).
-  ok(/^(WP\d\d|R3-[A-F]\d?)$/.test(d.owner), `${name}: owner is a WP or a round-3 track`);
+  // After launch: "R4-<version>" (R4-201 = 2.0.1, owner order 17.12.2026).
+  ok(/^(WP\d\d|R3-[A-F]\d?|R4-\d{3})$/.test(d.owner), `${name}: owner is a WP, a round-3 track or a post-launch version`);
   ok(typeof d.serverMayDisable === 'boolean', `${name}: serverMayDisable stated`);
   ok(['TF1', 'TF2', 'TF3', 'TF4', 'TF5'].includes(d.enableInTF), `${name}: TF stated`);
   ok(['TF1', 'TF2'].includes(d.enableInTF), `${name}: Part A features are planned for TF1/TF2 (§9)`);
   // Part A: MASTER-del-A IDs. Round 3: the owner's decision, "R3-D5", "R3-F1", "R3-L2", "R3-TFA-01".
-  ok(d.reqIds.length > 0 && d.reqIds.every(r => /^A-[A-Z]+-\d\d$/.test(r) || /^R3-(?:[DFL]\d+|TFA-0[1-6])$/.test(r)), `${name}: requirement IDs`);
+  // Post-launch: "R4-<version>-<item>" (R4-201-1 = 2.0.1 item 1 of the owner order 17.12.2026).
+  ok(d.reqIds.length > 0 && d.reqIds.every(r => /^A-[A-Z]+-\d\d$/.test(r) || /^R3-(?:[DFL]\d+|TFA-0[1-6])$/.test(r) || /^R4-\d{3}-\d+$/.test(r)), `${name}: requirement IDs`);
   ok(d.requiresTuning.every(isTuningKey), `${name}: requiresTuning lists only known TUNING keys`);
   ok(Object.isFrozen(d) && Object.isFrozen(FLAG_REGISTRY) && Object.isFrozen(d.reqIds) && Object.isFrozen(d.requiresTuning) && Object.isFrozen(d.requiresFlags), `${name}: frozen, incl. arrays`);
   ok(d.requiresFlags.every(p => isFlagName(p) && p !== name), `${name}: requiresFlags lists other known flags`);

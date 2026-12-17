@@ -7,6 +7,7 @@ import {
   loadMatchesSinceInterstitial,
   loadRememberedAdFree,
   saveMatchesSinceInterstitial,
+  setAdState,
 } from '@/components/adState';
 import {
   AD_REQUEST_OPTIONS,
@@ -109,7 +110,9 @@ export function InterstitialPacer() {
       });
       if (decision === 'show' && current?.ready) {
         current.showing = true;
+        setAdState({ interstitialShowing: true });
         current.instance.show().catch(() => {
+          setAdState({ interstitialShowing: false });
           current.cleanup();
           ad.current = null;
         });
@@ -143,6 +146,7 @@ export function InterstitialPacer() {
           if (ad.current === entry) ad.current = null;
         }),
         instance.addAdEventListener(ads.AdEventType.CLOSED, () => {
+          setAdState({ interstitialShowing: false });
           matches.current = 0;
           void saveMatchesSinceInterstitial(0);
           entry.cleanup();

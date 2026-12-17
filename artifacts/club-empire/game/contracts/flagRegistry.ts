@@ -265,6 +265,17 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R3-L3'],
     description: 'L3: collapsible Senior age profile on Squad: retirements within 1, 3 and 5 senior seasons from the engine rules, certain (announced / last age) separated from expected. Display only.',
   }),
+  // --- 2.0.1 (owner order 17.12.2026) --------------------------------------------------------------
+  'review.prompt': def({
+    owner: 'R4-201', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R4-201-1'],
+    description: "Apple's own StoreKit rating prompt (expo-store-review requestReview), iOS only, never a custom dialog. Asked only at a positive moment: while the Promoted or Champions season banner is showing during live play (never at app start: the banner skips the initial load). At most once per app version and only from the 3rd session on (components/reviewPrompt.ts). iOS itself may still show nothing (max 3 per year; never in TestFlight). No effect on ads, purchases or gameplay.",
+  }),
+  'settings.rateApp': def({
+    owner: 'R4-201', serverMayDisable: true, enableInTF: 'TF2', requiresFlags: ['settings.support'],
+    reqIds: ['R4-201-2'],
+    description: 'Settings support card shows "Rate Football Club Inc", which opens the App Store review page for app id 6840331126 (action=write-review). Opens a link only; nothing stored.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

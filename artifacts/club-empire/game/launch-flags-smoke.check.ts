@@ -4,7 +4,7 @@
 // Flags are compiled from EXPO_PUBLIC_FCI_FLAGS when game/contracts/featureFlags.ts loads, so the
 // check runs itself once per flag set in a child process (same bundle, own environment):
 //   off         no flags (RC 1.2.0 behaviour)
-//   r3off       launchFlags('tf-a') minus every round-3 flag (register owner "R3-…"): the shipped
+//   r3off       launchFlags('tf-a') minus every round-3 and post-launch flag (owner "R3-…" / "R4-…"): the shipped
 //               behaviour before round 3
 //   tf-a        launchFlags('tf-a')        (TF-B build)
 //   production  launchFlags('production')  (App Store build)
@@ -69,7 +69,9 @@ type ChildOut = { profile: Profile; flags: string[]; checks: number; cases: Case
 const policy = createRequire(new URL('../package.json', import.meta.url))('./game/contracts/flagBuildPolicy.js') as {
   KNOWN_FLAGS: readonly string[]; launchFlags(p: 'tf-a' | 'production'): string[];
 };
-const ROUND3 = policy.KNOWN_FLAGS.filter(f => FLAG_REGISTRY[f as FlagName]?.owner.startsWith('R3-'));
+// Round 3 and the post-launch display-only flags (R4-201 = 2.0.1: rating prompt + Settings link) are all
+// removed in r3off, so tf-a / production must still give identical game, save and play-on hashes.
+const ROUND3 = policy.KNOWN_FLAGS.filter(f => /^R[34]-/.test(FLAG_REGISTRY[f as FlagName]?.owner ?? ''));
 function flagsFor(p: Profile): string[] {
   if (p === 'off') return [];
   if (p === 'r3off') return policy.launchFlags('tf-a').filter(f => !ROUND3.includes(f));

@@ -9,6 +9,7 @@ import { GameProvider } from '@/context/GameContext';
 import { Gate } from '@/components/ui';
 import { SurfaceStatusBar } from '@/components/SurfaceStatusBar';
 import { InterstitialPacer } from '@/components/InterstitialPacer';
+import { ReviewPrompter } from '@/components/ReviewPrompter';
 import { ShopSync } from '@/components/ShopSync';
 import { getShopSession } from '@/components/shopApi';
 import {
@@ -76,6 +77,7 @@ export default function RootLayout() {
             <KeyboardProvider>
               <GameProvider>
                 <InterstitialPacer />
+                <ReviewPrompter />
                 <ShopSync />
                 <Gate>
                   <RootLayoutNav />

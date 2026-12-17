@@ -103,6 +103,8 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `squad.youthCollapse` | R3-A2 | ja | TF2 | – | – | R3-TFA-01 (runde 3: Youth League-boks foldet sammen som standard, kun session-hukommelse) |
 | `ui.nameFit` | R3-A2 | ja | TF2 | – | – | R3-TFA-06 (runde 3: lange spiller-/holdnavne læsbare, fuldt navn til VoiceOver) |
 | `squad.ageProfile` | R3-A2 | ja | TF2 | – | – | R3-L3 (runde 3: aldersprofil med karrierestop inden for 1/3/5 sæsoner; kun visning) |
+| `review.prompt` | R4-201 | ja | TF2 | – | – | R4-201-1 (2.0.1, ejerordre 17.12.2026: Apples egen StoreKit-bedømmelsesprompt ved Promoted/Champions-banneret, maks. én gang pr. version, tidligst 3. session; kun iOS; `components/reviewPrompt.ts`) |
+| `settings.rateApp` | R4-201 | ja | TF2 | `settings.support` | – | R4-201-2 (2.0.1: "Rate Football Club Inc" i Support-kortet åbner App Store-bedømmelsessiden for app 6840331126) |
 
 ¹ **`save.partASections`** er WP02's save-flag (koordinator 5.12.2026; der oprettes intet separat `save.framework`). Når et save er migreret, må kill-switchen ikke forsøge at "rulle tilbage". Er flaget OFF, læser den gamle loader stadig migrerede saves, fordi `sch`/`clk` blot er ekstra top-level-nøgler. WP02's integrationsønske (`wp02-integration.md` pkt. 1) foreslog `saveFramework` og "server må slå fra". Koordinatorens beslutning gælder: WP02 bruger `save.partASections`, som serveren ikke må slukke.
 

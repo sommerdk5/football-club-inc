@@ -7,6 +7,8 @@ type AdState = {
   adFree: boolean;
   purchaseInProgress: boolean;
   rewardedShowing: boolean;
+  /** 2.0.1: reported by InterstitialPacer, read by ReviewPrompter (never asks over an ad). */
+  interstitialShowing: boolean;
   lastInteractionAt: number;
 };
 
@@ -14,6 +16,7 @@ const state: AdState = {
   adFree: false,
   purchaseInProgress: false,
   rewardedShowing: false,
+  interstitialShowing: false,
   lastInteractionAt: 0,
 };
 const listeners = new Set<() => void>();
@@ -35,6 +38,15 @@ export function subscribeAdState(listener: () => void) {
 /** Called on every gameplay action so ads never appear mid-action. */
 export function markGameplayInteraction() {
   state.lastInteractionAt = Date.now();
+}
+
+/**
+ * 2.0.1 (review.prompt): right after Apple's rating prompt is requested, the next interstitial waits
+ * at least holdMs (the existing "not mid-action" idle gate), so an ad never covers Apple's prompt.
+ * It only delays; pacing, counts and ad units are unchanged.
+ */
+export function holdInterstitialFor(holdMs: number) {
+  state.lastInteractionAt = Math.max(state.lastInteractionAt, Date.now() + holdMs);
 }
 
 /** Persists the last store-verified ad-free status so it applies before the shop opens. */

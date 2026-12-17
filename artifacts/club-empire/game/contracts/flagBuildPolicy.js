@@ -26,6 +26,8 @@ const KNOWN_FLAGS = Object.freeze([
   'ui.hudUnified', 'ui.statusBarLight',
   'onboarding.roadFirst', 'ui.matchdayBanner',
   'league.simplified', 'squad.youthCollapse', 'ui.nameFit', 'squad.ageProfile',
+  // --- 2.0.1 (owner order 17.12.2026): App Store rating prompt + Settings link; nothing else changes ---
+  'review.prompt', 'settings.rateApp',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
 const FLAG_DEPENDENCIES = Object.freeze({
@@ -36,6 +38,7 @@ const FLAG_DEPENDENCIES = Object.freeze({
   'history.trophyRoomV2': Object.freeze(['history.hub']),
   'history.div1Records': Object.freeze(['history.hub']),
   'badges.extended': Object.freeze(['history.hub']),
+  'settings.rateApp': Object.freeze(['settings.support']),
 });
 /** Flags allowed only in builds that pass the D7 test-save guard (A-SAV-43). */
 const INTERNAL_ONLY_FLAGS = Object.freeze(['save.exportInternal']);
