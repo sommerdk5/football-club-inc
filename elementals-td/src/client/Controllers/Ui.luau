@@ -183,6 +183,12 @@ function Ui.elementColor(el: string?): Color3
 end
 
 function Ui.monsterColor(def: any): Color3
+	-- D-GFX-V1: the 3D rig's body colour (Looks override, e.g. berry neutrals, darker Earth) so
+	-- the 2D icons match the models; falls back to Monsters.json.
+	local look = def and def.id and Looks.monster[def.id]
+	if look and look.color then
+		return look.color
+	end
 	if def and def.model and def.model.color then
 		return rgb(def.model.color)
 	end

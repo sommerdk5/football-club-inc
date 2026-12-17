@@ -1,6 +1,7 @@
 -- Procedural monster models (decision D-MODELS: built in code from primitive Parts, no meshes or
--- third-party models). Every monster type is a small rig described in Looks.RIGS (2-5 parts,
--- bosses up to 8; low quality 1-3, bosses 3-4). Built once, pooled per (type, quality variant).
+-- third-party models). Every monster type is a small rig described in Looks.RIGS (3-6 parts with
+-- eyes, bosses up to 10 (Titan with its ground shadow); low quality 1-3, bosses 4). Built once, pooled per
+-- (type, quality variant). Eyes are not tinted by status effects (piece.tint = false).
 --
 -- Movement stays ONE BulkMoveTo entry per monster: the root piece is anchored, every other piece
 -- is unanchored, massless, non-colliding and welded to the root (WeldConstraint), so moving the
@@ -32,7 +33,7 @@ local MAT = Enum.Material
 local SLOW_COLOR = Color3.fromRGB(150, 210, 255)
 local BURN_COLOR = Color3.fromRGB(255, 140, 60)
 local SHIELD_COLOR = Color3.fromRGB(235, 245, 255)
-local JUGGLE_COLOR = Color3.fromRGB(170, 140, 220)
+local JUGGLE_COLOR = Color3.fromRGB(255, 235, 110) -- sunny yellow: no monster body is yellow (D-GFX-V1)
 
 local folder: Instance? = nil
 local lowQuality = false
@@ -171,7 +172,7 @@ function MonsterModels.paint(h: any, flags: number)
 				c = c:Lerp(BURN_COLOR, 0.45)
 			end
 			if juggled then
-				c = c:Lerp(JUGGLE_COLOR, 0.25) -- subtle
+				c = c:Lerp(JUGGLE_COLOR, 0.35)
 			end
 			if shielded and lowQuality then
 				c = c:Lerp(SHIELD_COLOR, 0.45) -- opaque in low quality (no alpha sorting)

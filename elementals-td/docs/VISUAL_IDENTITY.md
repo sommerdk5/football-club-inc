@@ -58,38 +58,49 @@ Parts (plinth + pieces + head), high quality / low quality:
 * Far boards: one-part proxies only show tint (and spire/block height), no numbers – inspect a board to read its levels.
 
 ## Monsters
-Each type is a small rig of primitives (`Looks.RIGS`, built by `MonsterModels`): types differ by **silhouette** (parts, proportions), elements by **colour + shape family**, specials by **status tint**. The root piece is anchored and moved once per frame (one `BulkMoveTo` entry per monster); the other pieces are welded to it. Health bars, status particles and the info-card pick attach to the root. Neon accents are not tinted by status effects.
+Each type is a small rig of primitives (`Looks.RIGS`, built by `MonsterModels`): types differ by **silhouette** (parts, proportions), elements by **colour + shape family**, specials by **status tint**. The root piece is anchored and moved once per frame (one `BulkMoveTo` entry per monster); the other pieces are welded to it. Health bars, status particles and the info-card pick attach to the root. Neon accents and eyes are not tinted by status effects.
 
-**Part budget**: normal monsters ≤ 5 Parts (low quality ≤ 3, mostly 2); bosses ≤ 8 (low ≤ 4); swarm 2 (low 1) because it comes in groups.
+Graphics upgrade D-GFX-V1 (details, before/after images and Studio checklist: `docs/alpha/18_graphics_monsters.md`; previews from `tools/visual/monster_preview.py`): bright, chunky, cute-but-readable creatures with **a face** - every rig has eyes on its front (-Z, the side that faces the camera while monsters walk south): ink "button" eyes (navy 40,36,72, 0.40-0.45 studs), or white googly eyes with an ink pupil on the Grunt, the Regenerator and both bosses. Fewer, bigger pieces, SmoothPlastic (Metal on the Armored shell, Ice on the Frost spikes), Neon only on small accents.
+
+**Colour families.** Colour roles are saturated HSV shades of the body colour (`dark`, `light`, `deep`); nothing is lerped towards white or grey any more.
+* **Fire** orange (Monsters.json 255,112,48), red magma crust, yellow flames, Neon lava tips.
+* **Water** blue (52,152,255), split by value and accent so the family is not "four blue balls": light-blue drop (95,185,255), Regenerator with **mint** buds and core (it owns mint), Healer with a **white** hood and big mint orb, **deep-blue** Frost beast (30,95,210) with **white** ice spikes.
+* **Air** white (214,240,255) with **cyan** accents (60,200,255, the Air tower's core): fins, tail, halo ring.
+* **Earth** stays green (its identity) but separates from the meadow plate by value and chocolate: **dark emerald** (30,140,75, rig override) with **chocolate** stone (150,95,55) and bright **green crystals** (120,235,90), as the Earth tower. Tank and Armored keep a chocolate piece in low quality too. The alpha's olive 118,168,72 disappeared on the meadow-green board.
+* **Neutral** = the **berry family**, one colour per type (rig override): Grunt violet 155,95,255, Shield clear violet 175,90,255, Swarm pink 255,90,180, Splitter magenta 225,70,200 (with Swarm-pink nuclei; pink only on these two), Berserker raspberry 240,60,125, Guardian **gold** torso with lilac 170,130,255 limbs ("golden knight"), Titan royal purple 125,75,220 ("purple giant"). Gold (255,205,60) is the neutral accent. Never beige, never an element colour.
+
+The rig colour overrides (`col` in `Looks.RIGS`) change the 3D models only; Monsters.json is unchanged. 2D icons should use `Looks.monster[id].color` (the rig body colour); until `Ui.monsterColor` reads it they show the old beige / olive.
+
+**Part budget** (eyes included, checked at load): normal monsters ≤ 6 Parts (low quality ≤ 3, mostly 2); swarm ≤ 3 (low 1) because it comes in groups; bosses ≤ 10 including the ground shadow (low ≤ 4). Low quality keeps the body silhouette and colours, no eyes.
 
 | Monster | Element | Rig (high quality) | Parts (low) |
 |---|---|---|---|
-| Grunt | Neutral (beige) | biped: torso, round head, dark hips | 3 (2) |
-| Runner | Air | hovering dart (wedge, low edge forward), two swept fins, light streak behind | 4 (1) |
-| Tank | Earth | wide hull on two treads, diamond top plate, front ram | 5 (2) |
-| Swarm | Neutral | tiny round bug with a crossbar wing (0.6×) | 2 (1) |
-| Armored | Earth | diamond-plate slab, turned plate shell, small head, skirt | 4 (2) |
-| Regenerator | Water | blob with two budding offshoots and a glowing regen core | 4 (2) |
-| Healer | Water | robed column, hooded head, staff with a glowing green orb | 4 (2) |
-| Shield | Neutral | round body behind a big glassy steel-blue front shield, short legs | 3 (2) |
-| Splitter | Neutral | flat cell with three nuclei (it splits into three Swarms) | 4 (2) |
-| Fire elemental | Fire | diamond flame body, Neon tip, ember base, two side flames | 5 (2) |
-| Water elemental | Water | glass drop (ball + spire point) over a ripple disc | 3 (2) |
-| Earth elemental | Earth | slate golem: torso, head, two arms, legs | 5 (2) |
-| Air elemental | Air | floating wisp: core, horizontal halo ring, trailing tail; bobs | 3 (2) |
-| Berserker | Neutral | hunched torso, head, two red horns, legs | 5 (3) |
-| Crystal beast | Earth | 1.25× four-legged slab with glass crystals on its back | 5 (2) |
-| Frost beast | Water | 1.25× ice ball body, ice head, two ice spikes | 4 (2) |
-| Magma beast | Fire | 1.25× basalt body with a Neon lava seam and vent | 5 (2) |
-| Storm beast | Air | 1.25× floating thundercloud (three puffs) with a Neon lightning bolt; bobs | 4 (2) |
-| **Guardian** (boss) | Neutral | 1.6× marble knight: legs, torso, head, gold pauldrons, gold shield, Neon crest (≈ 5.5 studs) | 7 (3) |
-| **Titan** (boss) | Neutral | 1.6× marble giant: two legs, torso, arms, head, gold crown, glowing red visor (≈ 6.3 studs, taller than towers) | 8 (4) |
+| Grunt | Neutral (violet) | chibi: torso, big round head, white googly eyes with ink pupils | 6 (2) |
+| Runner | Air | hovering white dart (wedge, low edge forward), two solid swept cyan fins, cyan Neon tail, big ink eyes near the tip | 6 (2) |
+| Tank | Earth | dark-emerald hull on a chocolate chassis slab between two round chocolate treads, eyes on the hull front | 6 (2: hull + chassis) |
+| Swarm | Neutral (pink) | tiny pink bug, one big ink eye, thin white crossbar wing (0.6 × 1.15) | 3 (1) |
+| Armored | Earth | emerald slab, turned dark-emerald Metal shell, round head with eyes, wide chocolate skirt | 6 (2: slab + skirt) |
+| Regenerator | Water | blue blob with two mint buds, mint Neon regen core, one big googly eye | 6 (2) |
+| Healer | Water | blue robed column, white hood with eyes, gold staff with a big mint Neon orb | 6 (3) |
+| Shield | Neutral (violet) | violet ball peeking over a big gold front shield with a violet stud, short legs | 6 (2) |
+| Splitter | Neutral (magenta) | flat magenta cell with three pink nuclei (it splits into three Swarms), eyes on the rim | 6 (2) |
+| Fire elemental | Fire | floating orange diamond flame, Neon tip, two yellow side flames, eyes on the front edge | 6 (2) |
+| Water elemental | Water | light-blue drop, taller than wide (ball + tall point), eyes, opaque white ripple disc | 5 (2) |
+| Earth elemental | Earth | emerald block golem, green crystal head, chocolate stone arms to the ground | 6 (2) |
+| Air elemental | Air | floating white wisp with eyes, opaque cyan halo ring, cyan tail; bobs | 5 (2) |
+| Berserker | Neutral (raspberry) | raspberry torso, round head with eyes, two golden horns; leans forward | 6 (3) |
+| Crystal beast | Earth | 1.4× low emerald slab with two big green crystals on its back, light head | 6 (2) |
+| Frost beast | Water | 1.4× deep-blue round body, light head, two big white ice spikes | 6 (2) |
+| Magma beast | Fire | 1.4× red magma crust, Neon lava vent, orange head, deep red legs | 6 (2) |
+| Storm beast | Air | 1.4× floating white thundercloud (three puffs) with eyes, Neon lightning bolt; bobs | 6 (2) |
+| **Guardian** (boss) | Neutral (gold + lilac) | 1.76× golden knight: gold torso, lilac legs, helmet, shoulder bar and side shield, white googly eyes, Neon crest; no ground shadow (≈ 6.2 studs) | 10 (4) |
+| **Titan** (boss) | Neutral (royal purple) | 1.79× purple giant: leg block, torso, wide shoulder block (arms), light head with white googly eyes, gold Neon crown, ground shadow (≈ 7.5 studs, taller than towers) | 10 incl. shadow (4) |
 
-Elemental monsters keep their element's tower family (Fire = diamond, Water = ball/drop, Earth = block, Air = floating disc/ring). Floating rigs (Air elemental, Storm beast) bob gently in high quality (a sine on the root's single CFrame, no extra parts). Low quality drops Glass and Neon to SmoothPlastic and transparency.
+Elemental monsters keep their element's tower family (Fire = diamond, Water = ball/drop, Earth = block, Air = floating disc/ring). Floating rigs (Air elemental, Storm beast) bob gently in high quality (a sine on the root's single CFrame, no extra parts). Low quality drops Glass and Neon to SmoothPlastic and transparency. Footprint (largest horizontal extent) and height stay within +15 % of the alpha rig per type.
 
-Status visuals (from the snapshot flags): slowed → lerp to icy blue + frost sparkles, burning → lerp to orange + small flame particles, shielded → translucent + ForceField bubble (low quality: whitened, no bubble), juggled → subtle violet tint. Particles and bubbles are pooled, high quality only, at most 40 at once. A picked monster (info card) gets a blue ground disc.
+Status visuals (from the snapshot flags): slowed → lerp to icy blue + frost sparkles, burning → lerp to orange + small flame particles, shielded → translucent + ForceField bubble (low quality: whitened, no bubble), juggled → sunny yellow tint (255,235,110, lerp 0.35; no monster body is yellow). Particles and bubbles are pooled, high quality only, at most 40 at once. A picked monster (info card) gets a blue ground disc.
 
-**Bosses** (Guardian every 5th wave, Titan every 10th): 1.6× marble rigs with gold trim (above), a **gold ring on the ground** under them (Neon in high quality), a bigger health bar that is shown at **any** zoom, a gold rim and ♛ crown on their UI icon, and the existing red "BOSS WAVE" banner/pill in the HUD.
+**Bosses** (Guardian every 5th wave, Titan every 10th): a golden knight and a royal-purple giant with white googly eyes (above), a **gold ring on the ground** under them (Neon in high quality), a bigger health bar that is shown at **any** zoom, a gold rim and ♛ crown on their UI icon, and the existing red "BOSS WAVE" banner/pill in the HUD.
 
 UI icons (`Ui.monsterIcon`, used in the attack shop and next-wave panel) use the same vocabulary: body colour, silhouette family, element-coloured rim and element symbol.
 

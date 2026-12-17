@@ -6,7 +6,8 @@
 --
 -- Rule: an element is recognisable by colour AND shape AND symbol. Elemental monsters reuse the
 -- silhouette family of their element's tower (Fire = diamond/spire, Water = ball/dome,
--- Earth = block, Air = upright disc/ring); neutral monsters are beige with their own shapes.
+-- Earth = block, Air = upright disc/ring); neutral monsters wear the "berry" colours (violet,
+-- pink, magenta, lilac - never an element colour) with their own shapes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -50,23 +51,50 @@ end
 --     moves only the root (one BulkMoveTo entry per monster); the other pieces are welded to it
 --     (MonsterModels). Health bars, status particles and the info-card pick use the root.
 --   * low = true: kept in the low-quality variant (the root always is). Budget: normal monsters
---     <= 5 parts (low <= 3, mostly 2), bosses <= 8 (low <= 4; Titan 9 with its shadow), checked
---     at load (BUDGET_* below). Low quality never shows transparency, Glass or Neon.
---   * c = colour role: "body" (model.color from Monsters.json), "dark", "light", "deep"
---     (strongly darkened, e.g. basalt), or a Color3. glow = true: Neon accent (plain in low
---     quality), not tinted by status effects. a = transparency (high quality only).
+--     <= 6 parts (low <= 3, mostly 2), swarm <= 3 (low 1), bosses <= 10 including the ground
+--     shadow (low <= 4), checked at load (BUDGET_* below). Eyes count as parts. Low quality never
+--     shows transparency, Glass or Neon.
+--   * c = colour role: "body" (the rig's `col`, else model.color from Monsters.json), "dark",
+--     "light", "deep" (strongly darkened), or a Color3. Roles are saturated HSV shades of the
+--     body colour, never lerped towards white or grey (D-GFX-V1). glow = true: Neon accent
+--     (plain in low quality), not tinted by status effects. a = transparency (high quality only).
+--   * eye = true: an eye (INK button eye, or white eye + INK pupil), never tinted by status
+--     effects so faces stay readable; high quality only.
 -- family = 2D icon shape (Ui.monsterIcon), unchanged from the one-part era.
+--
+-- Colour families (D-GFX-V1, docs/alpha/18_graphics_monsters.md): Fire orange, Water blue, Air
+-- white + cyan (as the towers), Earth dark emerald + chocolate (the plain Earth green 118,168,72
+-- vanished on the meadow-green board; every Earth rig shows chocolate, also in low quality where
+-- it can), Neutral = the "berry" family (violet, magenta, pink, raspberry, lilac, royal purple,
+-- gold on the Guardian) - bright, never beige, never an element colour. Water types differ by
+-- value: light-blue drop, mid-blue Regenerator (mint buds) and Healer (white hood), deep-blue
+-- Frost beast (white spikes).
 local GOLD = Color3.fromRGB(255, 205, 60)
-local HORN_RED = Color3.fromRGB(200, 60, 48)
-local STEEL_BLUE = Color3.fromRGB(150, 195, 240)
-local WOOD = Color3.fromRGB(125, 92, 60)
-local HEAL = Color3.fromRGB(170, 255, 205)
-local ICE = Color3.fromRGB(210, 240, 255)
-local LAVA = Color3.fromRGB(255, 130, 40)
+local INK = Color3.fromRGB(40, 36, 72) -- eyes and pupils (navy ink, as the board frame)
+local EYE_WHITE = Color3.fromRGB(255, 255, 255)
+local CYAN = Color3.fromRGB(60, 200, 255) -- Air accent (the Air tower's core)
+local CHOC = Color3.fromRGB(150, 95, 55) -- Earth accent (the Earth tower's stone block)
+local CRYSTAL = Color3.fromRGB(120, 235, 90) -- Earth crystal (the Earth tower's crystal)
+local HORN = Color3.fromRGB(255, 215, 70)
+local HEAL = Color3.fromRGB(110, 255, 170)
+local ICE = Color3.fromRGB(235, 250, 255) -- white ice (Frost spikes)
+local HOOD = Color3.fromRGB(235, 245, 255) -- Healer hood
+local RIPPLE = Color3.fromRGB(235, 248, 255) -- Water elemental ripple
 local LAVA_HOT = Color3.fromRGB(255, 185, 70)
-local SPARK = Color3.fromRGB(255, 240, 130)
-local CRYSTAL = Color3.fromRGB(150, 255, 170)
-local EYE_RED = Color3.fromRGB(255, 90, 60)
+local MAGMA = Color3.fromRGB(225, 65, 40) -- magma crust (Fire family, red side of orange)
+local FLAME = Color3.fromRGB(255, 205, 50)
+local SPARK = Color3.fromRGB(255, 235, 90)
+-- Per-rig body colours (override Monsters.json model.color for the 3D rig only).
+local EARTH = Color3.fromRGB(30, 140, 75) -- dark emerald (separates from the meadow by value)
+local DROP = Color3.fromRGB(95, 185, 255) -- Water elemental (light blue)
+local DEEP_BLUE = Color3.fromRGB(30, 95, 210) -- Frost beast
+local VIOLET = Color3.fromRGB(155, 95, 255) -- Grunt
+local PINK = Color3.fromRGB(255, 90, 180) -- Swarm (and the Splitter's nuclei: it splits into Swarms)
+local SHIELD_VIOLET = Color3.fromRGB(175, 90, 255) -- Shield
+local MAGENTA = Color3.fromRGB(225, 70, 200) -- Splitter
+local RASPBERRY = Color3.fromRGB(240, 60, 125) -- Berserker
+local LILAC = Color3.fromRGB(170, 130, 255) -- Guardian
+local ROYAL = Color3.fromRGB(125, 75, 220) -- Titan
 local BACKWARD = CFrame.Angles(0, math.pi, 0) -- wedge with its low edge pointing backwards
 local function tiltX(a: number): CFrame -- lean the top sideways (+a = towards -X)
 	return CFrame.Angles(0, 0, a)
@@ -87,179 +115,224 @@ local SHADOW = Color3.fromRGB(38, 36, 48)
 local GUARD_GOLD = Color3.fromRGB(255, 205, 60)
 local TITAN_EMBER = Color3.fromRGB(255, 140, 55)
 
--- Rig-level keys: family (2D icon), pieces, bob (renderer idle bob, floating types), motion
--- (above), lean (rad, the whole rig tilts forward around the root centre - baked into the
--- rig, costs nothing), vis (visual size multiplier on top of Monsters.json model.scale; data
--- stays untouched), aura (boss ring colour).
--- Piece keys: t, s, p, r, c, m, a, low, glow (see above); fx = not tinted by status effects
--- (halos, shadow); nb = not counted in the bounding box (halo, ground shadow: keeps the boss
--- ring, bars and bubbles sized to the body); shadow = ground shadow disc, its diameter is set to
--- the boss ring's + SHADOW_RIM (a dark rim just outside the gold ring).
+-- Rig-level keys: family (2D icon), pieces, col (body colour override), bob (renderer idle bob,
+-- floating types), motion (above), lean (rad, the whole rig tilts forward around the root
+-- centre - baked into the rig, costs nothing), vis (visual size multiplier on top of
+-- Monsters.json model.scale; data stays untouched), aura (boss ring colour).
+-- Piece keys: t, s, p, r, c, m, a, low, glow, eye (see above); fx = not tinted by status effects
+-- (halos, shadow); nb = not counted in the bounding box (ground shadow: keeps the boss ring,
+-- bars and bubbles sized to the body); shadow = ground shadow disc, its diameter is set to the
+-- boss ring's + SHADOW_RIM (a dark rim just outside the gold ring).
+-- D-GFX-V1 monster pass: fewer, bigger pieces; every rig got a face (eyes on the -Z front, which
+-- faces the camera while monsters walk south); footprint and height stay within +15 % per type.
 local RIGS: { [string]: any } = {
-	-- Grunt: torso, head, hips. The baseline biped; waddles (bounce + roll per step).
-	biped = { family = "block", motion = motion(7, 0.12, 0, 0.07, 0), pieces = {
-		{ t = PT.Block, s = V(1.2, 1.3, 0.85), p = V(0, 0.85, 0), c = "body", low = true },
-		{ t = PT.Ball, s = V(0.8, 0.8, 0.8), p = V(0, 1.85, -0.05), c = "light", low = true },
-		{ t = PT.Block, s = V(1.0, 0.35, 0.7), p = V(0, 0.175, 0), c = "dark" },
+	-- Grunt: violet chibi - torso, big round head with googly eyes (white + ink pupil). Waddles.
+	biped = { family = "block", col = VIOLET, motion = motion(7, 0.12, 0, 0.07, 0), pieces = {
+		{ t = PT.Block, s = V(1.25, 1.15, 0.95), p = V(0, 0.575, 0), c = "dark", low = true },
+		{ t = PT.Ball, s = V(1.2, 1.2, 1.2), p = V(0, 1.72, 0.08), c = "body", low = true },
+		{ t = PT.Ball, s = V(0.46, 0.46, 0.46), p = V(0.24, 1.8, -0.36), c = EYE_WHITE, eye = true },
+		{ t = PT.Ball, s = V(0.46, 0.46, 0.46), p = V(-0.24, 1.8, -0.36), c = EYE_WHITE, eye = true },
+		{ t = PT.Ball, s = V(0.24, 0.24, 0.24), p = V(0.22, 1.79, -0.53), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.24, 0.24, 0.24), p = V(-0.22, 1.79, -0.53), c = INK, eye = true },
 	} },
-	-- Runner: hovering dart (wedge, low edge forward), two swept fins, a light streak behind.
-	-- Leans into the run, fast flutter.
+	-- Runner (Air): hovering white dart (wedge, low edge forward) with two solid swept cyan fins,
+	-- a cyan Neon tail and big ink eyes near the front tip. Leans into the run, fast flutter.
 	slim = { family = "wedge", lean = 0.14, motion = motion(15, 0, 0.07, 0.04, 0.03), pieces = {
-		{ t = PT.Wedge, s = V(1.0, 1.0, 2.0), p = V(0, 0.8, 0), c = "body", low = true },
-		{ t = PT.Block, s = V(0.12, 0.7, 0.9), p = V(0.55, 1.15, 0.55), r = tiltX(-0.35), c = "light" },
-		{ t = PT.Block, s = V(0.12, 0.7, 0.9), p = V(-0.55, 1.15, 0.55), r = tiltX(0.35), c = "light" },
-		{ t = PT.Block, s = V(0.3, 0.18, 1.2), p = V(0, 0.55, 1.55), c = ICE, glow = true, a = 0.3 },
+		{ t = PT.Wedge, s = V(1.1, 1.0, 2.0), p = V(0, 0.8, 0), c = "body", low = true },
+		{ t = PT.Wedge, s = V(0.3, 1.0, 1.3), p = V(0.64, 1.05, 0.4), r = tiltX(-0.4), c = CYAN },
+		{ t = PT.Wedge, s = V(0.3, 1.0, 1.3), p = V(-0.64, 1.05, 0.4), r = tiltX(0.4), c = CYAN },
+		{ t = PT.Block, s = V(0.45, 0.35, 1.1), p = V(0, 0.65, 1.45), c = CYAN, glow = true, low = true },
+		{ t = PT.Ball, s = V(0.45, 0.45, 0.45), p = V(0.26, 0.78, -0.3), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.45, 0.45, 0.45), p = V(-0.26, 0.78, -0.3), c = INK, eye = true },
 	} },
-	-- Tank: heavy hull on two treads, diamond top plate, front ram. A bit bigger; slow heavy rock.
-	bulky = { family = "block", vis = 1.1, motion = motion(2.2, 0, 0, 0.05, 0.025), pieces = {
-		{ t = PT.Block, s = V(2.0, 1.3, 2.1), p = V(0, 1.05, 0), c = "body", low = true },
-		{ t = PT.Block, s = V(0.55, 0.7, 2.3), p = V(1.15, 0.35, 0), c = "dark" },
-		{ t = PT.Block, s = V(0.55, 0.7, 2.3), p = V(-1.15, 0.35, 0), c = "dark" },
-		{ t = PT.Block, s = V(1.4, 0.5, 1.4), p = V(0, 1.95, 0.1), r = DIAG, c = "light", low = true },
-		{ t = PT.Block, s = V(1.5, 0.5, 0.35), p = V(0, 0.85, -1.2), c = "dark" },
+	-- Tank (Earth): emerald hull on a chocolate chassis slab between two round chocolate treads,
+	-- ink eyes on the hull front. Low quality: hull + chassis (green over brown). A bit bigger;
+	-- slow heavy rock.
+	bulky = { family = "block", col = EARTH, vis = 1.1, motion = motion(2.2, 0, 0, 0.05, 0.025), pieces = {
+		{ t = PT.Block, s = V(2.0, 1.3, 2.0), p = V(0, 1.2, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(2.6, 0.6, 2.0), p = V(0, 0.35, 0), c = CHOC, low = true },
+		{ t = PT.Cylinder, s = V(2.3, 0.85, 0.85), p = V(1.1, 0.43, 0), r = FACE_Z, c = CHOC },
+		{ t = PT.Cylinder, s = V(2.3, 0.85, 0.85), p = V(-1.1, 0.43, 0), r = FACE_Z, c = CHOC },
+		{ t = PT.Ball, s = V(0.42, 0.42, 0.42), p = V(0.45, 1.35, -0.98), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.42, 0.42, 0.42), p = V(-0.45, 1.35, -0.98), c = INK, eye = true },
 	} },
-	-- Swarm: small round bug with a crossbar wing (comes in groups, so only 2 parts). Buzzes, and
-	-- each bug keeps its own spot around the group's centre so four read as a cluster.
-	tiny = { family = "ball", motion = motion(18, 0, 0.1, 0.1, 0, 0.7), pieces = {
+	-- Swarm: small hot-pink bug with one big ink eye and a thin crossbar wing (comes in groups, so
+	-- only 3 parts; vis 1.15). Buzzes, and each bug keeps its own spot around the group's centre
+	-- so four read as a cluster.
+	tiny = { family = "ball", col = PINK, vis = 1.15, motion = motion(18, 0, 0.1, 0.1, 0, 0.7), pieces = {
 		{ t = PT.Ball, s = V(1, 1, 1), p = V(0, 0.55, 0), c = "body", low = true },
-		{ t = PT.Block, s = V(1.4, 0.08, 0.45), p = V(0, 1.0, 0.1), c = "light", a = 0.2 },
+		{ t = PT.Block, s = V(1.35, 0.08, 0.5), p = V(0, 1.0, 0.15), c = EYE_WHITE, a = 0.15 },
+		{ t = PT.Ball, s = V(0.5, 0.5, 0.5), p = V(0, 0.63, -0.38), c = INK, eye = true },
 	} },
-	-- Armored: diamond-plate slab with a turned shell, small head, low skirt. Short heavy steps.
-	plated = { family = "block", motion = motion(3.5, 0.04, 0, 0.03, 0), pieces = {
-		{ t = PT.Block, s = V(1.9, 1.0, 1.9), p = V(0, 0.8, 0), c = "body", m = MAT.DiamondPlate, low = true },
-		{ t = PT.Block, s = V(1.3, 0.5, 1.3), p = V(0, 1.5, 0.1), r = DIAG, c = "dark", m = MAT.DiamondPlate, low = true },
-		{ t = PT.Block, s = V(0.7, 0.5, 0.5), p = V(0, 0.85, -1.15), c = "light" },
-		{ t = PT.Block, s = V(1.5, 0.3, 1.5), p = V(0, 0.15, 0), c = "dark" },
+	-- Armored (Earth): emerald slab under a turned dark-emerald Metal shell, round head with ink
+	-- eyes, a chocolate skirt sticking out under the slab. Low quality: slab + skirt (green on a
+	-- brown rim). Short heavy steps.
+	plated = { family = "block", col = EARTH, motion = motion(3.5, 0.04, 0, 0.03, 0), pieces = {
+		{ t = PT.Block, s = V(1.8, 0.9, 1.8), p = V(0, 0.75, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(1.5, 0.55, 1.5), p = V(0, 1.4, 0.05), r = DIAG, c = "dark", m = MAT.Metal },
+		{ t = PT.Ball, s = V(0.95, 0.95, 0.95), p = V(0, 0.95, -0.95), c = "light" },
+		{ t = PT.Block, s = V(2.1, 0.3, 2.1), p = V(0, 0.15, 0), c = CHOC, low = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.21, 1.05, -1.3), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.21, 1.05, -1.3), c = INK, eye = true },
 	} },
-	-- Regenerator: blob with budding offshoots and a glowing regen core. Squishy bounce.
+	-- Regenerator (Water): blue blob with two mint budding offshoots (the Regenerator owns mint),
+	-- a glowing mint regen core on top and one big googly eye. Squishy bounce.
 	blob = { family = "ball", motion = motion(4, 0.1, 0, 0.04, 0.03), pieces = {
 		{ t = PT.Ball, s = V(1.6, 1.6, 1.6), p = V(0, 0.8, 0), c = "body", low = true },
-		{ t = PT.Ball, s = V(0.8, 0.8, 0.8), p = V(0.75, 0.45, 0.35), c = "light", low = true },
-		{ t = PT.Ball, s = V(0.55, 0.55, 0.55), p = V(-0.6, 0.35, 0.55), c = "light" },
-		{ t = PT.Ball, s = V(0.5, 0.5, 0.5), p = V(0, 1.3, -0.45), c = HEAL, glow = true },
+		{ t = PT.Ball, s = V(0.8, 0.8, 0.8), p = V(0.75, 0.45, 0.35), c = HEAL, low = true },
+		{ t = PT.Ball, s = V(0.55, 0.55, 0.55), p = V(-0.65, 0.32, 0.5), c = HEAL },
+		{ t = PT.Ball, s = V(0.65, 0.65, 0.65), p = V(0, 1.48, 0.25), c = HEAL, glow = true },
+		{ t = PT.Ball, s = V(0.62, 0.62, 0.62), p = V(0, 0.95, -0.58), c = EYE_WHITE, eye = true },
+		{ t = PT.Ball, s = V(0.32, 0.32, 0.32), p = V(0, 0.95, -0.78), c = INK, eye = true },
 	} },
-	-- Healer: robed column, hooded head, staff with a glowing orb, and a faint mint heal halo on
-	-- the ground (high quality; the orb stays in low quality as plain mint). Glides (no roll, so
-	-- the halo stays flat above the board).
+	-- Healer (Water): blue robed column, white hood with ink eyes, gold staff with a big glowing
+	-- mint orb (plain mint in low quality). Glides (no roll).
 	robed = { family = "column", motion = motion(2, 0, 0.05, 0, 0), pieces = {
-		{ t = PT.Cylinder, s = V(1.6, 1.2, 1.2), p = V(0, 0.8, 0), r = UPRIGHT, c = "body", low = true },
-		{ t = PT.Ball, s = V(0.75, 0.75, 0.75), p = V(0, 1.9, 0), c = "light", low = true },
-		{ t = PT.Cylinder, s = V(2.4, 0.16, 0.16), p = V(0.8, 1.2, -0.1), r = UPRIGHT, c = WOOD },
-		{ t = PT.Ball, s = V(0.5, 0.5, 0.5), p = V(0.8, 2.5, -0.1), c = HEAL, glow = true, low = true },
-		{ t = PT.Cylinder, s = V(0.06, 2.6, 2.6), p = V(0, 0.09, 0), r = UPRIGHT, c = HEAL, a = 0.6, fx = true, nb = true },
+		{ t = PT.Cylinder, s = V(1.6, 1.25, 1.25), p = V(0, 0.8, 0), r = UPRIGHT, c = "body", low = true },
+		{ t = PT.Ball, s = V(0.95, 0.95, 0.95), p = V(0, 1.95, 0), c = HOOD, low = true },
+		{ t = PT.Cylinder, s = V(2.4, 0.22, 0.22), p = V(0.75, 1.2, -0.1), r = UPRIGHT, c = GOLD },
+		{ t = PT.Ball, s = V(0.8, 0.8, 0.8), p = V(0.75, 2.6, -0.1), c = HEAL, glow = true, low = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.19, 2.0, -0.36), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.19, 2.0, -0.36), c = INK, eye = true },
 	} },
-	-- Shield: round body behind a big opaque steel plate with a bright boss stud, short legs.
-	shielded = { family = "ball", motion = motion(5, 0.06, 0, 0.05, 0), pieces = {
-		{ t = PT.Ball, s = V(1.3, 1.3, 1.3), p = V(0, 0.95, 0.1), c = "body", low = true },
-		{ t = PT.Cylinder, s = V(0.25, 1.8, 1.8), p = V(0, 1.0, -0.75), r = FACE_Z, c = STEEL_BLUE, m = MAT.Metal, low = true },
-		{ t = PT.Cylinder, s = V(0.2, 0.55, 0.55), p = V(0, 1.0, -0.92), r = FACE_Z, c = ICE, glow = true },
-		{ t = PT.Block, s = V(0.9, 0.35, 0.7), p = V(0, 0.175, 0.1), c = "dark" },
+	-- Shield: violet ball peeking over a big gold front shield with a violet boss stud, ink eyes
+	-- above the rim, short legs.
+	shielded = { family = "ball", col = SHIELD_VIOLET, motion = motion(5, 0.06, 0, 0.05, 0), pieces = {
+		{ t = PT.Ball, s = V(1.4, 1.4, 1.4), p = V(0, 1.0, 0), c = "body", low = true },
+		{ t = PT.Cylinder, s = V(0.3, 1.45, 1.45), p = V(0, 0.8, -0.8), r = FACE_Z, c = GOLD, low = true },
+		{ t = PT.Cylinder, s = V(0.2, 0.6, 0.6), p = V(0, 0.8, -0.97), r = FACE_Z, c = "body" },
+		{ t = PT.Block, s = V(0.9, 0.35, 0.7), p = V(0, 0.175, 0), c = "dark" },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.23, 1.5, -0.36), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.23, 1.5, -0.36), c = INK, eye = true },
 	} },
-	-- Splitter: flat cell with three nuclei on top and a dark seam round its rim (it splits into
-	-- three Swarms). Jelly wobble.
-	cell = { family = "puck", motion = motion(3, 0, 0.03, 0.06, 0.04), pieces = {
+	-- Splitter: flat magenta cell with three pink nuclei on top (Swarm pink: it splits into three
+	-- Swarms) and ink eyes on its front rim. Jelly wobble.
+	cell = { family = "puck", col = MAGENTA, motion = motion(3, 0, 0.03, 0.06, 0.04), pieces = {
 		{ t = PT.Cylinder, s = V(0.8, 1.9, 1.9), p = V(0, 0.45, 0), r = UPRIGHT, c = "body", low = true },
-		{ t = PT.Ball, s = V(0.6, 0.6, 0.6), p = V(0, 0.95, -0.45), c = "dark", low = true },
-		{ t = PT.Ball, s = V(0.6, 0.6, 0.6), p = V(0.4, 0.95, 0.25), c = "dark" },
-		{ t = PT.Ball, s = V(0.6, 0.6, 0.6), p = V(-0.4, 0.95, 0.25), c = "dark" },
-		{ t = PT.Cylinder, s = V(0.14, 2.02, 2.02), p = V(0, 0.55, 0), r = UPRIGHT, c = "deep" },
+		{ t = PT.Ball, s = V(0.62, 0.62, 0.62), p = V(0, 0.97, -0.42), c = PINK, low = true },
+		{ t = PT.Ball, s = V(0.62, 0.62, 0.62), p = V(0.42, 0.97, 0.28), c = PINK },
+		{ t = PT.Ball, s = V(0.62, 0.62, 0.62), p = V(-0.42, 0.97, 0.28), c = PINK },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.32, 0.55, -0.83), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.32, 0.55, -0.83), c = INK, eye = true },
 	} },
-	-- Fire elemental: diamond flame body (Fire tower family), glowing tip, ember base, side
-	-- flames. Flickers.
+	-- Fire elemental: floating orange diamond flame (Fire tower family) with a glowing tip, two
+	-- yellow side flames and ink eyes on its front edge. Flickers.
 	flame = { family = "diamond", motion = motion(9, 0, 0.05, 0.06, 0), pieces = {
-		{ t = PT.Block, s = V(1.1, 1.5, 1.1), p = V(0, 1.15, 0), r = DIAG, c = "body", low = true },
-		{ t = PT.Block, s = V(0.6, 0.9, 0.6), p = V(0, 2.3, 0), r = DIAG, c = LAVA_HOT, glow = true, low = true },
-		{ t = PT.Block, s = V(0.7, 0.5, 0.7), p = V(0, 0.3, 0), r = DIAG, c = "dark" },
-		{ t = PT.Block, s = V(0.3, 0.7, 0.3), p = V(0.7, 1.5, 0), r = tiltX(-0.4), c = "light" },
-		{ t = PT.Block, s = V(0.3, 0.7, 0.3), p = V(-0.7, 1.5, 0), r = tiltX(0.4), c = "light" },
+		{ t = PT.Block, s = V(1.2, 1.5, 1.2), p = V(0, 1.15, 0), r = DIAG, c = "body", low = true },
+		{ t = PT.Block, s = V(0.7, 0.95, 0.7), p = V(0, 2.3, 0), r = DIAG, c = LAVA_HOT, glow = true, low = true },
+		{ t = PT.Block, s = V(0.4, 0.8, 0.4), p = V(0.75, 1.55, 0), r = tiltX(-0.4), c = FLAME },
+		{ t = PT.Block, s = V(0.4, 0.8, 0.4), p = V(-0.75, 1.55, 0), r = tiltX(0.4), c = FLAME },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.22, 1.3, -0.55), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.22, 1.3, -0.55), c = INK, eye = true },
 	} },
-	-- Water elemental: glassy drop (ball + spire point) with a glowing core over a ripple. Sloshes.
-	wave = { family = "ball", motion = motion(3, 0, 0.04, 0.05, 0.03), pieces = {
-		{ t = PT.Ball, s = V(1.5, 1.5, 1.5), p = V(0, 0.95, 0), c = "body", m = MAT.Glass, a = 0.25, low = true },
-		{ t = PT.Block, s = V(0.5, 0.9, 0.5), p = V(0, 1.8, 0), r = DIAG, c = "light", low = true },
-		{ t = PT.Cylinder, s = V(0.12, 2.0, 2.0), p = V(0, 0.06, 0), r = UPRIGHT, c = "light", a = 0.4 },
-		{ t = PT.Ball, s = V(0.55, 0.55, 0.55), p = V(0, 1.0, 0), c = ICE, glow = true },
+	-- Water elemental: light-blue drop, taller than wide (ball + a tall point in the body colour),
+	-- ink eyes, an opaque white ripple. Sloshes.
+	wave = { family = "ball", col = DROP, motion = motion(3, 0, 0.04, 0.05, 0.03), pieces = {
+		{ t = PT.Ball, s = V(1.5, 1.5, 1.5), p = V(0, 0.95, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(0.75, 1.2, 0.75), p = V(0, 1.95, 0), r = DIAG, c = "body", low = true },
+		{ t = PT.Cylinder, s = V(0.12, 2.0, 2.0), p = V(0, 0.06, 0), r = UPRIGHT, c = RIPPLE },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.22, 1.0, -0.66), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.22, 1.0, -0.66), c = INK, eye = true },
 	} },
-	-- Earth elemental: slate golem - torso, green crystal head (Earth tower crystal), two arms,
-	-- legs. Stomps.
-	golem = { family = "block", motion = motion(3, 0.08, 0, 0.05, 0), pieces = {
-		{ t = PT.Block, s = V(1.5, 1.3, 1.1), p = V(0, 1.35, 0), c = "body", m = MAT.Slate, low = true },
-		{ t = PT.Block, s = V(0.6, 0.8, 0.6), p = V(0, 2.35, -0.05), r = DIAG, c = CRYSTAL, low = true },
-		{ t = PT.Block, s = V(0.5, 1.3, 0.6), p = V(1.05, 1.15, 0), c = "dark", m = MAT.Slate },
-		{ t = PT.Block, s = V(0.5, 1.3, 0.6), p = V(-1.05, 1.15, 0), c = "dark", m = MAT.Slate },
-		{ t = PT.Block, s = V(1.2, 0.7, 0.8), p = V(0, 0.35, 0), c = "dark", m = MAT.Slate },
+	-- Earth elemental: emerald block golem with a green crystal head (Earth tower crystal),
+	-- chocolate stone arms down to the ground and ink eyes. Stomps.
+	golem = { family = "block", col = EARTH, motion = motion(3, 0.08, 0, 0.05, 0), pieces = {
+		{ t = PT.Block, s = V(1.5, 1.9, 1.1), p = V(0, 1.05, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(0.7, 0.85, 0.7), p = V(0, 2.4, 0), r = DIAG, c = CRYSTAL, low = true },
+		{ t = PT.Block, s = V(0.6, 1.6, 0.7), p = V(1.05, 0.85, 0), c = CHOC },
+		{ t = PT.Block, s = V(0.6, 1.6, 0.7), p = V(-1.05, 0.85, 0), c = CHOC },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.3, 1.6, -0.53), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.3, 1.6, -0.53), c = INK, eye = true },
 	} },
-	-- Air elemental: floating wisp - core, horizontal halo ring, trailing tail. Bobs (renderer)
-	-- and drifts side to side.
+	-- Air elemental: floating white wisp - core with ink eyes, opaque cyan halo ring, cyan
+	-- trailing tail. Bobs (renderer) and drifts side to side.
 	wisp = { family = "disc", bob = 0.22, motion = motion(3, 0, 0, 0.07, 0.03), pieces = {
-		{ t = PT.Ball, s = V(1.0, 1.0, 1.0), p = V(0, 1.35, 0), c = "body", low = true },
-		{ t = PT.Cylinder, s = V(0.1, 1.9, 1.9), p = V(0, 1.35, 0), r = UPRIGHT, c = STEEL_BLUE, a = 0.3, low = true },
-		{ t = PT.Wedge, s = V(0.45, 0.35, 1.2), p = V(0, 1.15, 0.85), r = BACKWARD, c = "light" },
+		{ t = PT.Ball, s = V(1.1, 1.1, 1.1), p = V(0, 1.35, 0), c = "body", low = true },
+		{ t = PT.Cylinder, s = V(0.15, 2.1, 2.1), p = V(0, 1.3, 0), r = UPRIGHT, c = CYAN, low = true },
+		{ t = PT.Wedge, s = V(0.5, 0.4, 1.2), p = V(0, 1.15, 0.9), r = BACKWARD, c = CYAN },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.21, 1.5, -0.4), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.21, 1.5, -0.4), c = INK, eye = true },
 	} },
-	-- Berserker: hunched torso, head, two red horns, legs. Leans forward and charges.
-	horned = { family = "spike", lean = 0.16, motion = motion(8, 0.1, 0, 0.04, 0.06), pieces = {
-		{ t = PT.Block, s = V(1.4, 1.2, 1.0), p = V(0, 1.0, 0), c = "body", low = true },
-		{ t = PT.Ball, s = V(0.8, 0.8, 0.8), p = V(0, 1.85, -0.15), c = "light" },
-		{ t = PT.Block, s = V(0.2, 0.8, 0.2), p = V(0.45, 2.3, -0.15), r = tiltX(-0.5), c = HORN_RED, low = true },
-		{ t = PT.Block, s = V(0.2, 0.8, 0.2), p = V(-0.45, 2.3, -0.15), r = tiltX(0.5), c = HORN_RED, low = true },
-		{ t = PT.Block, s = V(0.9, 0.5, 0.6), p = V(0, 0.25, 0), c = "dark" },
+	-- Berserker: raspberry torso, round head with ink eyes and two golden horns. Leans forward
+	-- and charges.
+	horned = { family = "spike", col = RASPBERRY, lean = 0.16, motion = motion(8, 0.1, 0, 0.04, 0.06), pieces = {
+		{ t = PT.Block, s = V(1.3, 1.25, 1.0), p = V(0, 0.7, 0), c = "body", low = true },
+		{ t = PT.Ball, s = V(1.0, 1.0, 1.0), p = V(0, 1.7, -0.1), c = "light" },
+		{ t = PT.Block, s = V(0.3, 0.8, 0.3), p = V(0.42, 2.25, -0.1), r = tiltX(-0.45), c = HORN, low = true },
+		{ t = PT.Block, s = V(0.3, 0.8, 0.3), p = V(-0.42, 2.25, -0.1), r = tiltX(0.45), c = HORN, low = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.21, 1.78, -0.43), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.21, 1.78, -0.43), c = INK, eye = true },
 	} },
-	-- Crystal beast: four-legged slab with glass crystals on its back. Beasts read bigger (vis).
-	crystal = { family = "diamond", vis = 1.12, motion = motion(4, 0.05, 0, 0.035, 0.02), pieces = {
-		{ t = PT.Block, s = V(1.4, 0.9, 1.9), p = V(0, 0.95, 0), c = "body", low = true },
-		{ t = PT.Block, s = V(1.2, 0.5, 1.5), p = V(0, 0.25, 0), c = "dark" },
-		{ t = PT.Block, s = V(0.8, 0.7, 0.8), p = V(0, 1.15, -1.15), c = "light" },
-		{ t = PT.Block, s = V(0.5, 1.3, 0.5), p = V(0, 1.95, 0.1), r = DIAG * tiltX(0.15), c = CRYSTAL, m = MAT.Glass, a = 0.1, low = true },
-		{ t = PT.Block, s = V(0.4, 0.9, 0.4), p = V(0.35, 1.7, 0.6), r = DIAG * tiltX(-0.3), c = CRYSTAL, m = MAT.Glass, a = 0.1 },
+	-- Crystal beast (Earth): low emerald slab with two big opaque green crystals on its back, a
+	-- light head with ink eyes. Beasts read bigger (vis).
+	crystal = { family = "diamond", col = EARTH, vis = 1.12, motion = motion(4, 0.05, 0, 0.035, 0.02), pieces = {
+		{ t = PT.Block, s = V(1.5, 1.05, 1.9), p = V(0, 0.6, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(0.85, 0.75, 0.8), p = V(0, 0.95, -1.15), c = "light" },
+		{ t = PT.Block, s = V(0.69, 1.6, 0.69), p = V(0, 1.82, 0.1), r = DIAG * tiltX(0.15), c = CRYSTAL, low = true },
+		{ t = PT.Block, s = V(0.52, 1.1, 0.52), p = V(0.42, 1.55, 0.6), r = DIAG * tiltX(-0.3), c = CRYSTAL },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.2, 1.05, -1.55), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.2, 1.05, -1.55), c = INK, eye = true },
 	} },
-	-- Frost beast: icy round body, head, two ice spikes on the back.
-	frost = { family = "ball", vis = 1.12, motion = motion(4, 0.07, 0, 0.03, 0.02), pieces = {
-		{ t = PT.Ball, s = V(1.6, 1.6, 1.6), p = V(0, 1.0, 0), c = "body", m = MAT.Ice, low = true },
-		{ t = PT.Ball, s = V(0.9, 0.9, 0.9), p = V(0, 1.25, -0.85), c = "light", m = MAT.Ice, low = true },
-		{ t = PT.Block, s = V(0.35, 0.9, 0.35), p = V(0.35, 1.85, 0.3), r = DIAG * tiltX(-0.3), c = ICE, m = MAT.Ice },
-		{ t = PT.Block, s = V(0.35, 0.9, 0.35), p = V(-0.35, 1.85, 0.3), r = DIAG * tiltX(0.3), c = ICE, m = MAT.Ice },
+	-- Frost beast (Water): deep-blue round body, light head with ink eyes, two big white ice
+	-- spikes on the back ("dark ball with white spikes").
+	frost = { family = "ball", col = DEEP_BLUE, vis = 1.12, motion = motion(4, 0.07, 0, 0.03, 0.02), pieces = {
+		{ t = PT.Ball, s = V(1.6, 1.6, 1.6), p = V(0, 0.95, 0), c = "body", low = true },
+		{ t = PT.Ball, s = V(0.95, 0.95, 0.95), p = V(0, 1.2, -0.85), c = "light", low = true },
+		{ t = PT.Block, s = V(0.5, 1.3, 0.5), p = V(0.35, 1.9, 0.3), r = DIAG * tiltX(-0.3), c = ICE, m = MAT.Ice },
+		{ t = PT.Block, s = V(0.5, 1.3, 0.5), p = V(-0.35, 1.9, 0.3), r = DIAG * tiltX(0.3), c = ICE, m = MAT.Ice },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.2, 1.3, -1.2), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.2, 1.3, -1.2), c = INK, eye = true },
 	} },
-	-- Magma beast: basalt body with a glowing lava seam and vent, head, legs.
+	-- Magma beast (Fire): red magma-crust body with a glowing lava vent, orange head with ink
+	-- eyes, deep red legs.
 	magma = { family = "block", vis = 1.12, motion = motion(2.6, 0.05, 0, 0.04, 0.02), pieces = {
-		{ t = PT.Block, s = V(1.6, 1.1, 1.9), p = V(0, 1.0, 0), c = "deep", m = MAT.Basalt, low = true },
-		{ t = PT.Block, s = V(1.65, 0.18, 1.95), p = V(0, 1.1, 0), c = LAVA, glow = true },
-		{ t = PT.Block, s = V(0.8, 0.5, 0.8), p = V(0, 1.7, 0.2), r = DIAG, c = LAVA_HOT, glow = true, low = true },
-		{ t = PT.Block, s = V(0.85, 0.7, 0.75), p = V(0, 1.0, -1.25), c = "deep", m = MAT.Basalt },
-		{ t = PT.Block, s = V(1.3, 0.45, 1.5), p = V(0, 0.225, 0), c = "deep", m = MAT.Basalt },
+		{ t = PT.Block, s = V(1.6, 1.1, 1.9), p = V(0, 0.95, 0), c = MAGMA, low = true },
+		{ t = PT.Block, s = V(0.85, 0.5, 0.85), p = V(0, 1.6, 0.2), r = DIAG, c = LAVA_HOT, glow = true, low = true },
+		{ t = PT.Block, s = V(0.9, 0.75, 0.8), p = V(0, 0.95, -1.2), c = "body" },
+		{ t = PT.Block, s = V(1.3, 0.45, 1.5), p = V(0, 0.225, 0), c = "deep" },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.21, 1.05, -1.58), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.21, 1.05, -1.58), c = INK, eye = true },
 	} },
-	-- Storm beast: floating thundercloud (three puffs) with a lightning bolt below. Bobs
-	-- (renderer) and rolls slowly.
+	-- Storm beast (Air): floating white thundercloud (three puffs) with ink eyes and a Neon
+	-- lightning bolt below. Bobs (renderer) and rolls slowly.
 	storm = { family = "disc", bob = 0.18, vis = 1.12, motion = motion(2, 0, 0, 0.05, 0.02), pieces = {
-		{ t = PT.Ball, s = V(1.4, 1.4, 1.4), p = V(0, 1.6, 0), c = "body", low = true },
-		{ t = PT.Ball, s = V(1.0, 1.0, 1.0), p = V(0.85, 1.45, 0.1), c = "light" },
-		{ t = PT.Ball, s = V(1.0, 1.0, 1.0), p = V(-0.85, 1.45, 0.1), c = "light" },
-		{ t = PT.Block, s = V(0.18, 1.0, 0.18), p = V(0.1, 0.65, -0.1), r = tiltX(0.35), c = SPARK, glow = true, low = true },
+		{ t = PT.Ball, s = V(1.45, 1.45, 1.45), p = V(0, 1.6, 0), c = "body", low = true },
+		{ t = PT.Ball, s = V(1.0, 1.0, 1.0), p = V(0.85, 1.45, 0.1), c = "body" },
+		{ t = PT.Ball, s = V(1.0, 1.0, 1.0), p = V(-0.85, 1.45, 0.1), c = "body" },
+		{ t = PT.Block, s = V(0.35, 1.0, 0.3), p = V(0.1, 0.65, -0.1), r = tiltX(0.35), c = SPARK, glow = true, low = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(0.24, 1.7, -0.58), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.4, 0.4, 0.4), p = V(-0.24, 1.7, -0.58), c = INK, eye = true },
 	} },
-	-- Guardian (boss): marble knight - legs, torso, head, gold pauldrons, gold shield, Neon crest,
-	-- and a dark ground shadow just wider than its gold ring (high quality). Slow heavy stomp:
-	-- vertical only, no roll/pitch, so the welded shadow never tips into the board or over the
-	-- renderer's ring (shadow 0.005-0.035 above the board, ring 0.04-0.16; stomp <= 0.11).
-	guardian = { family = "block", vis = 1.1, aura = GUARD_GOLD, motion = motion(2.2, 0.06, 0, 0, 0), pieces = {
-		{ t = PT.Block, s = V(1.6, 1.4, 1.1), p = V(0, 1.5, 0), c = "body", m = MAT.Marble, low = true },
-		{ t = PT.Block, s = V(1.3, 0.8, 0.9), p = V(0, 0.4, 0), c = "dark", m = MAT.Marble, low = true },
-		{ t = PT.Block, s = V(0.75, 0.7, 0.75), p = V(0, 2.55, 0), c = "light", m = MAT.Marble, low = true },
-		{ t = PT.Block, s = V(0.65, 0.45, 1.0), p = V(1.0, 2.1, 0), c = GOLD },
-		{ t = PT.Block, s = V(0.65, 0.45, 1.0), p = V(-1.0, 2.1, 0), c = GOLD },
-		{ t = PT.Cylinder, s = V(0.25, 1.4, 1.4), p = V(0, 1.45, -0.7), r = FACE_Z, c = GOLD },
-		{ t = PT.Block, s = V(0.3, 0.55, 0.3), p = V(0, 3.15, 0), r = DIAG, c = GOLD, glow = true, low = true },
-		{ t = PT.Cylinder, s = V(0.018, 3.7, 3.7), p = V(0, 0.012, 0), r = UPRIGHT, c = SHADOW, a = 0.5, fx = true, nb = true, shadow = true },
+	-- Guardian (boss): "golden knight" - gold torso, lilac legs, helmet, shoulder bar and a side
+	-- shield (on its left arm, so the gold chest shows),
+	-- gold Neon crest, white googly eyes. No ground shadow (its gold ring grounds it; the part
+	-- went to the eyes). Slow heavy stomp: vertical only, no roll/pitch.
+	guardian = { family = "block", col = LILAC, vis = 1.1, aura = GUARD_GOLD, motion = motion(2.2, 0.06, 0, 0, 0), pieces = {
+		{ t = PT.Block, s = V(1.6, 1.4, 1.1), p = V(0, 1.5, 0), c = GOLD, low = true },
+		{ t = PT.Block, s = V(1.3, 0.8, 0.9), p = V(0, 0.4, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(1.05, 0.85, 0.85), p = V(0, 2.62, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(2.4, 0.45, 1.0), p = V(0, 2.1, 0), c = "body" },
+		{ t = PT.Cylinder, s = V(0.25, 1.15, 1.15), p = V(-0.55, 1.35, -0.68), r = FACE_Z, c = "light" },
+		{ t = PT.Block, s = V(0.4, 0.65, 0.4), p = V(0, 3.22, 0), r = DIAG, c = GOLD, glow = true, low = true },
+		{ t = PT.Ball, s = V(0.5, 0.5, 0.5), p = V(0.24, 2.66, -0.36), c = EYE_WHITE, eye = true },
+		{ t = PT.Ball, s = V(0.5, 0.5, 0.5), p = V(-0.24, 2.66, -0.36), c = EYE_WHITE, eye = true },
+		{ t = PT.Ball, s = V(0.26, 0.26, 0.26), p = V(0.23, 2.65, -0.56), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.26, 0.26, 0.26), p = V(-0.23, 2.65, -0.56), c = INK, eye = true },
 	} },
-	-- Titan (boss): tall marble giant - torso, two legs, head, two arms, gold crown, glowing visor,
-	-- ground shadow (high quality). Ember ring; the slowest, heaviest stomp (as the Guardian).
-	titan = { family = "block", vis = 1.12, aura = TITAN_EMBER, motion = motion(1.6, 0.06, 0, 0, 0), pieces = {
-		{ t = PT.Block, s = V(1.9, 1.6, 1.2), p = V(0, 2.05, 0), c = "body", m = MAT.Marble, low = true },
-		{ t = PT.Block, s = V(0.65, 1.3, 0.75), p = V(0.5, 0.65, 0), c = "dark", m = MAT.Marble, low = true },
-		{ t = PT.Block, s = V(0.65, 1.3, 0.75), p = V(-0.5, 0.65, 0), c = "dark", m = MAT.Marble, low = true },
-		{ t = PT.Block, s = V(0.85, 0.8, 0.8), p = V(0, 3.25, 0), c = "light", m = MAT.Marble, low = true },
-		{ t = PT.Block, s = V(0.6, 1.7, 0.7), p = V(1.25, 1.8, 0), c = "dark", m = MAT.Marble },
-		{ t = PT.Block, s = V(0.6, 1.7, 0.7), p = V(-1.25, 1.8, 0), c = "dark", m = MAT.Marble },
-		{ t = PT.Block, s = V(1.0, 0.25, 1.0), p = V(0, 3.75, 0), r = DIAG, c = GOLD, glow = true },
-		{ t = PT.Block, s = V(0.6, 0.15, 0.1), p = V(0, 3.3, -0.42), c = EYE_RED, glow = true },
+	-- Titan (boss): royal-purple giant - torso, legs, one wide shoulder block (both arms), light
+	-- head with white googly eyes, gold Neon crown, ground shadow (high quality). Ember ring; the
+	-- slowest, heaviest stomp: vertical only, no roll/pitch, so the welded shadow never tips into
+	-- the board or over the renderer's ring (shadow 0.005-0.035 above the board, ring 0.04-0.16).
+	titan = { family = "block", col = ROYAL, vis = 1.12, aura = TITAN_EMBER, motion = motion(1.6, 0.06, 0, 0, 0), pieces = {
+		{ t = PT.Block, s = V(1.9, 1.6, 1.2), p = V(0, 2.05, 0), c = "body", low = true },
+		{ t = PT.Block, s = V(1.45, 1.3, 0.75), p = V(0, 0.65, 0), c = "dark", low = true },
+		{ t = PT.Block, s = V(0.95, 0.85, 0.85), p = V(0, 3.3, 0), c = "light", low = true },
+		{ t = PT.Block, s = V(3.25, 1.7, 0.75), p = V(0, 1.8, 0.05), c = "dark", low = true },
+		{ t = PT.Block, s = V(0.9, 0.5, 0.9), p = V(0, 3.95, 0), r = DIAG, c = GOLD, glow = true },
+		{ t = PT.Ball, s = V(0.5, 0.5, 0.5), p = V(0.23, 3.34, -0.36), c = EYE_WHITE, eye = true },
+		{ t = PT.Ball, s = V(0.5, 0.5, 0.5), p = V(-0.23, 3.34, -0.36), c = EYE_WHITE, eye = true },
+		{ t = PT.Ball, s = V(0.26, 0.26, 0.26), p = V(0.22, 3.33, -0.56), c = INK, eye = true },
+		{ t = PT.Ball, s = V(0.26, 0.26, 0.26), p = V(-0.22, 3.33, -0.56), c = INK, eye = true },
 		{ t = PT.Cylinder, s = V(0.018, 4.1, 4.1), p = V(0, 0.012, 0), r = UPRIGHT, c = SHADOW, a = 0.5, fx = true, nb = true, shadow = true },
 	} },
 }
@@ -270,18 +343,23 @@ Looks.RIGS = RIGS
 
 Looks.BOSS_AURA_COLOR = Color3.fromRGB(255, 205, 60)
 
-local BLACK = Color3.new(0, 0, 0)
-local WHITE = Color3.new(1, 1, 1)
+-- Saturated shade of `c` in HSV: saturation * sm, value * vm + vadd (both capped at 1).
+local function shade(c: Color3, sm: number, vm: number, vadd: number): Color3
+	local h, s, v = c:ToHSV()
+	return Color3.fromHSV(h, math.min(1, s * sm), math.min(1, v * vm + vadd))
+end
 
+-- Colour roles (D-GFX-V1): shades keep the hue and stay saturated - "light" is brighter, not
+-- whiter (the alpha lerped 45 % towards white, which read pastel / grey at the game camera).
 local function roleColor(role: any, c: Color3): Color3
 	if typeof(role) == "Color3" then
 		return role
 	elseif role == "dark" then
-		return c:Lerp(BLACK, 0.3)
+		return shade(c, 1.08, 0.7, 0)
 	elseif role == "light" then
-		return c:Lerp(WHITE, 0.45)
+		return shade(c, 0.78, 1, 0.16)
 	elseif role == "deep" then
-		return c:Lerp(BLACK, 0.62)
+		return shade(c, 1.1, 0.42, 0)
 	end
 	return c
 end
@@ -297,18 +375,17 @@ local function extents(cf: CFrame, size: Vector3): Vector3
 	)
 end
 
--- Part budgets (VISUAL_IDENTITY.md, Track 3 alpha): high / low quality. Checked once at load
--- (a warn in the output names any rig over budget; nothing is clamped).
---   normal <= 5 / 3, swarm (comes in groups) <= 2 / 1, bosses <= 8 / 4 - the Titan's 9th high
---   piece is its ground shadow (one Titan per board, every 10th wave).
-local BUDGET_NORMAL = { 5, 3 }
-local BUDGET_SWARM = { 2, 1 }
-local BUDGET_BOSS = { 8, 4 }
-local BUDGET_BOSS_SHADOW = { 9, 4 }
+-- Part budgets (VISUAL_IDENTITY.md, D-GFX-V1): high / low quality, eyes included. Checked once
+-- at load (a warn in the output names any rig over budget; nothing is clamped).
+--   normal <= 6 / 3, swarm (comes in groups) <= 3 / 1, bosses <= 10 / 4 including the ground
+--   shadow (one boss per board, every 5th / 10th wave).
+local BUDGET_NORMAL = { 6, 3 }
+local BUDGET_SWARM = { 3, 1 }
+local BUDGET_BOSS = { 10, 4 }
 local SHADOW_RIM = 0.7 -- studs the boss shadow reaches beyond the boss ring (diameter)
 
 -- Looks.monster[id] = {
---   id, family, element, boss, color, bob (studs, 0 = none),
+--   id, family, element, boss, color (body colour: rig.col, else model.color), bob (studs, 0 = none),
 --   pieces = { { type, size, cf (ground frame), color, material, alpha, low, tint } } (piece 1 = root),
 --   rotOffset (root rotation), rotDefault (facing +Z), lift (root centre above the ground),
 --   halfHeight (root centre -> top of the silhouette), size (bounding box: width, height, depth),
@@ -321,7 +398,7 @@ for _, def in Config.Monsters.monsters do
 	local rig = RIGS[model.shape or ""] or DEFAULT_RIG
 	local scale = (model.scale or 1) * (rig.vis or 1)
 	local cc = model.color or { 200, 190, 170 }
-	local color = Color3.fromRGB(cc[1], cc[2], cc[3])
+	local color = rig.col or Color3.fromRGB(cc[1], cc[2], cc[3]) -- per-rig override (D-GFX-V1)
 	local boss = type(def.specials) == "table" and def.specials.boss == true
 	local pieces = {}
 	local maxX, maxZ, top = 0, 0, 0
@@ -357,7 +434,7 @@ for _, def in Config.Monsters.monsters do
 			material = if pc.glow then MAT.Neon else (pc.m or MAT.SmoothPlastic),
 			alpha = pc.a or 0,
 			low = i == 1 or pc.low == true,
-			tint = not (pc.glow or pc.fx),
+			tint = not (pc.glow or pc.fx or pc.eye),
 		}
 		if pc.shadow then
 			shadowPiece = piece
@@ -377,9 +454,7 @@ for _, def in Config.Monsters.monsters do
 		local d = auraSize + SHADOW_RIM
 		shadowPiece.size = Vector3.new(shadowPiece.size.X, d, d) -- upright cylinder: X = thickness
 	end
-	local budget = if boss then (if shadowPiece then BUDGET_BOSS_SHADOW else BUDGET_BOSS)
-		elseif model.shape == "tiny" then BUDGET_SWARM
-		else BUDGET_NORMAL
+	local budget = if boss then BUDGET_BOSS elseif model.shape == "tiny" then BUDGET_SWARM else BUDGET_NORMAL
 	if nHigh > budget[1] or nLow > budget[2] then
 		warn(`[Looks] {def.id}: {nHigh} parts ({nLow} low) over budget {budget[1]}/{budget[2]}`)
 	end
