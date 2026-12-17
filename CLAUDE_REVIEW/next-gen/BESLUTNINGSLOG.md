@@ -641,3 +641,4 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - EAS submit til ASC 6840331126: "successfully uploaded". Apple-behandling og synlighed i TestFlight er endnu ikke set. Status: **AFVENTER APPLE**.
 - Bemærkning: ejeren delte .p12-adgangskoden i et skærmbillede i chatten. Den er ikke gengivet nogen steder. Anbefalet at skifte den på sigt. Status: **AFVENTER EJER**.
 - Næste skridt (ejerens): vælg build 11 under 2.0.1, Submit for Review, og manuel release efter godkendelse.
+- 2026-12-17: Ejeren bekræfter, at build 11 er synligt i TestFlight. Status: **AFSLUTTET** (upload). Næste skridt er ejerens: knyt build 11 til 2.0.1, Submit for Review og manuel release. Status: **AFVENTER EJER**.
