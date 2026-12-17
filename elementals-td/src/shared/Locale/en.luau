@@ -40,7 +40,7 @@ return {
 	ERR_RATE_LIMITED = "Slow down!",
 	ERR_GENERIC = "Action not allowed",
 	TUTORIAL_1 = "Build towers with your mouse or finger. Towers ARE the maze: force monsters to walk further.",
-	TUTORIAL_2 = "You can never block the path completely. Green outline = valid, red = invalid.",
+	TUTORIAL_2 = "You can never block the path completely. Blue = valid, red = invalid.",
 	TUTORIAL_3 = "Send monsters to opponents: it raises your income for the rest of the match.",
 	TUTORIAL_4 = "Build, upgrade or attack? Every 60 seconds a new wave arrives. Last player standing wins.",
 	RECONNECTING = "{name} disconnected - {s}s to return",

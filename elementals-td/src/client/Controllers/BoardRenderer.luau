@@ -1040,7 +1040,7 @@ function BoardRenderer.setPreview(p: any)
 				g.Size = Vector3.new(3.4, 2.4, 3.4)
 				ghosts[used] = g
 			end
-			g.Color = if c.ok then Color3.fromRGB(80, 215, 120) else Color3.fromRGB(235, 80, 80)
+			g.Color = if c.ok then ROUTE_OK else Color3.fromRGB(235, 80, 80) -- cyan: green vanished on the meadow plate
 			g.Transparency = 0.5
 			g.CFrame = cellCF(p.slot, c.x, c.y) * CFrame.new(0, 1.2, 0)
 		end

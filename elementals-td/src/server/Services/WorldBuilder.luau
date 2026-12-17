@@ -419,6 +419,11 @@ local function buildBoard(slot: number, parent: Instance)
 
 	-- Grid lines; every 5th line (and the border) is a little wider and darker so cells can be
 	-- counted in blocks of five. Same 21 + 21 parts, same 0.04 height.
+	-- Border lines are shifted inwards by half their width so they stay on the plate and the
+	-- 0.6-stud outline gap stays free (code review).
+	local function edgeIn(k: number, n: number): number
+		return if k == 0 then 0.1 elseif k == n then -0.1 else 0
+	end
 	local lines = Instance.new("Folder")
 	lines.Name = "Grid"
 	lines.Parent = folder
@@ -427,7 +432,7 @@ local function buildBoard(slot: number, parent: Instance)
 		local p = part({
 			Name = "V",
 			Size = Vector3.new(if major then 0.2 else 0.12, 0.04, bh),
-			Position = corner + Vector3.new(i * Layout.CELL, topY + 0.02, bh / 2),
+			Position = corner + Vector3.new(i * Layout.CELL + edgeIn(i, W), topY + 0.02, bh / 2),
 			Color = if major then LINE_MAJOR else LINE,
 		}, lines)
 		decor(p)
@@ -437,7 +442,7 @@ local function buildBoard(slot: number, parent: Instance)
 		local p = part({
 			Name = "H",
 			Size = Vector3.new(bw, 0.04, if major then 0.2 else 0.12),
-			Position = corner + Vector3.new(bw / 2, topY + 0.02, j * Layout.CELL),
+			Position = corner + Vector3.new(bw / 2, topY + 0.02, j * Layout.CELL + edgeIn(j, H)),
 			Color = if major then LINE_MAJOR else LINE,
 		}, lines)
 		decor(p)
