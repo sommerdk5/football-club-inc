@@ -617,3 +617,16 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 ## 2026-12-13 – Lanceringspakke til sociale medier
 - Pakke: 9 feed (4:5), 9 stories (9:16), V30, V15, 8 spørgsmålsklip, engelske captions og en 14-dages plan (14.–27.12., IG/FB/TikTok/Shorts). Kun ægte gameplay. Tekstpåstande kontrolleret mod spillet. Status: **AFVENTER EJER** (godkendelse).
 - Intet udgivet. Ejeren skal bekræfte live-link, DSA og C3 før planlægning. Metricool-CSV-format er **IKKE VERIFICERET**.
+
+## 2026-12-17 – 2.0.1 (11): bedømmelses-prompt og nyt build
+- Ejerens ordre: 2.0.1 er oprettet i ASC, men Apple tager ikke 2.0.0 (10) til den. Der skal være et nyt build med Apples bedømmelses-prompt, og intet andet må ændres. Ordren er godkendelsen til build og upload.
+- Kode `c7ff72d` på `claude/awesome-hawking-rwwv8y` (fra den udgivne `1bbaaff`):
+  - production 2.0.1 / 11;
+  - `expo-store-review` 58.0.3;
+  - flag `review.prompt`: StoreKit-prompten ved PROMOTED/CHAMPIONS-banneret, mindst 1 min i forgrunden, højst én gang pr. version, fra 3. session og aldrig under køb eller reklame;
+  - flag `settings.rateApp`: Rate-link i Support-kortet.
+  - IAP, priser, gameplay og annonce-enheder/-hyppighed er uændret. Eneste ad-tilføjelse: den næste mellemreklame venter 60 s efter en prompt.
+  - Status: **BESTÅET** (91/0/1 checks; byte-identiske save-hashes med og uden de nye flag; iOS-bundle og introspect 2.0.1/11; spillet startet i browser).
+- Selve iOS-buildet og Apple-prompten er **IKKE VERIFICERET** (prompten vises aldrig i TestFlight).
+- Fil 51 (build og upload på ejerens PC, som fil 41): ejeren kører den. Status: **AFVENTER EJER** ("2.0.1 (11) synlig i TestFlight").
+- Ikke merget til main. Publisher first-party ID er ikke medtaget, fordi ordren siger, at reklamer skal være uændrede. Status: **UDSKUDT**.
