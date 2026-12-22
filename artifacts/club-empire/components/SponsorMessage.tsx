@@ -1,3 +1,4 @@
+import { recordAdDiagnostic } from '@/components/adDiagnostics';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Text, View } from 'react-native';
 import {
@@ -14,7 +15,7 @@ import { getAdState, setAdState, subscribeAdState } from '@/components/adState';
 import {
   AD_REQUEST_OPTIONS,
   ADS_SUPPORTED,
-  getAdUnits,
+  getAdConfiguration,
   getAdsConsentState,
   getLiveAdsEnabled,
   loadAdsModule,
@@ -176,8 +177,13 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
         setBusy(false);
         return;
       }
-      const live = await getLiveAdsEnabled();
-      const adUnits = await getAdUnits();
+      const configuration = await getAdConfiguration();
+      if (!configuration) {
+        setNote('The App Store installation could not be verified yet. Try again in a minute.');
+        finish();
+        return;
+      }
+      const { live, units: adUnits } = configuration;
       // The server issues a one-time nonce and enforces the same 24-hour cooldown.
       // A session the server no longer recognises (401) is retired and replaced once.
       const { value: nonce } = await (await shopSessionManager()).withSession((session) =>
@@ -189,19 +195,32 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
       });
       let earned = false;
       const removers = [
+        ad.addAdEventListener(ads.AdEventType.OPENED, () => {
+          recordAdDiagnostic('Rewarded opened (not a reported impression).');
+        }),
         ad.addAdEventListener(ads.RewardedAdEventType.LOADED, () => {
+          recordAdDiagnostic('Rewarded ad loaded.');
           setAdState({ rewardedShowing: true });
-          ad.show().catch(() => {
+          ad.show().catch((error) => {
+            recordAdDiagnostic('Rewarded ad show failed:', error?.code ?? 'unknown');
             setNote('The sponsor message could not be opened. No reward was added.');
             finish();
           });
         }),
         ad.addAdEventListener(ads.RewardedAdEventType.EARNED_REWARD, () => { earned = true; }),
-        ad.addAdEventListener(ads.AdEventType.ERROR, () => {
+        ad.addAdEventListener(ads.AdEventType.ERROR, (error) => {
+          recordAdDiagnostic('Rewarded ad load failed:', error?.code ?? 'unknown');
           setNote('No sponsor message is available right now. No reward was added.');
           finish();
         }),
+        ad.addAdEventListener(ads.AdEventType.IMPRESSION, () => {
+          recordAdDiagnostic('Rewarded ad impression callback received from SDK.');
+        }),
+        ad.addAdEventListener(ads.AdEventType.PAID, () => {
+          recordAdDiagnostic('Rewarded ad paid callback.');
+        }),
         ad.addAdEventListener(ads.AdEventType.CLOSED, () => {
+          recordAdDiagnostic('Rewarded ad closed.');
           setAdState({ rewardedShowing: false });
           if (!earned) {
             setNote('The sponsor message was closed early, so no reward was added.');
@@ -227,6 +246,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
         }),
       ];
       cleanupRef.current = () => removers.forEach((remove) => remove());
+      recordAdDiagnostic(`Rewarded request: ${configuration.live ? 'live' : 'demo'}, unit ${adUnits.rewarded.split('/').pop()}.`);
       ad.load();
     } catch (cause) {
       setNote(cause instanceof Error ? cause.message : 'The sponsor message is unavailable. No reward was added.');

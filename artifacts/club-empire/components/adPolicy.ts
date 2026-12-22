@@ -60,6 +60,54 @@ export function adUnitsFor(live: boolean): AdUnits {
 // ---------- Interstitial pacing ----------
 
 export const INTERSTITIAL_EVERY_SENIOR_MATCHES = 2;
+export const INTERSTITIAL_MIN_GAP_MS = 5 * 60_000;
+export const INTERSTITIAL_RESULT_WINDOW_MS = 20_000;
+export const INITIAL_AD_FREE_ACTIVE_MS = 5 * 60_000;
+
+export function createForegroundAdClock(now: () => number) {
+  let total = 0;
+  let activeSince: number | null = null;
+  return {
+    setActive(active: boolean) {
+      if (active && activeSince === null) activeSince = now();
+      if (!active && activeSince !== null) {
+        total += Math.max(0, now() - activeSince);
+        activeSince = null;
+      }
+    },
+    elapsed() { return total + (activeSince === null ? 0 : Math.max(0, now() - activeSince)); },
+  };
+}
+
+/** For mounted result banners, one stable key represents one actual shared result. */
+export function canArmMatchdayAd(kind: string, matchday: number | null, lastMatchday: number | null, activeMs: number): boolean {
+  return (kind === 'match' || kind === 'matchday') &&
+    matchday !== null && Number.isSafeInteger(matchday) && matchday > 0 &&
+    matchday !== lastMatchday && matchday % INTERSTITIAL_EVERY_SENIOR_MATCHES === 0 &&
+    activeMs >= INITIAL_AD_FREE_ACTIVE_MS;
+}
+
+export function interstitialGapElapsed(now: number, lastAttemptAt: number): boolean {
+  return lastAttemptAt <= 0 || now - lastAttemptAt >= INTERSTITIAL_MIN_GAP_MS;
+}
+
+/** One decision at the first natural boundary after a match's result, with no deferred backlog. */
+export function matchInterstitialAction(s: InterstitialState & {
+  now: number;
+  completedAt: number;
+  lastAttemptAt: number;
+  ready: boolean;
+  resumedAfterResult: boolean;
+}): 'pending' | 'skip' | 'show' {
+  if (
+    !s.appActive || s.adFree || !s.canRequestAds || s.resumedAfterResult ||
+    s.now < s.completedAt ||
+    s.now - s.completedAt >= INTERSTITIAL_RESULT_WINDOW_MS
+  ) return 'skip';
+  if (s.matchBannerVisible) return 'pending';
+  if (!interstitialGapElapsed(s.now, s.lastAttemptAt)) return 'skip';
+  return s.ready && interstitialDecision(s) === 'show' ? 'show' : 'skip';
+}
 /** A gameplay tap within this window means the player is mid-action. */
 export const INTERSTITIAL_IDLE_MS = 4_000;
 
