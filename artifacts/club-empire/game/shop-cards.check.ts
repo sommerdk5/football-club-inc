@@ -19,7 +19,7 @@ import { BEST_VALUE_MIN_LEAD, bestValuePackId, shownPriceValue, storePriceValues
 import { BEST_VALUE_NOTE, PACK_CARD, PACK_VISUALS, packCardWidths, textWidth } from '../components/shopCardsModel';
 import { FLAG_REGISTRY } from './contracts/flagRegistry';
 import { isFeatureEnabled } from './contracts/featureFlags';
-import { allStrings, bundleCashShop, findAll, runScenario, textOf, type ScenarioSetup, type Session, type Step, type StoreProduct } from '../../../tests/shop/cashShopHarness';
+import { allStrings, bundleCashShop, findAll, hashTree, runScenario, textOf, type ScenarioSetup, type Session, type Step, type StoreProduct, type TreeNode } from '../../../tests/shop/cashShopHarness';
 
 let n = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); n++; };
@@ -205,11 +205,19 @@ const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8')) as { scenarios: Record
 const off = await runAll('components/CashShop.tsx', false);
 const on = await runAll('components/CashShop.tsx', true);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// The one approved copy change must render; normalize only that leaf for the frozen RC oracle.
+const oldAdCopy = 'Removes the ads shown after every second senior match. Sponsor messages are then collected without watching an ad. No club cash, facilities or sporting progress are included.';
+const newAdCopy = 'Removes the ads shown at natural breaks after every second club matchday. Sponsor messages are then collected without watching an ad. No club cash, facilities or sporting progress are included.';
+const normalizeAdCopy = (tree: TreeNode[]): TreeNode[] => tree.map(n =>
+  typeof n === 'string' ? (n === newAdCopy ? oldAdCopy : n) : { ...n, children: normalizeAdCopy(n.children) });
+ok(allStrings(off['allOff/purchase'].sessions!.trees.init).includes(newAdCopy), 'flag OFF shows updated ad timing');
+ok(allStrings(on['allOff/purchase'].sessions!.trees.init).includes(newAdCopy), 'flag ON shows updated ad timing');
 ok(Object.keys(fixture.scenarios).length === Object.keys(off).length, 'fixture covers every scenario');
 for (const key of Object.keys(off)) {
   const rc = fixture.scenarios[key];
   ok(rc && same(off[key].log, rc.log), `${key}: flag OFF makes exactly the RC calls`);
-  ok(rc && same(off[key].checkpoints, rc.checkpoints), `${key}: flag OFF renders exactly the RC tree (${JSON.stringify(off[key].checkpoints)})`);
+  const normalizedCheckpoints = Object.fromEntries(Object.entries(off[key].sessions!.trees).map(([name, tree]) => [name, hashTree(normalizeAdCopy(tree))]));
+  ok(rc && same(normalizedCheckpoints, rc.checkpoints), `${key}: flag OFF renders exactly the RC tree (${JSON.stringify(off[key].checkpoints)})`);
   ok(same(on[key].log, off[key].log), `${key}: flag ON makes exactly the flag-OFF calls (same functions, arguments, order)`);
 }
 // The paths really ran (guards against a harness that silently does nothing).

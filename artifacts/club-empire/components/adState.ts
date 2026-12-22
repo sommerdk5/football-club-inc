@@ -69,3 +69,14 @@ export async function loadMatchesSinceInterstitial(): Promise<number> {
 export async function saveMatchesSinceInterstitial(count: number) {
   await AsyncStorage.setItem(PACING_KEY, String(count)).catch(() => {});
 }
+
+const LAST_INTERSTITIAL_ATTEMPT_KEY = 'club-empire/ads/last-interstitial-attempt/v1';
+
+export async function loadLastInterstitialAttemptAt(): Promise<number> {
+  const saved = Number(await AsyncStorage.getItem(LAST_INTERSTITIAL_ATTEMPT_KEY).catch(() => null));
+  return Number.isFinite(saved) && saved > 0 ? Math.min(saved, Date.now()) : 0;
+}
+
+export async function saveLastInterstitialAttemptAt(at: number) {
+  await AsyncStorage.setItem(LAST_INTERSTITIAL_ATTEMPT_KEY, String(at)).catch(() => {});
+}

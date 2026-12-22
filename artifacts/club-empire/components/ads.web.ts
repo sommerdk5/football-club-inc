@@ -1,5 +1,5 @@
 // Native AdMob code must never enter the web dependency graph.
-import { adUnitsFor, type AdUnits } from '@/components/adPolicy';
+import { type AdUnits } from '@/components/adPolicy';
 
 export const ADS_SUPPORTED = false;
 export const AD_REQUEST_OPTIONS = { requestNonPersonalizedAdsOnly: true } as const;
@@ -12,6 +12,6 @@ export async function prepareAds() { return false; }
 export async function privacyOptionsRequired() { return false; }
 export async function showPrivacyOptions() {}
 export async function getLiveAdsEnabled() { return false; }
-export async function getAdUnits(): Promise<AdUnits> { return adUnitsFor(false); }
+export async function getAdConfiguration(): Promise<{ live: boolean; units: AdUnits } | null> { return null; }
 export function getAdsConsentState() { return consentState; }
 export function subscribeAdsConsent(_listener: () => void) { return () => {}; }

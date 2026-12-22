@@ -3,6 +3,13 @@ import {
   adUnitsFor,
   countNewSeniorMatches,
   interstitialDecision,
+  interstitialGapElapsed,
+  canArmMatchdayAd,
+  createForegroundAdClock,
+  INITIAL_AD_FREE_ACTIVE_MS,
+  matchInterstitialAction,
+  INTERSTITIAL_MIN_GAP_MS,
+  INTERSTITIAL_RESULT_WINDOW_MS,
   liveAdsApproved,
   PRODUCTION_AD_UNITS,
   rewardSourceAllowed,
@@ -48,9 +55,9 @@ const idle: InterstitialState = {
   rewardedShowing: false,
   msSinceInteraction: 10_000,
 };
-assert.equal(interstitialDecision(idle), 'show', 'second senior match at a natural pause');
+assert.equal(interstitialDecision(idle), 'show', 'second shared matchday qualifies at a natural pause');
 assert.equal(interstitialDecision({ ...idle, matchesSinceLast: 0 }), 'not_due');
-assert.equal(interstitialDecision({ ...idle, matchesSinceLast: 1 }), 'not_due', 'never after the first match');
+assert.equal(interstitialDecision({ ...idle, matchesSinceLast: 1 }), 'not_due', 'first shared matchday does not qualify');
 assert.equal(interstitialDecision({ ...idle, matchesSinceLast: 3 }), 'show');
 assert.equal(interstitialDecision({ ...idle, adFree: true }), 'skip_ad_free');
 assert.equal(interstitialDecision({ ...idle, adFree: true, matchesSinceLast: 10 }), 'skip_ad_free');
@@ -60,6 +67,48 @@ assert.equal(interstitialDecision({ ...idle, msSinceInteraction: 1_000 }), 'wait
 assert.equal(interstitialDecision({ ...idle, matchBannerVisible: true }), 'wait', 'wait until the result is closed');
 assert.equal(interstitialDecision({ ...idle, rewardedShowing: true }), 'wait');
 assert.equal(interstitialDecision({ ...idle, appActive: false }), 'wait');
+
+// Five active minutes, not five minutes of wall time; no ad before grace ends.
+let adTick = 0;
+const clock = createForegroundAdClock(() => adTick);
+clock.setActive(true);
+adTick = 2 * 60_000;
+clock.setActive(false);
+adTick += 20 * 60_000;
+assert.equal(clock.elapsed(), 2 * 60_000, 'background time never advances grace');
+clock.setActive(true);
+adTick += 3 * 60_000 - 1;
+assert.equal(canArmMatchdayAd('matchday', 2, null, clock.elapsed()), false, 'initial grace');
+adTick++;
+assert.equal(clock.elapsed(), INITIAL_AD_FREE_ACTIVE_MS);
+assert.equal(canArmMatchdayAd('matchday', 1, null, clock.elapsed()), false, 'first true matchday is ad-free');
+assert.equal(canArmMatchdayAd('matchday', 2, null, clock.elapsed()), true, 'second youth-only result qualifies even if first banner was suppressed');
+assert.equal(canArmMatchdayAd('match', 2, 2, clock.elapsed()), false, 'two presentation forms for one shared matchday cannot both arm');
+assert.equal(canArmMatchdayAd('matchday', 3, 2, clock.elapsed()), false, 'missed even slot never carries over to the next odd round');
+assert.equal(canArmMatchdayAd('match', 4, 3, clock.elapsed()), true, 'senior-only result on an even club matchday qualifies');
+assert.equal(canArmMatchdayAd('matchday', null, 2, clock.elapsed()), false, 'cannot guess when shared calendar is unavailable');
+assert.equal(canArmMatchdayAd('promoted', 4, null, clock.elapsed()), false, 'not a matchday result');
+
+// Recent completed-match opportunity: no surprise catch-up after a missed slot.
+const result = {
+  ...idle, now: 1_006_000, completedAt: 1_000_000, lastAttemptAt: 0, ready: true, resumedAfterResult: false,
+};
+assert.equal(matchInterstitialAction(result), 'show', 'ready at youth/shared result close');
+assert.equal(matchInterstitialAction({ ...result, resumedAfterResult: true, matchBannerVisible: true }), 'skip', 'resuming gameplay burns the slot, even under the result');
+assert.equal(matchInterstitialAction({ ...result, ready: false }), 'skip', 'no late ad');
+assert.equal(matchInterstitialAction({ ...result, ready: false, matchBannerVisible: true }), 'pending', 'loading during match result');
+assert.equal(matchInterstitialAction({ ...result, purchaseInProgress: true }), 'skip');
+assert.equal(matchInterstitialAction({ ...result, rewardedShowing: true }), 'skip');
+assert.equal(matchInterstitialAction({ ...result, msSinceInteraction: 500 }), 'skip', 'active player resumes without an ad');
+assert.equal(matchInterstitialAction({ ...result, msSinceInteraction: -60_000 }), 'skip', 'existing Apple review hold still applies');
+assert.equal(matchInterstitialAction({ ...result, adFree: true }), 'skip');
+assert.equal(matchInterstitialAction({ ...result, appActive: false }), 'skip');
+assert.equal(matchInterstitialAction({ ...result, canRequestAds: false }), 'skip');
+assert.equal(matchInterstitialAction({ ...result, now: result.completedAt + INTERSTITIAL_RESULT_WINDOW_MS }), 'skip');
+assert.equal(matchInterstitialAction({ ...result, lastAttemptAt: result.now - INTERSTITIAL_MIN_GAP_MS + 1 }), 'skip');
+assert.equal(matchInterstitialAction({ ...result, lastAttemptAt: result.now - INTERSTITIAL_MIN_GAP_MS + 1, matchBannerVisible: true }), 'pending', 'cooldown may expire while the banner is visible');
+assert.equal(matchInterstitialAction({ ...result, lastAttemptAt: result.now - INTERSTITIAL_MIN_GAP_MS }), 'show');
+assert.equal(interstitialGapElapsed(result.now, result.now + 1), false, 'clock rollback cannot rush a second ad');
 
 // Owner decision (L1): keep the 6 s matchday banner and let it defer ads for as long as it is
 // visible: an interstitial never covers or cuts off the banner/summary. Exact to-the-second
@@ -73,7 +122,7 @@ assert.equal(interstitialDecision({ ...idle, appActive: false }), 'wait');
 // first tick after the banner closes: pre-L1 at +5 s, L1 at +6 s => +1 s later. A youth-only
 // banner can only defer an ad that is already due and still waiting (player busy); it never
 // adds or removes an ad (the counter is Senior matches only). Measured below (printed, 10 h):
-//  - idle player (e.g. sitting on League › Matchday): counts equal (59/29/19 ads with Senior
+//  - idle player (e.g. sitting on League › Matchday): counts equal across the two banner durations (Senior
 //    every 1/2/3 matchdays); every ad exactly 1 s later (max 1 s, mean 1.00 s);
 //  - busy player (tap bursts): counts equal; mean 0.7–2.1 s later, but single ads up to 40 s
 //    later when the 1 s later slot falls into the next burst of taps (then the 4 s idle rule

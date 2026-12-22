@@ -1,7 +1,9 @@
+import { recordAdDiagnostic } from '@/components/adDiagnostics';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { getAppleStoreEnvironment } from '@workspace/apple-store-environment';
 import { adUnitsFor, liveAdsApproved, type AdUnits } from '@/components/adPolicy';
+import { createAdsEnvironmentLookup } from '@/components/adEnvironment';
 import { createConsentPreparer } from '@/components/adConsent';
 
 type AdsModule = typeof import('react-native-google-mobile-ads');
@@ -20,7 +22,9 @@ type ConsentState = {
 let consentState: ConsentState = { status: 'unknown', canRequestAds: false };
 const consentListeners = new Set<() => void>();
 let initialization: Promise<void> | null = null;
-let liveAdsPromise: Promise<boolean> | null = null;
+const readAdsEnvironment = createAdsEnvironmentLookup(getAppleStoreEnvironment, () => {
+  recordAdDiagnostic('Unable to verify the App Store environment; ad requests are paused.');
+});
 
 function publishConsentState(next: ConsentState) {
   consentState = next;
@@ -65,6 +69,7 @@ const consentPreparer = createConsentPreparer(
     const ads = await loadAdsModule();
     const consent = await ads.AdsConsent.gatherConsent();
     if (!consent.canRequestAds) {
+      recordAdDiagnostic('UMP did not allow an ad request.');
       publishConsentState({ status: 'blocked', canRequestAds: false });
     }
     return consent;
@@ -82,6 +87,7 @@ const consentPreparer = createConsentPreparer(
 export function prepareAds(): Promise<boolean> {
   if (!ADS_SUPPORTED) return Promise.resolve(false);
   return consentPreparer.prepare().catch((error) => {
+    recordAdDiagnostic('Consent or SDK preparation failed.');
     publishConsentState({ status: 'error', canRequestAds: false });
     throw error;
   });
@@ -114,21 +120,32 @@ export async function showPrivacyOptions(): Promise<void> {
   }
 }
 
-/** StoreKit identifies TestFlight receipts as sandbox; unknown always uses demo units. */
-export function getLiveAdsEnabled(): Promise<boolean> {
-  if (!ADS_SUPPORTED || __DEV__ || process.env.EXPO_PUBLIC_ADMOB_LIVE_ADS !== 'true') {
-    return Promise.resolve(false);
+let lastLoggedResolvedEnvironment: 'sandbox' | 'production' | undefined;
+let loggedUnapprovedMode = false;
+
+export type AdConfiguration = { live: boolean; units: AdUnits };
+
+/** Use one snapshot for the unit ID and the reward policy. Never request production-build ads on unknown. */
+export async function getAdConfiguration(): Promise<AdConfiguration | null> {
+  const flag = process.env.EXPO_PUBLIC_ADMOB_LIVE_ADS;
+  if (!ADS_SUPPORTED) return null;
+  if (__DEV__ || flag !== 'true') {
+    if (!loggedUnapprovedMode) {
+      loggedUnapprovedMode = true;
+      recordAdDiagnostic(__DEV__ ? 'Development build: demo units only.' : 'Live flag off: demo units only.');
+    }
+    return { live: false, units: adUnitsFor(false) };
   }
-  liveAdsPromise ??= getAppleStoreEnvironment()
-    .then((environment) => liveAdsApproved(
-      __DEV__,
-      process.env.EXPO_PUBLIC_ADMOB_LIVE_ADS,
-      environment,
-    ))
-    .catch(() => false);
-  return liveAdsPromise;
+  const environment = await readAdsEnvironment();
+  if (environment === 'unknown') return null;
+  if (lastLoggedResolvedEnvironment !== environment) {
+    lastLoggedResolvedEnvironment = environment;
+    recordAdDiagnostic('Verified StoreKit environment: ' + environment);
+  }
+  const live = liveAdsApproved(__DEV__, flag, environment);
+  return { live, units: adUnitsFor(live) };
 }
 
-export async function getAdUnits(): Promise<AdUnits> {
-  return adUnitsFor(await getLiveAdsEnabled());
+export async function getLiveAdsEnabled(): Promise<boolean> {
+  return (await getAdConfiguration())?.live === true;
 }

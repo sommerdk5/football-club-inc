@@ -693,7 +693,7 @@ export function CashShop() {
 
   const adStoreNote = <Muted>The displayed amount is the localized store price. This is a one-time purchase, never a subscription.</Muted>;
   const adActiveNote = <Muted>Ad removal is active. Your club can still progress fully through free play.</Muted>;
-  const adDescription = <Muted>Removes the ads shown after every second senior match. Sponsor messages are then collected without watching an ad. No club cash, facilities or sporting progress are included.</Muted>;
+  const adDescription = <Muted>Removes the ads shown at natural breaks after every second club matchday. Sponsor messages are then collected without watching an ad. No club cash, facilities or sporting progress are included.</Muted>;
   const adReviewButton = (
               <Btn
                 raw
