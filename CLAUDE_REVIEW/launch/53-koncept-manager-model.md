@@ -40,6 +40,15 @@ Udgangspunktet er det, der findes i spillet i dag.
 - **Afdelingschefer (senere):** én chef pr. område (Merchandise, Mad, Billetter, Træning) giver en bonus til alle i området.
 - **Regel for trænere:** du vælger "Spred jævnt" eller "Fokusér på de bedste". Med den nye spillerløn er "spred" som regel klogest, og det lærer spilleren.
 
+## 4b. Træning og talent (ejerens idé 30.12.2026)
+- **Ingen betaling pr. spiller-niveau.** Trænerne i hver afdeling træner alle spillere automatisk. Du **ansætter og opgraderer trænere** og betaler deres løn.
+- **Hver spiller har et talent** (modtagelighed), som bestemmer, hvor hurtigt spilleren stiger med samme træning. Talentet vises som 1–5 stjerner. Spejderen afslører det mere præcist, jo bedre spejderen er.
+- **Dit job er at sortere:** rykke talenterne op og lade de svage gå (eller sælge dem), så pladsen bruges på de bedste.
+- **Ungdomsafdelingen bliver motoren:** Children → Youth → Talent → Academy → Senior er der, hvor de næste talenter findes. Flere og bedre ungdomshold giver flere chancer for et stortalent.
+- **Fans hænger sammen med det hele:** resultater og stjernespillere giver fans, og fans giver billet-, mad- og merchandisesalg i boderne (afsnit 2). Flere fans betyder, at flere boder og ansatte kan betale sig.
+- **Løn:** spillerløn = 0,0015 × niveau² (godkendt til 2.0.2). Stortalenter bliver hurtigt gode, men også hurtigt dyre.
+- Eksisterende spillere får tildelt et talent ved opdateringen. Ingen mister niveauer.
+
 ## 5. Eksisterende klubber (vigtigt)
 Der er rigtige spillere med klubber i gang. Ved opdateringen til 3.0:
 - Alle stationer, klubben allerede har, **får automatisk en ansat**, så ingen mister indtægt.
@@ -60,5 +69,5 @@ Det ændrer kernen: hvad man trykker på, hvordan penge opstår, hvad der sker o
 ## 8. Spørgsmål til dig
 1. Skal figuren **gå** rundt (man trykker på kortet), eller er det nok at trykke direkte på stationerne?
 2. Skal en station uden ansat stå **helt stille**, eller køre **langsomt** af sig selv (mere tilgivende)?
-3. Skal træningen også over på ansatte trænere, eller skal du stadig selv vælge, hvem der trænes?
+3. ~~Træning~~: besluttet 30.12.2026, trænere og talent (afsnit 4b).
 4. Må prototypen ligge i TestFlight som et særskilt build (f.eks. 3.0.0 (1)), som ikke kommer i App Store, før du siger god for det?
