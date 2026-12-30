@@ -66,8 +66,8 @@ Det ændrer kernen: hvad man trykker på, hvordan penge opstår, hvad der sker o
 
 2.0.2 (reklamer, belønningsreklame, løn og daglig belønning) og 2.1 (pokal) kan komme før og uafhængigt af dette.
 
-## 8. Spørgsmål til dig
-1. Skal figuren **gå** rundt (man trykker på kortet), eller er det nok at trykke direkte på stationerne?
-2. Skal en station uden ansat stå **helt stille**, eller køre **langsomt** af sig selv (mere tilgivende)?
-3. ~~Træning~~: besluttet 30.12.2026, trænere og talent (afsnit 4b).
-4. Må prototypen ligge i TestFlight som et særskilt build (f.eks. 3.0.0 (1)), som ikke kommer i App Store, før du siger god for det?
+## 8. Spørgsmål til dig (besvaret 30.12.2026)
+1. **Figuren går rundt** på klubkortet: tryk på et sted, så går figuren derhen og arbejder.
+2. **En station uden ansat står helt stille.** Den tjener kun, mens manageren selv arbejder der. Konsekvens for design: starten skal være let, så en ny klub aldrig går i stå (første station bemandet fra start eller meget billig første ansat). Offline tjener kun bemandede stationer.
+3. **Træning:** trænere og talent (afsnit 4b).
+4. **Prototypen må komme i TestFlight** som et særskilt build (f.eks. 3.0.0 (1)), der ikke kommer i App Store, før ejeren godkender.
