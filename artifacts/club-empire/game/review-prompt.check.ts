@@ -99,7 +99,7 @@ ok(/export function holdInterstitialFor\(holdMs: number\) \{\s*state\.lastIntera
 // --- Release profile -----------------------------------------------------------------------------
 const eas = JSON.parse(src('eas.json')) as { build: Record<string, { env?: Record<string, string> }> };
 const prod = eas.build.production.env!;
-ok(prod.FCI_APP_VERSION === '2.0.1' && prod.FCI_IOS_BUILD_NUMBER === '11', 'production: 2.0.1 (11)');
+ok(prod.FCI_APP_VERSION === '2.0.2' && prod.FCI_IOS_BUILD_NUMBER === '12', 'production: 2.0.2 (12)');
 const pkg = JSON.parse(src('package.json')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
 ok(/^~58\.0\.\d+$/.test(pkg.devDependencies['expo-store-review'] ?? ''), 'expo-store-review pinned to the SDK 58 line');
 
