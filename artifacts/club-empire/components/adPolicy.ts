@@ -64,8 +64,58 @@ export const INTERSTITIAL_EVERY_SENIOR_MATCHES = 2;
 export const INTERSTITIAL_EVERY_MATCH = 1;
 /** ... but at least this long after the previous interstitial ... */
 export const INTERSTITIAL_MIN_GAP_MS = 5 * 60_000;
-/** ... and never in the first minutes after the app was opened. */
+/** ... and never in the first minutes after the app was opened (interstitialDecision only; the
+ * matchday pacer uses INITIAL_AD_FREE_ACTIVE_MS = 5 foreground minutes, which is stricter). */
 export const INTERSTITIAL_SESSION_GRACE_MS = 3 * 60_000;
+export const INTERSTITIAL_RESULT_WINDOW_MS = 20_000;
+export const INITIAL_AD_FREE_ACTIVE_MS = 5 * 60_000;
+
+export function createForegroundAdClock(now: () => number) {
+  let total = 0;
+  let activeSince: number | null = null;
+  return {
+    setActive(active: boolean) {
+      if (active && activeSince === null) activeSince = now();
+      if (!active && activeSince !== null) {
+        total += Math.max(0, now() - activeSince);
+        activeSince = null;
+      }
+    },
+    elapsed() { return total + (activeSince === null ? 0 : Math.max(0, now() - activeSince)); },
+  };
+}
+
+/** For mounted result banners, one stable key represents one actual shared result. */
+/** `every` = shared matchdays per slot: 2 (2.0.2 build 12 rule) or 1 with flag ads.everyMatch (owner, 30.12.2026). */
+export function canArmMatchdayAd(kind: string, matchday: number | null, lastMatchday: number | null, activeMs: number,
+  every: number = INTERSTITIAL_EVERY_SENIOR_MATCHES): boolean {
+  return (kind === 'match' || kind === 'matchday') &&
+    matchday !== null && Number.isSafeInteger(matchday) && matchday > 0 &&
+    matchday !== lastMatchday && matchday % every === 0 &&
+    activeMs >= INITIAL_AD_FREE_ACTIVE_MS;
+}
+
+export function interstitialGapElapsed(now: number, lastAttemptAt: number): boolean {
+  return lastAttemptAt <= 0 || now - lastAttemptAt >= INTERSTITIAL_MIN_GAP_MS;
+}
+
+/** One decision at the first natural boundary after a match's result, with no deferred backlog. */
+export function matchInterstitialAction(s: InterstitialState & {
+  now: number;
+  completedAt: number;
+  lastAttemptAt: number;
+  ready: boolean;
+  resumedAfterResult: boolean;
+}): 'pending' | 'skip' | 'show' {
+  if (
+    !s.appActive || s.adFree || !s.canRequestAds || s.resumedAfterResult ||
+    s.now < s.completedAt ||
+    s.now - s.completedAt >= INTERSTITIAL_RESULT_WINDOW_MS
+  ) return 'skip';
+  if (s.matchBannerVisible) return 'pending';
+  if (!interstitialGapElapsed(s.now, s.lastAttemptAt)) return 'skip';
+  return s.ready && interstitialDecision(s) === 'show' ? 'show' : 'skip';
+}
 /** A gameplay tap within this window means the player is mid-action. */
 export const INTERSTITIAL_IDLE_MS = 4_000;
 

@@ -105,7 +105,7 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `squad.ageProfile` | R3-A2 | ja | TF2 | – | – | R3-L3 (runde 3: aldersprofil med karrierestop inden for 1/3/5 sæsoner; kun visning) |
 | `review.prompt` | R4-201 | ja | TF2 | – | – | R4-201-1 (2.0.1, ejerordre 17.12.2026: Apples egen StoreKit-bedømmelsesprompt ved Promoted/Champions-banneret, maks. én gang pr. version, tidligst 3. session; kun iOS; `components/reviewPrompt.ts`) |
 | `settings.rateApp` | R4-201 | ja | TF2 | `settings.support` | – | R4-201-2 (2.0.1: "Rate Football Club Inc" i Support-kortet åbner App Store-bedømmelsessiden for app 6840331126) |
-| `ads.everyMatch` | R4-202 | ja | TF2 | – | – | R4-202-1 (2.0.2, ejerbeslutning 30.12.2026: mellemreklame efter hver seniorkamp, mindst 5 min imellem, ikke de første 3 min efter start) |
+| `ads.everyMatch` | R4-202 | ja | TF2 | – | – | R4-202-1 (2.0.2, ejerbeslutning 30.12.2026: mellemreklame på hver fælles kampdag i stedet for hver 2., flettet med build 12-pacer: mindst 5 min imellem, ikke de første 5 aktive minutter) |
 | `economy.wageCurveV2` | R4-202 | ja | TF2 | – | – | R4-202-2 (2.0.2, ejerbeslutning 30.12.2026: seniorløn 0,0015 × niveau², indfaset over 3 sæsoner fra `Game.wageCurveFrom`; ændrer økonomien, ikke kun visning) |
 | `sponsor.incomeReward` | R4-202 | ja | TF2 | – | – | R4-202-3 (2.0.2: sponsorbeskeden giver 10 min indtægt i stedet for 20 $; serveren verificerer stadig reklamen og holder sin nedkøling) |
 | `daily.reward` | R4-202 | ja | TF2 | – | – | R4-202-4 (2.0.2: daglig belønning i en 7-dages serie, 5–60 min indtægt, gemt i `Game.daily`) |

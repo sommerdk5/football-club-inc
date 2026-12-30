@@ -11,6 +11,7 @@ import { PauseWhenBlurred } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { Btn, Card, F, Muted } from '@/components/ui';
+import { readAdDiagnostics } from '@/components/adDiagnostics';
 import { appVersionInfo, supportBodyLine } from '@/components/appVersion';
 import { SUPPORT_EMAIL, SUPPORT_SUBJECT, supportMailto } from '@/supportContact';
 import { APP_STORE_REVIEW_URL } from '@/components/reviewPrompt';
@@ -23,6 +24,7 @@ import { MoreScreen } from './(tabs)/more';
 function SupportCard() {
   const c = useColors();
   const [noMailApp, setNoMailApp] = useState(false);
+  const [adDiagnostics, setAdDiagnostics] = useState<string | null>(null);
   const [noStore, setNoStore] = useState(false);
   const rateApp = useFeatureFlag('settings.rateApp');
   const version = appVersionInfo(Constants);
@@ -39,6 +41,8 @@ function SupportCard() {
         }} />
       )}
       {rateApp && noStore && <Muted>The App Store could not be opened. Search for Football Club Inc in the App Store.</Muted>}
+      <Btn testID="ad-diagnostics" kind="ghost" label="Show or refresh ad diagnostics" onPress={() => setAdDiagnostics(readAdDiagnostics())} />
+      {adDiagnostics !== null && <Text selectable style={{ color: c.mutedForeground }}>{adDiagnostics}</Text>}
       <Text testID="app-version" selectable maxFontSizeMultiplier={1.3} style={{ fontFamily: F.m, fontSize: 13, color: c.mutedForeground }}>
         {version.text}
       </Text>

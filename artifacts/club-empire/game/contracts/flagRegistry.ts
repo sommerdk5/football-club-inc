@@ -280,7 +280,7 @@ export const FLAG_REGISTRY = Object.freeze({
   'ads.everyMatch': def({
     owner: 'R4-202', serverMayDisable: true, enableInTF: 'TF2',
     reqIds: ['R4-202-1'],
-    description: 'Interstitial after every senior match instead of every 2nd, but at least 5 min after the previous one and never in the first 3 min after app start. All other rules unchanged (natural pause, never during a purchase, rewarded ad or banner, ad-free owners never). OFF = 2.0.0 pacing.',
+    description: 'Interstitial slot on every shared matchday instead of every 2nd (merged with the build 12 matchday pacer): still at least 5 min after the previous attempt, never in the first 5 foreground minutes, only at the result boundary, never during a purchase, rewarded ad or banner, ad-free owners never. A slot blocked by the 5-min spacing keeps or warms one ad for the next matchday. OFF = build 12 pacing (every 2nd shared matchday).',
   }),
   'economy.wageCurveV2': def({
     owner: 'R4-202', serverMayDisable: true, enableInTF: 'TF2',
