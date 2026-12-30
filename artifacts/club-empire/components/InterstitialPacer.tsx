@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useGame } from '@/context/GameContext';
-import { countNewSeniorMatches, interstitialDecision, INTERSTITIAL_EVERY_SENIOR_MATCHES } from '@/components/adPolicy';
+import { countNewSeniorMatches, interstitialDecision, interstitialMatchesNeeded } from '@/components/adPolicy';
+import { isFeatureEnabled } from '@/game/contracts/featureFlags';
 import {
   getAdState,
   loadMatchesSinceInterstitial,
@@ -36,6 +37,9 @@ export function InterstitialPacer() {
   const ad = useRef<{ instance: InterstitialInstance; ready: boolean; showing: boolean; cleanup: () => void } | null>(null);
   const bannerVisible = useRef(false);
   bannerVisible.current = !!banner;
+  // 2.0.2 (ads.everyMatch): time of the last closed interstitial and of app start (this process).
+  const lastClosedAt = useRef(-Infinity);
+  const sessionStartAt = useRef(Date.now());
 
   // Restore pacing, ad-free status and consent once.
   useEffect(() => {
@@ -94,7 +98,8 @@ export function InterstitialPacer() {
         return;
       }
       if (!canRequest.current) return;
-      if (!current && matches.current >= INTERSTITIAL_EVERY_SENIOR_MATCHES - 1 && Date.now() >= retryAfter.current) {
+      const everyMatch = isFeatureEnabled('ads.everyMatch');
+      if (!current && matches.current >= interstitialMatchesNeeded(everyMatch) - 1 && Date.now() >= retryAfter.current) {
         void preload();
         return;
       }
@@ -107,6 +112,9 @@ export function InterstitialPacer() {
         purchaseInProgress: state.purchaseInProgress,
         rewardedShowing: state.rewardedShowing,
         msSinceInteraction: Date.now() - state.lastInteractionAt,
+        everyMatch,
+        msSinceLastInterstitial: Date.now() - lastClosedAt.current,
+        msSinceSessionStart: Date.now() - sessionStartAt.current,
       });
       if (decision === 'show' && current?.ready) {
         current.showing = true;
@@ -147,6 +155,7 @@ export function InterstitialPacer() {
         }),
         instance.addAdEventListener(ads.AdEventType.CLOSED, () => {
           setAdState({ interstitialShowing: false });
+          lastClosedAt.current = Date.now();
           matches.current = 0;
           void saveMatchesSinceInterstitial(0);
           entry.cleanup();

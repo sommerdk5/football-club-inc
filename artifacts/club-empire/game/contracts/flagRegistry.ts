@@ -276,6 +276,12 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R4-201-2'],
     description: 'Settings support card shows "Rate Football Club Inc", which opens the App Store review page for app id 6840331126 (action=write-review). Opens a link only; nothing stored.',
   }),
+  // --- 2.0.2 (owner decisions 30.12.2026) ---------------------------------------------------------
+  'ads.everyMatch': def({
+    owner: 'R4-202', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R4-202-1'],
+    description: 'Interstitial after every senior match instead of every 2nd, but at least 5 min after the previous one and never in the first 3 min after app start. All other rules unchanged (natural pause, never during a purchase, rewarded ad or banner, ad-free owners never). OFF = 2.0.0 pacing.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

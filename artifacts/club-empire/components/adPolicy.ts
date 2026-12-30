@@ -60,6 +60,12 @@ export function adUnitsFor(live: boolean): AdUnits {
 // ---------- Interstitial pacing ----------
 
 export const INTERSTITIAL_EVERY_SENIOR_MATCHES = 2;
+/** 2.0.2 (flag ads.everyMatch, owner decision 30.12.2026): due after every senior match ... */
+export const INTERSTITIAL_EVERY_MATCH = 1;
+/** ... but at least this long after the previous interstitial ... */
+export const INTERSTITIAL_MIN_GAP_MS = 5 * 60_000;
+/** ... and never in the first minutes after the app was opened. */
+export const INTERSTITIAL_SESSION_GRACE_MS = 3 * 60_000;
 /** A gameplay tap within this window means the player is mid-action. */
 export const INTERSTITIAL_IDLE_MS = 4_000;
 
@@ -79,14 +85,29 @@ export type InterstitialState = {
   purchaseInProgress: boolean;
   rewardedShowing: boolean;
   msSinceInteraction: number;
+  /** 2.0.2, flag ads.everyMatch. Absent/false = the 2.0.0 rule (every 2nd senior match), unchanged. */
+  everyMatch?: boolean;
+  /** Since the last interstitial closed (Infinity when none yet). Only read with everyMatch. */
+  msSinceLastInterstitial?: number;
+  /** Since the app was opened. Only read with everyMatch. */
+  msSinceSessionStart?: number;
 };
+
+/** Senior matches needed before an interstitial is due. */
+export const interstitialMatchesNeeded = (everyMatch: boolean | undefined) =>
+  everyMatch ? INTERSTITIAL_EVERY_MATCH : INTERSTITIAL_EVERY_SENIOR_MATCHES;
 
 export type InterstitialDecision = 'skip_ad_free' | 'no_consent' | 'not_due' | 'wait' | 'show';
 
 export function interstitialDecision(s: InterstitialState): InterstitialDecision {
   if (s.adFree) return 'skip_ad_free';
   if (!s.canRequestAds) return 'no_consent';
-  if (s.matchesSinceLast < INTERSTITIAL_EVERY_SENIOR_MATCHES) return 'not_due';
+  if (s.matchesSinceLast < interstitialMatchesNeeded(s.everyMatch)) return 'not_due';
+  if (s.everyMatch) {
+    // NaN / missing timers count as "too soon": never an ad because a clock is unknown.
+    if (!((s.msSinceLastInterstitial ?? 0) >= INTERSTITIAL_MIN_GAP_MS)) return 'not_due';
+    if (!((s.msSinceSessionStart ?? 0) >= INTERSTITIAL_SESSION_GRACE_MS)) return 'not_due';
+  }
   // Natural pause: the result has been shown and closed, nothing else is happening.
   if (
     !s.appActive ||

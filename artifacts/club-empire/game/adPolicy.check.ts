@@ -3,6 +3,8 @@ import {
   adUnitsFor,
   countNewSeniorMatches,
   interstitialDecision,
+  INTERSTITIAL_MIN_GAP_MS,
+  INTERSTITIAL_SESSION_GRACE_MS,
   liveAdsApproved,
   PRODUCTION_AD_UNITS,
   rewardSourceAllowed,
@@ -57,6 +59,23 @@ assert.equal(interstitialDecision({ ...idle, adFree: true, matchesSinceLast: 10 
 assert.equal(interstitialDecision({ ...idle, canRequestAds: false }), 'no_consent');
 assert.equal(interstitialDecision({ ...idle, purchaseInProgress: true }), 'wait', 'never during a purchase');
 assert.equal(interstitialDecision({ ...idle, msSinceInteraction: 1_000 }), 'wait', 'never during a gameplay action');
+// 2.0.2, flag ads.everyMatch: every senior match, >= 5 min apart, not in the first 3 min after start.
+{
+  const em = { ...idle, everyMatch: true, matchesSinceLast: 1, msSinceLastInterstitial: Infinity, msSinceSessionStart: 10 * 60_000 };
+  assert.equal(interstitialDecision(em), 'show', 'everyMatch: after one senior match');
+  assert.equal(interstitialDecision({ ...em, matchesSinceLast: 0 }), 'not_due', 'everyMatch: no match yet');
+  assert.equal(interstitialDecision({ ...em, msSinceLastInterstitial: INTERSTITIAL_MIN_GAP_MS - 1 }), 'not_due', 'everyMatch: < 5 min since the last ad');
+  assert.equal(interstitialDecision({ ...em, msSinceLastInterstitial: INTERSTITIAL_MIN_GAP_MS }), 'show', 'everyMatch: 5 min since the last ad');
+  assert.equal(interstitialDecision({ ...em, msSinceSessionStart: INTERSTITIAL_SESSION_GRACE_MS - 1 }), 'not_due', 'everyMatch: first 3 min after start');
+  assert.equal(interstitialDecision({ ...em, msSinceLastInterstitial: NaN }), 'not_due', 'everyMatch: unknown clock never shows');
+  assert.equal(interstitialDecision({ ...em, msSinceLastInterstitial: undefined }), 'not_due', 'everyMatch: missing timer never shows');
+  for (const k of ['purchaseInProgress', 'rewardedShowing', 'matchBannerVisible'] as const) assert.equal(interstitialDecision({ ...em, [k]: true }), 'wait', `everyMatch: still waits for ${k}`);
+  assert.equal(interstitialDecision({ ...em, adFree: true }), 'skip_ad_free', 'everyMatch: ad-free owners never');
+  assert.equal(interstitialDecision({ ...em, msSinceInteraction: 1_000 }), 'wait', 'everyMatch: never mid-action');
+  assert.equal(interstitialDecision({ ...idle, matchesSinceLast: 1, msSinceLastInterstitial: 0, msSinceSessionStart: 0 }), 'not_due', 'flag OFF: 2.0.0 rule, timers ignored');
+  assert.equal(interstitialDecision({ ...idle, msSinceLastInterstitial: 0, msSinceSessionStart: 0 }), 'show', 'flag OFF: 2nd match shows as before');
+  assert.equal(INTERSTITIAL_MIN_GAP_MS, 5 * 60_000, 'owner decision: 5 min between interstitials');
+}
 assert.equal(interstitialDecision({ ...idle, matchBannerVisible: true }), 'wait', 'wait until the result is closed');
 assert.equal(interstitialDecision({ ...idle, rewardedShowing: true }), 'wait');
 assert.equal(interstitialDecision({ ...idle, appActive: false }), 'wait');
