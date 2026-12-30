@@ -1,5 +1,6 @@
 import { CASH_SHOP_MAX_REWARD, findCashShopPack, TEST_AD_CREDIT_ID, TEST_AD_REWARD_CASH } from '@workspace/api-zod';
 import type { Game } from './engine';
+import { sponsorRewardCash } from './sponsorReward';
 
 /** Apply only server-provided credits. Persist the returned save before acknowledging. */
 export function applyShopCredit(
@@ -8,6 +9,8 @@ export function applyShopCredit(
   productId: string,
   amount: number,
   now: number,
+  /** 2.0.2 (flag sponsor.incomeReward): a verified sponsor claim gives 10 min of income instead of $20. */
+  incomeReward = false,
 ): Game | null {
   const adReward = productId === TEST_AD_CREDIT_ID;
   if ((!adReward && !findCashShopPack(productId)) ||
@@ -16,9 +19,11 @@ export function applyShopCredit(
       (adReward && amount !== TEST_AD_REWARD_CASH) ||
       !Number.isFinite(current.cash + amount)) return null;
   if (current.shopReceiptIds.includes(transactionId)) return current;
+  const credit = adReward ? sponsorRewardCash(current, incomeReward) : amount;
+  if (!Number.isFinite(current.cash + credit)) return null;
   return {
     ...current,
-    cash: current.cash + amount,
+    cash: current.cash + credit,
     shopReceiptIds: [...current.shopReceiptIds, transactionId],
     testAdClaimedAt: adReward ? Math.max(current.testAdClaimedAt, now) : current.testAdClaimedAt,
   };

@@ -4,9 +4,11 @@ import {
   useClaimAdFreeSponsorReward,
   useGetSponsorRewardStatus,
 } from '@workspace/api-client-react';
-import { TEST_AD_CREDIT_ID, TEST_AD_REWARD_CASH } from '@workspace/api-zod';
+import { TEST_AD_CREDIT_ID } from '@workspace/api-zod';
+import { SPONSOR_INCOME_MINUTES, sponsorRewardCash } from '@/game/sponsorReward';
 import { fmtDuration, money, useGame } from '@/context/GameContext';
 import { useColors } from '@/hooks/useColors';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { Btn, F, Muted } from '@/components/ui';
 import { getShopSession, shopRequest, shopSessionManager, syncVerifiedCredits } from '@/components/shopApi';
 import { isProductionBuild, showTestAdsNotice, SPONSOR_MESSAGE_COOLDOWN_MS, sponsorMessageMode } from '@/components/adPolicy';
@@ -37,7 +39,11 @@ const PRODUCTION_BUILD = isProductionBuild(process.env.EXPO_PUBLIC_ADMOB_LIVE_AD
  */
 export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
   const c = useColors();
-  const { claimSponsorMessage, applyVerifiedShopCredit, sponsorMessageClaimedAt } = useGame();
+  const { claimSponsorMessage, applyVerifiedShopCredit, sponsorMessageClaimedAt, game } = useGame();
+  // 2.0.2 (sponsor.incomeReward): 10 min of income instead of $20. OFF: the flat $20, as before.
+  const incomeReward = useFeatureFlag('sponsor.incomeReward');
+  const rewardCash = sponsorRewardCash(game, incomeReward);
+  const rewardText = incomeReward ? `${money(rewardCash)} (${SPONSOR_INCOME_MINUTES} min of income)` : money(rewardCash);
   const sponsorStatusQuery = useGetSponsorRewardStatus({ query: { retry: false } });
   const adFreeClaimMutation = useClaimAdFreeSponsorReward({ mutation: { retry: false } });
   const rememberedAdFree = useSyncExternalStore(subscribeAdState, () => getAdState().adFree);
@@ -133,7 +139,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
         (productId) => productId === TEST_AD_CREDIT_ID,
       );
       setNote(applied.includes(TEST_AD_CREDIT_ID)
-        ? `Sponsor bonus added: ${money(TEST_AD_REWARD_CASH)}.`
+        ? `Sponsor bonus added: ${money(rewardCash)}.`
         : 'The verified bonus will be added when the shop next syncs.');
       await refreshServerStatus();
     } catch (cause) {
@@ -213,7 +219,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
             awaitVerifiedReward()
               .then(async (ok) => {
                 setNote(ok
-                  ? `Verified sponsor reward added: ${money(TEST_AD_REWARD_CASH)}.`
+                  ? `Verified sponsor reward added: ${money(rewardCash)}.`
                   : 'The reward is still being verified. It will be added when the shop syncs.');
                 await refreshServerStatus();
               })
@@ -221,7 +227,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
               .finally(finish);
           } else {
             claimSponsorMessage('test_sdk_earned')
-              .then((ok) => setNote(ok ? `Test sponsor reward added: ${money(TEST_AD_REWARD_CASH)}.` : 'The reward could not be saved.'))
+              .then((ok) => setNote(ok ? `Test sponsor reward added: ${money(rewardCash)}.` : 'The reward could not be saved.'))
               .finally(finish);
           }
         }),
@@ -239,8 +245,8 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
     <View style={{ gap: 8 }}>
       <Muted>
         {adFree
-          ? `Ad removal is active: collect the sponsor bonus of ${money(TEST_AD_REWARD_CASH)} once every 24 hours without watching an ad.`
-          : `Optional: watch a short sponsor message for ${money(TEST_AD_REWARD_CASH)} once every 24 hours. It never blocks progress.`}
+          ? `Ad removal is active: collect the sponsor bonus of ${rewardText} once every 24 hours without watching an ad.`
+          : `Optional: watch a short sponsor message for ${rewardText} once every 24 hours. It never blocks progress.`}
       </Muted>
       {mode === 'cooling_down' && (
         <Muted>Next sponsor bonus in {fmtDuration(Math.max(0, remaining / 1000))}.</Muted>
@@ -259,7 +265,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
         <Btn
           testID="collect-sponsor-message"
           label={busy ? 'Collecting…' : serverStatusLoading ? 'Checking purchase…' : serverStatus?.adFreeEntitled ? 'Collect sponsor bonus' : 'Check ad-free purchase'}
-          sub={`+${money(TEST_AD_REWARD_CASH)}`}
+          sub={`+${money(rewardCash)}`}
           disabled={busy || serverStatusLoading}
           onPress={() => {
             if (serverStatus?.adFreeEntitled) void collectAdFree();
@@ -271,7 +277,7 @@ export function SponsorMessage({ adFree: adFreeProp }: { adFree?: boolean }) {
         <Btn
           testID="watch-sponsor-message"
           label={busy ? 'Preparing…' : 'Watch sponsor message'}
-          sub={`+${money(TEST_AD_REWARD_CASH)}`}
+          sub={`+${money(rewardCash)}`}
           disabled={busy}
           reason="A sponsor message is loading"
           onPress={() => { void watch(); }}

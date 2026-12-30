@@ -3,9 +3,6 @@ import { AppState, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  TEST_AD_REWARD_CASH,
-} from '@workspace/api-zod';
 import { act, advance, reconcile, type Game, type GameEvent, type OfflineSummary } from '@/game/engine';
 import { formatMoney } from '@/game/money';
 import { persistSettlement, saveCheckpoint } from '@/game/saveCheckpoint';
@@ -23,6 +20,7 @@ import { createSelection, createStore, shareStructure, type Equality, type Store
 import { milestonePayoutToast, usableLeague, type MatchdaySummary } from '@/game/league/views';
 import { isFeatureEnabled } from '@/game/contracts/featureFlags';
 import { bannerUpdate, selectBanner } from '@/components/matchdayBanner';
+import { sponsorIncomeRewardOn, sponsorRewardCash } from '@/game/sponsorReward';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
@@ -447,7 +445,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (!current) return false;
     const credited = kind === 'clawback' ? applyShopClawback(current, transactionId, productId, amount)
       : kind === 'restore' ? applyShopRestore(current, transactionId, productId, amount)
-      : applyShopCredit(current, transactionId, productId, amount, Date.now());
+      : applyShopCredit(current, transactionId, productId, amount, Date.now(), sponsorIncomeRewardOn());
     if (!credited) return false;
     if (credited !== current) commit(credited, false);
     return saveImmediately();
@@ -460,13 +458,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const current = gameRef.current;
     const now = Date.now();
     if (!current || now - current.testAdClaimedAt < SPONSOR_MESSAGE_COOLDOWN_MS) return false;
+    const reward = sponsorRewardCash(current, sponsorIncomeRewardOn());
     commit({
       ...current,
-      cash: current.cash + TEST_AD_REWARD_CASH,
+      cash: current.cash + reward,
       testAdClaimedAt: now,
     }, false);
     const saved = await saveImmediately();
-    if (saved) notify(`Sponsor message: +$${TEST_AD_REWARD_CASH}.`);
+    if (saved) notify(`Sponsor message: +$${reward}.`);
     return saved;
   }, [commit, notify, saveImmediately]);
 

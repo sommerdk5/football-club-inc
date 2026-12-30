@@ -287,6 +287,11 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R4-202-2'],
     description: 'Senior wage = 0.0015 x level² (x the existing 5 % raise per senior season and office discounts) instead of 0.02 x level, phased in over 3 senior seasons from the season the curve is first seen (Game.wageCurveFrom). Changes the economy (not display only); offline time still never pushes cash below zero. Squad shows the wage at the next level. OFF = 2.0.0 wage.',
   }),
+  'sponsor.incomeReward': def({
+    owner: 'R4-202', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R4-202-3'],
+    description: 'The optional sponsor message (rewarded ad, or the ad-free daily claim) gives 10 minutes of the club income (cash-shop reference rate, floored; never below $20) instead of a flat $20. The server still verifies the ad and keeps its cooldown and reported amount; the conversion happens when the verified credit is applied (game/sponsorReward.ts). OFF = $20.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
