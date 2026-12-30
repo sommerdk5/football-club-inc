@@ -29,7 +29,7 @@ const KNOWN_FLAGS = Object.freeze([
   // --- 2.0.1 (owner order 17.12.2026): App Store rating prompt + Settings link; nothing else changes ---
   'review.prompt', 'settings.rateApp',
   // --- 2.0.2 (owner decisions 30.12.2026) ---
-  'ads.everyMatch',
+  'ads.everyMatch', 'economy.wageCurveV2',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
 const FLAG_DEPENDENCIES = Object.freeze({

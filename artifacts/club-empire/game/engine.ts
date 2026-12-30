@@ -7,6 +7,7 @@ import { OFFICES, OFFICE_KEYS, officeBoost, officeDiscount, officePrice, officeR
 import { LEAGUE_CONFIG } from './league/config';
 import { createLeague, deptPlayers } from './league/core';
 import { clkMaintainedOn, lastMatchCreditOn } from './calendarFlags';
+import { baseSeniorWage, wageCurveOn, wagePhase } from './wageCurve';
 import { CLK_SECTION, clkAfterStep, clkCatchUp, type ClkFilled, type ClkV1 } from './save/clk';
 import { cloneSharingLeague, leagueStep, leagueSyncSlots } from './league/hook';
 import { settleLeagueMilestones } from './league/milestones';
@@ -73,6 +74,9 @@ export type Game = {
   /** activeSeconds of the last free rescue recruit (see rescueRecruitAvailable). Optional:
    *  saves written before 1.2 have no value, which means no rescue has been used yet. */
   rescueRecruitAt?: number;
+  /** 2.0.2 (flag economy.wageCurveV2): league season in which the new wage curve was first seen.
+   *  Optional: absent = curve never seen (old wage). See game/wageCurve.ts. */
+  wageCurveFrom?: number;
   /** Balance migrations applied to this save's stored config (see BALANCE_REVISION).
    *  Absent in saves written before 1.2, which means revision 0. */
   balanceRevision?: number;
@@ -374,8 +378,13 @@ export const seniorAge = (g: Game, p: Player) => p.age ?? g.config.seniorStartAg
 /** One wage per senior: level-based wage raised once per finished senior season. */
 export function seniorWage(g: Game, p: Player) {
   if (p.department !== 4) return 0;
+  return seniorWageAt(g, p, p.level);
+}
+/** Wage the senior would earn at `level` (2.0.2: shown before training). Flag OFF = 2.0.0 formula. */
+export function seniorWageAt(g: Game, p: Player, level: number) {
   const seasons = Math.max(0, seniorAge(g, p) - g.config.seniorStartAge);
-  return p.level * g.config.seniorWage * Math.pow(1 + g.config.seniorWageRaise, seasons) * runningCostFactor(g);
+  const base = wageCurveOn() ? baseSeniorWage(level, g.config.seniorWage, wagePhase(g.league.season, g.wageCurveFrom)) : level * g.config.seniorWage;
+  return base * Math.pow(1 + g.config.seniorWageRaise, seasons) * runningCostFactor(g);
 }
 /** Extra senior wages per minute after this season ends (retiring players leave instead). */
 export const upcomingWageRise = (g: Game) =>
@@ -637,6 +646,8 @@ export type OfflineAccounting = { income: number; expenses: number; recruitmentC
 export function advance(input: Game, seconds: number, offline = false, accounting?: OfflineAccounting): Game {
   const g = clone(input);
   organizeTeams(g);
+  // 2.0.2 (economy.wageCurveV2): anchor the wage phase-in at the first tick that sees the curve.
+  if (wageCurveOn() && g.wageCurveFrom === undefined) g.wageCurveFrom = g.league.season;
   let remaining = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
   if (offline) remaining = Math.min(remaining, MAX_OFFLINE_SECONDS);
   if (!offline) g.activeSeconds += remaining;
@@ -1081,6 +1092,7 @@ export function parseSave(raw: string): Game {
     || typeof g.recruitmentPaused !== 'boolean') bad('Office ownership is invalid.');
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0
     || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS
+    || (g.wageCurveFrom !== undefined && !natural(g.wageCurveFrom))
     || (g.rescueRecruitAt !== undefined && (!Number.isFinite(g.rescueRecruitAt) || g.rescueRecruitAt < 0))
     || (g.balanceRevision !== undefined && !natural(g.balanceRevision))) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');

@@ -71,7 +71,11 @@ const policy = createRequire(new URL('../package.json', import.meta.url))('./gam
 };
 // Round 3 and the post-launch display-only flags (R4-201 = 2.0.1: rating prompt + Settings link) are all
 // removed in r3off, so tf-a / production must still give identical game, save and play-on hashes.
-const ROUND3 = policy.KNOWN_FLAGS.filter(f => /^R[34]-/.test(FLAG_REGISTRY[f as FlagName]?.owner ?? ''));
+// Post-launch flags that change the economy on purpose (2.0.2 wage curve) are not display only: they stay ON
+// in r3off too, so the three launch sets still compare like with like. Their own effect is checked in
+// game/wage-curve.check.ts.
+const GAME_CHANGING = ['economy.wageCurveV2'];
+const ROUND3 = policy.KNOWN_FLAGS.filter(f => /^R[34]-/.test(FLAG_REGISTRY[f as FlagName]?.owner ?? '') && !GAME_CHANGING.includes(f));
 function flagsFor(p: Profile): string[] {
   if (p === 'off') return [];
   if (p === 'r3off') return policy.launchFlags('tf-a').filter(f => !ROUND3.includes(f));

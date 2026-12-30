@@ -282,6 +282,11 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R4-202-1'],
     description: 'Interstitial after every senior match instead of every 2nd, but at least 5 min after the previous one and never in the first 3 min after app start. All other rules unchanged (natural pause, never during a purchase, rewarded ad or banner, ad-free owners never). OFF = 2.0.0 pacing.',
   }),
+  'economy.wageCurveV2': def({
+    owner: 'R4-202', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R4-202-2'],
+    description: 'Senior wage = 0.0015 x level² (x the existing 5 % raise per senior season and office discounts) instead of 0.02 x level, phased in over 3 senior seasons from the season the curve is first seen (Game.wageCurveFrom). Changes the economy (not display only); offline time still never pushes cash below zero. Squad shows the wage at the next level. OFF = 2.0.0 wage.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

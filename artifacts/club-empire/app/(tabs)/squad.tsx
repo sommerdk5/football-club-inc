@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DEPARTMENTS } from '@/game/config';
-import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
+import { atCap, economy, retiringPlayers, saleValue, seniorAge, seniorWage, seniorWageAt, unlockPrice, upgradeCost, upcomingWageRise, type Game, type Player } from '@/game/engine';
 import { money, PauseWhenBlurred, useGameActions, useGameSelector } from '@/context/GameContext';
 import { sameIgnoringTick } from '@/game/gameViews';
 import { useColors } from '@/hooks/useColors';
@@ -91,6 +91,7 @@ function SquadScreen() {
   const c = useColors();
   const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S9; OFF = RC text
   const simple = useFeatureFlag('league.simplified'); // F4: department tabs never clip; OFF = RC Seg
+  const wageCurve = useFeatureFlag('economy.wageCurveV2'); // 2.0.2: wage at the next level; OFF = 2.0.0 text
   const nameFit = useFeatureFlag('ui.nameFit'); // TF-A-06; OFF = RC row
   const agesOn = useFeatureFlag('squad.ageProfile'); // L3; OFF = no card
   const { dispatch } = useGameActions();
@@ -142,7 +143,7 @@ function SquadScreen() {
     return (
     <PlayerRow key={p.id} id={p.id} name={p.name} nationality={p.nationality} department={p.department} level={p.level}
       homegrown={!!cl?.homegrown} career={cl?.text ?? null} nameFit={nameFit}
-      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min · next level ${money(upgradeCost(g, p))}` : `${leagueTeams.get(p.department)?.label.get(p.id) ?? `Team ${p.team + 1}`} · next level ${money(upgradeCost(g, p))}`}
+      detail={p.department === 4 ? `Age ${seniorAge(g, p)} · wage ${money(seniorWage(g, p))}/min${wageCurve ? ` (Lv ${p.level + 1}: ${money(seniorWageAt(g, p, p.level + 1))}/min)` : ''} · next level ${money(upgradeCost(g, p))}` : `${leagueTeams.get(p.department)?.label.get(p.id) ?? `Team ${p.team + 1}`} · next level ${money(upgradeCost(g, p))}`}
       retiring={p.department === 4 && !!p.retiring}
       veteranNote={p.department === 4 && !p.retiring && seniorAge(g, p) >= cfg.retirementFromAge - 1 ? `Veteran · may retire from ${cfg.retirementFromAge}, by 38 at the latest` : null}
       ready={!isLast && p.level >= cfg.promotion[dept]} on={p.id === sel} onToggle={toggleSel} />
