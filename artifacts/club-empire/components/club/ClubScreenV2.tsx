@@ -27,6 +27,7 @@ import { useStadiumStage } from './useStadiumStage';
 import { StadiumGoalCard } from './StadiumGoalCard';
 import { fs } from '@/components/typography';
 import { DockSignButton, NextGoalCard, useRoadFirst } from '@/components/FirstSteps';
+import { DailyRewardCard } from '@/components/DailyRewardCard';
 
 /** Minimum height of the stadium window (A-UX-36). */
 export const STADIUM_WINDOW_MIN = 300;
@@ -112,6 +113,8 @@ export function ClubScreenV2() {
           <Btn testID="dismiss-offline-summary" kind="ghost" label="Continue" onPress={dismissOfflineSummary} />
         </Card>
       )}
+
+      {onboarded && <DailyRewardCard />}
 
       {roadFirst && onboarded && <NextGoalCard game={game} stage={stage.view} />}
 

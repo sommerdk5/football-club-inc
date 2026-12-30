@@ -77,6 +77,9 @@ export type Game = {
   /** 2.0.2 (flag economy.wageCurveV2): league season in which the new wage curve was first seen.
    *  Optional: absent = curve never seen (old wage). See game/wageCurve.ts. */
   wageCurveFrom?: number;
+  /** 2.0.2 (flag daily.reward): last claimed local day and streak day (1..7). Optional: absent = never
+   *  claimed. See game/dailyReward.ts. */
+  daily?: { lastDay: number; streak: number };
   /** Balance migrations applied to this save's stored config (see BALANCE_REVISION).
    *  Absent in saves written before 1.2, which means revision 0. */
   balanceRevision?: number;
@@ -1093,6 +1096,7 @@ export function parseSave(raw: string): Game {
   if (!Number.isFinite(g.cash) || !Number.isFinite(g.lastSeen) || !natural(g.nextId) || !Number.isFinite(g.activeSeconds) || g.activeSeconds < 0 || !Number.isFinite(g.recruitProgress) || g.recruitProgress < 0
     || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS
     || (g.wageCurveFrom !== undefined && !natural(g.wageCurveFrom))
+    || (g.daily !== undefined && (!g.daily || typeof g.daily !== 'object' || Array.isArray(g.daily) || !natural(g.daily.lastDay) || !natural(g.daily.streak) || g.daily.streak < 1 || g.daily.streak > 7))
     || (g.rescueRecruitAt !== undefined && (!Number.isFinite(g.rescueRecruitAt) || g.rescueRecruitAt < 0))
     || (g.balanceRevision !== undefined && !natural(g.balanceRevision))) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');

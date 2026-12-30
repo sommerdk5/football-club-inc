@@ -74,7 +74,7 @@ const policy = createRequire(new URL('../package.json', import.meta.url))('./gam
 // Post-launch flags that change the economy on purpose (2.0.2 wage curve) are not display only: they stay ON
 // in r3off too, so the three launch sets still compare like with like. Their own effect is checked in
 // game/wage-curve.check.ts.
-const GAME_CHANGING = ['economy.wageCurveV2', 'sponsor.incomeReward'];
+const GAME_CHANGING = ['economy.wageCurveV2', 'sponsor.incomeReward', 'daily.reward'];
 const ROUND3 = policy.KNOWN_FLAGS.filter(f => /^R[34]-/.test(FLAG_REGISTRY[f as FlagName]?.owner ?? '') && !GAME_CHANGING.includes(f));
 function flagsFor(p: Profile): string[] {
   if (p === 'off') return [];

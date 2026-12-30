@@ -292,6 +292,11 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R4-202-3'],
     description: 'The optional sponsor message (rewarded ad, or the ad-free daily claim) gives 10 minutes of the club income (cash-shop reference rate, floored; never below $20) instead of a flat $20. The server still verifies the ad and keeps its cooldown and reported amount; the conversion happens when the verified credit is applied (game/sponsorReward.ts). OFF = $20.',
   }),
+  'daily.reward': def({
+    owner: 'R4-202', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R4-202-4'],
+    description: 'Daily reward on the Club screen: one claim per local calendar day in a 7-day streak (5, 10, 15, 20, 30, 45, 60 min of income; never below $20); a missed day restarts at day 1. In-game cash only, no ad or purchase. Stored as the optional Game.daily (game/dailyReward.ts). OFF = no card, nothing stored.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
