@@ -642,3 +642,16 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Bemærkning: ejeren delte .p12-adgangskoden i et skærmbillede i chatten. Den er ikke gengivet nogen steder. Anbefalet at skifte den på sigt. Status: **AFVENTER EJER**.
 - Næste skridt (ejerens): vælg build 11 under 2.0.1, Submit for Review, og manuel release efter godkendelse.
 - 2026-12-17: Ejeren bekræfter, at build 11 er synligt i TestFlight. Status: **AFSLUTTET** (upload). Næste skridt er ejerens: knyt build 11 til 2.0.1, Submit for Review og manuel release. Status: **AFVENTER EJER**.
+
+## 2026-12-30 – Forslag til 2.0.2 og videre (fil 52)
+- Ejerens ønsker: reklame efter hver kamp, belønningsreklame med ca. 20× indtægt i stedet for 20 $, løn der stiger mere pr. niveau, pokal, daglig belønning og manager/ansatte-idle.
+- Fakta fra koden:
+  - mellemreklame efter hver 2. seniorkamp (5 min pr. kamp);
+  - belønning fast 20 $ pr. 24 t (serveren);
+  - løn lineær 0,02 × niveau, så udgifterne er 7–20 % af indtægten;
+  - mindste købspakke giver 12 min indtægt, så en gratis 20-minutters reklame ville undergrave den.
+- Forslag:
+  - 2.0.2: hver kamp med mindst 4 min imellem; reklame = 10 min × 3/dag; daglig belønning; kvadratisk lønkurve efter simulering, indfaset over 3 sæsoner;
+  - 2.1: pokal;
+  - 2.2/3.0: manager-prototype.
+- Status: **AFVENTER EJER**. Intet bygget.
