@@ -1,0 +1,64 @@
+# 53 – Koncept: manager-modellen i hele spillet (version 3.0)
+
+> **Status: KONCEPT, AFVENTER EJER.** Intet er bygget. Grundlag: ejerens ønske 30.12.2026: "omsæt manager-idéen til hele spillet … skille alle merchandise-dele ad, så hver del skal bruge en person".
+> Det er vores egen udformning af en kendt idle-mekanik (stationer, der først betjenes i hånden og siden af ansatte). Ingen navne, figurer, grafik eller baner fra et bestemt spil.
+
+## 1. Grundidéen i én sætning
+Alt i klubben er **stationer**. I starten gør **du (manageren)** arbejdet selv ved at gå hen til stationen og trykke. Når du har råd, **ansætter du en person** til stationen. Så kører den af sig selv, også mens du er væk, men personen koster **løn**.
+
+Det giver tre ting, spillet mangler i dag:
+- **Noget at lave i starten:** du går rundt og får tingene i gang.
+- **En rigtig idle-følelse bagefter:** du automatiserer klubben bid for bid.
+- **Udgifter, der vokser med klubben:** hver ansat koster løn. Sammen med den nye spillerløn (2.0.2) kan pengene også falde, hvis man ansætter for hurtigt.
+
+## 2. Sådan bliver spillets dele til stationer
+
+Udgangspunktet er det, der findes i spillet i dag.
+
+| Område | I dag | Som stationer | Ansat person |
+|---|---|---|---|
+| **Merchandise** | Én "shop" med lager af tørklæder, kasketter og trøjer | **3 boder:** tørklæder, kasketter, trøjer. Hver bod sælger kun, hvis den er bemandet. | 1 sælger pr. bod. Senere en *lagerchef*, der genbestiller automatisk. |
+| **Mad og drikke** | Én "food"-enhed med 5 varer | **5 boder:** vand, sodavand, lemonade, hotdogs, burgere | 1 sælger pr. bod. Kiosk-chef til genbestilling. |
+| **Billetter** | Automatisk ud fra tribuner og fans | **Billetluge** pr. tribune (nord, syd, øst, vest, VIP) | Billetsælger pr. luge |
+| **Træning** | Du trykker "Train" på hver spiller | **Træningsbane pr. afdeling** (Children → Senior) | **Afdelingstræner**, der træner automatisk efter din regel (spred / fokusér). Passer med den nye løn. |
+| **Rekruttering** | Rekrutteringskontor gør det allerede automatisk | **Talentspejder-bod** | Spejder (findes reelt i dag som kontoret) |
+| **Vedligehold** | Rengøring og vedligehold er bare en udgift | **Banemester og rengøring** | Banemester. Uden ham falder banen/tilfredsheden langsomt. |
+| **Sponsor og SoMe** | Passiv indtægt fra marketing og SoMe | **Sponsor- og SoMe-kontor**: du "ringer" sponsorer op i hånden | Sponsorchef / SoMe-ansvarlig |
+| **Stewards** | Tal for "staff" | Indgår i billetluger og boder (hver bemandet bod tæller) | – |
+
+**Svar på dit spørgsmål:** ja, hver merchandise-del bliver sin egen bod, og hver bod skal bruge en person for at sælge. Det samme gælder maden. Det giver mange små, konkrete mål: "ansæt en trøjesælger", "åbn burgerboden".
+
+## 3. Manageren (figuren)
+- En figur, du styrer rundt på det kort over klubanlægget, som allerede findes. Tryk på et sted, så går figuren derhen.
+- **Ved en station uden ansat:** tryk for at "arbejde" (sælge, træne, ringe til sponsor). Det giver penge med det samme, men kun mens du gør det.
+- **Ved en station med ansat:** figuren kan "hjælpe til" og give en midlertidig bonus (f.eks. ×2 i 30 sek.). Så har man stadig noget at lave.
+- **Offline:** kun stationer med ansatte tjener. Det er det, der gør ansættelser værdifulde.
+
+## 4. Ansatte
+- **Ansættelse:** engangsbeløb plus løn pr. minut.
+- **Niveau:** en ansat kan opgraderes (sælger hurtigere / træner bedre), og lønnen stiger pr. niveau, samme princip som spillerne.
+- **Afdelingschefer (senere):** én chef pr. område (Merchandise, Mad, Billetter, Træning) giver en bonus til alle i området.
+- **Regel for trænere:** du vælger "Spred jævnt" eller "Fokusér på de bedste". Med den nye spillerløn er "spred" som regel klogest, og det lærer spilleren.
+
+## 5. Eksisterende klubber (vigtigt)
+Der er rigtige spillere med klubber i gang. Ved opdateringen til 3.0:
+- Alle stationer, klubben allerede har, **får automatisk en ansat**, så ingen mister indtægt.
+- Lønnen til disse "arvede" ansatte indfases over nogle sæsoner.
+- Save, penge, spillere, trofæer og køb bevares.
+
+## 6. Hvorfor det er en stor version
+Det ændrer kernen: hvad man trykker på, hvordan penge opstår, hvad der sker offline, økonomien og grafikken (figur, boder og ansatte, der skal tegnes og animeres). Groft skøn: **flere uger**, i trin.
+
+## 7. Plan
+1. **Designrunde (1 uge):** endelig liste over stationer, priser, løn og progression. Simuleringer, så økonomien holder. Tegninger af figur og boder.
+2. **Prototype (én station):** merchandise med 3 boder, figuren og én sælger. Bygges som TestFlight-build, så du kan prøve, om det er sjovt.
+3. **Din vurdering:** ja → resten af stationerne bygges i trin. Nej → vi justerer.
+4. **3.0:** samlet udgivelse med indfasning for eksisterende klubber.
+
+2.0.2 (reklamer, belønningsreklame, løn og daglig belønning) og 2.1 (pokal) kan komme før og uafhængigt af dette.
+
+## 8. Spørgsmål til dig
+1. Skal figuren **gå** rundt (man trykker på kortet), eller er det nok at trykke direkte på stationerne?
+2. Skal en station uden ansat stå **helt stille**, eller køre **langsomt** af sig selv (mere tilgivende)?
+3. Skal træningen også over på ansatte trænere, eller skal du stadig selv vælge, hvem der trænes?
+4. Må prototypen ligge i TestFlight som et særskilt build (f.eks. 3.0.0 (1)), som ikke kommer i App Store, før du siger god for det?
