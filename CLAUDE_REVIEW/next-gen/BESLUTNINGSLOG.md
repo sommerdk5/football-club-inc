@@ -662,3 +662,12 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Mellemreklame efter hver liga-/turneringskamp med mindst 5 min imellem: **GODKENDT**.
 - Daglig belønning og pokal: **GODKENDT** (13.12-svar). Plan: daglig belønning i 2.0.2, pokal i 2.1.
 - Manager-model for hele spillet med én person pr. bod (3 merch, 5 mad, billetluger, træning, vedligehold, sponsor/SoMe): koncept i fil 53. Plan: 3.0 via designrunde og prototype med én station. Status: **AFVENTER EJER** (4 spørgsmål).
+
+## 2026-12-30 – Lønkurve simuleret (2.0.2)
+- Dynamisk simulering, 50 sæsoner (seed 7, autopilot tilpasser sig den nye løn), løn = k × niveau² × 1,05^sæsoner:
+  - i dag: udgifter 7–21 %;
+  - k = 0,001: 24–50 %;
+  - **k = 0,0015: 27–69 %, ca. 46–54 % fra sæson 20**, netto altid positiv, samme fremgang (div 2 ved sæson 30);
+  - k = 0,0006: 15–31 %.
+- Anbefaling: k = 0,0015. Status: **AFVENTER EJER**.
+- Bemærkning: kassen vokser stadig sent i spillet (ca. 700k), fordi der mangler ting at bruge penge på. Det løses af manager-modellen (fil 53), ikke af lønnen alene.
