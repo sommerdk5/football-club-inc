@@ -671,3 +671,4 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - k = 0,0006: 15–31 %.
 - Anbefaling: k = 0,0015. Status: **AFVENTER EJER**.
 - Bemærkning: kassen vokser stadig sent i spillet (ca. 700k), fordi der mangler ting at bruge penge på. Det løses af manager-modellen (fil 53), ikke af lønnen alene.
+- 2026-12-30: Lønkurve k = 0,0015 × niveau²: **GODKENDT** til 2.0.2. Til 3.0 (fil 53 §4b): trænere træner automatisk, og hver spiller har et talent (1–5 stjerner); ungdomsafdelingen og fans hænger sammen med modellen. Status: **GODKENDT** (koncept).
