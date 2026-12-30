@@ -12,7 +12,9 @@ import { OFFICE_KEYS, officeReason } from './offices';
 import { shallowEqual } from './gameStore';
 
 /** Top-level fields that change on (almost) every tick. league.matchTimer also does. */
-export const TICK_FIELDS = ['cash', 'activeSeconds', 'recruitProgress', 'lastSeen', 'clockDebtSeconds', 'cashShopRateHistory'] as const satisfies readonly (keyof Game)[];
+// 3.0 prototype: `mgr` holds Children training points that move every tick; views that show the
+// manager derive what they need (groundsSignature, ManagerCard).
+export const TICK_FIELDS = ['cash', 'activeSeconds', 'recruitProgress', 'lastSeen', 'clockDebtSeconds', 'cashShopRateHistory', 'mgr'] as const satisfies readonly (keyof Game)[];
 const TICK = new Set<string>(TICK_FIELDS);
 
 /** True when a and b differ at most in the per-second fields (cash, clocks, timers). */
@@ -40,7 +42,8 @@ export function groundsSignature(g: Game): string {
   const s = groundsState(g);
   const remaining = s.phase === 'arriving' ? Math.max(0, Math.ceil(matchSeconds(g) - g.league.matchTimer)) : -1;
   const ready = OFFICE_KEYS.map((k) => (officeReason(g, k) ? 0 : 1)).join('');
-  return `${s.phase}|${s.attendance}|${s.cars}|${s.report?.id ?? ''}|${remaining}|${ready}`;
+  const m = g.mgr ? `${g.mgr.pos}|${g.activeSeconds < g.mgr.arriveAt ? 'walk' : 'here'}|${g.mgr.coach}|${g.mgr.sellers.join(',')}` : '';
+  return `${s.phase}|${s.attendance}|${s.cars}|${s.report?.id ?? ''}|${remaining}|${ready}|${m}`;
 }
 
 /** Grounds re-render only when structure changes or what the map shows from the tick changes. */

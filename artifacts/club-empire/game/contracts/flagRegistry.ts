@@ -297,6 +297,11 @@ export const FLAG_REGISTRY = Object.freeze({
     reqIds: ['R4-202-4'],
     description: 'Daily reward on the Club screen: one claim per local calendar day in a 7-day streak (5, 10, 15, 20, 30, 45, 60 min of income; never below $20); a missed day restarts at day 1. In-game cash only, no ad or purchase. Stored as the optional Game.daily (game/dailyReward.ts). OFF = no card, nothing stored.',
   }),
+  'manager.prototype': def({
+    owner: 'R4-301', serverMayDisable: true, enableInTF: 'TF2',
+    reqIds: ['R4-301-1'],
+    description: '3.0 prototype of the manager model (files 53/54): a manager figure walks on the Club map; Children train at the training ground (coach or manager, talent stars) instead of for cash; the three merchandise stalls sell only with a seller (20 % commission) or the manager there. Optional save field Game.mgr. Not in any 2.0.x launch profile.',
+  }),
 } satisfies Record<string, FlagDef>);
 
 export type FlagName = keyof typeof FLAG_REGISTRY;

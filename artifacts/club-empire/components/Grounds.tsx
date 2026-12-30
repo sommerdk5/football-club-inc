@@ -24,6 +24,8 @@ import { AdBoards, Arch, Beams, BigScreen, CornerFill, PitchMarkings, SeatRows, 
 import { clampLabelX, clampLabelY, iconSize, mapFont, mapTextWidth, plotLabelSize, plotSpan, tagSize, TEXT_ASCENT, TEXT_DESCENT } from '@/components/mapLabels';
 import { MapLabels } from '@/components/MapLabelContext';
 import { fs as textSize, typographyOn } from '@/components/typography';
+import { ManagerFigure } from '@/components/ManagerFigure';
+import { MGR_STALLS } from '@/game/manager';
 
 // A-DS-22: department colours come from the token (one place to change Talent; values = RC).
 export const DEPT_COLORS: string[] = [...DEPT];
@@ -152,6 +154,8 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
   const count = state.pitchCount;
   // TF-A-02 (grounds.layoutV2): roads and parking inside the land. OFF = the RC geometry below.
   const layoutV2 = useFeatureFlag('grounds.layoutV2');
+  // 3.0 prototype (manager.prototype): the manager figure walking between stations.
+  const managerProto = useFeatureFlag('manager.prototype');
   const parkingLevel = game.stadium.parking;
   const lay = useMemo(() => (layoutV2 ? groundsLayoutV2(count, parkingLevel) : null), [layoutV2, count, parkingLevel]);
   const extent = Math.max(0, Math.log2(1 + Math.max(...Object.values(game.stadium), ...Object.values(game.facilities))) - 8) * 2;
@@ -636,6 +640,14 @@ export function Grounds({ game, onPitch, onBuilding, onStadium, onAcademy, onBui
             })}
             {solids.map((s) => s.node)}
             {moving}
+            {managerProto && game.mgr && (() => {
+              const m = game.mgr;
+              const stall = (MGR_STALLS as readonly string[]).indexOf(m.pos);
+              const a = stall >= 0 ? anchors.shop ?? anchors.pitch : anchors.pitch;
+              if (!a) return null;
+              const target = stall >= 0 ? { x: a.x + (stall - 1) * 12, y: a.y + 6 } : { x: a.x - 6, y: a.y + 2 };
+              return <ManagerFigure target={target} color={game.club.primary} trim={game.club.secondary} working={game.activeSeconds >= m.arriveAt} />;
+            })()}
             {pulseNodes}
             </MapLabels.Provider>
           </Svg>

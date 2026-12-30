@@ -67,7 +67,7 @@ type CaseOut = { id: string; game: string; saved: string; after: string; cash: n
 type ChildOut = { profile: Profile; flags: string[]; checks: number; cases: CaseOut[]; viewCalls: number; viewStates: number; problems: string[] };
 
 const policy = createRequire(new URL('../package.json', import.meta.url))('./game/contracts/flagBuildPolicy.js') as {
-  KNOWN_FLAGS: readonly string[]; launchFlags(p: 'tf-a' | 'production'): string[];
+  KNOWN_FLAGS: readonly string[]; LAUNCH_EXCLUDED: Readonly<Record<string, string>>; launchFlags(p: 'tf-a' | 'production'): string[];
 };
 // Round 3 and the post-launch display-only flags (R4-201 = 2.0.1: rating prompt + Settings link) are all
 // removed in r3off, so tf-a / production must still give identical game, save and play-on hashes.
@@ -75,7 +75,8 @@ const policy = createRequire(new URL('../package.json', import.meta.url))('./gam
 // in r3off too, so the three launch sets still compare like with like. Their own effect is checked in
 // game/wage-curve.check.ts.
 const GAME_CHANGING = ['economy.wageCurveV2', 'sponsor.incomeReward', 'daily.reward'];
-const ROUND3 = policy.KNOWN_FLAGS.filter(f => /^R[34]-/.test(FLAG_REGISTRY[f as FlagName]?.owner ?? '') && !GAME_CHANGING.includes(f));
+// Flags excluded from every launch list (e.g. the 3.0 prototype) are not part of this comparison.
+const ROUND3 = policy.KNOWN_FLAGS.filter(f => /^R[34]-/.test(FLAG_REGISTRY[f as FlagName]?.owner ?? '') && !GAME_CHANGING.includes(f) && !Object.prototype.hasOwnProperty.call(policy.LAUNCH_EXCLUDED, f));
 function flagsFor(p: Profile): string[] {
   if (p === 'off') return [];
   if (p === 'r3off') return policy.launchFlags('tf-a').filter(f => !ROUND3.includes(f));

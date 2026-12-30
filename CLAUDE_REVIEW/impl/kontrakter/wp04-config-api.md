@@ -109,6 +109,7 @@ if (isFeatureEnabled('nav.shopFromBalance')) { /* ny adfærd */ } else { /* RC 1
 | `economy.wageCurveV2` | R4-202 | ja | TF2 | – | – | R4-202-2 (2.0.2, ejerbeslutning 30.12.2026: seniorløn 0,0015 × niveau², indfaset over 3 sæsoner fra `Game.wageCurveFrom`; ændrer økonomien, ikke kun visning) |
 | `sponsor.incomeReward` | R4-202 | ja | TF2 | – | – | R4-202-3 (2.0.2: sponsorbeskeden giver 10 min indtægt i stedet for 20 $; serveren verificerer stadig reklamen og holder sin nedkøling) |
 | `daily.reward` | R4-202 | ja | TF2 | – | – | R4-202-4 (2.0.2: daglig belønning i en 7-dages serie, 5–60 min indtægt, gemt i `Game.daily`) |
+| `manager.prototype` | R4-301 | ja | TF2 | – | – | R4-301-1 (3.0-prototype: manager-figur, Children-træningsbane, 3 merchandise-boder; kun særskilt TestFlight-build, ikke i 2.0.x) |
 
 ¹ **`save.partASections`** er WP02's save-flag (koordinator 5.12.2026; der oprettes intet separat `save.framework`). Når et save er migreret, må kill-switchen ikke forsøge at "rulle tilbage". Er flaget OFF, læser den gamle loader stadig migrerede saves, fordi `sch`/`clk` blot er ekstra top-level-nøgler. WP02's integrationsønske (`wp02-integration.md` pkt. 1) foreslog `saveFramework` og "server må slå fra". Koordinatorens beslutning gælder: WP02 bruger `save.partASections`, som serveren ikke må slukke.
 

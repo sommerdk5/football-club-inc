@@ -30,6 +30,8 @@ const KNOWN_FLAGS = Object.freeze([
   'review.prompt', 'settings.rateApp',
   // --- 2.0.2 (owner decisions 30.12.2026) ---
   'ads.everyMatch', 'economy.wageCurveV2', 'sponsor.incomeReward', 'daily.reward',
+  // --- 3.0 prototype (owner decisions 30.12.2026, files 53/54): TestFlight prototype only ---
+  'manager.prototype',
 ]);
 /** requiresFlags from the register: child → parents. A build that lists a child without its parents fails in EAS. */
 const FLAG_DEPENDENCIES = Object.freeze({
@@ -67,6 +69,7 @@ const LAUNCH_EXCLUDED = Object.freeze({
   'squad.directActions': 'Owner decision D2 (6.12.2026): direct Train/Sell/Promote on the player row is not part of 2.0.0 and is not announced. Code kept.',
   'squad.multiSelectUndo': 'Owner decision D2 (6.12.2026): multi-select with Undo is not part of 2.0.0 (also needs squad.directActions). Code kept.',
   'ui.consequences': 'Owner decision D2 (6.12.2026): the generic consequence view is not part of 2.0.0 and is not announced. Code kept.',
+  'manager.prototype': 'Owner decision 30.12.2026 (files 53/54): the 3.0 manager-model prototype goes only into a separate TestFlight build (3.0.0 (1)), never into a 2.0.x build or the App Store without owner approval.',
 });
 /** Extra exclusions for one launch profile only, each with the reason. */
 const PROFILE_EXCLUDED = Object.freeze({

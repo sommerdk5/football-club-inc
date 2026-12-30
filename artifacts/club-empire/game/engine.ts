@@ -8,6 +8,7 @@ import { LEAGUE_CONFIG } from './league/config';
 import { createLeague, deptPlayers } from './league/core';
 import { clkMaintainedOn, lastMatchCreditOn } from './calendarFlags';
 import { baseSeniorWage, wageCurveOn, wagePhase } from './wageCurve';
+import { childrenPointsPerMinute, coachPrice, coachWage, initialMgr, isStall, isStation, managerOn, MGR, MGR_STALLS, sellerPrice, stallMode, STATION_LABEL, talentMult, talentStars, validMgr, type MgrStall, type MgrStation, type MgrState } from './manager';
 import { CLK_SECTION, clkAfterStep, clkCatchUp, type ClkFilled, type ClkV1 } from './save/clk';
 import { cloneSharingLeague, leagueStep, leagueSyncSlots } from './league/hook';
 import { settleLeagueMilestones } from './league/milestones';
@@ -80,6 +81,9 @@ export type Game = {
   /** 2.0.2 (flag daily.reward): last claimed local day and streak day (1..7). Optional: absent = never
    *  claimed. See game/dailyReward.ts. */
   daily?: { lastDay: number; streak: number };
+  /** 3.0 prototype (flag manager.prototype): manager position, Children coach, merchandise sellers and
+   *  Children training points. Optional: absent = prototype never seen. See game/manager.ts. */
+  mgr?: MgrState;
   /** Balance migrations applied to this save's stored config (see BALANCE_REVISION).
    *  Absent in saves written before 1.2, which means revision 0. */
   balanceRevision?: number;
@@ -106,7 +110,11 @@ export type Action =
   | { type: 'config'; config: Config }
   | { type: 'claim'; id: string }
   | { type: 'stock'; key: GoodKey; amount: number }
-  | { type: 'refill' };
+  | { type: 'refill' }
+  // 3.0 prototype (flag manager.prototype): walk the manager, hire/upgrade the Children coach, hire a seller.
+  | { type: 'mgr-move'; to: MgrStation }
+  | { type: 'mgr-coach' }
+  | { type: 'mgr-seller'; key: MgrStall };
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -328,13 +336,15 @@ export function economy(g: Game) {
   const social = f.social * c.socialIncome * moneyMult(g);
   const income = fees + sponsors + social;
   const seniorWages = g.players.reduce((n, p) => n + seniorWage(g, p), 0);
-  const wages = (f.coaches * c.coachWage * officeDiscount(g, 'hr', 'coachWage') + s.staff * c.staffWage) * runningCostFactor(g) + seniorWages;
+  // 3.0 prototype: the Children coach's wage (0 without the flag or without a coach).
+  const managerWages = managerOn() && g.mgr ? coachWage(g.mgr.coach, moneyMult(g)) : 0;
+  const wages = managerWages + (f.coaches * c.coachWage * officeDiscount(g, 'hr', 'coachWage') + s.staff * c.staffWage) * runningCostFactor(g) + seniorWages;
   const maintenance = g.players.length * c.maintenancePerPlayer * officeDiscount(g, 'maintenance', 'maintenance') * runningCostFactor(g);
   // Permanent capacity upgrades do not add unavoidable debt. Optional services
   // (recruitment, staff) can always be closed without a fee.
   const upkeep = c.facilityUpkeep * (1 + (g.recruitmentPaused ? 0 : f.recruitment)) * officeDiscount(g, 'finance', 'facilityUpkeep') * runningCostFactor(g);
   const expenses = wages + maintenance + upkeep;
-  return { income, fees, sponsors, social, wages, seniorWages, maintenance, upkeep, expenses, net: income - expenses };
+  return { income, fees, sponsors, social, wages, seniorWages, managerWages, maintenance, upkeep, expenses, net: income - expenses };
 }
 
 const CASH_SHOP_RATE_WINDOW_SECONDS = 60 * 60;
@@ -550,12 +560,16 @@ function playMatchday(g: Game, activeAt = g.activeSeconds) {
   // Goods sell only from stock bought in advance; limited by demand, outlets and stewards.
   let food = 0, shop = 0, wanted = 0, missed = 0;
   const sold: Partial<Stock> = {}, short: string[] = [];
+  const unstaffed: string[] = [];
   for (const x of GOODS) {
-    const want = expectedDemand(g, x.key, att);
+    // 3.0 prototype: a merchandise stall sells only with a seller or the manager there.
+    const ms = managerOn() && g.mgr && isStall(x.key) ? stallMode(g.mgr, x.key, activeAt, true) : null;
+    if (ms && !ms.sells) { if (g.stock[x.key] > 0 && expectedDemand(g, x.key, att) > 0) unstaffed.push(x.name.toLowerCase()); continue; }
+    const want = ms ? Math.round(expectedDemand(g, x.key, att) * ms.demand) : expectedDemand(g, x.key, att);
     const n = Math.min(g.stock[x.key], want);
     g.stock[x.key] -= n;
     if (n) sold[x.key] = n;
-    if (x.kind === 'food') food += n * goodSellPrice(g, x.key); else shop += n * goodSellPrice(g, x.key);
+    if (x.kind === 'food') food += n * goodSellPrice(g, x.key); else shop += n * goodSellPrice(g, x.key) * (1 - (ms?.commission ?? 0));
     wanted += want; missed += want - n;
     if (want > n) short.push(x.name.toLowerCase());
   }
@@ -577,6 +591,7 @@ function playMatchday(g: Game, activeAt = g.activeSeconds) {
   if (g.campaign) delta += Math.max(3, g.fans * 0.1);
   const warnings = [...f.warnings];
   if (short.length) warnings.push(`Sold out: ${short.join(', ')}. ${missed} sales missed. Restock in Stadium.`);
+  if (unstaffed.length) warnings.push(`No one at the ${unstaffed.join(', ')} stall${unstaffed.length === 1 ? '' : 's'}: nothing sold there. Hire a seller or send your manager.`);
   if (att > 0 && satisfaction >= 0.85) delta += g.fans * 0.01;
   // Growth slows as the club approaches the natural fan ceiling of its division.
   if (delta > 0) delta *= clamp(1 - g.fans / fanCeiling(g), 0.02, 1);
@@ -646,11 +661,33 @@ export const MAX_OFFLINE_SECONDS = 7200;
 /** waived: operating costs not charged offline because they would have pulled cash below
  *  min(0, cash when the absence started). Optional so older callers can omit it. */
 export type OfflineAccounting = { income: number; expenses: number; recruitmentCost: number; recruited: number; waived?: number };
+/** 3.0 prototype: a club that has not started yet (only level-1 Children, nothing else opened). */
+function mgrFreshClub(g: Game) {
+  return !g.unlocked[1] && g.players.every(p => p.department === 0 && p.level <= 1);
+}
+/** Points needed for a Children player's next level (prototype): MGR.xpScale x the old cash price. */
+export const childrenPointsNeeded = (g: Game, p: Player) => MGR.xpScale * upgradeCost(g, p);
+/** 3.0 prototype: Children training points for `seconds` (the coach, or the manager while active). */
+function trainChildren(g: Game, seconds: number, now: number, active: boolean) {
+  const m = g.mgr!;
+  const rate = childrenPointsPerMinute(m, now, active);
+  for (const k of Object.keys(m.xp)) if (!g.players.some(p => String(p.id) === k && p.department === 0)) delete m.xp[k];
+  if (!rate || seconds <= 0 || count(g) > capacities(g).total) return;
+  for (const p of g.players) {
+    if (p.department !== 0 || atCap(g, p)) continue;
+    let x = (m.xp[String(p.id)] ?? 0) + rate * talentMult(talentStars(g.identitySeed, p.id)) * seconds / 60;
+    for (let i = 0; i < 100 && !atCap(g, p) && x + 1e-9 >= childrenPointsNeeded(g, p); i++) { x -= childrenPointsNeeded(g, p); p.level++; }
+    m.xp[String(p.id)] = atCap(g, p) ? 0 : Math.max(0, x);
+  }
+}
 export function advance(input: Game, seconds: number, offline = false, accounting?: OfflineAccounting): Game {
   const g = clone(input);
   organizeTeams(g);
   // 2.0.2 (economy.wageCurveV2): anchor the wage phase-in at the first tick that sees the curve.
   if (wageCurveOn() && g.wageCurveFrom === undefined) g.wageCurveFrom = g.league.season;
+  // 3.0 prototype: first sight of the manager model (a new club starts with nothing hired).
+  const mgrOn = managerOn();
+  if (mgrOn && g.mgr === undefined) g.mgr = initialMgr(mgrFreshClub(g), g.stadium.shop > 0, g.activeSeconds);
   let remaining = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
   if (offline) remaining = Math.min(remaining, MAX_OFFLINE_SECONDS);
   if (!offline) g.activeSeconds += remaining;
@@ -683,6 +720,7 @@ export function advance(input: Game, seconds: number, offline = false, accountin
       accounting.expenses += rate.expenses * step / 60;
       if (charged !== delta) accounting.waived = (accounting.waived ?? 0) + (charged - delta);
     }
+    if (mgrOn && g.mgr) trainChildren(g, step, g.activeSeconds - remaining, !offline);
     if (auto) g.recruitProgress += step; else g.recruitProgress = 0;
     if (leagueActive) g.league.matchTimer += step;
     remaining -= step;
@@ -793,7 +831,9 @@ export function suggestions(g: Game): Suggestion[] {
     const limit = order.reduce((a, k) => cap[k] < cap[a] ? k : a, order[0]);
     out.push({ id: 'cap', label: `+ ${limit === 'equipment' ? 'Kit' : limit[0].toUpperCase() + limit.slice(1)}`, sub: 'capacity', cost: facilityPrice(g, limit), action: { type: 'buy', key: limit } });
   } else out.push({ id: 'recruit', label: 'Sign player', sub: rescueRecruitAvailable(g) ? 'free rescue' : 'Children', cost: recruitPrice(g), action: { type: 'recruit' } });
-  const trainable = g.players.filter(p => !atCap(g, p)).sort((a, b) => upgradeCost(g, a) - upgradeCost(g, b))[0];
+  // 3.0 prototype: Children train at the training ground, so the quick chip skips them.
+  const mgrTrain = managerOn();
+  const trainable = g.players.filter(p => !atCap(g, p) && !(mgrTrain && p.department === 0)).sort((a, b) => upgradeCost(g, a) - upgradeCost(g, b))[0];
   if (trainable) out.push({ id: 'train', label: `Train ${trainable.name}`, sub: `Lv ${trainable.level + 1}`, cost: upgradeCost(g, trainable), action: { type: 'upgrade', ids: [trainable.id], amount: 1 } });
   return out.slice(0, 4);
 }
@@ -912,18 +952,42 @@ export function act(input: Game, action: Action): { game: Game; message: string 
     case 'upgrade': {
       if (![1, 5, 10, 'max'].includes(action.amount)) return fail('Invalid upgrade amount.');
       if (count(g) > capacities(g).total) return fail('Restore capacity before training.');
+      // 3.0 prototype: Children train at the training ground, not for cash.
+      const mgrTraining = managerOn();
+      if (mgrTraining && action.ids.length && action.ids.every(id => g.players.find(p => p.id === id)?.department === 0)) return fail('Children train at the training ground: send your manager there or hire a coach.');
       const selected = new Set(action.ids);
       let levels = 0, rounds = action.amount === 'max' ? 10000 : action.amount;
       while (rounds-- > 0 && levels < 100000) {
         let changed = false;
         for (const p of g.players) {
-          if (!selected.has(p.id) || atCap(g, p)) continue;
+          if (!selected.has(p.id) || atCap(g, p) || (mgrTraining && p.department === 0)) continue;
           if (pay(upgradeCost(g, p))) { p.level++; levels++; changed = true; }
         }
         if (!changed) break;
       }
       if (!levels) return fail(g.cash < 0 ? broke : 'No affordable upgrades. Players at their limit must be promoted.');
       message = `Trained ${levels} level${levels === 1 ? '' : 's'}.`; break;
+    }
+    case 'mgr-move': case 'mgr-coach': case 'mgr-seller': {
+      if (!managerOn()) return fail('Not available in this version.');
+      if (!g.mgr) g.mgr = initialMgr(mgrFreshClub(g), g.stadium.shop > 0, g.activeSeconds);
+      const m = g.mgr;
+      if (action.type === 'mgr-move') {
+        if (!isStation(action.to)) return fail('Unknown place.');
+        if (isStall(action.to) && g.stadium.shop <= 0) return fail('Build the fan shop first.');
+        if (m.pos === action.to) return fail(`Your manager is already at the ${STATION_LABEL[action.to].toLowerCase()}.`);
+        m.pos = action.to; m.arriveAt = g.activeSeconds + MGR.walkSeconds;
+        message = `Your manager is walking to the ${STATION_LABEL[action.to].toLowerCase()}.`; break;
+      }
+      if (action.type === 'mgr-coach') {
+        if (!pay(coachPrice(m.coach, moneyMult(g)))) return fail(broke);
+        m.coach++; message = m.coach === 1 ? 'Children coach hired: Children now train on their own.' : `Children coach upgraded to level ${m.coach}.`; break;
+      }
+      if (!(MGR_STALLS as readonly string[]).includes(action.key)) return fail('Unknown stall.');
+      if (g.stadium.shop <= 0) return fail('Build the fan shop first.');
+      if (m.sellers.includes(action.key)) return fail('That stall already has a seller.');
+      if (!pay(sellerPrice(moneyMult(g)))) return fail(broke);
+      m.sellers = [...m.sellers, action.key]; message = `Seller hired for the ${STATION_LABEL[action.key].toLowerCase()}.`; break;
     }
     case 'promote': {
       if (count(g) > capacities(g).total) return fail('Restore shared capacity before promoting players.');
@@ -1097,6 +1161,7 @@ export function parseSave(raw: string): Game {
     || !Number.isFinite(g.clockDebtSeconds) || g.clockDebtSeconds < 0 || g.clockDebtSeconds > MAX_CLOCK_DEBT_SECONDS
     || (g.wageCurveFrom !== undefined && !natural(g.wageCurveFrom))
     || (g.daily !== undefined && (!g.daily || typeof g.daily !== 'object' || Array.isArray(g.daily) || !natural(g.daily.lastDay) || !natural(g.daily.streak) || g.daily.streak < 1 || g.daily.streak > 7))
+    || !validMgr(g.mgr)
     || (g.rescueRecruitAt !== undefined && (!Number.isFinite(g.rescueRecruitAt) || g.rescueRecruitAt < 0))
     || (g.balanceRevision !== undefined && !natural(g.balanceRevision))) bad('Save numbers are invalid.');
   if (!Array.isArray(g.shopReceiptIds) || !g.shopReceiptIds.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 255) || !natural(g.testAdClaimedAt)) bad('Shop history is invalid.');

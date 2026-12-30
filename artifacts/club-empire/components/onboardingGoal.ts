@@ -7,11 +7,12 @@
 // texts, order and routes as FirstSteps.tsx / clubModel.clubSteps); nothing else here is used.
 
 import {
-  act, atCap, canPromote, capacities, capacityBottlenecks, count, economy, facilityPrice, leagueEligibility, recruitPrice, unlockPrice, upgradeCost,
+  act, atCap, canPromote, capacities, capacityBottlenecks, count, economy, facilityPrice, leagueEligibility, moneyMult, recruitPrice, unlockPrice, upgradeCost,
   type Action, type Game, type Player,
 } from '../game/engine';
 import { DEPARTMENTS } from '../game/config';
 import { formatMoney as money } from '../game/money';
+import { coachPrice, managerOn } from '../game/manager';
 
 export type GoalRoute = { pathname: string; params?: Record<string, string> };
 export type RoadStepId = 'space' | 'training' | 'stadium' | 'senior' | 'match';
@@ -152,6 +153,7 @@ const actionCost = (game: Game, a: Action): number => {
     case 'unlock': return unlockPrice(game, a.department);
     case 'build-stadium': return game.config.prices.stadium;
     case 'recruit': return game.config.recruitCost;
+    case 'mgr-coach': return coachPrice(game.mgr?.coach ?? 0, moneyMult(game));
     default: return 0;
   }
 };
@@ -177,6 +179,14 @@ export function nextGoal(game: Game, stage: StageHint = null): NextGoal {
     blocked: cta.kind === 'action' ? actionBlock(game, cta.action) : null,
   });
   const doIt = (label: string, action: Action): GoalCta => ({ kind: 'action', label, action, cost: actionCost(game, action) });
+  // 3.0 prototype (manager.prototype): Children train at the training ground, not for cash.
+  const childGoal = (p: Player, id: GoalId, title: string): NextGoal | null => {
+    if (!managerOn() || p.department !== 0) return null;
+    const m = game.mgr;
+    if (!m || m.pos !== 'train0') return goal(id, title, 'Children train at the training ground. Send your manager there, or hire a coach so they also train while you are away.', doIt('Send manager to training · Free', { type: 'mgr-move', to: 'train0' }));
+    if (!m.coach) return goal(id, title, 'Your manager is training the children while the app is open. A coach keeps them training while you are away.', doIt(`Hire Children coach · ${money(coachPrice(0, moneyMult(game)))}`, { type: 'mgr-coach' }));
+    return goal(id, title, 'Your coach and manager are training the children. They level up by themselves.', { kind: 'route', label: 'Open Squad', route: { pathname: '/squad' } });
+  };
   const used = count(game), cap = capacities(game).total;
 
   if (open) {
@@ -187,6 +197,8 @@ export function nextGoal(game: Game, stage: StageHint = null): NextGoal {
     }
     if (open.id === 'training') {
       const p = [...game.players].filter(x => !atCap(game, x)).sort((a, b) => upgradeCost(game, a) - upgradeCost(game, b) || a.id - b.id)[0];
+      const cg = p && childGoal(p, 'train-first', `Train ${p.name} to level 2`);
+      if (cg) return cg;
       if (p) return goal('train-first', `Train ${p.name} to level 2`, 'Training makes players better and moves them towards the next department.', doIt(`Train · ${money(upgradeCost(game, p))}`, { type: 'upgrade', ids: [p.id], amount: 1 }));
       return goal('train-first', 'Train your first player', open.detail, { kind: 'route', label: 'Open Squad', route: { pathname: '/squad' } });
     }
@@ -208,6 +220,8 @@ export function nextGoal(game: Game, stage: StageHint = null): NextGoal {
         const reached = game.players.some(p => p.department === d - 1 && p.level >= lvl);
         if (!reached) {
           const p = bestIn(game, d - 1);
+          const cg = p && childGoal(p, 'dept-train', `Train ${article(deptName(d - 1))} ${deptName(d - 1)} player to level ${lvl}`);
+          if (cg) return cg;
           if (p) return goal('dept-train', `Train ${article(deptName(d - 1))} ${deptName(d - 1)} player to level ${lvl}`, `${p.name} is level ${p.level}. Level ${lvl} lets you open ${deptName(d)}.`, doIt(`Train ${p.name} · ${money(upgradeCost(game, p))}`, { type: 'upgrade', ids: [p.id], amount: 1 }));
         } else {
           const missing = (['clubhouse', 'lockers', 'pitch'] as const).find(k => game.facilities[k] < d + 1);
@@ -219,6 +233,8 @@ export function nextGoal(game: Game, stage: StageHint = null): NextGoal {
       const seniors = count(game, 4);
       for (let dd = 3; dd >= 0; dd--) {
         const p = bestIn(game, dd);
+        const cg = p && childGoal(p, 'develop', `Senior squad: ${seniors}/${SENIOR_MIN}`);
+        if (cg) return cg;
         if (p) return goal('develop', `Senior squad: ${seniors}/${SENIOR_MIN}`, `Train ${p.name} (${deptName(dd)}, level ${p.level}) to level ${game.config.promotion[dd]}, then promote.`, doIt(`Train ${p.name} · ${money(upgradeCost(game, p))}`, { type: 'upgrade', ids: [p.id], amount: 1 }));
       }
       if (used < cap) return goal('grow-sign', `Senior squad: ${seniors}/${SENIOR_MIN}`, 'Sign new players and develop them towards Senior.', doIt(`Sign a player · ${money(game.config.recruitCost)}`, { type: 'recruit' }));

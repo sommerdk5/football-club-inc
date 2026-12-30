@@ -22,6 +22,8 @@ import { isFeatureEnabled } from '@/game/contracts/featureFlags';
 import { bannerUpdate, selectBanner } from '@/components/matchdayBanner';
 import { sponsorIncomeRewardOn, sponsorRewardCash } from '@/game/sponsorReward';
 import { claimDailyReward as claimDailyReward_, dailyRewardOn } from '@/game/dailyReward';
+import { managerOn } from '@/game/manager';
+import { managerTestJump } from '@/game/managerJump';
 
 const ONBOARD_KEY = 'club-empire/onboarded/v1';
 
@@ -50,6 +52,8 @@ interface GameActions {
   claimSponsorMessage: (source: 'test_sdk_earned') => Promise<boolean>;
   /** 2.0.2 (flag daily.reward): claims today's reward; false when nothing can be claimed or saved. */
   claimDailyReward: () => Promise<boolean>;
+  /** 3.0 prototype (flag manager.prototype): test jump to stadium + fan shop. */
+  mgrTestJump: () => Promise<boolean>;
   dismissBanner: () => void;
   dismissOfflineSummary: () => void;
 }
@@ -97,6 +101,8 @@ interface GameCtx {
   claimSponsorMessage: (source: 'test_sdk_earned') => Promise<boolean>;
   /** 2.0.2 (flag daily.reward): claims today's reward; false when nothing can be claimed or saved. */
   claimDailyReward: () => Promise<boolean>;
+  /** 3.0 prototype (flag manager.prototype): test jump to stadium + fan shop. */
+  mgrTestJump: () => Promise<boolean>;
   sponsorMessageClaimedAt: number;
   banner: Banner | null;
   dismissBanner: () => void;
@@ -474,6 +480,16 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return saved;
   }, [commit, notify, saveImmediately]);
 
+  const mgrTestJump = useCallback(async () => {
+    if (settling.current || !managerOn()) return false;
+    const current = gameRef.current;
+    if (!current) return false;
+    commit(managerTestJump(current), false);
+    const saved = await saveImmediately();
+    if (saved) notify('Test jump: stadium, fan shop and stock are ready.');
+    return saved;
+  }, [commit, notify, saveImmediately]);
+
   const claimDailyReward = useCallback(async () => {
     if (settling.current || !dailyRewardOn()) return false;
     const current = gameRef.current;
@@ -501,8 +517,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // (for the matchday effect above) but not its consumers.
   const actions = useMemo<GameActions>(() => ({
     store, startNewClub, dismissRecoveryNotice, setSpeed, dispatch, setOnboarded, devAdvance, reset, retry, notify,
-    applyVerifiedShopCredit, claimSponsorMessage, claimDailyReward, dismissBanner, dismissOfflineSummary,
-  }), [store, startNewClub, dismissRecoveryNotice, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, claimDailyReward, dismissBanner, dismissOfflineSummary]);
+    applyVerifiedShopCredit, claimSponsorMessage, claimDailyReward, mgrTestJump, dismissBanner, dismissOfflineSummary,
+  }), [store, startNewClub, dismissRecoveryNotice, dispatch, setOnboarded, devAdvance, reset, retry, notify, applyVerifiedShopCredit, claimSponsorMessage, claimDailyReward, mgrTestJump, dismissBanner, dismissOfflineSummary]);
   const ui = useMemo<GameUiState>(() => ({
     status, error, canStartNewClub, newerSave, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource,
   }), [status, error, canStartNewClub, newerSave, recoveryNotice, onboarded, message, speed, banner, offlineSummary, offlineTimeSource]);

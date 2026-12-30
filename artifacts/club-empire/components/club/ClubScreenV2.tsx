@@ -28,6 +28,7 @@ import { StadiumGoalCard } from './StadiumGoalCard';
 import { fs } from '@/components/typography';
 import { DockSignButton, NextGoalCard, useRoadFirst } from '@/components/FirstSteps';
 import { DailyRewardCard } from '@/components/DailyRewardCard';
+import { ManagerCard } from '@/components/ManagerCard';
 
 /** Minimum height of the stadium window (A-UX-36). */
 export const STADIUM_WINDOW_MIN = 300;
@@ -115,6 +116,8 @@ export function ClubScreenV2() {
       )}
 
       {onboarded && <DailyRewardCard />}
+
+      {onboarded && <ManagerCard />}
 
       {roadFirst && onboarded && <NextGoalCard game={game} stage={stage.view} />}
 

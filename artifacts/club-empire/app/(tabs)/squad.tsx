@@ -91,7 +91,8 @@ function SquadScreen() {
   const c = useColors();
   const cal = useFeatureFlag('calendar.clubCalendar'); // WP05 S9; OFF = RC text
   const simple = useFeatureFlag('league.simplified'); // F4: department tabs never clip; OFF = RC Seg
-  const wageCurve = useFeatureFlag('economy.wageCurveV2'); // 2.0.2: wage at the next level; OFF = 2.0.0 text
+  const wageCurve = useFeatureFlag('economy.wageCurveV2');
+  const managerProto = useFeatureFlag('manager.prototype'); // 2.0.2: wage at the next level; OFF = 2.0.0 text
   const nameFit = useFeatureFlag('ui.nameFit'); // TF-A-06; OFF = RC row
   const agesOn = useFeatureFlag('squad.ageProfile'); // L3; OFF = no card
   const { dispatch } = useGameActions();
@@ -126,6 +127,10 @@ function SquadScreen() {
     const trainable = ps.filter(p => !atCap(g, p));
     const first = trainable.length ? Math.min(...trainable.map((p) => upgradeCost(g, p))) : 0;
     const none = trainable.length === 0;
+    // 3.0 prototype: Children train at the training ground (Club screen), not for cash.
+    if (managerProto && ps.length && ps.every(p => p.department === 0)) {
+      return <Btn testID={id} small kind="ghost" label="Trains at the training ground" sub="Send your manager or hire a coach (Club)" disabled reason="Children train at the training ground on the Club screen" onPress={() => {}} />;
+    }
     return (
       <CostBtn testID={id} small kind="primary" label={`${label} x${amt === 'max' ? 'MAX' : amt}`}
         sub={none ? 'Promote to develop further' : cost !== null ? `up to ${money(cost)}` : `from ${money(first)}`}
