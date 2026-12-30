@@ -672,3 +672,10 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
 - Anbefaling: k = 0,0015. Status: **AFVENTER EJER**.
 - Bemærkning: kassen vokser stadig sent i spillet (ca. 700k), fordi der mangler ting at bruge penge på. Det løses af manager-modellen (fil 53), ikke af lønnen alene.
 - 2026-12-30: Lønkurve k = 0,0015 × niveau²: **GODKENDT** til 2.0.2. Til 3.0 (fil 53 §4b): trænere træner automatisk, og hver spiller har et talent (1–5 stjerner); ungdomsafdelingen og fans hænger sammen med modellen. Status: **GODKENDT** (koncept).
+- 2026-12-30: 2.0.2 implementeret på `claude/awesome-hawking-rwwv8y` (ikke flettet, ikke bygget):
+  - 2c9b63f `ads.everyMatch`: mellemreklame efter hver liga-/turneringskamp, mindst 5 min imellem, ingen de første 3 min. **BESTÅET** (tjek).
+  - cd12668 `economy.wageCurveV2`: løn 0,0015 × niveau², indfases over 3 sæsoner. **BESTÅET** (tjek og 30-sæsoners simulering).
+  - 96f02e8 `sponsor.incomeReward`: sponsorreklamen giver 10 min indtægt i stedet for 20 $. **BESTÅET** (tjek). Ingen server- eller databaseændring: serveren verificerer stadig reklamen og melder 20 $, og appen omregner. Gamle versioner er uændrede.
+  - Delen "op til 3 gange om dagen" kræver ændring af serverens nedkøling (24 t) og et server-deploy, som ejeren udfører. **AFVENTER EJER**. Indtil da: 1 gang i døgnet.
+  - c91d3ca `daily.reward`: daglig belønning i en 7-dages serie (5/10/15/20/30/45/60 min indtægt, mindst 20 $; mistet dag = dag 1; kun spilpenge). **BESTÅET** (tjek og web-eksport: kort vises, tryk virker, kortet forsvinder).
+  - Fuld tjekkørsel: 94 bestået, 0 fejlet, 1 sprunget over (capture-office-baseline). iOS-build 2.0.2 (12): **IKKE VERIFICERET** (ikke lavet endnu).
