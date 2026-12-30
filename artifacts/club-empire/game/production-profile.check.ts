@@ -24,10 +24,11 @@ ok(eas.submit.production?.ios?.ascAppId === eas.submit['tf-a']?.ios?.ascAppId, '
 
 // Version 2.0.2 (owner decisions 30.12.2026): build number above tf-a's (TF-A 8, TF-B 9) and above
 // 2.0.0 (10), 2.0.1 (11) and a build 12 that App Store Connect already holds (owner, 30.12.2026);
-// production 13.
-ok(env.FCI_APP_VERSION === '2.0.2', 'FCI_APP_VERSION is 2.0.2');
+// production 13. Apple rejected 2.0.2 (13) on upload (ITMS-90186/90062: 2.0.2 is already approved),
+// so the same code ships as 2.0.3 (14); 13 is not reused.
+ok(env.FCI_APP_VERSION === '2.0.3', 'FCI_APP_VERSION is 2.0.3');
 const build = Number(env.FCI_IOS_BUILD_NUMBER);
-ok(/^\d+$/.test(env.FCI_IOS_BUILD_NUMBER ?? '') && build > Number(tfa.env?.FCI_IOS_BUILD_NUMBER) && build === 13, `build number ${env.FCI_IOS_BUILD_NUMBER} > tf-a's ${tfa.env?.FCI_IOS_BUILD_NUMBER}`);
+ok(/^\d+$/.test(env.FCI_IOS_BUILD_NUMBER ?? '') && build > Number(tfa.env?.FCI_IOS_BUILD_NUMBER) && build === 14, `build number ${env.FCI_IOS_BUILD_NUMBER} > tf-a's ${tfa.env?.FCI_IOS_BUILD_NUMBER}`);
 
 // Production host only; never staging or a placeholder.
 ok(env.EXPO_PUBLIC_DOMAIN === 'club-empire.replit.app' && policy.PRODUCTION_DOMAINS.includes(env.EXPO_PUBLIC_DOMAIN), 'domain is exactly the production host');
