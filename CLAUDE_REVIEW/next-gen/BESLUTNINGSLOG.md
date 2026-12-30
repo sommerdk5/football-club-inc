@@ -655,3 +655,10 @@ Prioritet: TF-A, visuel gennemgang, produktgennemgang, langtidsanalyse.
   - 2.1: pokal;
   - 2.2/3.0: manager-prototype.
 - Status: **AFVENTER EJER**. Intet bygget.
+
+## 2026-12-30 – Ejerens beslutninger til 2.0.2; manager-koncept (fil 53)
+- Belønningsreklame = 10 min indtægt (mulighed A; 3/dag med 2 t imellem antaget, kan justeres): **GODKENDT**.
+- Kvadratisk lønkurve: **GODKENDT** i princippet. Endelige tal efter simulering. Status: **AFVENTER EJER**.
+- Mellemreklame efter hver liga-/turneringskamp med mindst 5 min imellem: **GODKENDT**.
+- Daglig belønning og pokal: **GODKENDT** (13.12-svar). Plan: daglig belønning i 2.0.2, pokal i 2.1.
+- Manager-model for hele spillet med én person pr. bod (3 merch, 5 mad, billetluger, træning, vedligehold, sponsor/SoMe): koncept i fil 53. Plan: 3.0 via designrunde og prototype med én station. Status: **AFVENTER EJER** (4 spørgsmål).
