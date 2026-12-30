@@ -30,7 +30,7 @@ Det har to konsekvenser:
 
 ## 2. Stationerne
 
-Manageren (figuren) tæller som **én medarbejder** der, hvor hun står, men kun mens appen er åben. Ellers arbejder kun ansatte.
+Manageren (figuren) tæller som **én medarbejder** der, hvor figuren står, men kun mens appen er åben. Ellers arbejder kun ansatte.
 
 | Station | Låses op | Uden ansat | Ansat | Pris (× divisionens pengeniveau) |
 |---|---|---|---|---|
